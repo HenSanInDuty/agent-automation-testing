@@ -126,7 +126,7 @@ capabilities, seccomp filter) are separate and unchanged.
 **9. The worker can report the text a page shows** (user decision 2026-11-26; worker and contract here, the
 control plane side is item 10). Until now an agent saw element names and nothing else, so an error banner, a
 title or a counter was invisible and v3 had to ask for a screenshot. Capability `page-text-v1` adds three optional
-fields to `CodexDomObservation`: `page_text` (items of `kind` `alert | status | heading | paragraph` and `text`),
+fields to `CodexDomObservation`: `page_text` (items of `kind` `alert | status | heading | paragraph | item` and `text`),
 `page_text_truncated` and `page_text_skipped`. The worker reads text only when the session is in agent mode **and**
 the control plane listed `page-text-v1` in `required_capabilities`; the planner (v4) does not ask, so its
 observation is unchanged. Empty/false/0 values are omitted when the observation is serialized, so its canonical
@@ -134,7 +134,12 @@ bytes, its hash and `codex-dom-v11` do not change (a test pins the hash against 
 
 - Taken: elements with role `alert` or `status`, headings (`h1`-`h6`, `role=heading`) and `<p>`, from the main
   document, in that priority and then document order. A heading or paragraph inside an alert/status region is part
-  of that item. Never taken: field values (`input`, `textarea`, `select`, contenteditable), button text, text
+  of that item. Since 2026-11-28 (ADR-047 F4) list items (`li`, `role=listitem`, kind `item`) are taken too, with the
+  lowest priority (after alert/status, headings and paragraphs, so they cannot push those out of the 24-item cap),
+  and an `li` inside `nav`, `header`, `footer`, `menu` or `role` navigation/menu/menubar/banner/contentinfo is
+  skipped so a site menu cannot fill the cap. The caps, the filter and the kind-less observation bytes are unchanged
+  (`render_snapshot` already prints `kind "text"`, so an item line reads `item "..."`; prompt `agent-loop-v4` unchanged).
+  Never taken: field values (`input`, `textarea`, `select`, contenteditable), button text, text
   hidden by `display`, `visibility`, `opacity`, `hidden` or `aria-hidden`, 1px screen-reader-only text, text parked
   off the page edge, `script`/`style`, `title`/`alt`, and anything inside an iframe or shadow root.
 - Caps (`PAGE_TEXT_*` in `codex_bridge.py` and `vision-dom.ts`, kept equal): 24 items, 160 characters per item (a

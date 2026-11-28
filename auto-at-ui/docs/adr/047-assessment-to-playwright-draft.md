@@ -521,35 +521,46 @@ file này "chưa thuộc graph nào"). Cập nhật `vision-exploration` khi th�
   ngoài câu task; không thêm code che chữ tự do.
 - **Giá trị do người yêu cầu nhập** (user đã chấp nhận khi duyệt ADR, 2026-11-26): nếu sau này muốn nguồn khác (ví dụ
   trích từ task), phải mở lại vì xung đột Q5.
-- **F5, kết quả chứa chữ đã gõ ở phiên (phase 16 phát hiện, phase 17 sửa cho phiên mới).** Ứng viên `verified_text` lấy nguyên
-  văn chữ trang, nên ứng viên như `hoàn thành: <tên việc>` mang giá trị agent đã gõ; khi người yêu cầu nhập giá trị khác lúc xin
-  draft, test sinh ra `failed` sai (draft `81267bb8`, run `ea7cbb7a`; hướng an toàn, không pass nhầm, không lộ giá trị). Cách sửa
-  (phương án (i) của leader, user chọn 2026-11-28): lúc controller dựng ứng viên (`domain/verified_text.py`, gọi ở
-  `application/vision_agent_loop.py`), ứng viên nào bằng hoặc chứa hoặc nằm trong một giá trị agent đã gõ ở phiên (so không phân biệt
-  hoa thường, gộp khoảng trắng; đoạn ngắn hơn 2 ký tự chỉ tính khi trùng cả mục) được đánh cờ `derived_from_typed` trong
-  `AgentTaskAssessmentCopy.verified_text.items[]` (contract đóng, trường tuỳ chọn mặc định false). Chỉ lưu cờ, không lưu giá trị gõ
-  (giá trị chỉ nằm trong bộ nhớ của vòng lặp, cùng đời với `ObservedText`). Renderer (`application/agent_task_renderer.py`) không
-  sinh assertion cho ứng viên có cờ và ghi vào `stop_conditions` "N candidate(s) were left out: their text holds a value typed in the
-  session..." (không kèm chữ nào). Hệ quả cố ý: test của task có kết quả phụ thuộc giá trị gõ (tìm kiếm, đăng nhập "Xin chào, <tên>", thêm
-  việc) bớt assertion, có khi chỉ còn `visible/enabled` (đã có ghi chú "chưa được assert"); đổi lấy việc test không `failed` sai khi
-  người yêu cầu nhập giá trị khác. `trace_hash`: cờ false bị bỏ khỏi mọi bản dump (`exclude_if`), nên phiên cũ (không có cờ) và phiên
-  mới không có ứng viên nào bị đánh cờ giữ đúng hash của phase 16 (test ghim bằng sha256 độc lập); chỉ phiên mới có ít nhất một ứng
-  viên bị đánh cờ đổi hash, đúng vì nội dung khác. Draft đã tạo giữ provenance cũ (replay theo `session_id` + `trace_hash` không bị
-  ảnh hưởng). **Giới hạn đã biết:** phiên lưu trước phase 17 không có cờ và không thể bổ sung (giá trị gõ không bao giờ được lưu),
-  nên draft dựng từ phiên cũ vẫn giữ hành vi cũ; muốn có cờ phải chạy lại phiên bằng control plane mới. So khớp theo chữ nên có hai
-  sai số: ứng viên trùng ngẫu nhiên với giá trị gõ (bị loại thừa, test yếu hơn, hướng an toàn) và chữ trang biến đổi giá trị gõ (ví dụ
-  viết hoa theo ngôn ngữ khác, bỏ dấu) thì không bị bắt (test `failed` sai như cũ).
-- **F4, `search-results` không assert kết quả tìm (phase 16 phát hiện, KHÔNG sửa ở phase 17, ESCALATE).** Nguyên nhân có bằng chứng:
-  chữ kết quả không bao giờ vào `ObservedText`. Worker chỉ đọc chữ trang từ `[role="alert"]`, `[role="status"]`, `h1-h6/[role="heading"]` và
-  `p` (`workers/playwright/src/vision-dom.ts:44-48`) còn danh sách kết quả của fixture là `<li>` (`benchmarks/targets/task-ui/server.mjs:176`;
-  trace r2 ghi `<li data-name="balo laptop">Balo laptop - 310.000 đ</li>` và `<p id="empty" role="status" hidden>`). Nên "Balo laptop" không
-  thể thành ứng viên dù agent trích dẫn, và chỉ còn tên điều khiển ("Từ khoá", "Tìm"). F2 (reset `ObservedText` ở mỗi lần quan sát) và bộ
-  lọc `verified_text` không phải nguyên nhân (quan sát cuối chính là trang kết quả). Chưa phân biệt được offline việc agent có trích
-  "Balo laptop" hay không (cần DB phiên); không đổi kết luận. Sửa phải đổi worker (mở rộng bộ chọn chữ trang sang `li`/ô bảng, TS, build
-  lại worker, đo lại ngân sách chữ trang) và bàn lại F5 cho riêng loại task này: kết quả tìm chứa chính từ khoá gõ nên cờ
-  `derived_from_typed` sẽ loại nó (test `test_f4_02`), do đó cần một quy tắc khác (ví dụ assert số lượng hoặc phần không chứa từ khoá).
-  Ngoài phạm vi controller/renderer của phase 17 nên chuyển thành phase riêng do user quyết; `passed` của `search-results` hiện chưa
-  chứng minh kết quả tìm kiếm.
+- **F5, kết quả chứa chữ đã gõ ở phiên (phase 16 phát hiện, phase 17 sửa cho phiên mới; quy tắc sửa lại 2026-11-28 cùng F4).** Ứng viên
+  `verified_text` lấy nguyên văn chữ trang, nên ứng viên như `hoàn thành: <tên việc>` mang giá trị agent đã gõ; khi người yêu cầu nhập
+  giá trị khác lúc xin draft, test sinh ra `failed` sai (draft `81267bb8`, run `ea7cbb7a`; hướng an toàn, không pass nhầm, không lộ giá
+  trị). Lúc controller dựng ứng viên (`domain/verified_text.py`, gọi ở `application/vision_agent_loop.py`), ứng viên nào bằng hoặc
+  chứa hoặc nằm trong một giá trị agent đã gõ ở phiên (so không phân biệt hoa thường, gộp khoảng trắng, **chuẩn hoá Unicode NFC hai
+  phía** để chữ gõ dạng NFD khớp chữ trang dạng NFC; chỉ trong phép so, chữ lưu không đổi; đoạn ngắn hơn 2 ký tự chỉ tính khi trùng cả
+  mục) được đánh cờ `derived_from_typed` trong `AgentTaskAssessmentCopy.verified_text.items[]` (contract đóng, trường tuỳ chọn mặc
+  định false). Chỉ lưu cờ, không lưu giá trị gõ (giá trị chỉ nằm trong bộ nhớ của vòng lặp, cùng đời với `ObservedText`).
+  **Quy tắc sau 2026-11-28 (user quyết, thay "loại hẳn" của phase 17):** ứng viên có cờ KHÔNG bị bỏ nếu xác định được đúng MỘT bước
+  `type` chứa nó: item có thêm `typed_step` = vị trí bước đó trong số các bước `type` của trace (cùng thứ tự `typed_steps()` và
+  `input_values` của draft; chỉ lưu vị trí, không lưu giá trị; bỏ khỏi bản dump khi None nên `trace_hash` phiên cũ giữ nguyên, cùng
+  cách `exclude_if` của cờ). Renderer sinh `expect(active.getByText(<giá trị người yêu cầu khai báo cho bước đó>).first()).toBeVisible()`
+  (đúng giá trị đã nằm ở `fill(...)`, không có literal mới; qua `validate_playwright_test_source` như mọi dòng khác). Bỏ như phase 17 và
+  ghi `stop_conditions` ("N candidate(s) were left out: their text holds a value typed in the session that cannot be tied to one
+  non-sensitive `type` step ...", không kèm chữ nào) khi: bước `type` vào ô `password`, ô có tên kiểu mật khẩu/token/secret/cvv hoặc giá
+  trị bị bộ lọc credentials (`validate_locator_value`) từ chối (vòng lặp không cấp vị trí cho các bước này); ứng viên chứa giá trị của
+  hai bước (hoặc của một bước không assert được); ứng viên chỉ là một đoạn của giá trị gõ hoặc chồng lấn mà không chứa trọn giá trị
+  (vd gõ "balo da", trang hiện "Balo": `typed_step` chỉ được gán khi ứng viên chứa trọn giá trị sau chuẩn hoá NFC/hoa-thường/khoảng
+  trắng, nếu không assertion theo giá trị đầy đủ có thể `failed` sai); phiên cũ không có `typed_step`. Hệ quả: todo lấy lại assertion theo tên việc người yêu
+  cầu nhập, đăng nhập lấy lại assertion theo tên đăng nhập (không bao giờ mật khẩu), tìm kiếm assert kết quả chứa từ khoá; test không
+  `failed` sai khi người yêu cầu nhập giá trị khác, và cũng yếu hơn bản chữ gốc (chỉ chứng minh trang hiện giá trị đã nhập, không chứng
+  minh phần còn lại của ứng viên). `trace_hash`: cờ false và `typed_step` None bị bỏ khỏi mọi bản dump (`exclude_if`), nên phiên cũ và
+  phiên mới không có ứng viên bị đánh cờ giữ đúng hash phase 16 (test ghim bằng sha256 độc lập); phiên có `typed_step` đổi hash, đúng vì
+  nội dung khác. Draft đã tạo giữ provenance cũ. **Giới hạn đã biết:** phiên lưu trước phase 17 không có cờ, phiên lưu trước 2026-11-28
+  có cờ nhưng không có `typed_step` (giá trị gõ không bao giờ được lưu nên không bổ sung được): draft dựng từ chúng giữ hành vi cũ (không
+  cờ: assertion chữ gốc; có cờ: bỏ); muốn dùng quy tắc mới phải chạy lại phiên bằng control plane và worker mới. So khớp theo chữ nên có
+  hai sai số: ứng viên trùng ngẫu nhiên với giá trị gõ (gắn nhầm bước hoặc bị loại thừa) và chữ trang biến đổi giá trị gõ (viết hoa theo
+  ngôn ngữ khác, bỏ dấu) thì không bắt được.
+- **F4, `search-results` không assert kết quả tìm (phase 16 phát hiện; sửa 2026-11-28).** Nguyên nhân: worker chỉ đọc chữ trang từ
+  `[role="alert"]`, `[role="status"]`, heading và `p` (`workers/playwright/src/vision-dom.ts`), còn danh sách kết quả của fixture là `<li>`
+  (`benchmarks/targets/task-ui/server.mjs:176`; trace r2 ghi `<li data-name="balo laptop">Balo laptop - 310.000 đ</li>`), nên "Balo laptop"
+  không thể thành ứng viên dù agent trích dẫn. Sửa: `collectPageText` đọc thêm `li` và `[role="listitem"]` (kind `item`, additive trong
+  `CodexPageTextItem`, `vision-contract.generated.ts` sinh lại) với ưu tiên thấp nhất và bỏ `li` nằm trong nav/header/footer/menu hoặc
+  role navigation/menu/menubar/banner/contentinfo; trần 24 mục / 160 ký tự / 4096 byte và bộ lọc nhạy cảm không đổi (ADR-046 mục 9);
+  observation không có chữ giữ đúng byte cũ (hash planner v4, `codex-dom-v11` không đổi); prompt `agent-loop-v4` không đổi (dòng
+  snapshot `item "..."` do `render_snapshot` sẵn có in). Kết quả chứa chính từ khoá đã gõ nên cờ F5 vẫn đánh dấu; quy tắc `typed_step`
+  ở trên biến nó thành assertion "có phần tử hiện từ khoá người yêu cầu nhập". **Giới hạn còn lại:** worker cũ không báo `item` nên phải
+  build lại worker; assertion chỉ chứng minh có phần tử hiện từ khoá (kể cả khi từ khoá còn hiện ở chỗ khác như tiêu đề "Kết quả cho X"), không chứng
+  minh số kết quả hay thứ tự; trang có nhiều hơn 24 mục chữ có thể cắt mất
+  `li` ở cuối (đã có `page_text_truncated`).
 - **Người duyệt khác người yêu cầu** làm vòng không chạy được với một actor duy nhất (tenant local); chấp nhận cho loại
   draft này.
 - **Cờ owned test target bị tắt giữa chừng:** draft đã tạo vẫn tồn tại; kiểm lại cờ ở bước duyệt cho draft có

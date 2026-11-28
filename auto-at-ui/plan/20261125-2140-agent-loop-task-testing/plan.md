@@ -46,6 +46,24 @@ Nợ chuyển ra ngoài plan (chưa lập phase/plan nào):
 - Đối chiếu bằng mắt kỳ vọng `home-license` trên mongchiton; thử luồng draft trên một task chỉ đọc của mongchiton.
 - `ruff check .` đỏ E501 `benchmark/vision/accuracy/run.py:292` (ADR-043, ngoài plan); dashboard image cũ.
 
+### Xử lý nợ sau khi đóng (2026-11-28, user yêu cầu chạy thẳng trên `develop`, không lập plan; chưa commit)
+
+Báo cáo: `.pytest-artifacts/debts-20261128/` (be-developer-r1, be-developer-junior-r2, leader-r1 PASS, qa-r1..r3, QA VERDICT PASS ở r3).
+- **NFC**: so khớp chữ đã gõ chuẩn hoá NFC hai phía (chỉ trong phép so; chữ lưu và hash không đổi).
+- **F4**: worker thêm `li`/`[role=listitem]` (kind `item`, ưu tiên thấp nhất, bỏ li trong nav/header/footer/menu, trần 24/160/4096 giữ).
+  Ứng viên có `derived_from_typed` mang thêm `typed_step` (chỉ số, không lưu giá trị) khi chứa TRỌN giá trị của đúng một bước `type`
+  không nhạy cảm → renderer assert `getByText(<giá trị người yêu cầu>)`. Đoạn nằm trong giá trị gõ, 2 bước, mật khẩu, phiên cũ → bỏ +
+  `stop_conditions`. E2E fixture batch `debt3`: todo/login/search/marker 4/4 `passed`, login không assert mật khẩu, scan sạch.
+  Phải build lại **cả claude-bridge** (contract `kind "item"`), không chỉ worker/control-plane/temporal-worker.
+- **mongchiton**: task `home-license` cũ đòi "Mộng Chí Tôn" ở đầu trang, chữ này chỉ có trong `<title>`/meta (kiểm bằng ảnh,
+  `.pytest-artifacts/debts-20261128/mongchiton/`) → sửa task thành footer có "405/GP-BTTTT" + "Võ Lâm Chân Mệnh Origin" (bản cũ
+  `tasks.before-20261128.json`); 2/2 phiên mới `achieved` đúng kỳ vọng. Luồng draft trên mongchiton **chưa chạy được**: phiên mới
+  `home-requirements` bị 409 `assessment_inconsistent` (đồng thuận 0,889 < 0,9, nhóm 28 phiên gồm phiên cũ), và phiên đó có
+  `verified_text` rỗng vì dòng cấu hình nằm ngoài 24 mục page text đầu (landing dài: 14 paragraph + 10 item, `truncated=true`).
+
+Nợ mới (chưa quyết): trần 24 mục page text quá thấp cho landing dài của mongchiton; nhóm đồng thuận gồm cả phiên của code/suite cũ;
+assertion search chỉ chứng minh từ khoá hiện, chưa chứng minh dòng kết quả.
+
 ## Trạng thái khi dừng (2026-11-25)
 
 - **Code đã commit ngày 2026-11-26** trên nhánh `feat/agent-loop-task-testing`: 5 commit `5a9d713`..`d7d2b06`

@@ -170,14 +170,16 @@ fixture `world` từ `test_agent_task_draft_routes.py` (đổi helper/fixture đ
 đòi đúng 4 khoá; đã sửa ở phase 15c, r2 chạy lại qua API 15/15); F2 ứng viên `verified_text` lấy từ trạng thái TRƯỚC thao tác (bộ đếm "2 việc") vẫn được assert SAU thao tác (`agent_task_renderer.py`), test `todo-add` fail 6/6;
 F3 giá trị nằm thêm ở `0-trace.network` + `resources/*.dat` (thân request form) và ở văn bản tự do của phiên khi giá trị có trong câu task.
 
-## Chữ đã gõ trong ứng viên assertion (phase 17, F5/F4)
+## Chữ đã gõ trong ứng viên assertion (phase 17 F5, sửa lại 2026-11-28 cùng F4)
 
-`domain/verified_text.py::verify_quotes(checks, observed, typed)` đánh cờ `derived_from_typed` cho ứng viên bằng, chứa hoặc nằm trong một giá trị agent đã gõ (vòng lặp
-`vision_agent_loop.py::_loop` giữ danh sách `typed` chỉ trong bộ nhớ; chỉ cờ được lưu, không lưu giá trị). Cờ là trường tuỳ chọn của `VerifiedTextItem`
-(`contracts/agent_task_trace.py`), false thì bị bỏ khỏi mọi bản dump nên `trace_hash` của phiên cũ không đổi. `agent_task_renderer.py::_candidate_lines` loại
-ứng viên có cờ và `_stop_conditions` ghi số ứng viên bị loại. Phiên lưu trước phase 17 không có cờ (giữ hành vi cũ). Đổi quy tắc so khớp (`_overlaps`) là đổi
-cả cờ lưu trong phiên mới lẫn assertion của draft. F4 (`search-results` chỉ assert tên điều khiển) chưa sửa: bộ đọc chữ trang của worker không lấy `<li>`
-(`workers/playwright/src/vision-dom.ts`); xem ADR-047 mục Rủi ro.
+`domain/verified_text.py::verify_quotes(checks, observed, typed)` đánh cờ `derived_from_typed` cho ứng viên bằng, chứa hoặc nằm trong một giá trị agent đã gõ (so sau khi
+chuẩn hoá NFC, `_comparable`). Vòng lặp `vision_agent_loop.py::_loop` giữ `typed` chỉ trong bộ nhớ, mỗi phần tử là `(chữ, vị trí)`; `note_typed` cấp vị trí = thứ tự
+bước `type` đã chạy (cùng thứ tự `typed_steps(trace)` và `input_values`), trừ ô password/tên nhạy cảm hoặc giá trị bị credentials guard (vị trí None). Ứng viên chứa
+giá trị của đúng một bước có vị trí thì nhận thêm `typed_step`; chỉ cờ và vị trí được lưu, không lưu giá trị. Cả hai là trường tuỳ chọn của `VerifiedTextItem`
+(`contracts/agent_task_trace.py`), false/None bị bỏ khỏi mọi bản dump nên `trace_hash` của phiên cũ không đổi. `agent_task_renderer.py::_candidate_lines(trace, values)`:
+ứng viên có cờ và `typed_step` thì assert `getByText(<giá trị khai báo cho bước đó>)`, còn lại bị loại và `_stop_conditions` ghi số ứng viên bị loại. Đổi quy tắc so khớp
+(`_overlaps`/`typed_match`) là đổi cả cờ lưu trong phiên mới lẫn assertion của draft. F4: worker đọc thêm `<li>` (kind `item`, `workers/playwright/src/vision-dom.ts`);
+xem ADR-047 mục Rủi ro.
 
 ## Chạm vào đây thì phải kiểm tra thêm
 
