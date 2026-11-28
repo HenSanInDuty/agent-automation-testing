@@ -85,7 +85,7 @@ VERIFIED_TEXT_CHARS_MAX = PAGE_TEXT_MAX_CHARS  # the cap the worker applies to p
 
 class VerifiedTextItem(_Closed):
     # The page-text kinds of `CodexPageTextItem`, plus the name of a control.
-    kind: Literal["alert", "status", "heading", "paragraph", "control_name"]
+    kind: Literal["alert", "status", "heading", "paragraph", "item", "control_name"]
     text: str = Field(min_length=1, max_length=VERIFIED_TEXT_CHARS_MAX)
     check_index: int = Field(ge=0, lt=AGENT_TASK_CHECKS_MAX)
     # Phase 17 (F5): the text holds, or is part of, a value the agent typed in the session. The
@@ -93,6 +93,17 @@ class VerifiedTextItem(_Closed):
     # kept, never the value. Absent in older sessions (False). A false flag is left out of every
     # dump, so the canonical payload, and with it `trace_hash`, is the one phase 16 computed.
     derived_from_typed: bool = Field(default=False, exclude_if=lambda flag: not flag)
+    # F4: which `type` step (its position among the `type` steps of the trace) holds the value this
+    # text contains, when exactly one does and its field is not sensitive. The renderer then asserts
+    # the value the requester declares for that step. Only a position, never the value. Left out of
+    # every dump while None, so a session without it keeps its `trace_hash`.
+    typed_step: int | None = Field(default=None, ge=0, le=10_000, exclude_if=lambda v: v is None)
+
+    @model_validator(mode="after")
+    def typed_step_needs_the_flag(self) -> "VerifiedTextItem":
+        if self.typed_step is not None and not self.derived_from_typed:
+            raise ValueError("typed_step requires derived_from_typed")
+        return self
 
 
 class VerifiedText(_Closed):

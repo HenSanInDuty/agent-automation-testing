@@ -1,0 +1,18 @@
+{
+  "kept": [
+    "Balo laptop - 310.000 đ",
+    "Việc: Mua sữa",
+    "Giá 150.000 đ",
+    "Mã số 123456",
+    "Kết quả cho \"balo\""
+  ],
+  "dropped": [
+    "password=abc",
+    "Liên hệ a.b@example.com",
+    "token=abc123xyz bị lộ",
+    "Số thẻ 12345678901",
+    "Xem https://x.vn/a",
+    "[redacted] mục",
+    "Mã ١٢٣٤٥٦٧٨ ở đây"
+  ]
+}

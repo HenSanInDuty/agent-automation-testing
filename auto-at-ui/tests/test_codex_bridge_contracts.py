@@ -219,6 +219,16 @@ def test_observation_without_page_text_keeps_its_canonical_bytes_and_hash():
     assert canonical_bytes(explicit) == canonical_bytes(obs)
 
 
+def test_list_item_page_text_is_accepted_and_filtered_like_the_other_kinds():
+    ok = observation(page_text=[{"kind": "item", "text": "Balo laptop - 310.000 đ"}])
+    assert ok.model_dump(mode="json")["page_text"] == [
+        {"kind": "item", "text": "Balo laptop - 310.000 đ"}]
+    with pytest.raises(ValueError):
+        observation(page_text=[{"kind": "item", "text": "Reset password"}])
+    with pytest.raises(ValueError):
+        observation(page_text=[{"kind": "listitem", "text": "a"}])
+
+
 def test_page_text_is_serialized_only_when_present_and_changes_the_hash():
     items = [{"kind": "alert", "text": "Sai mật khẩu"}, {"kind": "heading", "text": "Đăng nhập"}]
     plain, rich = observation(), observation(page_text=items, page_text_skipped=1)

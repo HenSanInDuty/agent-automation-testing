@@ -134,6 +134,21 @@ export async function startAgentLoopTarget() {
         { samples: Array<{ text: string }> };
       response.end(`<!doctype html><meta charset="utf-8">${samples.map(sample => `<p>${sample.text}</p>`).join("")}`); return;
     }
+    if (path === "/page-text-list") {
+      // List items (search results, todo rows) are page text of the lowest priority; menus and page chrome are not.
+      response.end(`<!doctype html><meta charset="utf-8"><header><ul><li>Trang chủ</li></ul></header>
+        <nav><ul>${Array.from({ length: 30 }, (_, i) => `<li>Mục menu ${i + 1}</li>`).join("")}</ul></nav>
+        <div role="navigation"><ul><li>Điều hướng theo vai trò</li></ul></div><menu><li>Thẻ menu</li></menu>
+        <ul role="menu"><li role="menuitem">Mục theo vai trò menu</li></ul>
+        <h1>Kết quả</h1><p>Có 2 sản phẩm</p>
+        <ul><li>Balo laptop - 310.000 đ</li><li hidden>Dòng ẩn</li><li>Ví da - 150.000 đ <input aria-label="Ô" value="giá-trị-ô"></li></ul>
+        <div role="list"><div role="listitem">Dòng theo vai trò</div></div>
+        <footer><ul><li>Chân trang</li></ul></footer>`); return;
+    }
+    if (path === "/page-text-list-many") {
+      response.end(`<!doctype html><meta charset="utf-8"><ul>${
+        Array.from({ length: 30 }, (_, i) => `<li>Kết quả số ${i + 1}</li>`).join("")}</ul><h1>Tìm kiếm</h1><p>Có 30 kết quả</p>`); return;
+    }
     if (path === "/page-text-many") {
       response.end(`<!doctype html><meta charset="utf-8"><h1>Danh sách</h1>${
         Array.from({ length: 30 }, (_, i) => `<p>Mục số ${i + 1}</p>`).join("")}`); return;

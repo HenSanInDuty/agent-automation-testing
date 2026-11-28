@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from application.vision_agent_loop import note_typed
 from auto_at.contracts.codex_bridge import AgentTaskCheck, CodexPageTextItem
 from domain.verified_text import (
     CANDIDATE_MAX_CHARS,
@@ -11,6 +12,8 @@ from domain.verified_text import (
     ObservedText,
     derived_from_typed,
     quoted_segments,
+    sensitive_typed_target,
+    typed_match,
     verify_quotes,
 )
 from pydantic import ValidationError
@@ -189,6 +192,112 @@ def test_a_candidate_holding_a_typed_value_is_marked_and_the_others_are_not():
     assert "Viết báo cáo" not in json.dumps({k: v for k, v in result.items() if k != "items"})
 
 
+def test_a_candidate_holding_the_value_of_one_executed_step_names_that_step():
+    seen = seen_of(observation([("item", "Balo laptop - 310.000 đ"), ("heading", "Kết quả")]))
+    quotes = [check('"Balo laptop - 310.000 đ" under "Kết quả"')]
+    result = verify_quotes(quotes, seen, [("balo", 0), ("Mật khẩu", None)])
+    assert result["items"] == [
+        {"kind": "item", "text": "Balo laptop - 310.000 đ", "check_index": 0,
+         "derived_from_typed": True, "typed_step": 0},
+        {"kind": "heading", "text": "Kết quả", "check_index": 0},
+    ]
+    assert "balo" not in json.dumps({k: v for k, v in result.items() if k != "items"})
+
+
+def test_a_candidate_without_one_assertable_step_is_flagged_but_names_none():
+    seen = seen_of(observation([("status", "Hi demo, pass demo123")]))
+    quotes = [check('"Hi demo, pass demo123"')]
+    for typed_values in (
+        [("demo", 0), ("demo123", 1)],  # two steps
+        [("demo", 0), ("demo123", None)],  # one of them must not be asserted (sensitive / skipped)
+        [("demo123", None)],
+        ["demo123"],  # a bare string is a value with no step
+    ):
+        assert verify_quotes(quotes, seen, typed_values)["items"] == [
+            {"kind": "status", "text": "Hi demo, pass demo123", "check_index": 0,
+             "derived_from_typed": True}]
+
+
+@pytest.mark.parametrize(("input_type", "name", "text", "sensitive"), [
+    ("password", "Mật khẩu", "Demo1234", True),
+    ("PASSWORD", "x", "abc", True),
+    ("text", "Mật khẩu", "abc", True),
+    ("text", "Password confirmation", "abc", True),
+    ("text", "Tên đăng nhập", "api key abcd", True),  # the credential guard refuses the value
+    ("text", "Tên đăng nhập", "demo", False),
+    ("text", "Từ khoá", "balo", False),
+    (None, None, "Viết báo cáo", False),
+])
+def test_sensitive_typed_target(input_type, name, text, sensitive):
+    assert sensitive_typed_target(input_type, name, text) is sensitive
+
+
+@pytest.mark.parametrize(("text", "typed_values", "expected"), [
+    # the candidate is a part of the typed value: flagged, but no step may be asserted
+    ("Balo", [("balo da", 0)], (True, None)),
+    ("Balo", [("Balo da", 0)], (True, None)),
+    # the candidate holds the typed value in full: the step is named
+    ("Balo laptop - 310.000 đ", [("balo", 0)], (True, 0)),
+    ("Viết báo cáo", [("Viết báo cáo", 2)], (True, 2)),  # equal texts
+    ("hoàn thành:  Viết   báo cáo", [("viết báo cáo", 1)], (True, 1)),  # spacing and case ignored
+    # a part of one value and the whole of another, both from the same step
+    ("balo laptop", [("balo", 0), ("laptop", 0)], (True, 0)),
+    ("balo da", [("balo da", 0), ("da", 0)], (True, 0)),
+    # the candidate is a part of one value and holds another in full: that step is not given
+    ("Balo", [("balo da", 0), ("balo", 1)], (True, None)),
+    # nothing touched
+    ("Mua sữa", [("balo", 0)], (False, None)),
+])
+def test_typed_match_names_a_step_only_when_the_candidate_holds_the_value_in_full(
+    text, typed_values, expected,
+):
+    assert typed_match(text, typed_values) == expected
+
+
+def test_a_part_of_a_typed_value_is_flagged_with_no_step_in_verify_quotes():
+    seen = seen_of(observation([("item", "Balo")]))
+    result = verify_quotes([check('"Balo"')], seen, [("balo da", 0)])
+    assert result["items"] == [
+        {"kind": "item", "text": "Balo", "check_index": 0, "derived_from_typed": True}
+    ]
+
+
+def test_a_candidate_holding_the_whole_typed_value_keeps_its_step_in_verify_quotes():
+    seen = seen_of(observation([("item", "Balo laptop - 310.000 đ")]))
+    result = verify_quotes([check('"Balo laptop - 310.000 đ"')], seen, [("balo", 0)])
+    assert result["items"] == [
+        {"kind": "item", "text": "Balo laptop - 310.000 đ", "check_index": 0,
+         "derived_from_typed": True, "typed_step": 0}
+    ]
+
+
+def _typing(*texts, ref="1:2"):
+    return SimpleNamespace(actions=tuple(
+        SimpleNamespace(kind="type", text=text, ref=ref) for text in texts))
+
+
+def test_note_typed_gives_a_position_only_to_executed_values_in_a_field_that_is_not_sensitive():
+    rendered = SimpleNamespace(refs={
+        "3:1": SimpleNamespace(input_type="text", name="Tên đăng nhập"),
+        "3:2": SimpleNamespace(input_type="password", name="Mật khẩu"),
+    })
+    batch = SimpleNamespace(actions=(
+        SimpleNamespace(kind="type", text="demo", ref="3:1"),
+        SimpleNamespace(kind="click", text=None, ref="3:3"),
+        SimpleNamespace(kind="type", text="Demo1234", ref="3:2"),
+        SimpleNamespace(kind="type", text="late", ref="3:1"),
+    ))
+    entries = [{"result": {}}, {"result": {}}, {"result": {}},
+               {"skipped_reason": "batch_stopped"}]
+    remembered = []
+    count = note_typed(batch, entries, 3, rendered, remembered, 0)
+    assert remembered == [("demo", 0), ("Demo1234", None), ("late", None)]
+    assert count == 2  # the password step ran, so it takes a position in the trace, unasserted
+    later = SimpleNamespace(refs={"4:1": SimpleNamespace(input_type="text", name="Từ khoá")})
+    note_typed(_typing("balo", ref="4:1"), [{"result": {}}], 4, later, remembered, count)
+    assert remembered[-1] == ("balo", 2)
+
+
 def test_without_typed_values_the_result_is_exactly_what_it_was_before():
     seen = seen_of(observation([("status", "Saved: ana")]))
     quotes = [check('"Saved: ana"')]
@@ -305,7 +414,7 @@ def test_a_candidate_holding_a_value_the_agent_typed_is_marked_in_the_stored_ass
     stored = run.record.task_assessment
     assert stored["verified_text"]["items"] == [
         {"kind": "status", "text": "hoàn thành: Viết báo cáo", "check_index": 0,
-         "derived_from_typed": True},
+         "derived_from_typed": True, "typed_step": 0},
         {"kind": "control_name", "text": "Send", "check_index": 0},
     ]
     assert all("text" not in a for a in run.steps[0].actions)  # step log keeps only the length

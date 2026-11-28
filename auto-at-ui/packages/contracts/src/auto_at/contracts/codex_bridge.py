@@ -129,9 +129,9 @@ PAGE_TEXT_MAX_BYTES = 4096
 
 
 class CodexPageTextItem(ClosedModel):
-    """Visible page text (alert/status, heading, short paragraph); never a field value."""
+    """Visible page text (alert/status, heading, paragraph, list item); never a field value."""
 
-    kind: Literal["alert", "status", "heading", "paragraph"]
+    kind: Literal["alert", "status", "heading", "paragraph", "item"]
     text: str = Field(min_length=1, max_length=PAGE_TEXT_MAX_CHARS)
 
     @field_validator("text")

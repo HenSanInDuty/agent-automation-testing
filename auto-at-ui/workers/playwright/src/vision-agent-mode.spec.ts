@@ -498,6 +498,26 @@ test("page text is read, in priority order, from what the page shows and nothing
   expect(wire).not.toContain("giá-trị-ô-nhập");
 });
 
+test("list items are read as page text after alerts, headings and paragraphs, and menus are left out", async () => {
+  await agent({ target_url: `${target.origin}/page-text-list`, ...PAGE_TEXT });
+  const seen = (await observe()).data.observation;
+  expect(textOf(await observe())).toEqual([
+    ["heading", "Kết quả"], ["paragraph", "Có 2 sản phẩm"],
+    ["item", "Balo laptop - 310.000 đ"], ["item", "Ví da - 150.000 đ"], ["item", "Dòng theo vai trò"]]);
+  expect(seen).toMatchObject({ page_text_truncated: false, page_text_skipped: 0 });
+  expect(JSON.stringify(seen.page_text)).not.toMatch(/giá-trị-ô|menu|Chân trang|Trang chủ|Điều hướng|ẩn/i);
+  await worker.close(identity, identity.session_id);
+  identity = { ...identity, session_id: randomUUID() };
+
+  // Thirty list items before the heading in the document still come last and cannot push the heading out.
+  await agent({ target_url: `${target.origin}/page-text-list-many`, ...PAGE_TEXT });
+  const many = (await observe()).data.observation;
+  expect(many.page_text).toHaveLength(24);
+  expect(many.page_text.slice(0, 3).map(item => item.kind)).toEqual(["heading", "paragraph", "item"]);
+  expect(many.page_text[2].text).toBe("Kết quả số 1");
+  expect(many.page_text_truncated).toBe(true);
+});
+
 test("without the capability, or outside agent mode, the observation carries no page text", async () => {
   await agent({ target_url: `${target.origin}/page-text` });
   expect((await observe()).data.observation).toMatchObject({ page_text: [], page_text_truncated: false, page_text_skipped: 0 });

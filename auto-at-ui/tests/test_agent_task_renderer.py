@@ -77,6 +77,7 @@ def assessment(items=(), *, dropped=0, truncated=False, status="achieved"):
             "items": [
                 {"kind": kind, "text": text, "check_index": 0}
                 | ({"derived_from_typed": True} if flagged else {})
+                | ({"typed_step": flagged[1]} if len(flagged) > 1 else {})
                 for kind, text, *flagged in items
             ],
             "dropped": dropped,
@@ -638,3 +639,63 @@ def test_contains_test_values_follows_the_type_steps():
     assert provenance_of(trace_of([clicked(1, "Go")])).contains_test_values is False
 
 
+# A fourth element names the `type` step that holds the value (`typed_step`, F4).
+
+def test_a_candidate_tied_to_one_type_step_asserts_the_value_the_requester_declared():
+    trace = trace_of(
+        [typed(1, "Việc mới", 4), clicked(1, "Thêm")],
+        [("status", "hoàn thành: abcd", TYPED, 0), ("heading", "Done")],
+    )
+    for value in ("wxyz", "Mua sữa"[:4]):
+        output = render_agent_task_source(trace, [value])
+        assert final_lines(output) == [
+            f"  await expect(active.getByText({literal(value)}).first()).toBeVisible();",
+            '  await expect(active.getByText("Done").first()).toBeVisible();',
+        ]
+        assert "hoàn thành" not in output.playwright_test_source  # the agent's text is not embedded
+        assert "abcd" not in output.playwright_test_source
+        assert not any("left out" in n and "typed" in n for n in output.stop_conditions)
+        assert not any(value in n for n in output.stop_conditions + output.assumptions)
+
+
+def test_the_value_assertion_follows_the_step_it_names_and_is_not_doubled():
+    trace = trace_of(
+        [typed(1, "User", 4), typed(1, "Other", 5), clicked(1, "Go")],
+        [("status", "Hi abcd", TYPED, 0), ("alert", "Bye abcd", TYPED, 0), ("heading", "x2 mnopq", TYPED, 1)],
+    )
+    output = render_agent_task_source(trace, ["wxyz", "klmno"])
+    lines = [line for line in lines_of(output) if "getByText" in line]
+    assert lines == [
+        '  await expect(active.getByText("wxyz").first()).toBeVisible();',
+        '  await expect(active.getByText("klmno").first()).toBeVisible();',
+    ]
+
+
+def test_a_flagged_candidate_without_one_usable_step_is_still_left_out():
+    trace = trace_of(
+        [typed(1, "User", 4), clicked(1, "Go")],
+        [("status", "two steps abcd", TYPED), ("status", "out of range", TYPED, 5)],
+    )
+    output = render_agent_task_source(trace, ["wxyz"])
+    assert final_lines(output) == []
+    assert any("2 candidate(s) were left out: their text holds a value" in n for n in output.stop_conditions)
+
+
+def test_the_value_assertion_is_checked_by_the_source_policy_like_the_fill():
+    trace = trace_of([typed(1, "User", 7), clicked(1, "Go")], [("status", "Hi abcdefg", TYPED, 0)])
+    with pytest.raises(AgentTaskRenderRefused) as refused:
+        render_agent_task_source(trace, ["process"])
+    assert refused.value.code in {"input_value_rejected_by_source_policy", "source_policy_rejected"}
+    assert "process" not in str(refused.value)
+
+
+def test_a_part_of_a_typed_value_is_flagged_and_left_out_without_asserting_the_page_text():
+    # The page shows "Balo" while the requester's keyword is "balo da": the item is not tied to
+    # the step (no typed_step), so it is left out and the note says why, as in phase 17.
+    trace = trace_of([typed(1, "Từ khoá", 7), clicked(1, "Tìm")], [("item", "Balo", TYPED)])
+    output = render_agent_task_source(trace, ["balo da"])
+    assert final_lines(output) == []
+    assert "Balo" not in output.playwright_test_source
+    assert not any("Balo" in note for note in output.stop_conditions + output.assumptions)
+    assert any("1 candidate(s) were left out: their text holds a value" in n
+               for n in output.stop_conditions)

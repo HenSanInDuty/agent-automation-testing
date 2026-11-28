@@ -3,7 +3,7 @@ export type CodexBoundObservation = { observation: CodexDomObservation; bindings
 export type CodexDomElement = { button_kind: "native" | "styled_link" | "custom" | null; element_id: string; role: string; name: string; input_type: "text" | "search" | "email" | "tel" | "url" | "number" | "checkbox" | "radio" | "button" | "submit" | "reset" | "range" | "date" | "time" | "other" | null; enabled: boolean; editable: boolean };
 export type CodexDomObservation = { tenant_id: string; project_id: string; session_id: string; fencing_token: number; schema_version: "v1"; observation_id: string; snapshot_id: string; state_fingerprint: string; captured_at: string; viewport: CodexViewport; elements: Array<CodexDomElement>; truncated: boolean; scrollable: boolean; skipped_count: number; unsupported: Array<"iframe" | "closed_shadow" | "canvas" | "unbound_target">; page_text: Array<CodexPageTextItem>; page_text_truncated: boolean; page_text_skipped: number };
 export type CodexElementBinding = { element_id: string; descriptor: VisualLocatorDescriptor; bounds: VisualBoundingBox };
-export type CodexPageTextItem = { kind: "alert" | "status" | "heading" | "paragraph"; text: string };
+export type CodexPageTextItem = { kind: "alert" | "status" | "heading" | "paragraph" | "item"; text: string };
 export type CodexViewport = { width: number; height: number };
 export type VisualBoundingBox = { x: number; y: number; width: number; height: number };
 export type VisualCheckpoint = { id: string; state_id: string; ancestor_operation_ids: Array<string>; url_fingerprint: string; semantic_fingerprint: string; scroll_x: number; scroll_y: number; form_presence_fingerprint: string | null; page_url: string | null; url_restore_allowed: boolean };
@@ -1718,14 +1718,15 @@ export const visionSchemas: Record<string, unknown> = {
   },
   "CodexPageTextItem": {
     "additionalProperties": false,
-    "description": "Visible page text (alert/status, heading, short paragraph); never a field value.",
+    "description": "Visible page text (alert/status, heading, paragraph, list item); never a field value.",
     "properties": {
       "kind": {
         "enum": [
           "alert",
           "status",
           "heading",
-          "paragraph"
+          "paragraph",
+          "item"
         ],
         "title": "Kind",
         "type": "string"

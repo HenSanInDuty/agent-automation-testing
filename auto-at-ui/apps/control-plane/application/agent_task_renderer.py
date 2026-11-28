@@ -58,21 +58,36 @@ def _assertion(item: VerifiedTextItem) -> str:
     return f"  await expect({found}.first()).toBeVisible();"
 
 
-def _candidate_lines(trace: AgentTaskTrace) -> tuple[list[str], int, int]:
+def _typed_assertion(value: str) -> str:
+    """An element the user can see holds the value the requester declared for the `type` step."""
+    return f"  await expect(active.getByText({literal(value)}).first()).toBeVisible();"
+
+
+def _candidate_lines(
+    trace: AgentTaskTrace, values: Sequence[str] = ()
+) -> tuple[list[str], int, int]:
     """Assertion lines the source policy accepts, in observed order, and how many it left out.
 
     -> (lines, refused by the source policy, left out for holding a value typed in the session).
     The requester types the values of the draft, so a candidate that holds the agent's own typed
     value would stop matching the page as soon as the requester types another (phase 17, F5).
+    When exactly one `type` step is known to hold that value (`typed_step`), the assertion is the
+    value declared for that step instead, so the test follows what the requester typed (F4).
+    A candidate without such a step (sensitive field, two steps, old session) is left out.
     """
     verified = trace.task_assessment.verified_text
+    typed_values = list(values)
     lines: list[str] = []
     refused = typed = 0
     for item in verified.items if verified else ():
         if item.derived_from_typed:
-            typed += 1
-            continue
-        line = _assertion(item)
+            step = item.typed_step
+            if step is None or step >= len(typed_values) or not typed_values[step].strip():
+                typed += 1
+                continue
+            line = _typed_assertion(typed_values[step])
+        else:
+            line = _assertion(item)
         try:
             validate_playwright_test_source(line)
         except ValueError:
@@ -139,18 +154,18 @@ def _check_values(trace: AgentTaskTrace, values: Sequence[str]) -> None:
         raise AgentTaskRenderRefused("input_value_mismatch")  # a value no step asked for
 
 
-def _refuse_by_policy(trace: AgentTaskTrace, values: Sequence[str], assertions) -> None:
+def _refuse_by_policy(trace: AgentTaskTrace, values: Sequence[str]) -> None:
     """The finished source breaks the policy: say whether a typed value or something else did."""
     typed = typed_steps(trace)
     blank = [_PLACEHOLDER * len(value) for value in values]
     try:
-        validate_playwright_test_source(_body(trace, blank, assertions))
+        validate_playwright_test_source(_body(trace, blank, _candidate_lines(trace, blank)[0]))
     except ValueError:
         raise AgentTaskRenderRefused("source_policy_rejected") from None
     for index, step in enumerate(typed):
         one = [*blank[:index], values[index], *blank[index + 1 :]]
         try:
-            validate_playwright_test_source(_body(trace, one, assertions))
+            validate_playwright_test_source(_body(trace, one, _candidate_lines(trace, one)[0]))
         except ValueError:
             raise AgentTaskRenderRefused(
                 "input_value_rejected_by_source_policy",
@@ -181,14 +196,14 @@ def render_agent_task_source(
         if step.kind in {"click", "type"}:
             _locator(step)
     _check_values(trace, input_values)
-    assertions, refused, typed_left_out = _candidate_lines(trace)
+    assertions, refused, typed_left_out = _candidate_lines(trace, input_values)
     text = _body(trace, input_values, assertions)
     if len(text) > SOURCE_MAX_CHARS:
         raise AgentTaskRenderRefused("rendered_source_limit")
     try:
         validate_playwright_test_source(text)
     except ValueError:
-        _refuse_by_policy(trace, input_values, assertions)
+        _refuse_by_policy(trace, input_values)
     typed_count = sum(step.kind == "type" for step in trace.steps)
     return GeneratedTestPlannerOutput(
         title=f"Agent task test from session {trace.session_id}",
@@ -220,8 +235,8 @@ def _stop_conditions(
     notes = ["The task assessment is advisory; only the run after approval gives a verdict."]
     if asserted:
         notes.append(
-            f"Task outcome asserts only text the session observed: {asserted} assertion(s) "
-            "on that text, nothing else about the result."
+            f"Task outcome asserts only text the session observed or a value the requester "
+            f"declared: {asserted} assertion(s) on that text, nothing else about the result."
         )
     else:
         notes.append(
@@ -239,8 +254,8 @@ def _stop_conditions(
     if typed_left_out:
         notes.append(
             f"{typed_left_out} candidate(s) were left out: their text holds a value typed in the "
-            "session, and a result that contains a typed value is not asserted because the "
-            "requester may type another one."
+            "session that cannot be tied to one non-sensitive `type` step, and the requester may "
+            "type another value."
         )
     return notes
 

@@ -42,15 +42,24 @@ def test_overlap_edges(text, values, expected):
     assert derived_from_typed(text, values) is expected
 
 
-def test_typed_value_in_nfd_form_is_not_matched_known_gap():
-    """Known gap, safe side only if the page also uses NFD: the rule does not normalise Unicode.
-
-    Pinned so a later normalisation flips this test instead of going unnoticed.
+def test_typed_value_in_nfd_form_is_matched_after_normalisation():
+    """The overlap rule composes both sides (NFC) before comparing, so a value typed decomposed
+    marks a candidate the page shows composed, and the other way round (debt closed after phase 17).
+    The compared texts only; the stored candidate text is not rewritten.
     """
     candidate = unicodedata.normalize("NFC", "Viết báo cáo")
     typed_value = unicodedata.normalize("NFD", "Viết báo cáo")
     assert candidate != typed_value
-    assert derived_from_typed(candidate, [typed_value]) is False
+    assert derived_from_typed(candidate, [typed_value]) is True
+    assert derived_from_typed(typed_value, [candidate]) is True
+    assert derived_from_typed("hoàn thành: " + candidate, [typed_value]) is True  # fragment too
+    assert derived_from_typed("Tìm", [typed_value]) is False  # still no false positive
+    result = verify_quotes(
+        [check(f'status "{candidate}"')],
+        seen_of(observation([("status", candidate)])),
+        [typed_value],
+    )
+    assert result["items"][0]["text"] == candidate  # stored text keeps the page's own form
 
 
 def test_verify_quotes_never_returns_the_typed_value_itself():

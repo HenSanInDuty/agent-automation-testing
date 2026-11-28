@@ -781,3 +781,37 @@ def test_a_real_session_that_is_not_finished_is_refused_not_guessed(
     with pytest.raises(AgentTaskTraceRefused) as caught:
         read(run)
     assert caught.value.code == "assessment_unavailable"
+
+
+def test_typed_step_is_kept_hashed_left_out_while_none_and_needs_the_flag():
+    rows, _ = one_step()
+    plain = stored_assessment() | {"verified_text": verified("Hi demo")}
+    item = plain["verified_text"]["items"][0]
+
+    def with_item(**extra):
+        return plain | {"verified_text": {**plain["verified_text"], "items": [{**item, **extra}]}}
+
+    base = rows.build(session=rows.session(task_assessment=plain))
+    flagged = rows.build(session=rows.session(
+        task_assessment=with_item(derived_from_typed=True)))
+    stepped = rows.build(session=rows.session(
+        task_assessment=with_item(derived_from_typed=True, typed_step=0)))
+    # an explicit None is the stored shape of a session without the key: same dump, same hash
+    explicit_none = rows.build(session=rows.session(
+        task_assessment=with_item(derived_from_typed=True, typed_step=None)))
+    assert explicit_none.trace_hash == flagged.trace_hash
+    assert '"typed_step"' not in flagged.model_dump_json()
+    assert '"typed_step":0' in stepped.model_dump_json()
+    assert len({base.trace_hash, flagged.trace_hash, stepped.trace_hash}) == 3
+    assert AgentTaskTrace.model_validate_json(stepped.model_dump_json()) == stepped
+    # a position without the flag is nonsense, and a negative one is not a position
+    for bad in (with_item(typed_step=0), with_item(derived_from_typed=True, typed_step=-1)):
+        assert refused(rows, session=rows.session(task_assessment=bad)).code == (
+            "assessment_unavailable")
+
+
+def test_the_item_kind_of_page_text_is_a_verified_text_kind():
+    rows, _ = one_step()
+    stored = stored_assessment() | {"verified_text": verified("Balo laptop", kind="item")}
+    trace = rows.build(session=rows.session(task_assessment=stored))
+    assert trace.task_assessment.verified_text.items[0].kind == "item"

@@ -29,7 +29,8 @@ export type DomSnapshot = { data: CodexBoundObservation; state: RuntimeState; pa
 // hidden / script / style / contenteditable text. Same sensitive filter as an element name (`safeLocatorValue`,
 // mirrored by the Python contract); the owned-test-target flag does not relax it.
 // ponytail: fixed caps (mirrored by PAGE_TEXT_* in codex_bridge.py); alerts/status first, then headings, then
-// paragraphs, each in document order. Raise the caps there and here together if a live page needs more.
+// paragraphs, then list items (search results, todo rows), each in document order. A list item inside a
+// navigation region (nav/header/footer/menu) is skipped so a site menu cannot fill the 24-item cap. Raise the caps there and here together if a live page needs more.
 const PAGE_TEXT_ITEMS = 24, PAGE_TEXT_CHARS = 160, PAGE_TEXT_BYTES = 4096, PAGE_TEXT_SCAN = 64, PAGE_TEXT_NODES = 400;
 // Python's `re` reads word boundaries, \w and \d as Unicode, `safeLocatorValue` reads them as ASCII. Page text is free-form, so it
 // is also checked with this Unicode twin of the contract's pattern (vision.py `_SENSITIVE_LOCATOR`): every item the
@@ -41,11 +42,12 @@ const PAGE_TEXT_SENSITIVE = new RegExp(String.raw`(?<![${W}])(?:password|passwd|
 // runs on a copy with those two folded; the kept text itself is not changed.
 const pageTextSafe = (text: string) => safeLocatorValue(text, PAGE_TEXT_CHARS * 2) &&
   !PAGE_TEXT_SENSITIVE.test(text.replace(/[İı]/g, "i"));
-type PageTextItem = { kind: "alert" | "status" | "heading" | "paragraph"; text: string };
+type PageTextItem = { kind: "alert" | "status" | "heading" | "paragraph" | "item"; text: string };
 async function collectPageText(page: Page): Promise<{ items: PageTextItem[]; skipped: number; truncated: boolean }> {
   const raw = await page.evaluate(({ nodes, scan, chars }) => {
     const groups: Array<[PageTextItem["kind"], string]> = [["alert", '[role="alert"]'], ["status", '[role="status"]'],
-      ["heading", 'h1,h2,h3,h4,h5,h6,[role="heading"]'], ["paragraph", "p"]];
+      ["heading", 'h1,h2,h3,h4,h5,h6,[role="heading"]'], ["paragraph", "p"], ["item", 'li,[role="listitem"]']];
+    const chrome = 'nav,header,footer,menu,[role="navigation"],[role="menu"],[role="menubar"],[role="banner"],[role="contentinfo"]';
     const never = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "INPUT", "TEXTAREA", "SELECT", "BUTTON", "SVG",
       "CANVAS", "IFRAME", "OBJECT"]);
     const shown = (el: Element) => {
@@ -75,6 +77,7 @@ async function collectPageText(page: Page): Promise<{ items: PageTextItem[]; ski
       if (never.has(el.tagName.toUpperCase()) || (el as HTMLElement).isContentEditable || !shown(el)) continue;
       // A heading/paragraph inside an alert or status region is already part of that item.
       if (kind !== "alert" && kind !== "status" && el.parentElement?.closest('[role="alert"],[role="status"]')) continue;
+      if (kind === "item" && el.closest(chrome)) continue;
       const parts: string[] = []; read(el, parts);
       const chars_ = Array.from(parts.join("").replace(/[\s\x00-\x1f\x7f-\x9f\u2028\u2029]+/g, " ").trim());
       if (!chars_.length) continue;

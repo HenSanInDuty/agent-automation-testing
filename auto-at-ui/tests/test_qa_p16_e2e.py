@@ -1,7 +1,7 @@
 """QA phase 16: independent checks that complement the developer e2e suite.
 
 Pure and file-based (no database, no model, no stack). Three groups:
-- F5/F4 characterisation of the renderer, so a later fix flips a test instead of going unnoticed;
+- F5/F4 behaviour of the renderer (both fixed after phase 17 closed: the value the requester declares is asserted);
 - the r2 run summary, when the gitignored artifact directory is present, against the plan's numbers;
 - the plan's phase 16 criteria keep pointing at the same threshold the stability harness uses.
 """
@@ -23,20 +23,25 @@ R2 = ROOT / ".pytest-artifacts" / "task-draft-e2e" / "r2"
 # ------------------------------------------------------------------ F5: assertion text from the session
 
 
-def _todo_trace(item_text, *, flagged=False):
-    """`flagged` is what a session recorded after phase 17 carries for a candidate holding typed text."""
+def _todo_trace(item_text, *, flagged=False, step=None):
+    """`flagged` is what a session recorded after phase 17 carries for a candidate holding typed text;
+    `step` is the `type` step that holds it (F4 fix), when the session could tell.
+    """
+    if flagged:
+        item = ("status", item_text, True) if step is None else ("status", item_text, True, step)
+    else:
+        item = ("status", item_text)
     return trace_of(
         [typed(1, "Việc mới", 12), clicked(1, "Thêm")],
-        [("status", item_text, True) if flagged else ("status", item_text)],
+        [item],
         target_url="http://task-target:7300/todos",
     )
 
 
-def test_f5_01_a_candidate_holding_the_session_typed_text_is_not_asserted_when_the_requester_value_differs():
-    """F5 fixed in phase 17: the session marks a candidate that holds what the agent typed
-    (`derived_from_typed`), so the renderer leaves it out and says so instead of asserting text the
-    requester's value will not produce. Before the fix the old text was asserted and the run failed
-    (r2 marker: draft 81267bb8, run ea7cbb7a).
+def test_f5_01_a_flagged_candidate_without_a_known_step_is_not_asserted_and_the_note_says_why():
+    """Phase 17: a candidate that holds what the agent typed (`derived_from_typed`) and cannot be tied
+    to one `type` step is left out with a note, instead of asserting text the requester's value will
+    not produce (r2 marker: draft 81267bb8, run ea7cbb7a).
     """
     marker = "ZQ4471-todo1"  # 12 chars, same length as the agent's value, as the route requires
     output = render_agent_task_source(_todo_trace("hoàn thành: Viết báo cáo", flagged=True), [marker])
@@ -48,6 +53,32 @@ def test_f5_01_a_candidate_holding_the_session_typed_text_is_not_asserted_when_t
     assert any("value typed in the session" in note for note in output.stop_conditions)
     assert any("not asserted" in note for note in output.stop_conditions)  # outcome gap stated
     assert not any(marker in note or "Viết" in note for note in output.stop_conditions + output.assumptions)
+
+
+def test_f5_05_a_flagged_candidate_tied_to_its_type_step_asserts_the_requester_value():
+    """Debt closed after phase 17: the todo task regains an assertion. The test now checks that an
+    element shows what the requester typed, so a marker value passes where the agent's own text
+    ("hoàn thành: Viết báo cáo") would have failed.
+    """
+    marker = "ZQ4471-todo1"
+    output = render_agent_task_source(_todo_trace("hoàn thành: Viết báo cáo", flagged=True, step=0), [marker])
+    source = output.playwright_test_source
+    assert f'await expect(active.getByText("{marker}").first()).toBeVisible();' in source
+    assert "hoàn thành" not in source and "ho\\u00e0n th\\u00e0nh" not in source
+    assert not any("left out" in note and "typed" in note for note in output.stop_conditions)
+
+
+def test_f5_06_login_asserts_the_user_name_and_never_the_password():
+    """The password step is never given a position, so a candidate holding it stays out."""
+    trace = trace_of(
+        [typed(1, "Tên đăng nhập", 4), typed(1, "Mật khẩu", 8), clicked(1, "Đăng nhập")],
+        [("status", "Xin chào, demo", True, 0), ("status", "Mật khẩu Demo1234 sai", True)],
+    )
+    output = render_agent_task_source(trace, ["dem0", "Dem01234"])
+    source = output.playwright_test_source
+    assert 'getByText("dem0").first()' in source
+    assert source.count("getByText") == 1  # the password value is filled, never asserted
+    assert any("1 candidate(s) were left out" in note for note in output.stop_conditions)
 
 
 def test_f5_04_a_session_stored_before_phase_17_still_asserts_its_text_known_limit():
@@ -75,35 +106,37 @@ def test_f5_03_rendering_is_deterministic_for_a_given_value():
 # ------------------------------------------------------------------ F4: search-results asserts controls only
 
 
-def test_f4_01_known_debt_control_name_candidates_assert_the_controls_not_the_search_result():
-    """F4 is NOT fixed in phase 17 (escalated): the result list never reaches the controller. The
-    worker reads only alert/status/heading/paragraph as page text (`workers/playwright/src/vision-dom.ts:46-48`)
-    and the fixture renders results as `<li>` (`benchmarks/targets/task-ui/server.mjs:176`), so
-    "Balo laptop" cannot become a candidate and the quote is dropped. The renderer is correct here.
-    """
+def _search_trace(items):
     label = VisualLocatorDescriptor(strategy="label", value="Từ khoá")
-    trace = trace_of(
+    return trace_of(
         [step(1, "type", locator=label, text_chars=4), clicked(1, "Tìm")],
-        [("control_name", "Từ khoá"), ("control_name", "Tìm")],  # what r2 `search-results` produced
+        items,
         target_url="http://task-target:7300/search",
     )
+
+
+def test_f4_01_the_search_result_is_asserted_through_the_keyword_the_requester_typed():
+    """F4 fixed: the worker now reads `<li>` as page text (kind `item`), the session ties the result
+    "Balo laptop - 310.000 đ" to the keyword step, and the renderer asserts the declared keyword.
+    """
+    trace = _search_trace([("control_name", "Tìm"), ("item", "Balo laptop - 310.000 đ", True, 0)])
+    output = render_agent_task_source(trace, ["ao  "])
+    asserted = [line for line in output.playwright_test_source.splitlines() if "getByText" in line and "toBeVisible" in line]
+    assert any('getByText("ao  ")' in line for line in asserted)
+    assert "Balo" not in output.playwright_test_source and "laptop" not in output.playwright_test_source
+
+
+def test_f4_02_a_session_recorded_before_the_fix_still_asserts_controls_only():
+    """The `r2` shape: no `item` candidate and no step were stored, so only the controls are asserted."""
+    trace = _search_trace([("control_name", "Từ khoá"), ("control_name", "Tìm")])
     source = render_agent_task_source(trace, ["balo"]).playwright_test_source
     asserted = [line for line in source.splitlines() if "getByText" in line and "toBeVisible" in line]
-    assert len(asserted) == 2
-    assert all("getByLabel" in line for line in asserted)  # controls: they exist before the search too
+    assert len(asserted) == 2 and all("getByLabel" in line for line in asserted)
     assert "Balo" not in source and "laptop" not in source
 
 
-def test_f4_02_even_if_the_result_were_observed_a_result_holding_the_typed_term_is_not_asserted():
-    """Why the F4 fix is more than the extractor: once the list is observed, "Balo laptop - 310.000 đ"
-    holds the typed term "balo", so F5 leaves it out (another term gives other results).
-    """
-    label = VisualLocatorDescriptor(strategy="label", value="Từ khoá")
-    trace = trace_of(
-        [step(1, "type", locator=label, text_chars=4), clicked(1, "Tìm")],
-        [("control_name", "Tìm"), ("paragraph", "Balo laptop - 310.000 đ", True)],
-        target_url="http://task-target:7300/search",
-    )
+def test_f4_03_a_result_holding_a_value_of_two_steps_is_left_out():
+    trace = _search_trace([("control_name", "Tìm"), ("item", "Balo laptop - 310.000 đ", True)])
     output = render_agent_task_source(trace, ["ao  "])
     assert "Balo" not in output.playwright_test_source
     assert any("value typed in the session" in note for note in output.stop_conditions)

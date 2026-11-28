@@ -45,7 +45,12 @@ from auto_at.contracts.vision_worker import (
     VisualWorkerPrepare,
 )
 from domain.entities import VisualTrajectoryEdgeRecord
-from domain.verified_text import ObservedText, verify_quotes
+from domain.verified_text import (
+    ObservedText,
+    TypedValue,
+    sensitive_typed_target,
+    verify_quotes,
+)
 from domain.vision import (
     VisionImageAuthorizationRequired,
     VisionObservationUnavailable,
@@ -232,6 +237,28 @@ def _summary(entry) -> str:
     outcome = (entry.get("skipped_reason") or
                (entry.get("result") or {}).get("outcome_code") or "ok")
     return f"{entry['kind']}{target}={outcome}"
+
+
+def note_typed(step, entries, version, rendered, typed, executed_types) -> int:
+    """Remember every value the agent asked to type, also one that ends up skipped or failed: the
+    cheaper mistake is to mark a candidate that did not need it. A value that ran in a field that
+    is not sensitive also gets its position among the `type` steps of the trace (the trace keeps
+    one step per executed `type`, in order), so a candidate holding it can be asserted with the
+    value the requester declares for that step. -> the new count of executed `type` actions."""
+    for action, entry in zip(step.actions, entries, strict=False):
+        if action.kind != "type" or not action.text:
+            continue
+        ran = "result" in entry and not entry.get("skipped_reason")
+        position = None
+        if ran:
+            element, _ = resolve_ref(action.ref, version, rendered.refs)
+            if element is not None and not sensitive_typed_target(
+                element.input_type, element.name, action.text,
+            ):
+                position = executed_types
+        typed.append((action.text, position))
+        executed_types += ran
+    return executed_types
 
 
 def history_line(step_index, evaluation, next_goal, entries) -> str:
@@ -664,7 +691,8 @@ class VisionAgentLoopProcessor:
         seen = ObservedText()
         # ADR-047 (phase 17, F5): what the agent typed this session, in memory only, used just to
         # mark a candidate that holds it; never stored (the step log keeps only `text_chars`).
-        typed: list[str] = []
+        typed: list[TypedValue] = []
+        executed_types = 0
 
         def facts():
             return action_facts(entry for entries in all_entries for entry in entries)
@@ -754,9 +782,6 @@ class VisionAgentLoopProcessor:
                 continue
             entries, operation_ids = [], []
             all_entries.append(entries)
-            # Everything the agent asked to type, also an action that ends up skipped or failed:
-            # the cheaper mistake is to mark a candidate that did not need it.
-            typed.extend(a.text for a in output.actions if a.kind == "type" and a.text)
             known_results = len(run.results)
             try:
                 cause = await self._run_batch(
@@ -779,6 +804,7 @@ class VisionAgentLoopProcessor:
                 raise
             self._record(run, lease, step_index, version, output, entries, operation_ids,
                          stop_reason=cause, job_id=response.job_id)
+            executed_types = note_typed(output, entries, version, rendered, typed, executed_types)
             memory = output.memory
             history.append(history_line(step_index, output.evaluation_previous_goal,
                                         output.next_goal, entries))
