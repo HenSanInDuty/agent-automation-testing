@@ -101,10 +101,14 @@ fills one CPU: **the worker still needs two CPUs in this mode.**
   `Page.captureScreenshot`, not from the display.
 - A popup is a second window on the same display, drawn over the first; closing it shows the first again (checked
   in the container). The live view of a popup session has not been looked at through the dashboard.
-- The last build (the `alive` check and the popup rule) was not confirmed on mongchiton.vn: on 2026-12-13 downloads
-  from that site inside the engine's containers dropped to about 36 KB/s (2 MB/s from the host, other sites normal),
-  pages took over 25 s to load in a plain headless browser too, and three of four sessions gave wrong verdicts for
-  that reason. The build before it was 10/10; the two changes are covered by unit tests and the in-container checks.
+- The last build (the `alive` check and the popup rule) could not be checked on mongchiton.vn at first: downloads
+  from that site inside the engine's containers had dropped to about 36 KB/s (2 MB/s from the host) and three of four
+  sessions gave wrong verdicts for that reason. After the engine was restarted the speed was normal again, and the
+  suite on that build with the compose default gave 9 of 10 with a viewer. The tenth, `home-missing-shop`, ended
+  `unavailable` (`state_mismatch`): the agent scrolled to the part of the home page with two self-running carousels
+  and the page did not stay still for 800 ms within 10 s, with the clock running and after it was stopped. Three
+  more runs of that task ended correctly with the same scroll. Whether the display plays a part is not known: the
+  settle check reads the DOM, not the screen, but the same task was not run headless for comparison.
 - The worker specs run headless on the host; headed mode is covered by unit tests with a fake window, framebuffer and
   X server (`vision-display.spec.ts`, and one session-level case in `vision-operations.spec.ts`) and by the live
   runs, not by a browser test in CI.

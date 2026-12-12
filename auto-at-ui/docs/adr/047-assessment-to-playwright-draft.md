@@ -579,7 +579,11 @@ file này "chưa thuộc graph nào"). Cập nhật `vision-exploration` khi th�
   before it): `None` means "not page text", so no candidate. A check without a source is left out of the stored dict, so
   an old session keeps its shape and trace hash. The schema sent to the model lists it as required (nullable, like every
   field there), and the prompt says it is mandatory. A model that picks `page_text` wrongly can still produce a wrong
-  candidate; that risk is smaller than before and is not checked by the controller.
+  candidate; that risk is smaller than before and is not checked by the controller. Checked on mongchiton.vn on
+  2026-12-13 with prompt v5 (one session per task, ten tasks): every check came back with a source; the logo task
+  gave two `screenshot` checks and one `action` check, so its draft is refused with `nothing_to_test` and no longer
+  asserts the footer; the seven other drafts kept 1 to 6 assertions and their first runs passed. A page whose
+  evidence is all in images therefore gives no test at all, which is the intended reading of ADR-047, not a gap.
 
 ## Câu hỏi mở
 
