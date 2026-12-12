@@ -344,7 +344,9 @@ separately in ADR-014.
 Settle and the pre-dispatch state checks compare states with a bounded geometry
 tolerance (ADR-042): the same controls may differ by at most 3 px in centre and
 IoU 0.8, and controls under an infinite CSS scale/rotate/fade animation are measured
-by layout box. Moved, resized, added, removed or relabelled controls, translate
+by layout box. A corner of a control that such an animated element (or its
+`::before`/`::after`) sweeps over is not a change either; the centre must still be
+free. Moved, resized, added, removed or relabelled controls, translate
 carousels and left/width animations still count as changes, so
 `state_kept_changing` on such pages is expected rather than a bug. The expected state
 hash must name the state the worker holds and the fresh page only has to be equivalent

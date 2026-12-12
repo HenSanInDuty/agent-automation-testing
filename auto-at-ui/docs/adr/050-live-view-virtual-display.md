@@ -107,8 +107,10 @@ fills one CPU: **the worker still needs two CPUs in this mode.**
   suite on that build with the compose default gave 9 of 10 with a viewer. The tenth, `home-missing-shop`, ended
   `unavailable` (`state_mismatch`): the agent scrolled to the part of the home page with two self-running carousels
   and the page did not stay still for 800 ms within 10 s, with the clock running and after it was stopped. Three
-  more runs of that task ended correctly with the same scroll. Whether the display plays a part is not known: the
-  settle check reads the DOM, not the screen, but the same task was not run headless for comparison.
+  more runs of that task ended correctly with the same scroll. The display was not the cause: a headless browser
+  shows the same thing, a ring that rotates for ever on the selected character card and sweeps over a corner of the
+  next card, which flipped that card's corner hit probe on every sample. ADR-042 rule C now treats such a corner as
+  unchanged; after it the task ended correctly four times and the suite gave 10 of 10 with a viewer.
 - The worker specs run headless on the host; headed mode is covered by unit tests with a fake window, framebuffer and
   X server (`vision-display.spec.ts`, and one session-level case in `vision-operations.spec.ts`) and by the live
   runs, not by a browser test in CI.
