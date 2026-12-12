@@ -147,11 +147,11 @@ export async function startAgentLoopTarget() {
     }
     if (path === "/page-text-list-many") {
       response.end(`<!doctype html><meta charset="utf-8"><ul>${
-        Array.from({ length: 30 }, (_, i) => `<li>Kết quả số ${i + 1}</li>`).join("")}</ul><h1>Tìm kiếm</h1><p>Có 30 kết quả</p>`); return;
+        Array.from({ length: 60 }, (_, i) => `<li>Kết quả số ${i + 1}</li>`).join("")}</ul><h1>Tìm kiếm</h1><p>Có 60 kết quả</p>`); return;
     }
     if (path === "/page-text-many") {
       response.end(`<!doctype html><meta charset="utf-8"><h1>Danh sách</h1>${
-        Array.from({ length: 30 }, (_, i) => `<p>Mục số ${i + 1}</p>`).join("")}`); return;
+        Array.from({ length: 60 }, (_, i) => `<p>Mục số ${i + 1}</p>`).join("")}`); return;
     }
     if (path === "/page-text-bytes") {
       // 152 characters of 3 bytes each: 9 of these fit the 4096-byte cap, the tenth does not.

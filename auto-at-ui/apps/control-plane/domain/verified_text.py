@@ -1,9 +1,10 @@
 """ADR-047 (phase 10): assertion candidates the controller verifies, never the model.
 
-The agent writes quotes in the `evidence` of a `met` check. A quote becomes a candidate only when
-it equals text the session itself observed (page text or a control name, both already filtered by
-the worker and by `validate_locator_value`) or sits inside one page-text item. The expected text
-therefore always comes from the page, not from the model. Pure functions, no I/O.
+The agent writes quotes in the `evidence` of a `met` check whose `source` is `page_text`. A quote
+becomes a candidate only when it equals text the session itself observed (page text or a control
+name, both already filtered by the worker and by `validate_locator_value`) or sits inside one
+page-text item. The expected text therefore always comes from the page, not from the model. Pure
+functions, no I/O.
 """
 
 import re
@@ -165,7 +166,11 @@ def derived_from_typed(text: str, typed: Sequence[TypedValue]) -> bool:
 
 
 def verify_quotes(checks, observed: ObservedText, typed: Sequence[TypedValue] = ()) -> dict:
-    """Candidates from the `met` checks only.
+    """Candidates from the `met` checks whose evidence `source` is `page_text` only.
+
+    A check with another source, or none (stored before the field existed), makes no candidate and
+    adds nothing to `dropped`: its quote is not wrong, it just cannot be asserted as page text (a
+    logo seen only in the screenshot must not become an assertion on the same words in a footer).
 
     -> {"items": [{"kind", "text", "check_index"[, "derived_from_typed": True[, "typed_step": n]]}],
         "dropped": n, "truncated": bool}
@@ -178,7 +183,7 @@ def verify_quotes(checks, observed: ObservedText, typed: Sequence[TypedValue] = 
     """
     items, dropped = [], 0
     for index, check in enumerate(checks):
-        if check.status != "met":
+        if check.status != "met" or getattr(check, "source", None) != "page_text":
             continue
         for segment in dict.fromkeys(
             [*quoted_segments(check.evidence), *quoted_segments(check.expectation)]

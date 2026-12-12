@@ -211,7 +211,7 @@ def test_f405_an_old_flagged_item_without_a_step_keeps_the_phase_17_behaviour():
         [("status", "hoàn thành: abcd", TYPED), ("heading", "Danh sách")],
     )
     output = render_agent_task_source(trace, ["wxyz"])
-    wanted = literal("Danh sách")
+    wanted = f'new RegExp({literal(r"Danh\s*sách")}, "i")'
     assert asserts(output) == [f"  await expect(active.getByText({wanted}).first()).toBeVisible();"]
     assert "abcd" not in output.playwright_test_source and "hoàn thành" not in output.playwright_test_source
     assert any("1 candidate(s) were left out" in n for n in output.stop_conditions)
@@ -350,7 +350,7 @@ def test_h03_the_contract_refuses_a_step_without_the_flag_and_a_bad_position():
 def test_h04_assessment_helper_accepts_the_item_kind():
     trace = trace_of([clicked(1, "Go")], [("item", "Balo laptop - 310.000 đ")])
     output = render_agent_task_source(trace, [])
-    wanted = literal("Balo laptop - 310.000 đ")
+    wanted = f'new RegExp({literal(r"Balo\s*laptop\s*-\s*310\.000\s*đ")}, "i")'
     assert asserts(output) == [f"  await expect(active.getByText({wanted}).first()).toBeVisible();"]
     assert assessment([("item", "x")]).verified_text.items[0].kind == "item"
     assert lines_of(output)

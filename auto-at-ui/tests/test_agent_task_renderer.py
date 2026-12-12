@@ -7,6 +7,7 @@ and sealed through the real contract, so the renderer sees exactly what phase 08
 # ruff: noqa: E501  (the snapshots below are single generated lines)
 import itertools
 import json
+import re
 import shutil
 import subprocess
 from uuid import UUID
@@ -168,7 +169,7 @@ LOGIN_SUCCESS = HEAD + r"""  await active.goto("http://task-target:7300/login");
   await expect(target2).toBeVisible();
   await expect(target2).toBeEnabled();
   await target2.click();
-  await expect(active.getByText("Xin ch\u00e0o, demo").first()).toBeVisible();
+  await expect(active.getByText(new RegExp("Xin\\s*ch\u00e0o,\\s*demo", "i")).first()).toBeVisible();
   await expect(active.getByText("\u0110\u0103ng xu\u1ea5t", { exact: true }).or(active.getByLabel("\u0110\u0103ng xu\u1ea5t", { exact: true })).first()).toBeVisible();
 });
 """
@@ -181,8 +182,8 @@ TODO_ADD = HEAD + r"""  await active.goto("http://task-target:7300/todos");
   await expect(target1).toBeVisible();
   await expect(target1).toBeEnabled();
   await target1.click();
-  await expect(active.getByText("3 vi\u1ec7c, 1 \u0111\u00e3 xong").first()).toBeVisible();
-  await expect(active.getByText("Vi\u1ebft b\u00e1o c\u00e1o").first()).toBeVisible();
+  await expect(active.getByText(new RegExp("3\\s*vi\u1ec7c,\\s*1\\s*\u0111\u00e3\\s*xong", "i")).first()).toBeVisible();
+  await expect(active.getByText(new RegExp("Vi\u1ebft\\s*b\u00e1o\\s*c\u00e1o", "i")).first()).toBeVisible();
 });
 """
 SEARCH_RESULTS = HEAD + r"""  await active.goto("http://task-target:7300/search");
@@ -194,7 +195,7 @@ SEARCH_RESULTS = HEAD + r"""  await active.goto("http://task-target:7300/search"
   await expect(target1).toBeVisible();
   await expect(target1).toBeEnabled();
   await target1.click();
-  await expect(active.getByText("Balo laptop").first()).toBeVisible();
+  await expect(active.getByText(new RegExp("Balo\\s*laptop", "i")).first()).toBeVisible();
 });
 """
 SAMPLES = {
@@ -483,8 +484,16 @@ def test_candidate_text_goes_through_the_safe_literal():
     text = 'He said "hi" \\ done\x07\u2028'
     trace = trace_of([typed(1, "Name", 4), clicked(1, "Go")], [("alert", text)])
     (line,) = final_lines(render_agent_task_source(trace, ["abcd"]))
-    assert line == f"  await expect(active.getByText({json.dumps(text)}).first()).toBeVisible();"
+    # several words: a RegExp whose pattern is the JSON string; U+2028 is whitespace, so a separator
+    pattern = r'He\s*said\s*"hi"\s*\\\s*done' + "\x07"
+    expected = f'new RegExp({json.dumps(pattern)}, "i")'
+    assert line == f"  await expect(active.getByText({expected}).first()).toBeVisible();"
     assert "\x07" not in line and "\u2028" not in line
+    # one word: still the plain string
+    one = 'say"\\\x07'
+    trace = trace_of([typed(1, "Name", 4), clicked(1, "Go")], [("alert", one)])
+    (line,) = final_lines(render_agent_task_source(trace, ["abcd"]))
+    assert line == f"  await expect(active.getByText({json.dumps(one)}).first()).toBeVisible();"
 
 
 @pytest.mark.parametrize("items", [(), None], ids=["empty list", "assessment without the key"])
@@ -505,7 +514,7 @@ def test_a_candidate_the_source_policy_refuses_is_left_out_and_counted():
     )
     output = render_agent_task_source(trace)
     assert "process" not in output.playwright_test_source
-    assert 'getByText("Order placed")' in output.playwright_test_source
+    assert 'getByText(new RegExp("Order\\\\s*placed", "i"))' in output.playwright_test_source
     assert any("1 candidate(s) were left out" in note for note in output.stop_conditions)
 
 
@@ -544,7 +553,8 @@ def test_a_clean_candidate_is_still_asserted_whatever_value_the_requester_types(
     for value in ("abcd", "wxyz"):
         output = render_agent_task_source(trace, [value])
         assert final_lines(output) == [
-            '  await expect(active.getByText("Todo list").first()).toBeVisible();']
+            '  await expect(active.getByText(new RegExp("Todo\\\\s*list", "i")).first()).toBeVisible();'
+        ]
         assert not any("typed in the session" in note for note in output.stop_conditions)
 
 
@@ -563,6 +573,184 @@ def test_unverified_or_truncated_quotes_are_reported_not_asserted():
     trace = trace_of([clicked(1, "Go")], [("status", "Ok")], dropped=3, truncated=True)
     notes = render_agent_task_source(trace).stop_conditions
     assert any("dropped 3" in note and "truncated True" in note for note in notes)
+
+
+# --------------------------------------------------------------------------- page text matcher (F-A)
+
+
+def asserted(trace, values=()):
+    """The lines after the last step, whatever the steps were."""
+    return [line for line in lines_of(render_agent_task_source(trace, values)) if "getByText" in line]
+
+
+def regexp_pattern(line):
+    """The decoded pattern of `getByText(new RegExp("...", "i"))`: the JSON string, then `i`."""
+    found = re.fullmatch(
+        r'  await expect\(active\.getByText\(new RegExp\((".*"), "i"\)\)\.first\(\)\)\.toBeVisible\(\);',
+        line,
+    )
+    assert found, line
+    assert found.group(1).isascii()
+    return json.loads(found.group(1))
+
+
+def one_clean(text, kind="status"):
+    return trace_of([clicked(1, "Go")], [(kind, text)])
+
+
+def test_page_text_of_several_words_becomes_a_case_insensitive_regexp_over_the_words():
+    (line,) = asserted(one_clean("Cẩm nang du lịch"))
+    assert line == (
+        '  await expect(active.getByText(new RegExp("C\\u1ea9m\\\\s*nang\\\\s*du\\\\s*l\\u1ecbch", "i"))'
+        ".first()).toBeVisible();"
+    )
+    assert regexp_pattern(line) == r"Cẩm\s*nang\s*du\s*lịch"
+
+
+@pytest.mark.parametrize(
+    "shown",
+    ["A B", "AB", "A\n  B", "A B", "a b"],
+    ids=["space", "blocks joined without a separator", "block break", "nbsp", "case"],
+)
+def test_the_regexp_matches_the_text_as_the_worker_read_it_and_as_the_page_holds_it(shown):
+    (line,) = asserted(one_clean("A B"))
+    assert re.search(regexp_pattern(line), shown, re.IGNORECASE)
+
+
+def test_regexp_metacharacters_in_page_text_are_escaped():
+    text = "Giá (VND): 310.000 đ | a+b"
+    (line,) = asserted(one_clean(text))
+    pattern = regexp_pattern(line)
+    assert pattern == r"Giá\s*\(VND\):\s*310\.000\s*đ\s*\|\s*a\+b"
+    for shown in (text, "Giá(VND):310.000đ|a+b", "Giá (VND):\n  310.000\nđ |\na+b"):
+        assert re.search(pattern, shown), shown
+    # escaped, so a dot is a dot and the bar is not an alternation
+    assert not re.search(pattern, "Giá (VND): 310x000 đ | a+b")
+    assert not re.search(pattern, "a+b")
+    assert re.compile(pattern)
+
+
+def test_every_regexp_metacharacter_is_escaped_in_every_word():
+    text = "x\\y ^a$ b.c *d+ e? (f) [g] {h} i|j"
+    pattern = regexp_pattern(asserted(one_clean(text))[0])
+    assert pattern == r"x\\y\s*\^a\$\s*b\.c\s*\*d\+\s*e\?\s*\(f\)\s*\[g\]\s*\{h\}\s*i\|j"
+    assert re.fullmatch(pattern, text)
+    assert re.fullmatch(pattern, text.replace(" ", ""))
+
+
+def test_one_word_page_text_stays_the_plain_string():
+    assert asserted(one_clean("Saved")) == [
+        '  await expect(active.getByText("Saved").first()).toBeVisible();']
+    # a single word that holds metacharacters is not rewritten either
+    assert asserted(one_clean("a+b(c)")) == [
+        '  await expect(active.getByText("a+b(c)").first()).toBeVisible();']
+
+
+def test_a_trailing_ellipsis_of_a_cut_item_is_dropped_before_matching():
+    (line,) = asserted(one_clean("Một bài viết dài…"))
+    pattern = regexp_pattern(line)
+    assert "…" not in line and "\\u2026" not in line
+    assert re.search(pattern, "Một bài viết dài và còn nhiều chữ nữa")
+    assert re.search(pattern, "Một bài viết dài")
+    # with a space before the mark too, and a one-word item is then a plain string again
+    assert regexp_pattern(asserted(one_clean("Một bài viết dài …"))[0]) == pattern
+    assert asserted(one_clean("Dài…")) == [
+        '  await expect(active.getByText("D\\u00e0i").first()).toBeVisible();']
+
+
+def test_text_that_is_only_an_ellipsis_is_kept_as_a_plain_literal():
+    assert asserted(one_clean("…")) == [
+        '  await expect(active.getByText("\\u2026").first()).toBeVisible();']
+    assert asserted(one_clean("… …")) == asserted(one_clean("…"))
+
+
+def test_a_control_name_candidate_keeps_its_exact_text_or_label_form_even_with_several_words():
+    (line,) = asserted(one_clean("Thêm việc", "control_name"))
+    assert line == (
+        '  await expect(active.getByText("Th\\u00eam vi\\u1ec7c", { exact: true })'
+        '.or(active.getByLabel("Th\\u00eam vi\\u1ec7c", { exact: true })).first()).toBeVisible();'
+    )
+    assert "RegExp" not in line
+
+
+def test_a_typed_derived_assertion_is_unchanged_by_the_page_text_rule():
+    # `_typed_assertion` still asserts the value the requester declared, as before.
+    trace = trace_of(
+        [typed(1, "Việc mới", 7), clicked(1, "Thêm")],
+        [("status", "hoàn thành: abcd efg", TYPED, 0)],
+    )
+    assert asserted(trace, ["Mua sữa"]) == [
+        '  await expect(active.getByText("Mua s\\u1eefa").first()).toBeVisible();']
+
+
+# --------------------------------------------------------------------------- nothing to test (F-B)
+
+
+def test_a_zero_step_trace_with_one_clean_candidate_is_goto_and_the_assertion_only():
+    trace = trace_of([], [("heading", "Cẩm nang")], target_url="http://task-target:7300/guide")
+    output = render_agent_task_source(trace)
+    lines = lines_of(output)
+    assert lines[3:-1] == [
+        '  await active.goto("http://task-target:7300/guide");',
+        '  await expect(active.getByText(new RegExp("C\\u1ea9m\\\\s*nang", "i")).first()).toBeVisible();',
+    ]
+    assert len(lines) == 6 and lines[-1] == "});"
+    source = output.playwright_test_source
+    mode = PlaywrightTestSourceMode(
+        playwright_test_source=source,
+        source_hash=sha256_text(source),
+        allowed_origins=[origin_for_url(trace.target_url)],
+    )
+    assert mode.source_hash == sha256_text(source)
+    assert any("1 assertion" in note for note in output.stop_conditions)
+
+
+def test_a_scroll_and_wait_only_trace_with_a_clean_candidate_renders():
+    trace = trace_of(
+        [step(1, "scroll", delta_y=300), step(2, "wait", duration_ms=100)], [("heading", "Done")]
+    )
+    assert asserted(trace) == ['  await expect(active.getByText("Done").first()).toBeVisible();']
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [[], [step(1, "scroll", delta_y=300)], [step(1, "wait", duration_ms=100), step(2, "scroll", delta_y=1)]],
+    ids=["no step", "scroll only", "wait and scroll"],
+)
+@pytest.mark.parametrize(
+    "items",
+    [
+        (),
+        None,
+        [("status", "Order process finished")],  # refused by the source policy
+        [("status", "Order abcd", TYPED), ("alert", "Saved abcd", TYPED)],  # typed-derived only
+        [("status", "Order process finished"), ("alert", "Saved abcd", TYPED)],
+    ],
+    ids=["no items", "no verified text", "policy only", "typed only", "policy and typed"],
+)
+def test_nothing_is_rendered_when_no_control_is_checked_and_no_text_is_asserted(steps, items):
+    error = refused(trace_of(steps, items))
+    assert error.code == "nothing_to_test"
+    assert error.step_index is None and error.operation_id is None
+
+
+def test_nothing_to_test_refusal_carries_a_code_only():
+    trace = trace_of([step(1, "scroll", delta_y=300)], [("status", "Saved abcd", TYPED)])
+    error = refused(trace)
+    assert (error.code, str(error)) == ("nothing_to_test", "nothing_to_test")
+    assert "abcd" not in repr(vars(error))
+
+
+def test_a_click_step_without_any_candidate_still_renders_as_before():
+    output = render_agent_task_source(trace_of([clicked(1, "Go")], ()))
+    assert output.playwright_test_source.count("expect(") == 2  # visible + enabled
+    assert "getByText" not in output.playwright_test_source
+    assert any("not asserted" in note for note in output.stop_conditions)
+
+
+def test_a_type_step_without_any_candidate_still_renders_as_before():
+    output = render_agent_task_source(trace_of([typed(1, "Name", 4)]), ["abcd"])
+    assert ".fill(" in output.playwright_test_source
 
 
 # --------------------------------------------------------------------------- values stay in the source
@@ -627,7 +815,7 @@ def test_a_target_that_is_not_a_plain_http_origin_is_refused(url):
 
 
 def test_a_source_over_the_limit_is_refused_not_truncated():
-    trace = trace_of([step(n, "wait", duration_ms=100) for n in range(1, 3000)])
+    trace = trace_of([clicked(1, "Go")] + [step(n, "wait", duration_ms=100) for n in range(2, 3000)])
     assert refused(trace).code == "rendered_source_limit"
 
 

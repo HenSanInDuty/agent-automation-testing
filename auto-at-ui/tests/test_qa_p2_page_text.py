@@ -73,9 +73,9 @@ def test_qa_c04_python_rejects_sensitive_or_unclean_page_text(text):
 
 
 def test_qa_c05_python_limits_items_chars_bytes_and_kind():
-    CodexDomObservation.model_validate(base(page_text=[item(f"m{i}") for i in range(24)]))
+    CodexDomObservation.model_validate(base(page_text=[item(f"m{i}") for i in range(48)]))  # 2026-12-07: cap 24 -> 48
     with pytest.raises(ValidationError):
-        CodexDomObservation.model_validate(base(page_text=[item(f"m{i}") for i in range(25)]))
+        CodexDomObservation.model_validate(base(page_text=[item(f"m{i}") for i in range(49)]))
     CodexPageTextItem(kind="alert", text="x" * 160)
     with pytest.raises(ValidationError):
         CodexPageTextItem(kind="alert", text="x" * 161)

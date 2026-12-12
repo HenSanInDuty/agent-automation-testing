@@ -123,7 +123,7 @@ test("every reason the API gives has a plain label, and a new one falls back to 
 });
 
 test("every refusal code of the create route is explained, and the explanation carries no value", () => {
-  const codes = ["session_not_completed", "assessment_unavailable", "assessment_not_achieved", "assessment_inconsistent", "origin_not_allowed", "input_value_not_allowed", "input_value_missing", "input_value_mismatch", "input_value_rejected_by_source_policy", "credentials_in_source", "evidence_expired", "operation_failed", "action_outcome_unknown", "action_unsupported", "locator_unavailable", "ephemeral_locator", "source_policy_rejected", "target_url_invalid", "rendered_source_limit", "idempotency_key_conflict", "request_invalid"];
+  const codes = ["session_not_completed", "assessment_unavailable", "assessment_not_achieved", "assessment_inconsistent", "origin_not_allowed", "input_value_not_allowed", "input_value_missing", "input_value_mismatch", "input_value_rejected_by_source_policy", "credentials_in_source", "evidence_expired", "nothing_to_test", "operation_failed", "action_outcome_unknown", "action_unsupported", "locator_unavailable", "ephemeral_locator", "source_policy_rejected", "target_url_invalid", "rendered_source_limit", "idempotency_key_conflict", "request_invalid"];
   const messages = codes.map((code) => draftFailureMessage(code));
   messages.forEach((message, index) => assert.ok(message && message.length > 20, codes[index]));
   assert.equal(new Set(messages).size, codes.length, "each code has its own wording");

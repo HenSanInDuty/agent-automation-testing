@@ -7,10 +7,11 @@ Selectors come only from the verified locators (Q2) and the result assertions on
 candidates the controller matched against page text it observed (Q8, phase 10).
 """
 
+import re
 from collections.abc import Sequence
 from uuid import UUID
 
-from auto_at.contracts.agent_task_trace import AgentTaskTrace, VerifiedTextItem
+from auto_at.contracts.agent_task_trace import TARGETED_KINDS, AgentTaskTrace, VerifiedTextItem
 from auto_at.contracts.execution import validate_playwright_test_source
 from auto_at.contracts.generation import GeneratedTestPlannerOutput, origin_for_url
 
@@ -46,14 +47,44 @@ def _locator(step) -> str:
     return locator_expression(locator)
 
 
+_REGEX_META = frozenset(r"\^$.*+?()[]{}|")
+_ELLIPSIS = "…"  # the worker ends a page-text item it cut at its length cap with this
+# Exactly what JavaScript's `\s` matches, so a word boundary here is one `\s*` can span there.
+# `str.split()` also splits on U+001C..U+001F and U+0085, which `\s` would never match.
+_JS_SPACE = re.compile(
+    "[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+)
+
+
+def _page_text(text: str) -> str:
+    r"""The `getByText` argument for text read from the page (never a control name).
+
+    One word stays the plain string. Several words become `new RegExp("a\\s*b", "i")`: any
+    whitespace, or none, between them. The worker joins the text of block-level children with a
+    space (a card's title and its date), but Playwright matches the element's raw text, where no
+    character sits between two blocks, so the plain string would never be found (F-A). The
+    pattern is still a `literal` string, so page text reaches the source only as a JSON string;
+    `i` because the plain `getByText(string)` ignores case too.
+    """
+    # A cut item ends with an ellipsis the page does not show; what is before it still matches.
+    shown = text.removesuffix(_ELLIPSIS).rstrip() or text
+    words = [word for word in _JS_SPACE.split(shown) if word]
+    if len(words) < 2:
+        return literal(shown)
+    pattern = r"\s*".join(
+        "".join("\\" + char if char in _REGEX_META else char for char in word) for word in words
+    )
+    return f'new RegExp({literal(pattern)}, "i")'
+
+
 def _assertion(item: VerifiedTextItem) -> str:
-    text = literal(item.text)
     if item.kind == "control_name":
+        text = literal(item.text)
         # A control's accessible name may come from its label rather than its text.
         exact = "{ exact: true }"
         found = f"active.getByText({text}, {exact}).or(active.getByLabel({text}, {exact}))"
     else:
-        found = f"active.getByText({text})"
+        found = f"active.getByText({_page_text(item.text)})"
     # `.first()`: the same text often shows twice (a list item and its toast); strict mode fails.
     return f"  await expect({found}.first()).toBeVisible();"
 
@@ -138,6 +169,17 @@ def typed_steps(trace: AgentTaskTrace) -> list:
     return [step for step in trace.steps if step.kind == "type"]
 
 
+def _has_targeted_step(trace: AgentTaskTrace) -> bool:
+    return any(step.kind in TARGETED_KINDS for step in trace.steps)
+
+
+def tests_something(trace: AgentTaskTrace) -> bool:
+    """False when the source would check nothing: no click/type step (their control is checked
+    visible and enabled) and no assertion on page text. Such a test opens the page, maybe scrolls,
+    and passes whatever the page shows, so it is refused (`nothing_to_test`), not drafted."""
+    return _has_targeted_step(trace) or bool(_candidate_lines(trace)[0])
+
+
 def _check_values(trace: AgentTaskTrace, values: Sequence[str]) -> None:
     typed = typed_steps(trace)
     for step, value in zip(typed, values, strict=False):
@@ -186,7 +228,7 @@ def render_agent_task_source(
     after approval is the evidence). Refusals raise `AgentTaskRenderRefused` with a code, never a
     value: `locator_unavailable`, `input_value_missing`, `input_value_mismatch`,
     `input_value_rejected_by_source_policy`, `source_policy_rejected`, `target_url_invalid`,
-    `rendered_source_limit`.
+    `rendered_source_limit`, `nothing_to_test` (see `tests_something`).
     """
     try:
         origin_for_url(trace.target_url)
@@ -197,6 +239,8 @@ def render_agent_task_source(
             _locator(step)
     _check_values(trace, input_values)
     assertions, refused, typed_left_out = _candidate_lines(trace, input_values)
+    if not assertions and not _has_targeted_step(trace):
+        raise AgentTaskRenderRefused("nothing_to_test")
     text = _body(trace, input_values, assertions)
     if len(text) > SOURCE_MAX_CHARS:
         raise AgentTaskRenderRefused("rendered_source_limit")

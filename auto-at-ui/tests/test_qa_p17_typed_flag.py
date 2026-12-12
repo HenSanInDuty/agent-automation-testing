@@ -125,7 +125,9 @@ def test_flagged_candidates_are_left_out_clean_ones_still_assert_and_the_note_na
     source = output.playwright_test_source
     for text in ("hoàn thành: Viết báo cáo", "Viết báo cáo"):
         assert literal(text) not in source and text not in source
-    assert literal("Danh sách việc") in source  # the clean candidate is still asserted
+    # the clean candidate is still asserted (several words: a RegExp over the same words)
+    assert f'getByText(new RegExp({literal(r"Danh\s*sách\s*việc")}, "i"))' in source
+    assert "Vi\\u1ebft" not in source  # the flagged text is absent in its RegExp form too
     assert len(final_lines(output)) == 2
     notes = " ".join(output.stop_conditions)
     assert "1 candidate(s) were left out" in notes

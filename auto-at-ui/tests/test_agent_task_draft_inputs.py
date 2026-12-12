@@ -32,6 +32,7 @@ from test_agent_task_draft import (
     Trace,
     World,
     contributor,
+    goto_only_world,
 )
 from test_agent_task_trace import Rows, login_rows, stored_assessment
 
@@ -162,6 +163,23 @@ def test_gone_evidence_is_evidence_expired_and_a_trace_refusal_keeps_its_step():
         "locator_unavailable", 1, broken.id)
 
 
+def test_a_session_without_action_has_inputs_only_when_there_is_a_text_to_assert():
+    result = read(goto_only_world("Cẩm nang du lịch"))
+    assert (result.owned_test_target, result.type_steps, result.has_type_steps) == (True, (), False)
+    for texts in ((), ("Order process finished",)):
+        world = goto_only_world(*texts)
+        assert refusal(world).code == "nothing_to_test"
+        assert world.refusal(()).code == "nothing_to_test"  # the very same code as POST
+
+
+def test_nothing_to_test_wins_over_the_flag_and_the_policy_and_is_asked_without_consistency():
+    # Even a project that may not type (or has no policy row) is told there is nothing to test.
+    assert refusal(goto_only_world(owned=False)).code == "nothing_to_test"
+    world = goto_only_world(peers=["achieved", "achieved", "achieved", "not_achieved"])
+    assert refusal(world).code == "nothing_to_test"
+    assert read(goto_only_world("Cẩm nang", peers=["not_achieved"] * 4)).type_steps == ()
+
+
 def test_consistency_is_not_asked():
     world = World(peers=["achieved", "achieved", "achieved", "not_achieved"])
     assert world.refusal().code == "assessment_inconsistent"  # POST refuses
@@ -215,6 +233,7 @@ def api(monkeypatch):
                         lambda _s: Trace(state.world.rows))
     monkeypatch.setattr(routes, "SqlAlchemyGenerationRepository",
                         lambda _s: state.world.generations)
+    monkeypatch.setattr(routes, "SqlAlchemyAuditEventRepository", lambda _s: state.world.audits)
     app.dependency_overrides[current_tenant] = lambda: state.tenant
     app.dependency_overrides[current_principal] = lambda: state.principal
     app.dependency_overrides[get_settings] = lambda: Settings(
@@ -313,6 +332,41 @@ def test_the_route_logs_nothing_and_writes_nothing(api, caplog):
         api.get()
     assert not [r for r in caplog.records if r.name.startswith(("api", "application"))]
     api.world.assert_nothing_written()
+
+
+def post(api, values=(), session_id=None):
+    return api.client.post(
+        f"/api/v1/vision/explorations/{session_id or api.world.session.id}/test-draft",
+        json={"values": list(values)}, headers={"Idempotency-Key": "key-1"})
+
+
+def test_the_route_answers_a_session_without_action_that_has_a_text_to_assert(api):
+    api.world = goto_only_world("Cẩm nang du lịch")
+    response = api.get()
+    assert response.status_code == 200
+    assert response.json() == {
+        "owned_test_target": True, "has_type_steps": False, "type_steps": []}
+    created = post(api)
+    assert created.status_code == 201, created.text
+    assert len(api.world.generations.drafts) == 1
+
+
+@pytest.mark.parametrize("texts", [(), ("Order process finished",)])
+def test_nothing_to_test_is_409_on_the_inputs_route_and_on_post_with_the_same_detail(api, texts):
+    api.world = goto_only_world(*texts)
+    expected = {"detail": {"code": "nothing_to_test"}}
+    response = api.get()
+    assert (response.status_code, response.json()) == (409, expected)
+    refused_post = post(api)
+    assert (refused_post.status_code, refused_post.json()) == (409, expected)
+    api.world.assert_nothing_written()
+
+
+def test_nothing_to_test_is_409_before_the_consistency_report_is_looked_at(api):
+    api.world = goto_only_world(peers=["achieved", "achieved", "achieved", "not_achieved"])
+    refused_post = post(api)
+    assert (refused_post.status_code, refused_post.json()) == (
+        409, {"detail": {"code": "nothing_to_test"}})
 
 
 def test_the_only_route_added_is_a_get():

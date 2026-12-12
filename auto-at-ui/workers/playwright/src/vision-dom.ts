@@ -29,9 +29,11 @@ export type DomSnapshot = { data: CodexBoundObservation; state: RuntimeState; pa
 // hidden / script / style / contenteditable text. Same sensitive filter as an element name (`safeLocatorValue`,
 // mirrored by the Python contract); the owned-test-target flag does not relax it.
 // ponytail: fixed caps (mirrored by PAGE_TEXT_* in codex_bridge.py); alerts/status first, then headings, then
-// paragraphs, then list items (search results, todo rows), each in document order. A list item inside a
-// navigation region (nav/header/footer/menu) is skipped so a site menu cannot fill the 24-item cap. Raise the caps there and here together if a live page needs more.
-const PAGE_TEXT_ITEMS = 24, PAGE_TEXT_CHARS = 160, PAGE_TEXT_BYTES = 4096, PAGE_TEXT_SCAN = 64, PAGE_TEXT_NODES = 400;
+// paragraphs, then list items (search results, todo rows), then any other block of text (kind `paragraph` too),
+// each in document order. A list item inside a navigation region (nav/header/footer/menu) is skipped so a site menu
+// cannot fill the item cap. Raise the caps there and here together if a live page needs more (2026-12-07: 24 -> 48
+// items; a mongchiton.vn page shows up to 41, under 3 KB, so the byte cap stays).
+const PAGE_TEXT_ITEMS = 48, PAGE_TEXT_CHARS = 160, PAGE_TEXT_BYTES = 4096, PAGE_TEXT_SCAN = 96, PAGE_TEXT_NODES = 400;
 // Python's `re` reads word boundaries, \w and \d as Unicode, `safeLocatorValue` reads them as ASCII. Page text is free-form, so it
 // is also checked with this Unicode twin of the contract's pattern (vision.py `_SENSITIVE_LOCATOR`): every item the
 // worker keeps must pass `CodexPageTextItem`, or the control plane would lose the whole observation. Stricter is fine.
@@ -86,6 +88,81 @@ async function collectPageText(page: Page): Promise<{ items: PageTextItem[]; ski
       seen.add(text);
       if (found.length >= scan) { overflow = true; break; }
       found.push({ kind, text });
+    }
+    // Text no group above covers (a `span`/`div` line: a footer address, a spec row): the nearest block-level box
+    // around each rendered text node, read as its own inline run (a block-level child is its own item). Kind
+    // `paragraph`, lowest priority, so it only uses what the groups above left of the caps. Never inside a control
+    // (its name is already an element) and never a field value; page chrome is NOT skipped here (a footer line is
+    // exactly what a task asks about, and a site menu is made of links, which are controls).
+    const covered = '[role="alert"],[role="status"],h1,h2,h3,h4,h5,h6,[role="heading"],p,li,[role="listitem"]';
+    // A widget's text is its name, already an element of the snapshot. A link inside a sentence is part of the sentence,
+    // but text that sits only in a link starts no item. A `label` counts only when it labels a field.
+    const widget = 'button,summary,select,option,optgroup,datalist,textarea,input,[role="button"],[role="tab"],' +
+      '[role="menuitem"],[role="option"],[role="checkbox"],[role="radio"],[role="switch"],[role="textbox"],' +
+      '[role="combobox"],[contenteditable]';
+    const labels = (el: Element) => el.tagName === "LABEL" &&
+      ((el as HTMLLabelElement).htmlFor !== "" || (el as HTMLLabelElement).control !== null);
+    const inControl = (el: Element) => { if (el.closest('a,[role="link"],' + widget)) return true;
+      const label = el.closest("label"); return label !== null && labels(label); };
+    const unread = 'script,style,noscript,template,svg,canvas,iframe,object,video,audio,[aria-hidden="true"]';
+    const flows = (el: Element) => { const display = getComputedStyle(el).display; return display.startsWith("inline") || display === "contents"; };
+    // `display:contents` has no box of its own, so `checkVisibility` is false for it although its text shows.
+    const visible = (el: Element): boolean => getComputedStyle(el).display === "contents"
+      ? el.parentElement !== null && visible(el.parentElement)
+      : el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+    // A text node the user can see: it has a box that is not parked off the left/top edge (`text-indent:-9999px`, a
+    // span moved away), no ancestor clips it away (a collapsed `height:0;overflow:hidden` panel, the screen-reader-only
+    // `clip`/`clip-path` idioms) and it is not the content of a closed <details>. `body` and `html` are not asked: their
+    // overflow belongs to the viewport, which scrolls.
+    const range = document.createRange();
+    const rendered = (node: Node) => {
+      range.selectNodeContents(node);
+      const rect = Array.from(range.getClientRects()).find(r => r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0);
+      if (!rect || node.parentElement?.closest("details:not([open])")) return false;
+      for (let el = node.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+        const css = getComputedStyle(el);
+        if (/^inset\((?:50|100)%/.test(css.clipPath) ||
+          (css.clip === "rect(0px, 0px, 0px, 0px)" && (css.position === "absolute" || css.position === "fixed"))) return false;
+        const cutX = css.overflowX === "hidden" || css.overflowX === "clip", cutY = css.overflowY === "hidden" || css.overflowY === "clip";
+        if (!cutX && !cutY) continue;
+        const box = el.getBoundingClientRect();
+        if ((cutX && (rect.right <= box.left || rect.left >= box.right)) || (cutY && (rect.bottom <= box.top || rect.top >= box.bottom))) return false;
+      }
+      return true;
+    };
+    const readRun = (node: Node, out: string[]) => {
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType === Node.TEXT_NODE) { if (rendered(child)) out.push(child.nodeValue ?? ""); }
+        else if (child.nodeType === Node.ELEMENT_NODE) {
+          const el = child as HTMLElement;
+          if (!flows(el) || el.tagName === "BR") { out.push(" "); continue; }
+          if (never.has(el.tagName.toUpperCase()) || el.matches(unread) || el.matches(widget) || labels(el) ||
+            el.isContentEditable || !visible(el)) continue;
+          readRun(el, out);
+        }
+      }
+    };
+    if (!overflow && document.body) {
+      const blocks = new Set<Element>(), walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let walked = 0;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!/\S/.test(node.nodeValue ?? "")) continue;
+        if (++walked > nodes) { overflow = true; break; }
+        let el = node.parentElement;
+        if (!el || el.closest(covered) || inControl(el) || el.closest(unread) || !visible(el) || !rendered(node)) continue;
+        while (el !== document.body && el.parentElement && flows(el)) el = el.parentElement;
+        if (blocks.has(el)) continue;
+        blocks.add(el);
+        if (!shown(el)) continue;
+        const parts: string[] = []; readRun(el, parts);
+        const chars_ = Array.from(parts.join("").replace(/[\s\x00-\x1f\x7f-\x9f\u2028\u2029]+/g, " ").trim());
+        if (!chars_.length) continue;
+        const text = chars_.length > chars ? chars_.slice(0, chars - 1).join("").trimEnd() + "…" : chars_.join("");
+        if (seen.has(text)) continue;
+        seen.add(text);
+        if (found.length >= scan) { overflow = true; break; }
+        found.push({ kind: "paragraph", text });
+      }
     }
     return { found, overflow };
   }, { nodes: PAGE_TEXT_NODES, scan: PAGE_TEXT_SCAN, chars: PAGE_TEXT_CHARS });

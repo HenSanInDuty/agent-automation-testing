@@ -86,6 +86,7 @@ const draftFailures: Record<string, string> = {
   input_value_rejected_by_source_policy: "One of the values is not allowed in test source. Use a different value.",
   credentials_in_source: "This draft contains typed test values, so it cannot be revised with a model. Create a new draft from the session instead.",
   evidence_expired: "The saved evidence of this session has expired or is incomplete, so no draft can be built from it.",
+  nothing_to_test: "This session clicked or typed nothing and none of its quoted text was confirmed on the page, so a test built from it would check nothing.",
   operation_failed: "A step of this session failed, so no draft can be built from it.",
   action_outcome_unknown: "The outcome of a step of this session is unknown, so no draft can be built from it.",
   action_unsupported: "A step of this session cannot be replayed as a test.",

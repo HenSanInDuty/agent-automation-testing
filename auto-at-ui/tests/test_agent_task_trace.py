@@ -234,7 +234,6 @@ def test_the_contract_itself_refuses_a_chain_the_builder_would_never_produce():
     dom_path = VisualLocatorDescriptor(schema_version="v2", strategy="dom_path", value=DOM_PATH)
     assert AgentTaskTrace.seal(**base, steps=trace.steps) == trace   # the control case is valid
     broken = {
-        "empty": (),
         "out of step order": (later, typed_step),
         "duplicate operation": (clicked, clicked),
         "click without its locator": (clicked.model_copy(update={"locator": None,
@@ -247,6 +246,17 @@ def test_the_contract_itself_refuses_a_chain_the_builder_would_never_produce():
         with pytest.raises(ValidationError):
             AgentTaskTrace.seal(**base, steps=steps)
         assert label
+
+
+def test_the_contract_accepts_a_trace_with_no_step_and_seals_it():
+    rows, _ = login_rows()
+    trace = rows.build()
+    base = {name: getattr(trace, name) for name in (
+        "tenant_id", "project_id", "session_id", "target_url", "intent_hash", "task_assessment")}
+    empty = AgentTaskTrace.seal(**base, steps=())
+    assert empty.steps == () and empty.trace_hash == empty.compute_hash()
+    assert AgentTaskTrace.model_validate(empty.model_dump(mode="json")) == empty
+    assert empty.trace_hash != trace.trace_hash
 
 
 # --------------------------------------------------------------------------- order
@@ -428,12 +438,40 @@ def test_a_missing_frame_row_or_operation_or_pairing_is_evidence_unavailable():
     assert refused(typed_rows).code == "evidence_unavailable"
 
 
-def test_a_session_with_nothing_to_replay_is_refused():
+def no_action_rows():
+    """The controller opened the page (setup navigate) and the agent ran no action."""
     rows = Rows()
     rows.op("navigate", purpose="setup")
     rows.steps.append(SimpleNamespace(step_index=1, operation_ids=[], actions=[],
                                       stop_reason="agent_done"))
-    assert refused(rows).code == "evidence_unavailable"
+    return rows
+
+
+def test_a_session_where_no_action_ran_is_a_sealed_trace_with_zero_steps():
+    rows = no_action_rows()
+    first, second = rows.build(), rows.build()
+    assert first.steps == ()
+    assert first.trace_hash == first.compute_hash() == second.trace_hash
+    assert first.session_id == rows.scope.session_id
+
+
+def test_a_zero_step_trace_is_refused_when_no_frame_of_the_session_is_left():
+    rows = no_action_rows()
+    assert refused(rows, frames=[]).code == "evidence_unavailable"
+    deleted = [
+        VisualOperationFrameRecord(
+            evolve(item.metadata, deleted_at=datetime.now(UTC)), item.storage_key
+        )
+        for item in rows.frames
+    ]
+    assert deleted and refused(rows, frames=deleted).code == "evidence_unavailable"
+
+
+def test_a_session_with_no_step_log_at_all_follows_the_same_rule():
+    rows = Rows()
+    rows.op("navigate", purpose="setup")
+    assert rows.build(steps=[]).steps == ()
+    assert refused(rows, steps=[], frames=[]).code == "evidence_unavailable"
 
 
 @pytest.mark.parametrize("kind", ["back", "close_popup"])
@@ -675,9 +713,10 @@ def test_what_verify_quotes_produces_is_accepted_by_the_contract():
     seen.add(observation)
     result = AgentTaskResult(
         status="achieved", summary="done",
-        checks=(AgentTaskCheck(expectation="Banner", status="met",
+        checks=(AgentTaskCheck(expectation="Banner", status="met", source="page_text",
                                evidence="saw 'Saved at 12:30' and \"Save\" and \"Welcome back\""),
-                AgentTaskCheck(expectation="Other", status="met", evidence="'Never shown'")),
+                AgentTaskCheck(expectation="Other", status="met", source="page_text",
+                               evidence="'Never shown'")),
     )
     produced = verify_quotes(result.checks, seen)
     assert {item["kind"] for item in produced["items"]} == {"status", "control_name", "paragraph"}
@@ -695,7 +734,8 @@ def test_verify_quotes_never_emits_more_items_than_the_contract_accepts():
                                  elements=[]))
     quotes = " ".join(f"'row {number}'" for number in range(25))
     checks = tuple(
-        SimpleNamespace(status="met", expectation="e", evidence=quotes) for _ in range(12))
+        SimpleNamespace(status="met", source="page_text", expectation="e", evidence=quotes)
+        for _ in range(12))
     produced = verify_quotes(checks, seen)
     assert len(produced["items"]) == VERIFIED_ITEMS_MAX == VERIFIED_TEXT_ITEMS_MAX
     assert produced["dropped"] == 12 * 25 - VERIFIED_ITEMS_MAX

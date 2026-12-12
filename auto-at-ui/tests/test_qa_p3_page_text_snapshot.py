@@ -285,7 +285,7 @@ def test_q11_budget_tiny_but_flagged_text_keeps_label_and_withheld_note():
 # --------------------------------------------------------------------------- 3. prompt
 
 def test_q12_version_bumped_readme_row_matches_and_prompt_lives_only_in_prompts_dir():
-    assert PROMPT_VERSION == "agent-loop-v4" and PROMPT_VERSION != "agent-loop-v3"
+    assert PROMPT_VERSION == "agent-loop-v5" and PROMPT_VERSION != "agent-loop-v3"
     readme = (ROOT / "apps/control-plane/agents/prompts/README.md").read_text(encoding="utf-8")
     row = next(line for line in readme.splitlines() if line.startswith("| `agent_loop.py`"))
     assert f"`{PROMPT_VERSION}`" in row and "page text" in row and "v3" in row

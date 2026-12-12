@@ -509,10 +509,10 @@ test("list items are read as page text after alerts, headings and paragraphs, an
   await worker.close(identity, identity.session_id);
   identity = { ...identity, session_id: randomUUID() };
 
-  // Thirty list items before the heading in the document still come last and cannot push the heading out.
+  // Sixty list items before the heading in the document still come last and cannot push the heading out.
   await agent({ target_url: `${target.origin}/page-text-list-many`, ...PAGE_TEXT });
   const many = (await observe()).data.observation;
-  expect(many.page_text).toHaveLength(24);
+  expect(many.page_text).toHaveLength(48);
   expect(many.page_text.slice(0, 3).map(item => item.kind)).toEqual(["heading", "paragraph", "item"]);
   expect(many.page_text[2].text).toBe("Kết quả số 1");
   expect(many.page_text_truncated).toBe(true);
@@ -543,7 +543,7 @@ test("sensitive page text is dropped and counted, also on an owned test target",
 test("page text is capped by item count, by total bytes and by the observation byte limit", async () => {
   await agent({ target_url: `${target.origin}/page-text-many`, ...PAGE_TEXT });
   const many = (await observe()).data.observation;
-  expect(many.page_text).toHaveLength(24);
+  expect(many.page_text).toHaveLength(48);
   expect(many).toMatchObject({ page_text_truncated: true });
   expect(many.page_text[0]).toEqual({ kind: "heading", text: "Danh sách" });
   await worker.close(identity, identity.session_id);

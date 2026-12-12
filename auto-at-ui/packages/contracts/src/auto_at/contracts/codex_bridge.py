@@ -123,7 +123,7 @@ class CodexDomElement(ClosedModel):
 
 
 # ADR-046 (page text): caps shared with the worker (`vision-dom.ts`); the worker applies them first.
-PAGE_TEXT_MAX_ITEMS = 24
+PAGE_TEXT_MAX_ITEMS = 48
 PAGE_TEXT_MAX_CHARS = 160
 PAGE_TEXT_MAX_BYTES = 4096
 
@@ -466,12 +466,25 @@ class AgentStep(ClosedModel):
 AGENT_TASK_CHECKS_MAX = 12
 
 
+AgentCheckSource = Literal["page_text", "screenshot", "action"]
+
+
 class AgentTaskCheck(ClosedModel):
     """One expectation of the task and what the agent observed for it."""
 
     expectation: str = Field(min_length=1, max_length=300)
     status: Literal["met", "not_met", "not_checked"]
     evidence: str = Field(min_length=1, max_length=300)
+    # Where the evidence came from. Optional because assessments stored before ADR-047 F6 lack
+    # it; `None` means "not page text", so no assertion candidate is made from the check.
+    source: AgentCheckSource | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_missing_source(self, handler):
+        data = handler(self)
+        if data.get("source") is None:
+            data.pop("source", None)  # an old check keeps its stored shape and trace hash
+        return data
 
 
 class AgentTaskResult(ClosedModel):

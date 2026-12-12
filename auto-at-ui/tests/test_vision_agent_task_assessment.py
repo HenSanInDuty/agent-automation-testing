@@ -60,10 +60,14 @@ pytest_plugins = ["vision_trace_fixtures"]
 ORIGINS = ["https://app.test"]
 
 
-def task_result(status="achieved", checks=(("Dialog opens", "met", "dialog 'Details' shown"),)):
+def task_result(status="achieved", checks=(("Dialog opens", "met", "dialog 'Details' shown"),),
+                source=None):
     return AgentTaskResult(
         status=status, summary="Opened the details dialog and read its title.",
-        checks=tuple(AgentTaskCheck(expectation=e, status=s, evidence=v) for e, s, v in checks),
+        checks=tuple(
+            AgentTaskCheck(expectation=e, status=s, evidence=v, source=source)
+            for e, s, v in checks
+        ),
     )
 
 

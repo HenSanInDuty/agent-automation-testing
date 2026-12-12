@@ -87,13 +87,15 @@ def test_f5_04_a_session_stored_before_phase_17_still_asserts_its_text_known_lim
     """
     output = render_agent_task_source(_todo_trace("hoàn thành: Viết báo cáo"), ["ZQ4471-todo1"])
     source = output.playwright_test_source
-    assert "hoàn thành: Vi" in source or "ho\\u00e0n th\\u00e0nh: Vi" in source
+    assert "ho\\u00e0n\\\\s*th\\u00e0nh:\\\\s*Vi\\u1ebft\\\\s*b\\u00e1o\\\\s*c\\u00e1o" in source
 
 
 def test_f5_02_same_value_as_the_session_keeps_the_assertion_valid():
     """Control for F5: when the requester types what the agent typed, the same assertion text is right."""
     output = render_agent_task_source(_todo_trace("Viết báo cáo"), ["Viết báo cáo"])
-    assert output.playwright_test_source.count("Vi\\u1ebft b\\u00e1o c\\u00e1o") >= 2  # fill + assertion
+    source = output.playwright_test_source
+    assert source.count("Vi\\u1ebft b\\u00e1o c\\u00e1o") == 1  # the fill; the assertion is a RegExp
+    assert 'getByText(new RegExp("Vi\\u1ebft\\\\s*b\\u00e1o\\\\s*c\\u00e1o", "i"))' in source
 
 
 def test_f5_03_rendering_is_deterministic_for_a_given_value():

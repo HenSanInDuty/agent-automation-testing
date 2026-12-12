@@ -40,7 +40,7 @@ const PAGES: Record<string, string> = {
   "/plain": wrap(`<h1>Trang thường</h1><div role="alert">Báo lỗi</div><button type="button">Bấm</button>`),
 };
 let server: Server, origin: string;
-let batches: string[][] = [];
+const batches: string[][] = [];
 let worker: VisualOperationWorker, identity: VisualWorkerIdentity, root: string, browser: Browser, current: string;
 test.beforeAll(async () => {
   try { const all: string[] = JSON.parse(await readFile(join(tmpdir(), "qa-p2-candidates.json"), "utf-8"));
@@ -140,7 +140,7 @@ test("QA-W06 sensitive-text filter parity: what TS accepts, Python must accept (
 test("QA-W07 flood page (1500 paragraphs): bounded, flagged, fast, observation <= 65536", async () => {
   await open("/flood", AGENT_TEXT);
   const t0 = Date.now(); const o = (await observe()).data.observation; const ms = Date.now() - t0;
-  expect(o.page_text.length).toBeLessThanOrEqual(24); expect(o.page_text_truncated).toBe(true);
+  expect(o.page_text.length).toBeLessThanOrEqual(48); expect(o.page_text_truncated).toBe(true);
   expect(Buffer.byteLength(canonical(o))).toBeLessThanOrEqual(65_536);
   expect(ms).toBeLessThan(15_000); console.log("FLOOD ms", ms, "items", o.page_text.length);
 });
