@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ControlPlaneError, getOperationFrameBlob, getVisionScreen } from "../generation-api";
+import { ControlPlaneError, getOperationFrameBlob, getVisionScreen, openVisionScreenStream } from "../generation-api";
 import type { ExecutedClick, VisualLocator, VisualOperation, VisionProgressActivity } from "../generation-types";
 import { Hint, Notice, Panel } from "./agent-ui";
 import { visionFailureMessage } from "./vision-provider-model";
@@ -12,6 +12,7 @@ import { advanceClickPreview, verifiedClickTarget, verifiedTargetPosition, click
 import { clickTargetClass, VisionClickOverlay } from "./vision-click-overlay";
 import { operationLabel, operationStatus } from "./vision-operation-model";
 import { isVisionModelPending, visionModelWaitLabel, visionProgressMetrics } from "./vision-progress-timeline-model";
+import { createScreenStreamParser, screenStreamAnswer } from "./vision-screen-stream";
 
 export function VisionLiveScreen({ apiUrl, sessionId, live, operations, locators, selectedId, follow, onFollow, onSelect, progress, completionReason }: {
   apiUrl: string; sessionId: string; live: boolean; operations: VisualOperation[]; locators: VisualLocator[];
@@ -97,6 +98,9 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
   const [status, setStatus] = useState("");
   const [image, setImage] = useState<{ url: string; width: number; height: number } | null>(null);
   const [container, setContainer] = useState({ width: 0, height: 0 });
+  // True while the canvas shows frames from the live stream; the <img> below is the one-second fallback.
+  const [streaming, setStreaming] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onLoaded, onUnavailable });
   callbacks.current = { onLoaded, onUnavailable };
@@ -112,9 +116,13 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let objectUrl: string | null = null;
-    setUrl(null);
+    let polls = 0, streamSupported = true, streamed = false, refusals = 0;
+    setUrl(null); setStreaming(false);
+    const denied = () => {
+      setUrl(null); setStreaming(false); if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = null;
+      setStatus("Screen unavailable or access revoked."); callbacks.current.onUnavailable?.();
+    };
     const load = async () => {
-      let retry = live;
       try {
         const image = live ? await getVisionScreen(apiUrl, sessionId, abort.signal)
           : saved ? await getOperationFrameBlob(apiUrl, sessionId, saved, abort.signal) : null;
@@ -122,19 +130,64 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
         if (image) {
           const next = URL.createObjectURL(image);
           if (objectUrl) URL.revokeObjectURL(objectUrl);
-          objectUrl = next; setUrl(next);
+          objectUrl = next; setUrl(next); setStreaming(false);
           setStatus(live ? "Live browser · updates every second" : label);
         } else setStatus(live ? "Waiting for the browser to start…" : "Session stopped · no page screenshot was saved.");
       } catch (error) {
         if (abort.signal.aborted) return;
-        const denied = error instanceof ControlPlaneError && [401, 403, 404].includes(error.status);
-        if (denied) { setUrl(null); if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = null; retry = false; }
-        setStatus(denied ? "Screen unavailable or access revoked." : live ? "Screen connection interrupted · retrying. Any displayed image is the last received frame." : "Saved screen unavailable.");
-        if (denied || !live) callbacks.current.onUnavailable?.();
+        if (error instanceof ControlPlaneError && [401, 403, 404].includes(error.status)) { denied(); return; }
+        setStatus(live ? "Screen connection interrupted · retrying. Any displayed image is the last received frame." : "Saved screen unavailable.");
+        if (!live) callbacks.current.onUnavailable?.();
       }
-      if (retry && !abort.signal.aborted) timer = setTimeout(load, 1000);
+      if (!live || abort.signal.aborted) return;
+      // The one-second preview is the fallback; every ten seconds the stream gets another chance.
+      polls += 1;
+      timer = setTimeout(streamSupported && polls % 10 === 0 ? stream : load, 1000);
     };
-    void load();
+    // Live: the worker pushes a frame whenever the page changes and the newest one is painted; older ones are skipped.
+    let pending: Uint8Array | null = null, painting = false;
+    const paint = async () => {
+      if (painting) return;
+      painting = true;
+      try {
+        while (pending && !abort.signal.aborted) {
+          const bytes = pending; pending = null;
+          const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: "image/jpeg" })).catch(() => null);
+          const node = canvas.current;
+          if (!bitmap || !node || abort.signal.aborted) { bitmap?.close(); continue; }
+          if (node.width !== bitmap.width || node.height !== bitmap.height) { node.width = bitmap.width; node.height = bitmap.height; }
+          node.getContext("2d")?.drawImage(bitmap, 0, 0); bitmap.close();
+          if (!streamed) { streamed = true; setStreaming(true); setStatus("Live browser · streaming"); callbacks.current.onLoaded?.(); }
+        }
+      } finally { painting = false; }
+    };
+    const stream = async () => {
+      let frames = 0;
+      try {
+        const response = await openVisionScreenStream(apiUrl, sessionId, abort.signal);
+        const answer = screenStreamAnswer(response.status, response.headers.get("content-type"), Boolean(response.body));
+        if (answer !== "frames") await response.body?.cancel().catch(() => undefined);
+        if (abort.signal.aborted) return;
+        if (answer === "denied") { denied(); return; }
+        if (answer === "waiting") { if (!streamed) setStatus("Waiting for the browser to start…"); timer = setTimeout(stream, 1000); return; }
+        // A session is marked running a moment before its browser exists, and the worker refuses until then.
+        if (answer === "unavailable" && ++refusals <= 5) { if (!streamed) setStatus("Waiting for the browser to start…"); timer = setTimeout(stream, 1000); return; }
+        if (answer === "frames") {
+          const parse = createScreenStreamParser(), reader = response.body!.getReader();
+          streamed = false; refusals = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            for (const frame of parse(value)) { frames += 1; pending = frame; void paint(); }
+          }
+        } else if (answer === "unsupported") streamSupported = false;
+      } catch { /* a dropped connection or an unreadable stream: decided below */ }
+      if (abort.signal.aborted) return;
+      // A stream that delivered frames ended on purpose (the worker closes it every few minutes): connect again.
+      if (frames > 0) { timer = setTimeout(stream, 300); return; }
+      void load();
+    };
+    void (live ? stream() : load());
     return () => { abort.abort(); if (timer) clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [apiUrl, sessionId, live, saved, label]);
   const targetBounds = image && target ? verifiedTargetPosition(target, image, container) : null;
@@ -145,7 +198,8 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
       <p role="status" className="min-w-0 flex-1 rounded-md bg-background px-2.5 py-0.5 text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]">{status}</p>
     </div>
     <div ref={viewport} className={cn("relative grid min-h-0 place-items-center overflow-hidden bg-muted/40", compact ? "h-36" : "aspect-video min-[900px]:aspect-auto min-[900px]:flex-1")}>
-      {url ? <img key={url} src={url} alt="Vision browser screen" className="block size-full min-h-0 object-contain" onLoad={(event) => {
+      {live && <canvas ref={canvas} role="img" aria-label="Vision browser screen" data-testid="vision-screen-stream" hidden={!streaming} className="block size-full min-h-0 object-contain" />}
+      {streaming ? null : url ? <img src={url} alt="Vision browser screen" className="block size-full min-h-0 object-contain" onLoad={(event) => {
         setImage({ url, width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight });
         callbacks.current.onLoaded?.();
       }} onError={() => { setUrl(null); setImage(null); setStatus("Screen could not be displayed."); callbacks.current.onUnavailable?.(); }} /> : <p className="p-4 text-center text-sm text-muted-foreground">{live ? "Waiting for a browser frame…" : missing}</p>}

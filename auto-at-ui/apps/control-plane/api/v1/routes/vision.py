@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
+import anyio
 from agents.shared.vision_providers import VisionProviderId
 from application.agent_task_consistency import read_consistency
 from application.agent_task_draft import (
@@ -29,7 +30,11 @@ from application.vision_replay import (
     VisionReplayNotFoundError,
 )
 from application.vision_results import VisionResults, VisionRevisionChanged
-from application.vision_screen import VisionScreen, VisionScreenUnavailable
+from application.vision_screen import (
+    VisionScreen,
+    VisionScreenStream,
+    VisionScreenUnavailable,
+)
 from application.vision_trajectory import VisionTrajectory, VisionTrajectoryNotFoundError
 from auto_at.contracts.codex_bridge import CodexBridgeReadiness, CodexInputPolicy
 from config import Settings, get_settings
@@ -70,6 +75,7 @@ from api.v1.dependencies.vision import (
     vision_policy_correlation_id,
     vision_reload,
     vision_screen,
+    vision_screen_stream,
     vision_submit,
 )
 from api.v1.routes.activities import ActivityResponse, _sse_event
@@ -92,6 +98,55 @@ async def read_live_screen(
         return Response(status_code=503, headers={"Cache-Control": "no-store", "Retry-After": "2"})
     return Response(image, status_code=200 if image is not None else 204,
                     media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/explorations/{session_id}/screen/stream")
+async def stream_live_screen(
+    session_id: UUID,
+    tenant_id: Annotated[str, Depends(current_tenant)],
+    principal: Annotated[Principal, Depends(current_principal)],
+    service: Annotated[VisionScreenStream, Depends(vision_screen_stream)],
+) -> Response:
+    """Relay the worker's live viewport stream (multipart JPEG) to an authorized viewer.
+
+    The worker ends every connection after one minute, so a viewer is authorized again each time
+    it reconnects. 204: the session is not running. 503: the worker gave no stream.
+    """
+    quiet = {"Cache-Control": "private, no-store"}
+    try:
+        frames = service.open(tenant_id=tenant_id, principal=principal, session_id=session_id)
+    except VisionReplayNotFoundError:
+        raise HTTPException(404, "Screen unavailable.") from None
+    if frames is None:
+        return Response(status_code=204, headers=quiet)
+
+    async def close() -> None:
+        # A disconnecting viewer cancels this request; the worker connection is still closed.
+        with anyio.CancelScope(shield=True):
+            await frames.aclose()
+
+    try:
+        media_type = (await anext(frames)).decode("ascii")
+    except Exception:
+        await close()
+        return Response(status_code=503, headers={**quiet, "Retry-After": "2"})
+    except BaseException:
+        await close()
+        raise
+
+    async def body():
+        try:
+            async for chunk in frames:
+                yield chunk
+        except Exception:
+            # The worker went away; the viewer reconnects or falls back to the one-second preview.
+            return
+        finally:
+            await close()
+
+    return StreamingResponse(
+        body(), media_type=media_type, headers={**quiet, "X-Accel-Buffering": "no"},
+    )
 
 
 class VisionPolicyResponse(BaseModel):

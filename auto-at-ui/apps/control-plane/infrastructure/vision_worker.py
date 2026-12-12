@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import AsyncIterator
 from hashlib import sha256
 from time import monotonic
 from uuid import UUID
@@ -61,6 +62,8 @@ class VisualWorkerUnreachable(VisualWorkerUnavailable):
 # A worker that is restarting refuses connections for a few seconds. Opening a session is the
 # only request repeated, because nothing can have run yet; the waits total seven seconds.
 OPEN_CONNECT_RETRY_DELAYS = (1.0, 2.0, 4.0)
+SCREEN_STREAM_MEDIA_TYPE = "multipart/x-mixed-replace"
+SCREEN_STREAM_READ_SECONDS = 10.0
 
 
 class HttpVisualWorker:
@@ -196,6 +199,27 @@ class HttpVisualWorker:
         if content_type != "image/png" or not data.startswith(b"\x89PNG\r\n\x1a\n"):
             raise VisualWorkerUnavailable("worker screen invalid")
         return data
+
+    async def screen_stream(self, identity: VisualWorkerIdentity) -> AsyncIterator[bytes]:
+        """Relay the worker's live multipart JPEG stream; the first item is its content type.
+
+        The worker repeats a still frame every two seconds, so ten silent seconds mean it is gone.
+        """
+        try:
+            async with self._client.stream(
+                "GET", f"{self._base}/visual-explorations/{identity.session_id}/screen-stream",
+                headers=self._headers(identity),
+                timeout=httpx.Timeout(4, read=SCREEN_STREAM_READ_SECONDS),
+            ) as response:
+                content_type = response.headers.get("content-type", "")
+                live = content_type.startswith(SCREEN_STREAM_MEDIA_TYPE)
+                if response.status_code != 200 or not live:
+                    raise VisualWorkerUnavailable("worker screen stream unavailable")
+                yield content_type.encode("ascii", "ignore")
+                async for chunk in response.aiter_bytes():
+                    yield chunk
+        except httpx.HTTPError:
+            raise VisualWorkerUnavailable("visual worker transport unavailable") from None
 
     async def origins(self, identity: VisualWorkerIdentity) -> VisualWorkerOriginObservations:
         data, _ = await self._request(

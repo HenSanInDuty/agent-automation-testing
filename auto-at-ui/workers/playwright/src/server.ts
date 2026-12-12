@@ -2,10 +2,13 @@ import { createServer, type IncomingMessage } from "node:http";
 
 import { executeRequest, preflightPlaywrightTestSource } from "./execute.js";
 import { executionContext, logEvent } from "./observability.js";
+import { openVisionDisplay } from "./vision-display.js";
 import { visualHttpHandler } from "./vision-http.js";
 
 const port = Number(process.env.PORT ?? "7100");
-const handleVisual = visualHttpHandler(process.env.ARTIFACT_ROOT ?? "/artifacts", () => process.env.VISION_WORKER_SECRET);
+// `VISION_LIVE_DISPLAY=xvfb`: agent sessions run a headed browser on a private virtual display (needs Xvfb).
+const handleVisual = visualHttpHandler(process.env.ARTIFACT_ROOT ?? "/artifacts", () => process.env.VISION_WORKER_SECRET,
+  process.env.VISION_LIVE_DISPLAY === "xvfb" ? () => openVisionDisplay(process.env) : undefined);
 const activeExecutions = new Map<string, AbortController>();
 const cancelledRuns = new Set<string>();
 

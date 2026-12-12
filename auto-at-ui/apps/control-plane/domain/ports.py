@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractContextManager
 from datetime import datetime
 from pathlib import Path
@@ -253,6 +253,8 @@ class VisualWorkerTransport(Protocol):
     async def origins(self, identity: VisualWorkerIdentity) -> VisualWorkerOriginObservations: ...
 
     async def screen(self, identity: VisualWorkerIdentity) -> bytes: ...
+
+    def screen_stream(self, identity: VisualWorkerIdentity) -> AsyncIterator[bytes]: ...
 
     async def open(self, request: VisualWorkerOpen) -> str: ...
 

@@ -1,13 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { applyVisualAction, closeVisualSession, observeVisualTreeState, openVisualSession } from "./vision.js";
 import { requireVision, uuid, VisionWorkerError, type VisualOperation } from "./vision-contract.js";
+import type { VisionDisplayFactory } from "./vision-display.js";
 import { VisualOperationWorker } from "./vision-operations.js";
 import { traceContext } from "./observability.js";
 import { logVisionEvent, visionErrorDetails, visionErrorType, visionLogScope } from "./vision-observability.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
-export function visualHttpHandler(root: string, secret: () => string | undefined) {
-  const worker = new VisualOperationWorker(root);
+export const SCREEN_STREAM_BOUNDARY = "auto-at-frame";
+export function visualHttpHandler(root: string, secret: () => string | undefined, display?: VisionDisplayFactory) {
+  const worker = new VisualOperationWorker(root, undefined, display);
   return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const url = request.url ?? "", method = request.method;
     const started = performance.now();
@@ -92,6 +94,29 @@ export function visualHttpHandler(root: string, secret: () => string | undefined
             fields.stage = "live_screen";
             const frame = await worker.screen(headerIdentity, sessionId);
             response.writeHead(200, { "content-type": "image/png", "cache-control": "no-store" }).end(frame); return;
+          } else if (parts.length === 4 && parts[3] === "screen-stream" && method === "GET") {
+            fields.stage = "live_screen_stream";
+            // multipart/x-mixed-replace: each part is one JPEG. The boundary follows the image at once, so a reader
+            // has the whole frame without waiting for the next one. A viewer that reads slowly skips frames.
+            let open = false, ended = false;
+            const begin = () => {
+              if (open) return;
+              open = true;
+              response.writeHead(200, { "content-type": `multipart/x-mixed-replace; boundary=${SCREEN_STREAM_BOUNDARY}`,
+                "cache-control": "no-store", "x-accel-buffering": "no" });
+              response.write(`--${SCREEN_STREAM_BOUNDARY}\r\n`);
+            };
+            const leave = await worker.watchScreen(headerIdentity, sessionId, (jpeg) => {
+              if (ended) return;
+              begin();
+              if (response.writableNeedDrain) return;
+              response.write(Buffer.concat([
+                Buffer.from(`Content-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`), jpeg,
+                Buffer.from(`\r\n--${SCREEN_STREAM_BOUNDARY}\r\n`)]));
+            }, () => { if (!ended) { ended = true; begin(); response.end(); } });
+            begin();
+            response.once("close", leave);
+            return;
           } else if (parts[3] === "operations") {
             fields.stage = operationId === "prepare" ? "operation_prepare" :
               parts[5] === "execute" ? "operation_execute" : parts[5] === "ack" ? "operation_ack" :

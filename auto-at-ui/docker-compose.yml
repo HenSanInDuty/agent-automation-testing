@@ -86,6 +86,9 @@ services:
       PROGRESS_CALLBACK_URL: http://control-plane:7000/api/v1/internal/worker-progress
       PROGRESS_CALLBACK_SECRET: ${WORKER_PROGRESS_CALLBACK_SECRET:-}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
+      # ADR-050: agent sessions run a headed browser on a per-session virtual display, the source of the live view.
+      # Set VISION_LIVE_DISPLAY=headless to go back to a headless browser.
+      VISION_LIVE_DISPLAY: ${VISION_LIVE_DISPLAY:-xvfb}
     depends_on:
       artifact-init:
         condition: service_completed_successfully
@@ -96,9 +99,11 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    pids_limit: 256
-    mem_limit: 1g
-    cpus: 1.0
+    pids_limit: 512
+    mem_limit: 1536m
+    # Two CPUs: with one, the page is starved and its clock cannot be stopped in time (ADR-048); measured for the
+    # headless capture loop and for the virtual display (ADR-050).
+    cpus: 2.0
     volumes:
       - execution-artifacts:/artifacts
     expose:

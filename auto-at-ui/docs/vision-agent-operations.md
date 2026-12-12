@@ -118,9 +118,39 @@ are not retried. Hugging Face still makes one attempt. No provider fallback or
 browser-action replay occurs. Each retry resends the same image/prompt and retains
 the per-attempt token cap; up to three provider calls may be charged per batch.
 
-The dashboard polls the private `/api/v1/vision/explorations/{id}/screen` endpoint
-once per second after each response. This is a live screenshot preview, not a
-video recording. Safe progress events arrive through the existing SSE endpoint,
+While a session runs, the dashboard reads the private
+`/api/v1/vision/explorations/{id}/screen/stream` endpoint: a
+`multipart/x-mixed-replace` stream with one JPEG per part. The worker captures the
+viewport of the session's current page about five times a second and sends a
+frame only when it differs from the one before; a still page repeats its last
+frame every two seconds. (Chromium's screencast was tried and dropped: it reads
+back every compositor frame and starved the page on the worker.) The worker
+container needs two CPUs for this: with one, a viewer slows the page enough
+that its clock cannot be stopped after an operation and the session ends
+`initial_capture_failed`. The control plane authorizes the
+viewer once per connection (same `READ` check as the preview) and relays the
+bytes without holding a database session. The worker ends each connection after
+one minute and allows four viewers per session; the dashboard reconnects, which
+authorizes it again, so a revoked viewer loses the stream within a minute. A frame
+over the session's screenshot byte limit ends the stream. The capture loop exists only while someone watches, never
+takes the action lock and never renews the idle lease. Nothing is stored: this is
+a live view, not a video recording.
+
+Display mode (ADR-050, the compose default since 2026-12-13): with
+`VISION_LIVE_DISPLAY=xvfb` on the worker, each session runs Chromium headed on its own `Xvfb` display and the stream is read
+from that display's framebuffer (about fifteen reads a second, a frame only when
+the display changed) instead of from Chromium. The display has no VNC server and
+no input path. The window is sized so the page area is exactly the session
+viewport; if that cannot be reached the session does not open. Set the variable to
+`headless` for headless Chromium and the capture loop described above; a worker
+started without the variable (outside compose) is headless too. Either way the
+worker needs two CPUs.
+
+If the stream is unavailable (an older worker or control plane, a proxy that does
+not pass it through, a server error), the dashboard falls back to polling the
+`/api/v1/vision/explorations/{id}/screen` endpoint once per second after each
+response and tries the stream again every ten seconds. Safe progress events
+arrive through the existing SSE endpoint,
 with five-second polling if the stream disconnects. Completed sessions show the
 last retained page screenshot, or an explicit capture failure, without polling
 the worker.

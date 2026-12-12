@@ -118,6 +118,10 @@ export async function getVisionScreen(apiUrl: string, sessionId: string, signal?
   if (!response.ok) throw new ControlPlaneError(response.status, "Live screen unavailable.");
   return response.status === 204 ? null : response.blob();
 }
+/** Live viewport stream (`multipart/x-mixed-replace` JPEG); 204 while the session is not running. */
+export function openVisionScreenStream(apiUrl: string, sessionId: string, signal?: AbortSignal): Promise<Response> {
+  return fetch(`${apiUrl}/api/v1/vision/explorations/${encodeURIComponent(sessionId)}/screen/stream`, { credentials: "include", signal, cache: "no-store" });
+}
 export function deleteOperationFrames(apiUrl: string, sessionId: string, frameId?: string) {
   return apiRequest<void>(apiUrl, `/api/v1/vision/explorations/${encodeURIComponent(sessionId)}/operation-frames${frameId ? `/${encodeURIComponent(frameId)}` : ""}`, { method: "DELETE", body: JSON.stringify({ confirm: true }) });
 }

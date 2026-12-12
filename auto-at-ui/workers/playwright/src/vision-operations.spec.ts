@@ -1288,3 +1288,67 @@ test("HTTP endpoints require secret, scoped identity, bounded body and matching 
     expect((await fetch(`${url}/${identity.session_id}`, { method: "DELETE", headers: scopeHeaders })).status).toBe(200);
   } finally { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
+
+test("live screen stream pushes JPEG frames, respects scope and the viewer limit, and ends with the session", async () => {
+  await setup();
+  const none = () => undefined;
+  await expect(worker.watchScreen({ ...identity, tenant_id: "other" }, identity.session_id, none, none)).rejects.toThrow("scope_mismatch");
+  await expect(worker.watchScreen({ ...identity, fencing_token: 2 }, identity.session_id, none, none)).rejects.toThrow("stale_fencing_token");
+  const frames: Buffer[] = [];
+  let ended = 0;
+  const leave = await worker.watchScreen(identity, identity.session_id, (jpeg) => frames.push(jpeg), () => { ended += 1; });
+  await expect.poll(() => frames.length).toBeGreaterThan(0);
+  expect(frames[0].subarray(0, 3).toString("hex")).toBe("ffd8ff");
+  // A viewer that joins later gets the last frame at once, although the page is still.
+  const late: Buffer[] = [];
+  const others = [await worker.watchScreen(identity, identity.session_id, (jpeg) => late.push(jpeg), none)];
+  expect(late).toHaveLength(1);
+  others.push(await worker.watchScreen(identity, identity.session_id, none, none));
+  others.push(await worker.watchScreen(identity, identity.session_id, none, none));
+  await expect(worker.watchScreen(identity, identity.session_id, none, none)).rejects.toThrow("session_busy");
+  for (const stop of others) stop();
+  // A still page repeats its last frame so the connection stays alive.
+  const seen = frames.length;
+  await expect.poll(() => frames.length, { timeout: 6000 }).toBeGreaterThan(seen);
+  // Watching takes no action lock and creates no operation.
+  const prepared = await worker.prepare(command({ kind: "wait", duration_ms: 300 }));
+  const result = await worker.execute(executeCommand(prepared));
+  expect(result.operation.sequence).toBe(2);
+  expect(result.operation.status).toBe("completed");
+  await worker.close(identity, identity.session_id);
+  closed = true;
+  await expect.poll(() => ended, { timeout: 3000 }).toBe(1);
+  leave();
+  expect(ended).toBe(1);
+  await expect(worker.watchScreen(identity, identity.session_id, none, none)).rejects.toThrow("session_unavailable");
+});
+
+test("displaymode: a session with a display launches headed on it and always gives the display back", async () => {
+  const launches: Parameters<typeof chromium.launch>[0][] = [];
+  let closes = 0, fail = true;
+  let headed: Browser | undefined;
+  const display = { name: ":77", framebuffer: join(root, "no-such-screen"), env: { DISPLAY: ":77", KEPT: "yes" }, close: () => { closes++; } };
+  const displayed = new VisualOperationWorker(root, async (options) => {
+    launches.push(options);
+    if (fail) throw new Error("launch refused");
+    // The host has no X display: run the same session headless, the launch options are what is under test.
+    headed = await chromium.launch({ timeout: options?.timeout });
+    return headed;
+  }, async () => display);
+  const session = { ...identity, session_id: randomUUID() };
+  const request = { ...session, target_url: target.origin, allowed_origins: [target.origin],
+    deadline: new Date(Date.now() + 60_000).toISOString(), max_session_seconds: 60,
+    max_states: 20, max_hops: 10, max_screenshot_bytes: 1_000_000 };
+  // A browser that does not start: the display is closed and the error is the launch's own.
+  await expect(displayed.open(request)).rejects.toThrow();
+  expect(closes).toBe(1);
+  expect(launches[0]).toMatchObject({ headless: false, env: display.env });
+  expect(launches[0]?.args).toContain("--window-size=1280,807");
+  // A browser that starts: the session opens, and the display goes when the browser does.
+  fail = false;
+  await displayed.open(request);
+  expect(closes).toBe(1);
+  await displayed.close(session, session.session_id);
+  await expect.poll(() => closes, { timeout: 5000 }).toBe(2);
+  expect(headed?.isConnected()).toBe(false);
+});
