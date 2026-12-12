@@ -460,9 +460,9 @@ export async function observeDom(page: Page, request: VisualWorkerObserveDom,
   // Phase 02: the repeated walk replaced the first walk's skips. A first-walk candidate that motion invalidated and
   // that has no bound twin now is still a miss: count it with its original reason, so coverage_limited is logged.
   // Twin = same role, name and kind, the fields the fingerprint's identity covers (vision-checkpoints.ts:162-168).
-  const twins = elements.map(item => [item.role, item.name, item.button_kind].join(" "));
+  const twins = elements.map(item => [item.role, item.name, item.button_kind].join("\0"));
   for (const miss of lost) {
-    const at = twins.indexOf([miss.role, miss.name, miss.button_kind].join(" "));
+    const at = twins.indexOf([miss.role, miss.name, miss.button_kind].join("\0"));
     if (at >= 0) twins.splice(at, 1);
     else { skip(miss.reason); unsupported.add("unbound_target"); }
   }

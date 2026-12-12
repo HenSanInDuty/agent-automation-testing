@@ -367,7 +367,8 @@ def test_worker_dom_skips_private_inputs_and_redacts_sensitive_names():
     """Static guard (the browser spec is the behaviour proof): password/hidden are skipped before
     any name is read and the sensitive-name regex still ships in the observation."""
     source = (ROOT / "workers/playwright/src/vision-dom.ts").read_text("utf-8")
-    assert 'type === "password" || type === "hidden"' in source and "private_input" in source
+    # ADR-046: a password input is read as a control only on an owned test target (`credentials`).
+    assert 'type === "hidden" || (type === "password" && !credentials)' in source and "private_input" in source
     assert "password|passwd|secret|token" in source
     assert "[redacted]" in source.replace(chr(92), "")
 
