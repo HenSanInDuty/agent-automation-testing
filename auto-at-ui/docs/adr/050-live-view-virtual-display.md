@@ -114,6 +114,8 @@ fills one CPU: **the worker still needs two CPUs in this mode.**
 - The worker specs run headless on the host; headed mode is covered by unit tests with a fake window, framebuffer and
   X server (`vision-display.spec.ts`, and one session-level case in `vision-operations.spec.ts`) and by the live
   runs, not by a browser test in CI.
+- Several viewers (2026-12-13, one mongchiton.vn session, five viewers started together): four received the same
+  35 frames, the fifth was refused for the whole session, and the session ended with the right verdict.
 - `-ac` turns off X access control on the per-session display. Any process in the worker container running as the
   same user could already read the browser's memory and temp directory, so this adds little; per-session xauth
   would be the stricter form and is not done.
