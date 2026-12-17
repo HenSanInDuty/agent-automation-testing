@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dialogKeyboardAction, initialDialogFocus } from "./confirm-dialog-model.ts";
-import { isActiveRoute, isPublicRoute, loginRedirectPath, nextDrawerState, postLoginPath, safeNextPath, tenantSelectionPath } from "./app-shell-state.ts";
+import { isActiveRoute, isPublicRoute, loginRedirectPath, navigationItems, nextDrawerState, postLoginPath, safeNextPath, tenantSelectionPath } from "./app-shell-state.ts";
 import { stateAccessibility } from "./state-model.ts";
 import { statusLabel, statusTone } from "./status-model.ts";
 
@@ -24,6 +24,9 @@ test("responsive navigation opens only on toggle and closes for escape or naviga
   assert.equal(nextDrawerState(true, "navigate"), false);
   assert.equal(isActiveRoute("/agent/drafts/one", "/agent"), true);
   assert.equal(isActiveRoute("/runs", "/"), false);
+  assert.equal(isActiveRoute("/checklists", "/checklists"), true);
+  assert.equal(isActiveRoute("/checklists/abc", "/checklists"), true);
+  assert.equal(navigationItems.some((item) => item.href === "/checklists"), true);
 });
 
 test("confirmation keyboard handling protects focus and does not dismiss a busy decision", () => {

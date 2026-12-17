@@ -663,7 +663,7 @@ def test_publisher_browser_bfs_commits_live_frames_and_verified_sibling_restore(
             assert len(events) == 1
             assert events[0].tenant_id == scope.tenant_id
             assert events[0].event_metadata == {
-                "origin": "https://cdn.fixture.test", "request_kind": "resource",
+                "origins": [{"origin": "https://cdn.fixture.test", "request_kind": "resource"}],
             }
     if variant == "initial_capture_failed":
         assert record.state == "unavailable"

@@ -76,7 +76,7 @@ export async function getVisualReplayFrameBlob(apiUrl: string, sessionId: string
 }
 export function deleteVisualReplayFrame(apiUrl: string, sessionId: string, frameId: string) { return apiRequest<void>(apiUrl, `/api/v1/vision/explorations/${sessionId}/replay-frames/${frameId}`, { method: "DELETE", body: JSON.stringify({ confirm: true }) }); }
 export function deleteVisualReplayFrames(apiUrl: string, sessionId: string) { return apiRequest<void>(apiUrl, `/api/v1/vision/explorations/${sessionId}/replay-frames`, { method: "DELETE", body: JSON.stringify({ confirm: true }) }); }
-export function listVisionProgress(apiUrl: string, id: string) { return apiRequest<VisionProgressActivity[]>(apiUrl, `/api/v1/vision/explorations/${id}/activities`); }
+export function listVisionProgress(apiUrl: string, id: string, after?: string) { return apiRequest<VisionProgressActivity[]>(apiUrl, `/api/v1/vision/explorations/${id}/activities${after ? `?after=${encodeURIComponent(after)}` : ""}`); }
 export function visionProgressStreamUrl(apiUrl: string, id: string) { return `${apiUrl}/api/v1/vision/explorations/${encodeURIComponent(id)}/activities/stream`; }
 export function listVisionDebugEvidence(apiUrl: string, id: string) { return apiRequest<VisionDebugEvidence[]>(apiUrl, `/api/v1/vision/explorations/${id}/debug-evidence`); }
 export function getVisionDebugEvidence(apiUrl: string, sessionId: string, evidenceId: string) { return apiRequest<VisionDebugEvidencePayload>(apiUrl, `/api/v1/vision/explorations/${sessionId}/debug-evidence/${evidenceId}`); }

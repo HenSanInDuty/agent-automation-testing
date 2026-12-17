@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from auto_at.contracts.execution import (
+    ArtifactPolicy,
     PlaywrightTestSourceMode,
 )
 from auto_at.contracts.execution import (
@@ -44,3 +45,30 @@ def test_generated_test_request_fixture_validates_against_execution_contract_v1(
 
     assert request.contract_version == "v1"
     assert config.mode == "playwright_test_source"
+
+
+def test_default_artifact_policy_keeps_trace_and_video_only_for_a_failing_run() -> None:
+    policy = ArtifactPolicy()
+
+    assert (policy.trace_on_success, policy.video_on_success) == (False, False)
+    assert policy.screenshot_on_success is True
+    assert (policy.trace_on_failure, policy.video_on_failure, policy.screenshot_on_failure) == (
+        True,
+        True,
+        True,
+    )
+    # The default also applies when a request leaves the whole policy out.
+    request = ExecutionRequest.model_validate(
+        {k: v for k, v in load_fixture("request.web-ui.json").items() if k != "artifact_policy"}
+    )
+    assert request.artifact_policy == policy
+    assert request.contract_version == "v1"
+
+
+def test_fixtures_that_state_their_policy_keep_it() -> None:
+    request = ExecutionRequest.model_validate(load_fixture("request.web-ui.json"))
+
+    assert (request.artifact_policy.trace_on_success, request.artifact_policy.video_on_success) == (
+        True,
+        True,
+    )

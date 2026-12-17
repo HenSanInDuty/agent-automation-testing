@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -679,3 +680,135 @@ class OutboxEventModel(TenantRecord, Base):
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
     payload: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ChecklistUploadModel(TenantRecord, Base):
+    """The original uploaded file (kept in RustFS); `state` is stored / parsed / deleted."""
+
+    __tablename__ = "checklist_uploads"
+    __table_args__ = (
+        Index("ix_checklist_uploads_project_created", "tenant_id", "project_id", "created_at"),
+        # A deleted upload frees its sha256 so the same file can be uploaded again.
+        Index(
+            "uq_checklist_uploads_live_sha256", "tenant_id", "project_id", "sha256",
+            unique=True, postgresql_where=text("state <> 'deleted'"),
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"))
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    storage_key: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+
+
+class ChecklistModel(TenantRecord, Base):
+    """One sheet of an upload, read with a column map; the state machine is in the domain."""
+
+    __tablename__ = "checklists"
+    __table_args__ = (UniqueConstraint("upload_id", "sheet_name", name="uq_checklists_sheet"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    upload_id: Mapped[UUID] = mapped_column(ForeignKey("checklist_uploads.id"))
+    sheet_name: Mapped[str] = mapped_column(String(200))
+    column_map: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
+    target_url: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(String(32))
+    plan_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolved_plan_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+
+
+class ChecklistRowModel(TenantRecord, Base):
+    __tablename__ = "checklist_rows"
+    __table_args__ = (UniqueConstraint("checklist_id", "row_no", name="uq_checklist_rows_no"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    checklist_id: Mapped[UUID] = mapped_column(ForeignKey("checklists.id"))
+    row_no: Mapped[int] = mapped_column(Integer)
+    page: Mapped[str] = mapped_column(Text, default="")
+    area: Mapped[str] = mapped_column(Text, default="")
+    item: Mapped[str] = mapped_column(Text, default="")
+    content: Mapped[str] = mapped_column(Text, default="")
+    label: Mapped[str] = mapped_column(Text, default="")
+    orig_desktop: Mapped[str] = mapped_column(Text, default="")
+    orig_mobile: Mapped[str] = mapped_column(Text, default="")
+    plan: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    plan_source: Mapped[str | None] = mapped_column(String(16), nullable=True)  # model / human
+    edited_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    resolve: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+
+
+class ChecklistAnalysisModel(TenantRecord, Base):
+    __tablename__ = "checklist_analyses"
+    __table_args__ = (
+        UniqueConstraint(
+            "checklist_id", "input_hash", "batch_no", name="uq_checklist_analyses_batch"
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    checklist_id: Mapped[UUID] = mapped_column(ForeignKey("checklists.id"))
+    batch_no: Mapped[int] = mapped_column(Integer)
+    provider: Mapped[str] = mapped_column(String(64))
+    model: Mapped[str] = mapped_column(String(200))
+    prompt_version: Mapped[str] = mapped_column(String(100))
+    input_hash: Mapped[str] = mapped_column(String(64))
+    output: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    state: Mapped[str] = mapped_column(String(32))
+    failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+
+
+class ChecklistApprovalModel(TenantRecord, Base):
+    __tablename__ = "checklist_approvals"
+    __table_args__ = (
+        # One immutable approval per plan hash; rejections may repeat.
+        Index(
+            "uq_checklist_approvals_approved_hash", "checklist_id", "plan_hash",
+            unique=True, postgresql_where=text("approved"),
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    checklist_id: Mapped[UUID] = mapped_column(ForeignKey("checklists.id"), index=True)
+    plan_hash: Mapped[str] = mapped_column(String(64))
+    approved: Mapped[bool] = mapped_column(Boolean)
+    decided_by: Mapped[str] = mapped_column(String(200))
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What was approved, enough to render it again without the model (set on approvals only).
+    plan_snapshot: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+
+
+class ChecklistResultModel(TenantRecord, Base):
+    __tablename__ = "checklist_results"
+    __table_args__ = (
+        UniqueConstraint("approval_id", "row_id", "viewport", name="uq_checklist_results_cell"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    checklist_id: Mapped[UUID] = mapped_column(ForeignKey("checklists.id"), index=True)
+    approval_id: Mapped[UUID] = mapped_column(ForeignKey("checklist_approvals.id"))
+    row_id: Mapped[UUID] = mapped_column(ForeignKey("checklist_rows.id"))
+    viewport: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16))
+    run_id: Mapped[UUID | None] = mapped_column(ForeignKey("test_runs.id"), nullable=True)
+    test_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    session_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("visual_exploration_sessions.id"), nullable=True
+    )
+    detail: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )

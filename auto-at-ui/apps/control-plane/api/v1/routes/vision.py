@@ -78,7 +78,7 @@ from api.v1.dependencies.vision import (
     vision_screen_stream,
     vision_submit,
 )
-from api.v1.routes.activities import ActivityResponse, _sse_event
+from api.v1.routes.activities import STREAM_CURSOR_LOOKBACK, ActivityResponse, _sse_event
 
 router = APIRouter(prefix="/vision", tags=["vision"])
 
@@ -662,6 +662,7 @@ def _session_activities(
     tenant_id: str,
     principal: Principal,
     settings: Settings,
+    after: datetime | None = None,
 ) -> list[ActivityResponse]:
     """Load only one authorized session's independently redacted progress records."""
     with create_session_factory(settings)() as session:
@@ -674,7 +675,7 @@ def _session_activities(
         except AuthorizationError as error:
             raise HTTPException(status_code=404, detail="Visual exploration not found.") from error
         events = SqlAlchemyActivityEventRepository(session).list(
-            tenant_id, visual_exploration_session_id=session_id
+            tenant_id, visual_exploration_session_id=session_id, after=after
         )
     return [ActivityResponse.model_validate(event, from_attributes=True) for event in events]
 
@@ -688,8 +689,9 @@ def list_exploration_activities(
     tenant_id: Annotated[str, Depends(current_tenant)],
     principal: Annotated[Principal, Depends(current_principal)],
     settings: Annotated[Settings, Depends(get_settings)],
+    after: datetime | None = None,
 ) -> list[ActivityResponse]:
-    return _session_activities(session_id, tenant_id, principal, settings)
+    return _session_activities(session_id, tenant_id, principal, settings, after)
 
 
 @router.get("/explorations/{session_id}/activities/stream")
@@ -703,6 +705,7 @@ async def stream_exploration_activities(
     """Stream one authorized session's safe activity history, then five-second updates."""
     initial = _session_activities(session_id, tenant_id, principal, settings)
     seen = {str(event.id) for event in initial}
+    cursor = max((event.occurred_at for event in initial), default=None)
     if last_event_id:
         try:
             resume_at = next(
@@ -715,16 +718,21 @@ async def stream_exploration_activities(
     async def events():
         for event in initial:
             yield _sse_event(event)
+        nonlocal cursor
         while True:
             await asyncio.sleep(5)
+            after = None if cursor is None else cursor - STREAM_CURSOR_LOOKBACK
             try:
-                current = _session_activities(session_id, tenant_id, principal, settings)
+                current = await asyncio.to_thread(
+                    _session_activities, session_id, tenant_id, principal, settings, after
+                )
             except Exception:
                 # A failed refresh closes the stream so EventSource can use polling fallback.
                 return
             fresh = [event for event in current if str(event.id) not in seen]
             for event in fresh:
                 seen.add(str(event.id))
+                cursor = event.occurred_at if cursor is None else max(cursor, event.occurred_at)
                 yield _sse_event(event)
             yield ": keepalive\n\n"
 

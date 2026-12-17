@@ -14,6 +14,7 @@ import {
   validatePlaywrightTestSourceMode,
 } from "./contract.js";
 import { executionContext, logEvent, RunnerEventSink } from "./observability.js";
+import { createGate, GateCancelledError, maxConcurrentRuns, WorkerBusyError } from "./run-gate.js";
 
 export type Step =
   | { action: "goto"; url: string }
@@ -32,7 +33,17 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 const MAX_STEPS = 100;
 const MAX_TIMEOUT_MS = 10 * 60_000;
 
-class ExecutionTimeoutError extends Error {}
+export class ExecutionTimeoutError extends Error {}
+const RUN_TIMEOUT_MS = 65_000;
+// Control-plane waits 90 s on /execute (runners.py): queue wait + the 65 s run ceiling must stay under it.
+const DEFAULT_QUEUE_WAIT_MS = 20_000;
+/** One slot per Chromium-bearing run (/execute only; /preflight launches no browser). Exported for tests. */
+export const executionGate = createGate(maxConcurrentRuns());
+export { WorkerBusyError };
+const queueWaitMs = (): number => {
+  const value = Number(process.env.WORKER_QUEUE_WAIT_MS);
+  return Number.isInteger(value) && value >= 0 ? value : DEFAULT_QUEUE_WAIT_MS;
+};
 export class ExecutionCancelledError extends Error {}
 export type ProgressReporter = (stage: string, status: string, safeSummary: string) => void;
 export type SourcePreflightResult = { accepted: true } | { accepted: false; reason: string };
@@ -177,12 +188,123 @@ function policyResult(request: ExecutionRequestV1, startedAt: string, reason: st
   };
 }
 
+/** Infrastructure failure (not a policy decision): `errored`, never `policy_blocked`. */
+export function infraResult(request: ExecutionRequestV1, startedAt: string, kind: string, summary: string, detail: string): ExecutionResultV1 {
+  return {
+    contract_version: "v1", run_id: request.run_id, correlation_id: request.correlation_id,
+    status: "errored", started_at: startedAt, completed_at: new Date().toISOString(),
+    summary, artifacts: [],
+    runner_metadata: { browser: "chromium", source_hash: String(request.runner_config.source_hash ?? ""), policy_blocked: false, infra_error: kind, infra_reason: detail.slice(0, 500), evidence: {} },
+  };
+}
+
+const SPAWN_CODES = new Set(["EAGAIN", "ENOMEM", "EMFILE", "ENFILE"]);
+export function infraKindOf(error: unknown): { kind: string; summary: string } | undefined {
+  if (error instanceof ExecutionTimeoutError) {
+    return { kind: "timeout", summary: "Worker infrastructure error: the browser run exceeded the worker time limit." };
+  }
+  const code = (error as { code?: unknown } | null)?.code;
+  const text = error instanceof Error ? error.message : String(error);
+  if ((typeof code === "string" && SPAWN_CODES.has(code)) || /pthread_create|EAGAIN|Failed to launch|spawn \S+ E[A-Z]+/.test(text)) {
+    return { kind: "spawn", summary: "Worker infrastructure error: the browser process could not be started (worker resources exhausted)." };
+  }
+  return undefined;
+}
+
 async function filesBelow(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
   return (await Promise.all(entries.map(async (entry) => {
     const path = join(directory, entry.name);
     return entry.isDirectory() ? filesBelow(path) : [path];
   }))).flat();
+}
+
+/**
+ * `use.trace|video|screenshot` of the generated Playwright config.  A missing `*_on_success` falls back to the
+ * contract default (`ArtifactPolicy`): trace and video only when the run fails, the closing screenshot always.
+ */
+export function playwrightEvidenceModes(policy: ExecutionRequestV1["artifact_policy"]): { trace: string; video: string; screenshot: string } {
+  return {
+    trace: policy.trace_on_success ?? false ? "on" : "retain-on-failure",
+    video: policy.video_on_success ?? false ? "on" : "retain-on-failure",
+    screenshot: policy.screenshot_on_success ?? true ? "on" : "only-on-failure",
+  };
+}
+
+const MAX_REPORTED_TESTS = 200;
+const MAX_ERROR_MESSAGE_CHARS = 500;
+// Kinds the runner itself writes; a per-test kind must never reuse one of them.
+const RESERVED_KINDS = ["playwright-output", "origin-policy", "runner-log", "artifact-manifest"];
+
+export type ReportedAttachment = { name: string; kind: string };
+export type ReportedTest = {
+  title: string; status: string; flaky: boolean; retries: number; duration_ms: number;
+  error_message: string | null; annotations: Array<{ type: string; description: string }>;
+  attachments: ReportedAttachment[];
+};
+export type ParsedTestReport = {
+  tests: ReportedTest[]; tests_truncated: boolean;
+  /** Absolute attachment path -> its record in `tests`, so the caller can name the artifact. */
+  byPath: Map<string, ReportedAttachment>;
+};
+
+const slug = (value: string): string =>
+  value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9@]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "x";
+
+/**
+ * Pure: Playwright JSON reporter output -> one record per test.  Returns
+ * undefined when the report is not recognisable, so the caller omits `tests`.
+ */
+export function parseJsonReport(report: unknown): ParsedTestReport | undefined {
+  if (!isObject(report) || !Array.isArray(report.suites)) return undefined;
+  const found: Record<string, unknown>[] = [];
+  const walk = (suite: unknown): void => {
+    if (!isObject(suite)) return;
+    for (const spec of Array.isArray(suite.specs) ? suite.specs : []) {
+      if (!isObject(spec)) continue;
+      for (const item of Array.isArray(spec.tests) ? spec.tests : []) {
+        if (isObject(item)) found.push({ ...item, title: String(spec.title ?? "") });
+      }
+    }
+    (Array.isArray(suite.suites) ? suite.suites : []).forEach(walk);
+  };
+  report.suites.forEach(walk);
+
+  const used = new Set(RESERVED_KINDS);
+  const byPath = new Map<string, ReportedAttachment>();
+  const tests = found.slice(0, MAX_REPORTED_TESTS).map((item): ReportedTest => {
+    const results = (Array.isArray(item.results) ? item.results : []).filter(isObject);
+    const last = results.at(-1);
+    const firstError = Array.isArray(last?.errors) ? last.errors.find(isObject) : undefined;
+    const message = firstError?.message ?? (isObject(last?.error) ? last.error.message : undefined);
+    const attachments: ReportedAttachment[] = [];
+    for (const result of results) {
+      for (const attachment of Array.isArray(result.attachments) ? result.attachments : []) {
+        // Inline attachments have no file, hence no artifact to name.
+        if (!isObject(attachment) || typeof attachment.path !== "string") continue;
+        const base = `${slug(String(item.title))}-${slug(String(attachment.name ?? "file"))}`;
+        let kind = base;
+        for (let n = 2; used.has(kind); n += 1) kind = `${base}-${n}`;
+        used.add(kind);
+        const record = { name: String(attachment.name ?? ""), kind };
+        attachments.push(record);
+        byPath.set(resolve(attachment.path), record);
+      }
+    }
+    return {
+      title: String(item.title), flaky: item.status === "flaky",
+      status: typeof last?.status === "string" ? last.status : item.status === "skipped" ? "skipped" : "interrupted",
+      retries: Math.max(0, results.length - 1),
+      duration_ms: Math.round(results.reduce((sum, r) => sum + (typeof r.duration === "number" ? r.duration : 0), 0)),
+      error_message: typeof message === "string"
+        ? message.replace(/\u001b\[[0-9;]*m/g, "").slice(0, MAX_ERROR_MESSAGE_CHARS) : null,
+      annotations: (Array.isArray(item.annotations) ? item.annotations : []).filter(isObject).map((a) => (
+        { type: String(a.type ?? ""), description: String(a.description ?? "") })),
+      attachments,
+    };
+  });
+  return { tests, tests_truncated: found.length > MAX_REPORTED_TESTS, byPath };
 }
 
 /**
@@ -205,6 +327,8 @@ export async function preflightPlaywrightTestSource(value: unknown): Promise<Sou
     return { accepted: false, reason: error instanceof Error ? error.message : "invalid execution request" };
   }
 
+  // Not gated: `test --list` only loads the source in a node process, no Chromium, and the
+  // control-plane reads any preflight failure as "source is broken", so it must never queue or 503.
   const workspace = await mkdtemp(join(tmpdir(), "auto-at-preflight-"));
   try {
     const workerRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -247,7 +371,18 @@ async function executePlaywrightTestSource(
     return policyResult(request, startedAt, error instanceof Error ? error.message : String(error));
   }
   if (signal?.aborted) throw new ExecutionCancelledError("Browser run was cancelled.");
-  const workspace = await mkdtemp(join(tmpdir(), "auto-at-generated-"));
+  // Queue time is not run time: the 65 s ceiling below starts only after a slot is held.
+  let releaseSlot: () => void;
+  try {
+    releaseSlot = await executionGate.acquire(queueWaitMs(), signal);
+  } catch (error) {
+    if (error instanceof GateCancelledError) throw new ExecutionCancelledError("Browser run was cancelled.");
+    if (error instanceof WorkerBusyError) {
+      return infraResult(request, startedAt, "worker_busy", "Worker busy: no browser execution slot became free in time; retry the run.", error.message);
+    }
+    throw error;
+  }
+  const workspace = await mkdtemp(join(tmpdir(), "auto-at-generated-")).catch((error) => { releaseSlot(); throw error; });
   const artifacts: ExecutionResultV1["artifacts"] = [];
   const evidence: Record<string, { checksum: string; size: number }> = {};
   try {
@@ -259,15 +394,15 @@ async function executePlaywrightTestSource(
     await writeFile(join(workspace, "generated.spec.ts"), config.playwright_test_source, { mode: 0o400 });
     await writeFile(join(workspace, "package.json"), "{\"type\":\"module\"}\n", { mode: 0o400 });
     await symlink(join(workerRoot, "node_modules"), join(workspace, "node_modules"), "junction");
-    const trace = request.artifact_policy.trace_on_success ?? true ? "on" : "retain-on-failure";
-    const video = request.artifact_policy.video_on_success ?? true ? "on" : "retain-on-failure";
-    const screenshot = request.artifact_policy.screenshot_on_success ?? true ? "on" : "only-on-failure";
+    const { trace, video, screenshot } = playwrightEvidenceModes(request.artifact_policy);
     await writeFile(join(workspace, "playwright.config.ts"), `import { defineConfig } from '@playwright/test';\nexport default defineConfig({ testDir: '.', testMatch: 'generated.spec.ts', outputDir: ${JSON.stringify(resultDirectory)}, timeout: 60000, workers: 1, use: { trace: '${trace}', video: '${video}', screenshot: '${screenshot}', serviceWorkers: 'block' } });\n`, { mode: 0o400 });
     const workerHome = process.env.HOME ?? "/home/pwuser";
     const browserPath = existsSync("/ms-playwright")
       ? "/ms-playwright"
       : join(workerHome, ".cache", "ms-playwright");
-    const child = spawn(process.execPath, [runner, "test", "--config=playwright.config.ts", "--reporter=line"], {
+    // Outside `test-results`, so the report never becomes an artifact.
+    const jsonReport = join(workspace, "results.json");
+    const child = spawn(process.execPath, [runner, "test", "--config=playwright.config.ts", "--reporter=line,json"], {
       cwd: workspace,
       env: {
         PATH: process.env.PATH ?? "", HOME: workspace, TMPDIR: workspace,
@@ -276,6 +411,7 @@ async function executePlaywrightTestSource(
         PLAYWRIGHT_BROWSERS_PATH: browserPath,
         PLAYWRIGHT_ALLOWED_ORIGINS: JSON.stringify(config.allowed_origins),
         PLAYWRIGHT_POLICY_EVIDENCE: policyEvidence,
+        PLAYWRIGHT_JSON_OUTPUT_NAME: jsonReport,
         NODE_OPTIONS: `--require ${guard}`,
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -285,9 +421,11 @@ async function executePlaywrightTestSource(
     child.stderr.on("data", (chunk: Buffer) => output.push(chunk));
     const exit = await withinTimeout(new Promise<number | null>((resolveExit, reject) => {
       child.once("error", reject); child.once("exit", resolveExit);
-    }), 65_000, signal).catch((error) => { child.kill("SIGKILL"); throw error; });
+    }), RUN_TIMEOUT_MS, signal).catch((error) => { child.kill("SIGKILL"); throw error; });
     const policy = await readFile(policyEvidence, "utf8").catch(() => "[]");
     const policyViolations = JSON.parse(policy) as unknown;
+    // Missing or corrupt report: no `tests` key, everything else as before.
+    const report = parseJsonReport(await readFile(jsonReport, "utf8").then(JSON.parse).catch(() => undefined));
     const result = {
       contract_version: "v1" as const, run_id: request.run_id, correlation_id: request.correlation_id,
       status: exit === 0 ? "passed" as const : "failed" as const, started_at: startedAt,
@@ -299,18 +437,31 @@ async function executePlaywrightTestSource(
     };
     await addEvidence(artifactRoot, request.run_id, "playwright-output", "txt", "text/plain", Buffer.concat(output), artifacts, evidence);
     await addEvidence(artifactRoot, request.run_id, "origin-policy", "json", "application/json", policy, artifacts, evidence);
+    // One test keeps the legacy `playwright-N` kinds (existing runs and drafts are unchanged);
+    // several tests get `<title>-<attachment>` kinds so evidence can be tied back to a test.
+    const perTest = report !== undefined && report.tests.length > 1;
     for (const file of await filesBelow(resultDirectory)) {
       const extension = file.split(".").pop() ?? "bin";
-      await addEvidence(artifactRoot, request.run_id, `playwright-${artifacts.length}`, extension, "application/octet-stream", await readFile(file), artifacts, evidence);
+      const owner = report?.byPath.get(resolve(file));
+      const legacyKind = `playwright-${artifacts.length}`;
+      if (owner !== undefined && !perTest) owner.kind = legacyKind;
+      await addEvidence(artifactRoot, request.run_id, perTest && owner ? owner.kind : legacyKind, extension, "application/octet-stream", await readFile(file), artifacts, evidence);
+    }
+    if (report !== undefined) {
+      Object.assign(result.runner_metadata, { tests: report.tests, tests_truncated: report.tests_truncated });
     }
     result.artifacts = artifacts;
     result.runner_metadata.evidence = evidence;
     return result;
   } catch (error) {
     if (error instanceof ExecutionCancelledError) throw error;
-    return policyResult(request, startedAt, error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    const infra = infraKindOf(error);
+    if (infra !== undefined) return infraResult(request, startedAt, infra.kind, infra.summary, message);
+    return policyResult(request, startedAt, message);
   } finally {
     await rm(workspace, { recursive: true, force: true });
+    releaseSlot();
   }
 }
 
@@ -347,7 +498,9 @@ export async function executeRequest(value: unknown, artifactRoot = process.env.
   runnerLog.record("runner.browser.started", "Pinned browser started.");
   logEvent("info", "runner.browser.started", "Pinned browser started.", logContext);
   report?.("browser.launched", "running", "Browser launched.");
-  const retainVisualEvidence = request.artifact_policy.video_on_success ?? true;
+  // Video is recorded from the start when failures keep it (the verdict is not known yet);
+  // a passing run drops the file unless the policy asks to keep it.
+  const retainVisualEvidence = request.artifact_policy.video_on_success ?? false;
   const context = await browser.newContext({ recordVideo: (request.artifact_policy.video_on_failure || retainVisualEvidence) ? { dir: join(artifactRoot, request.run_id, "video") } : undefined });
   const page = await context.newPage();
   const video = page.video();
@@ -366,7 +519,6 @@ export async function executeRequest(value: unknown, artifactRoot = process.env.
             await performStep(page, step, config.step_timeout_ms);
             steps.push({ step, status: "passed" });
             runnerLog.record("runner.step.completed", "Browser step completed.", { step_index: index + 1, action: step.action });
-            logEvent("info", "runner.step.completed", "Browser step completed.", logContext, { step_index: index + 1, action: step.action });
             report?.(`browser.todo.${index + 1}`, "passed", `Browser todo step ${index + 1} passed.`);
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -396,7 +548,6 @@ export async function executeRequest(value: unknown, artifactRoot = process.env.
   } finally {
     report?.("evidence.collection", "running", "Collecting configured evidence.");
     runnerLog.record("runner.evidence.collection_started", "Evidence collection started.");
-    logEvent("info", "runner.evidence.collection_started", "Evidence collection started.", logContext);
     const snapshot = await page.locator("body").innerText().catch(() => "");
     const dom = await page.locator("body").evaluate((body) => body.outerHTML.slice(0, 20_000)).catch(() => "");
     const accessibility = await page.accessibility.snapshot().catch(() => null);
@@ -410,7 +561,7 @@ export async function executeRequest(value: unknown, artifactRoot = process.env.
       const image = await page.screenshot({ fullPage: true }).catch(() => Buffer.alloc(0));
       await addEvidence(artifactRoot, request.run_id, "screenshot", "png", "image/png", image, artifacts, evidence);
     }
-    if ((status !== "passed" && request.artifact_policy.trace_on_failure) || (status === "passed" && (request.artifact_policy.trace_on_success ?? true))) {
+    if ((status !== "passed" && request.artifact_policy.trace_on_failure) || (status === "passed" && (request.artifact_policy.trace_on_success ?? false))) {
       const tracePath = join(artifactRoot, request.run_id, "trace.zip");
       await context.tracing.stop({ path: tracePath });
       const trace = await readFile(tracePath);
@@ -427,7 +578,6 @@ export async function executeRequest(value: unknown, artifactRoot = process.env.
     }
     await browser.close();
     runnerLog.record("runner.evidence.collection_completed", "Evidence collection completed.");
-    logEvent("info", "runner.evidence.collection_completed", "Evidence collection completed.", logContext);
     report?.("evidence.collection", "passed", "Evidence collection completed.");
   }
   await addRunnerObservabilityArtifacts(artifactRoot, request, artifacts, evidence, runnerLog);

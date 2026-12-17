@@ -318,8 +318,13 @@ class VisionResults:
         return payload
 
     def read_frame(self, *, tenant_id, principal, session_id, frame_id):
-        record, _, snapshot = self._load(tenant_id, principal, session_id)
-        frame = next((f for f in snapshot["frames"] if f.metadata.id == frame_id), None)
+        # One authorized lookup of the one frame: no snapshot load, and no audit row per read.
+        record = VisionReplay(self.sessions, self.store, self.audits)._session(
+            tenant_id, principal, session_id, Permission.READ
+        )
+        frame = self.trace.frame(
+            VisualSessionScope(tenant_id, record.project_id, session_id), frame_id
+        )
         if frame is None or frame.metadata.deleted_at:
             raise VisionReplayNotFoundError
         try:
@@ -331,7 +336,6 @@ class VisionResults:
                 raise ValueError("frame integrity mismatch")
         except Exception:
             raise VisionReplayNotFoundError from None
-        self._audit(record, principal, "vision.operation_frame_read", frame_id)
         return content, frame.metadata.content_type
 
     def _audit(self, record, principal, action, frame_id):

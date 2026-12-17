@@ -17,6 +17,18 @@ files:
     role: other
   - path: tests/test_vision_worker_contracts.py
     role: test
+  - path: workers/playwright/src/checklist-spec-corpus.spec.ts
+    role: test
+  - path: workers/playwright/src/contract.spec.ts
+    role: test
+  - path: workers/playwright/src/contract.ts
+    role: job
+  - path: workers/playwright/src/execute-results.qa.spec.ts
+    role: test
+  - path: workers/playwright/src/execute-results.spec.ts
+    role: test
+  - path: workers/playwright/src/execute.ts
+    role: job
   - path: workers/playwright/src/fixtures/agent-loop-target.ts
     role: job
   - path: workers/playwright/src/fixtures/settle-animated-control.ts
@@ -33,6 +45,14 @@ files:
     role: test
   - path: workers/playwright/src/qa-page-text.spec.ts
     role: test
+  - path: workers/playwright/src/qa-screen-stream.spec.ts
+    role: test
+  - path: workers/playwright/src/qa-text-blocks.spec.ts
+    role: test
+  - path: workers/playwright/src/run-gate.spec.ts
+    role: test
+  - path: workers/playwright/src/run-gate.ts
+    role: job
   - path: workers/playwright/src/server.ts
     role: job
   - path: workers/playwright/src/vision-agent-evidence.spec.ts
@@ -50,6 +70,8 @@ files:
   - path: workers/playwright/src/vision-contract.generated.ts
     role: job
   - path: workers/playwright/src/vision-contract.ts
+    role: job
+  - path: workers/playwright/src/vision-display.ts
     role: job
   - path: workers/playwright/src/vision-dom.spec.ts
     role: test
@@ -93,7 +115,7 @@ files:
     role: test
   - path: workers/playwright/src/vision.ts
     role: job
-updated: 2026-11-28
+updated: 2026-12-12
 generated_by: hgraph 1.0.0
 ---
 
@@ -117,34 +139,45 @@ generated_by: hgraph 1.0.0
 ## Chạm vào đây thì phải kiểm tra thêm
 
 - **Contract sinh tự động**: sửa model Python (`packages/contracts/src/auto_at/contracts/vision.py`, `vision_worker.py`, chưa thuộc graph) rồi chạy `uv run python packages/contracts/export_vision_worker.py` (có `--check` cho CI). `tests/test_vision_worker_contracts.py:15` so file `vision-contract.generated.ts` với bản render mới. Fixture dùng chung ở `packages/contracts/fixtures/vision-worker-v4/` và `vision-locator-v1/` (xem `vision.spec.ts:30-48`). Đừng sửa tay `vision-contract.generated.ts`.
-- **Chữ trang (`collectPageText` trong `vision-dom.ts`)**: trần 24 mục / 160 ký tự / 4096 byte và bộ lọc nhạy cảm phải khớp `PAGE_TEXT_*` trong `codex_bridge.py` và `samples.json`; kind `item` (`li`, `role=listitem`, ưu tiên thấp nhất, bỏ `li` trong nav/header/footer/menu) là kind thêm vào `CodexPageTextItem`, đổi kind thì sinh lại `vision-contract.generated.ts` và cập nhật `VerifiedTextItem.kind`.
+- **Chữ trang (`collectPageText` trong `vision-dom.ts`)**: trần 48 mục (từ 2026-12-07, trước là 24; quét tối đa 96) / 160 ký tự / 4096 byte và bộ lọc nhạy cảm phải khớp `PAGE_TEXT_*` trong `codex_bridge.py` và `samples.json`; kind `item` (`li`, `role=listitem`, ưu tiên thấp nhất, bỏ `li` trong nav/header/footer/menu) là kind thêm vào `CodexPageTextItem`, đổi kind thì sinh lại `vision-contract.generated.ts` và cập nhật `VerifiedTextItem.kind`. Thứ tự nhóm: alert, status, heading, `p`, `li`, rồi nhóm cuối "khối chữ khác" (kind `paragraph`: mỗi text node hiển thị, không nằm trong control/`script`/`style`/`svg`/`iframe`/`aria-hidden`, lấy tổ tiên không-inline gần nhất và đọc đúng dòng inline của nó; con block là mục riêng; không bỏ nav/header/footer; ngân sách riêng 400 text node, vượt thì `page_text_truncated`). Tests: `qa-text-blocks.spec.ts`, `fixtures/qa-text-blocks-positive.json`, `tests/test_qa_text_blocks_contract.py`.
 - **Phía Python gọi vào**: `apps/control-plane/infrastructure/vision_worker.py`, `application/vision_operations.py`, `application/vision_trace_events.py` (graph `vision-exploration`; `vision_worker.py` chưa thuộc graph nào). Đổi bất kỳ header, route hay mã lỗi nào ở đây thì sửa cả hai bên.
 - **Cờ config và compose**: biến `VISION_WORKER_SECRET` (`vision-http.ts` nhận qua `server.ts:7`; Python: `config.py:97`), `ARTIFACT_ROOT`, `PORT`; service `playwright-worker` ở `docker-compose.yml:78-90`; `workers/playwright/Dockerfile` ghim Playwright 1.50.1 (`package.json`). Không có job nền hay migration DB.
 - **Không đổi hành vi giữa lease**: phiên mất RAM thì control-plane chỉ đối soát chứ không click lại (`vision_trace_events.py:178-205`), nên đừng thêm trạng thái chỉ sống trong RAM mà control-plane cần đọc sau khi worker restart.
 - **Chẩn đoán `state_mismatch`**: `logStateMismatch` (`vision-checkpoints.ts`) phát `vision.state.mismatch` với `failure_stage` ∈ `prepare_start`, `observe_start`, `dom_collection`, `state_age_ms` và đếm/tag HTML của control đổi (`interaction_content_added/removed`, `interaction_geometry_only`, `interaction_changed_tags`); `RuntimeState.privateInteractions` chỉ chứa digest, không lộ ra transport/log. Từ r14 (ADR 042) `equivalentState` là so sánh có dung sai hình học (tâm <= 3 px, IoU >= 0.8; hộp layout cho animation vô hạn scale/rotate/opacity) dùng chung cho settle và mọi cổng trước dispatch (vision-dom, vision-history, vision-operations); fingerprint lưu trữ không đổi. Di chuyển/đổi label/xuất hiện/biến mất vẫn bị từ chối. Chạm `equivalentState` hay `privateInteractions` thì chạy `vision-settle-animation.spec.ts`. Hash lưu trữ chỉ so với state worker đang giữ (`session.state`) cộng `equivalentState`, không so inspect mới với hash trên wire; dispatch click dùng `force` chỉ khi `isPresentationOnlyAnimated` (checkpoints) đúng, chạm thì chạy thêm `vision-settle-animation.qa.spec.ts`.
 - **Đồng hồ trang đóng băng (ADR 048, capability `agent-frozen-clock-v1`)**: chỉ phiên `agent_mode` có yêu cầu capability mới cài `context.clock` (trước trang đầu), dừng giữa các thao tác, chạy lại ngay trước dispatch trong `execute` và dừng lại sau settle + ở `finally` (`setClock`, cờ `Session.frozenClock/clockRunning`). Chạm `execute`/`open` thì giữ nguyên: mọi cổng kiểm tra chạy khi đồng hồ dừng; mọi đường thoát để đồng hồ dừng; `wait` phải chạy đồng hồ; phiên không yêu cầu không được cài đồng hồ giả. Chạy `vision-agent-mode.spec.ts` (ca carousel).
+- **Log stdout và bằng chứng (ADR-051)**: `runner.step.completed`, `runner.evidence.collection_started/completed` không còn ra stdout (vẫn nằm trong `runner-log.jsonl`); `runner.execution.completed` có `duration_ms`; `vision.request_rejected` của `live_screen_stream` với `session_busy` / `session_unavailable` ghi mức info (`isExpectedStreamRefusal` trong `vision-http.ts`). `execute.ts` mặc định không giữ trace và video khi run pass (`playwrightEvidenceModes`, theo `ArtifactPolicy` mới) nên test khẳng định danh sách artifact của run pass phải truyền `trace_on_success` / `video_on_success` rõ ràng.
 - **Chạy kiểm tra**: `pnpm --filter @auto-at/playwright-worker typecheck`, `lint`, `test` (`vision-operations.spec.ts`, `vision-dom.spec.ts`, `vision-outcome-capture.spec.ts`, `vision-target-preflight.spec.ts`, `vision-observability.spec.ts`, `vision.spec.ts`; fixture server `fixtures/vision-integration-server.ts`). Phía Python: `tests/test_vision_worker_contracts.py`, `test_vision_operation_transport.py`, `test_vision_locator_pipeline.py`, `test_vision_dom_transport.py`, `test_vision_target_preflight.py`.
 
 <!-- hgraph:begin auto -->
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-11-28 · `hgraph sync playwright-vision-worker --apply` để tạo lại.
+Cập nhật: 2026-12-12 · `hgraph sync playwright-vision-worker --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
 | `apps/control-plane/infrastructure/vision_worker.py` | other | — | — |
 | `packages/contracts/src/auto_at/contracts/vision_worker.py` | other | — | — |
 | `tests/test_vision_worker_contracts.py` | test | — | — |
+| `workers/playwright/src/checklist-spec-corpus.spec.ts` | test | `workers/playwright/src/contract.ts` | — |
+| `workers/playwright/src/contract.spec.ts` | test | `workers/playwright/src/contract.ts`<br>`workers/playwright/src/execute.ts` | — |
+| `workers/playwright/src/contract.ts` | job | — | `workers/playwright/src/checklist-spec-corpus.spec.ts`<br>`workers/playwright/src/contract.spec.ts`<br>`workers/playwright/src/execute.ts` |
+| `workers/playwright/src/execute-results.qa.spec.ts` | test | `workers/playwright/src/execute.ts` | — |
+| `workers/playwright/src/execute-results.spec.ts` | test | `workers/playwright/src/execute.ts` | — |
+| `workers/playwright/src/execute.ts` | job | `workers/playwright/src/contract.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/run-gate.ts` | `workers/playwright/src/execute-results.qa.spec.ts`<br>`workers/playwright/src/execute-results.spec.ts`<br>`workers/playwright/src/run-gate.spec.ts`<br>`workers/playwright/src/contract.spec.ts`<br>`workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/server.ts` |
 | `workers/playwright/src/fixtures/agent-loop-target.ts` | job | — | `workers/playwright/src/vision-agent-mode.spec.ts` |
 | `workers/playwright/src/fixtures/settle-animated-control.ts` | job | — | `workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-probe.ts`<br>`workers/playwright/src/vision-settle-animation.qa.spec.ts`<br>`workers/playwright/src/vision-settle-animation.spec.ts` |
-| `workers/playwright/src/fixtures/vision-integration-server.ts` | job | `workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-operations.ts` | — |
+| `workers/playwright/src/fixtures/vision-integration-server.ts` | job | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-operations.ts` | — |
 | `workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts` | job | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/fixtures/settle-animated-control.ts` | — |
 | `workers/playwright/src/fixtures/vision-tsx-runtime-probe.ts` | job | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/fixtures/settle-animated-control.ts` | — |
-| `workers/playwright/src/observability.ts` | job | — | `workers/playwright/src/server.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-observability.ts` |
+| `workers/playwright/src/observability.ts` | job | — | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/server.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-observability.ts` |
 | `workers/playwright/src/qa-debt-li-text.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/qa-page-text.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
-| `workers/playwright/src/server.ts` | job | `workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-http.ts` | — |
+| `workers/playwright/src/qa-screen-stream.spec.ts` | test | `workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
+| `workers/playwright/src/qa-text-blocks.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
+| `workers/playwright/src/run-gate.spec.ts` | test | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/run-gate.ts` | — |
+| `workers/playwright/src/run-gate.ts` | job | — | `workers/playwright/src/run-gate.spec.ts`<br>`workers/playwright/src/execute.ts` |
+| `workers/playwright/src/server.ts` | job | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/vision-http.ts` | — |
 | `workers/playwright/src/vision-agent-evidence.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/vision-agent-mode.qa.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/vision-agent-mode.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/fixtures/agent-loop-target.ts` | — |
@@ -152,16 +185,17 @@ Cập nhật: 2026-11-28 · `hgraph sync playwright-vision-worker --apply` để
 | `workers/playwright/src/vision-checkpoints.ts` | job | `workers/playwright/src/vision-button-semantics.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-observability.ts` | `workers/playwright/src/fixtures/vision-tsx-runtime-probe.ts`<br>`workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-history.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-settle-animation.qa.spec.ts`<br>`workers/playwright/src/vision-settle-animation.spec.ts`<br>`workers/playwright/src/vision-settle-suppression.spec.ts`<br>`workers/playwright/src/vision-settle-switcher.spec.ts`<br>`workers/playwright/src/vision-target-preflight.spec.ts` |
 | `workers/playwright/src/vision-click-evidence.ts` | job | — | `workers/playwright/src/vision-operations.ts` |
 | `workers/playwright/src/vision-contract.generated.ts` | job | — | `workers/playwright/src/vision-contract.ts` |
-| `workers/playwright/src/vision-contract.ts` | job | `workers/playwright/src/vision-contract.generated.ts` | `workers/playwright/src/qa-debt-li-text.spec.ts`<br>`workers/playwright/src/qa-page-text.spec.ts`<br>`workers/playwright/src/vision-agent-evidence.spec.ts`<br>`workers/playwright/src/vision-agent-mode.qa.spec.ts`<br>`workers/playwright/src/vision-agent-mode.spec.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-history.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-locators.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-operations.spec.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-revalidation.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision.spec.ts` |
+| `workers/playwright/src/vision-contract.ts` | job | `workers/playwright/src/vision-contract.generated.ts` | `workers/playwright/src/qa-screen-stream.spec.ts`<br>`workers/playwright/src/qa-text-blocks.spec.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/qa-debt-li-text.spec.ts`<br>`workers/playwright/src/qa-page-text.spec.ts`<br>`workers/playwright/src/vision-agent-evidence.spec.ts`<br>`workers/playwright/src/vision-agent-mode.qa.spec.ts`<br>`workers/playwright/src/vision-agent-mode.spec.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-history.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-locators.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-operations.spec.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-revalidation.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision.spec.ts` |
+| `workers/playwright/src/vision-display.ts` | job | `workers/playwright/src/vision-contract.ts` | `workers/playwright/src/server.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-operations.ts` |
 | `workers/playwright/src/vision-dom.spec.ts` | test | `workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-revalidation.ts` | — |
 | `workers/playwright/src/vision-dom.ts` | job | `workers/playwright/src/vision-button-semantics.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-locators.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-revalidation.ts` | `workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-revalidation.ts` |
 | `workers/playwright/src/vision-history.ts` | job | `workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-checkpoints.ts` | `workers/playwright/src/vision-operations.ts` |
-| `workers/playwright/src/vision-http.ts` | job | `workers/playwright/src/vision.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-observability.ts` | `workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts`<br>`workers/playwright/src/server.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.spec.ts` |
+| `workers/playwright/src/vision-http.ts` | job | `workers/playwright/src/vision.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-observability.ts` | `workers/playwright/src/qa-screen-stream.spec.ts`<br>`workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts`<br>`workers/playwright/src/server.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.spec.ts` |
 | `workers/playwright/src/vision-locators.ts` | job | `workers/playwright/src/vision-contract.ts` | `workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-operations.ts` |
 | `workers/playwright/src/vision-observability.spec.ts` | test | `workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-dom.ts` | — |
 | `workers/playwright/src/vision-observability.ts` | job | `workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-contract.ts` | `workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision-settle-animation.qa.spec.ts`<br>`workers/playwright/src/vision-settle-animation.spec.ts` |
 | `workers/playwright/src/vision-operations.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
-| `workers/playwright/src/vision-operations.ts` | job | `workers/playwright/src/vision-button-semantics.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-locators.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-revalidation.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision-click-evidence.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-history.ts` | `workers/playwright/src/qa-debt-li-text.spec.ts`<br>`workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-probe.ts`<br>`workers/playwright/src/qa-page-text.spec.ts`<br>`workers/playwright/src/vision-agent-evidence.spec.ts`<br>`workers/playwright/src/vision-agent-mode.qa.spec.ts`<br>`workers/playwright/src/vision-agent-mode.spec.ts`<br>`workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.spec.ts`<br>`workers/playwright/src/vision-outcome-capture.spec.ts`<br>`workers/playwright/src/vision-settle-animation.qa.spec.ts`<br>`workers/playwright/src/vision-target-preflight.spec.ts`<br>`workers/playwright/src/vision.ts` |
+| `workers/playwright/src/vision-operations.ts` | job | `workers/playwright/src/vision-button-semantics.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-locators.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-revalidation.ts`<br>`workers/playwright/src/vision-screen.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/vision-click-evidence.ts`<br>`workers/playwright/src/vision-observability.ts`<br>`workers/playwright/src/vision-checkpoints.ts`<br>`workers/playwright/src/vision-history.ts` | `workers/playwright/src/qa-screen-stream.spec.ts`<br>`workers/playwright/src/qa-text-blocks.spec.ts`<br>`workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-flow-probe.ts`<br>`workers/playwright/src/fixtures/vision-tsx-runtime-probe.ts`<br>`workers/playwright/src/qa-debt-li-text.spec.ts`<br>`workers/playwright/src/qa-page-text.spec.ts`<br>`workers/playwright/src/vision-agent-evidence.spec.ts`<br>`workers/playwright/src/vision-agent-mode.qa.spec.ts`<br>`workers/playwright/src/vision-agent-mode.spec.ts`<br>`workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-http.ts`<br>`workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.spec.ts`<br>`workers/playwright/src/vision-outcome-capture.spec.ts`<br>`workers/playwright/src/vision-settle-animation.qa.spec.ts`<br>`workers/playwright/src/vision-target-preflight.spec.ts`<br>`workers/playwright/src/vision.ts` |
 | `workers/playwright/src/vision-outcome-capture.spec.ts` | test | `workers/playwright/src/vision-operations.ts` | — |
 | `workers/playwright/src/vision-revalidation.ts` | job | `workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-dom.ts` | `workers/playwright/src/vision-dom.spec.ts`<br>`workers/playwright/src/vision-dom.ts`<br>`workers/playwright/src/vision-operations.ts` |
 | `workers/playwright/src/vision-screen.ts` | job | `workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/vision-observability.ts` | `workers/playwright/src/vision-observability.spec.ts`<br>`workers/playwright/src/vision-operations.ts` |
@@ -177,136 +211,168 @@ Cập nhật: 2026-11-28 · `hgraph sync playwright-vision-worker --apply` để
 
 ### Ranh giới (blast radius ra ngoài graph)
 
-- **File ngoài graph đang gọi vào** (21): `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/infrastructure/workflows/temporal_worker.py`, `apps/control-plane/main.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_runner_transport.py`, `tests/test_telemetry.py`, `workers/playwright/src/execute.ts`, `workers/playwright/src/fixtures/exploration-strategy-benchmark.ts`, `workers/playwright/src/fixtures/vision-capture-probe.ts`, `workers/playwright/src/fixtures/vision-revalidation-probe.ts`, `workers/playwright/src/fixtures/visual-buttons-audit.ts`, `workers/playwright/src/observability.spec.ts`, `workers/playwright/src/vision-click-evidence.spec.ts`, `workers/playwright/src/vision-history.spec.ts`, `workers/playwright/src/vision-locators.spec.ts`, `workers/playwright/src/vision-readiness.spec.ts`, `workers/playwright/src/vision-sample-guard.spec.ts`, `workers/playwright/src/vision-settle-observability.spec.ts`, `workers/playwright/src/vision-visual-buttons.spec.ts`
-- **File ngoài graph bị graph này gọi** (4): `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/observability/telemetry.py`, `workers/playwright/src/execute.ts`, `workers/playwright/src/fixtures/vision-target.ts`
+- **File ngoài graph đang gọi vào** (22): `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/infrastructure/workflows/temporal_worker.py`, `apps/control-plane/main.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_runner_transport.py`, `tests/test_telemetry.py`, `workers/playwright/src/checklist-phase10-qa.spec.ts`, `workers/playwright/src/fixtures/exploration-strategy-benchmark.ts`, `workers/playwright/src/fixtures/vision-capture-probe.ts`, `workers/playwright/src/fixtures/vision-revalidation-probe.ts`, `workers/playwright/src/fixtures/visual-buttons-audit.ts`, `workers/playwright/src/observability.spec.ts`, `workers/playwright/src/vision-click-evidence.spec.ts`, `workers/playwright/src/vision-display.spec.ts`, `workers/playwright/src/vision-history.spec.ts`, `workers/playwright/src/vision-locators.spec.ts`, `workers/playwright/src/vision-readiness.spec.ts`, `workers/playwright/src/vision-sample-guard.spec.ts`, `workers/playwright/src/vision-settle-observability.spec.ts`, `workers/playwright/src/vision-visual-buttons.spec.ts`
+- **File ngoài graph bị graph này gọi** (3): `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/observability/telemetry.py`, `workers/playwright/src/fixtures/vision-target.ts`
 
 ```mermaid
 graph LR
-  n0["vision-integration-server.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n1["vision-http.ts<br/><small>workers/playwright/src</small>"]
-  n2["vision-operations.ts<br/><small>workers/playwright/src</small>"]
-  n3["vision-tsx-runtime-flow-probe.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n4["settle-animated-control.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n5["vision-tsx-runtime-probe.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n6["vision-checkpoints.ts<br/><small>workers/playwright/src</small>"]
-  n7["qa-debt-li-text.spec.ts<br/><small>workers/playwright/src</small>"]
-  n8["vision-contract.ts<br/><small>workers/playwright/src</small>"]
-  n9["qa-page-text.spec.ts<br/><small>workers/playwright/src</small>"]
-  n10["server.ts<br/><small>workers/playwright/src</small>"]
-  n11["observability.ts<br/><small>workers/playwright/src</small>"]
-  n12["vision-agent-evidence.spec.ts<br/><small>workers/playwright/src</small>"]
-  n13["vision-agent-mode.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n14["vision-agent-mode.spec.ts<br/><small>workers/playwright/src</small>"]
-  n15["agent-loop-target.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n16["vision-button-semantics.ts<br/><small>workers/playwright/src</small>"]
-  n17["vision-observability.ts<br/><small>workers/playwright/src</small>"]
-  n18["vision-contract.generated.ts<br/><small>workers/playwright/src</small>"]
-  n19["vision-dom.spec.ts<br/><small>workers/playwright/src</small>"]
-  n20["vision-dom.ts<br/><small>workers/playwright/src</small>"]
-  n21["vision-revalidation.ts<br/><small>workers/playwright/src</small>"]
-  n22["vision-locators.ts<br/><small>workers/playwright/src</small>"]
-  n23["vision-history.ts<br/><small>workers/playwright/src</small>"]
-  n24["vision.ts<br/><small>workers/playwright/src</small>"]
-  n25["vision-observability.spec.ts<br/><small>workers/playwright/src</small>"]
-  n26["vision-screen.ts<br/><small>workers/playwright/src</small>"]
-  n27["vision-operations.spec.ts<br/><small>workers/playwright/src</small>"]
-  n28["vision-click-evidence.ts<br/><small>workers/playwright/src</small>"]
-  n29["vision-outcome-capture.spec.ts<br/><small>workers/playwright/src</small>"]
-  n30["vision-settle-animation.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n31["vision-settle-animation.spec.ts<br/><small>workers/playwright/src</small>"]
-  n32["vision-settle-suppression.spec.ts<br/><small>workers/playwright/src</small>"]
-  n33["vision-settle-switcher.spec.ts<br/><small>workers/playwright/src</small>"]
-  n34["vision-target-preflight.spec.ts<br/><small>workers/playwright/src</small>"]
-  n35["vision.spec.ts<br/><small>workers/playwright/src</small>"]
-  n36["vision_worker.py<br/><small>apps/control-plane/infrastructure</small>"]
-  n37["vision_worker.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n38["test_vision_worker_contracts.py<br/><small>tests</small>"]
-  n39["vision-tsx-runtime.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n40["vision-tsx-runtime.spec.ts<br/><small>workers/playwright/src</small>"]
+  n0["checklist-spec-corpus.spec.ts<br/><small>workers/playwright/src</small>"]
+  n1["contract.ts<br/><small>workers/playwright/src</small>"]
+  n2["contract.spec.ts<br/><small>workers/playwright/src</small>"]
+  n3["execute.ts<br/><small>workers/playwright/src</small>"]
+  n4["execute-results.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n5["execute-results.spec.ts<br/><small>workers/playwright/src</small>"]
+  n6["observability.ts<br/><small>workers/playwright/src</small>"]
+  n7["run-gate.ts<br/><small>workers/playwright/src</small>"]
+  n8["vision-integration-server.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n9["vision-http.ts<br/><small>workers/playwright/src</small>"]
+  n10["vision-operations.ts<br/><small>workers/playwright/src</small>"]
+  n11["vision-tsx-runtime-flow-probe.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n12["settle-animated-control.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n13["vision-tsx-runtime-probe.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n14["vision-checkpoints.ts<br/><small>workers/playwright/src</small>"]
+  n15["qa-debt-li-text.spec.ts<br/><small>workers/playwright/src</small>"]
+  n16["vision-contract.ts<br/><small>workers/playwright/src</small>"]
+  n17["qa-page-text.spec.ts<br/><small>workers/playwright/src</small>"]
+  n18["qa-screen-stream.spec.ts<br/><small>workers/playwright/src</small>"]
+  n19["qa-text-blocks.spec.ts<br/><small>workers/playwright/src</small>"]
+  n20["run-gate.spec.ts<br/><small>workers/playwright/src</small>"]
+  n21["server.ts<br/><small>workers/playwright/src</small>"]
+  n22["vision-display.ts<br/><small>workers/playwright/src</small>"]
+  n23["vision-agent-evidence.spec.ts<br/><small>workers/playwright/src</small>"]
+  n24["vision-agent-mode.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n25["vision-agent-mode.spec.ts<br/><small>workers/playwright/src</small>"]
+  n26["agent-loop-target.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n27["vision-button-semantics.ts<br/><small>workers/playwright/src</small>"]
+  n28["vision-observability.ts<br/><small>workers/playwright/src</small>"]
+  n29["vision-contract.generated.ts<br/><small>workers/playwright/src</small>"]
+  n30["vision-dom.spec.ts<br/><small>workers/playwright/src</small>"]
+  n31["vision-dom.ts<br/><small>workers/playwright/src</small>"]
+  n32["vision-revalidation.ts<br/><small>workers/playwright/src</small>"]
+  n33["vision-locators.ts<br/><small>workers/playwright/src</small>"]
+  n34["vision-history.ts<br/><small>workers/playwright/src</small>"]
+  n35["vision.ts<br/><small>workers/playwright/src</small>"]
+  n36["vision-observability.spec.ts<br/><small>workers/playwright/src</small>"]
+  n37["vision-screen.ts<br/><small>workers/playwright/src</small>"]
+  n38["vision-operations.spec.ts<br/><small>workers/playwright/src</small>"]
+  n39["vision-click-evidence.ts<br/><small>workers/playwright/src</small>"]
+  n40["vision-outcome-capture.spec.ts<br/><small>workers/playwright/src</small>"]
+  n41["vision-settle-animation.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n42["vision-settle-animation.spec.ts<br/><small>workers/playwright/src</small>"]
+  n43["vision-settle-suppression.spec.ts<br/><small>workers/playwright/src</small>"]
+  n44["vision-settle-switcher.spec.ts<br/><small>workers/playwright/src</small>"]
+  n45["vision-target-preflight.spec.ts<br/><small>workers/playwright/src</small>"]
+  n46["vision.spec.ts<br/><small>workers/playwright/src</small>"]
+  n47["vision_worker.py<br/><small>apps/control-plane/infrastructure</small>"]
+  n48["vision_worker.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n49["test_vision_worker_contracts.py<br/><small>tests</small>"]
+  n50["vision-tsx-runtime.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n51["vision-tsx-runtime.spec.ts<br/><small>workers/playwright/src</small>"]
   n0 --> n1
-  n0 --> n2
-  n3 --> n2
+  n2 --> n1
+  n2 --> n3
+  n4 --> n3
+  n5 --> n3
   n3 --> n1
-  n3 --> n4
-  n5 --> n2
-  n5 --> n6
-  n5 --> n4
-  n7 --> n2
-  n7 --> n8
-  n9 --> n2
-  n9 --> n8
-  n10 --> n11
-  n10 --> n1
-  n12 --> n2
-  n12 --> n8
-  n13 --> n2
-  n13 --> n8
-  n14 --> n2
-  n14 --> n8
-  n14 --> n15
-  n6 --> n16
-  n6 --> n8
-  n6 --> n17
-  n8 --> n18
-  n19 --> n20
-  n19 --> n6
-  n19 --> n8
-  n19 --> n2
-  n19 --> n21
-  n20 --> n16
-  n20 --> n8
-  n20 --> n6
-  n20 --> n22
-  n20 --> n17
-  n20 --> n21
-  n23 --> n8
-  n23 --> n6
-  n1 --> n24
-  n1 --> n8
-  n1 --> n2
-  n1 --> n11
-  n1 --> n17
-  n22 --> n8
-  n25 --> n1
-  n25 --> n2
+  n3 --> n6
+  n3 --> n7
+  n8 --> n3
+  n8 --> n9
+  n8 --> n10
+  n11 --> n10
+  n11 --> n9
+  n11 --> n12
+  n13 --> n10
+  n13 --> n14
+  n13 --> n12
+  n15 --> n10
+  n15 --> n16
+  n17 --> n10
+  n17 --> n16
+  n18 --> n9
+  n18 --> n10
+  n18 --> n16
+  n19 --> n10
+  n19 --> n16
+  n20 --> n3
+  n20 --> n7
+  n21 --> n3
+  n21 --> n6
+  n21 --> n22
+  n21 --> n9
+  n23 --> n10
+  n23 --> n16
+  n24 --> n10
+  n24 --> n16
+  n25 --> n10
+  n25 --> n16
   n25 --> n26
-  n25 --> n17
-  n25 --> n6
-  n25 --> n20
-  n17 --> n11
-  n17 --> n8
-  n27 --> n2
-  n27 --> n1
-  n27 --> n8
-  n2 --> n16
-  n2 --> n8
-  n2 --> n22
-  n2 --> n20
-  n2 --> n21
-  n2 --> n26
-  n2 --> n28
-  n2 --> n17
-  n2 --> n6
-  n2 --> n23
-  n29 --> n2
-  n21 --> n8
-  n21 --> n20
-  n26 --> n8
-  n26 --> n17
-  n30 --> n6
-  n30 --> n17
-  n30 --> n2
-  n30 --> n4
-  n31 --> n6
-  n31 --> n17
-  n31 --> n4
-  n32 --> n6
-  n33 --> n6
-  n34 --> n2
-  n34 --> n6
-  n35 --> n24
-  n35 --> n8
-  n24 --> n2
+  n14 --> n27
+  n14 --> n16
+  n14 --> n28
+  n16 --> n29
+  n22 --> n16
+  n30 --> n31
+  n30 --> n14
+  n30 --> n16
+  n30 --> n10
+  n30 --> n32
+  n31 --> n27
+  n31 --> n16
+  n31 --> n14
+  n31 --> n33
+  n31 --> n28
+  n31 --> n32
+  n34 --> n16
+  n34 --> n14
+  n9 --> n35
+  n9 --> n16
+  n9 --> n22
+  n9 --> n10
+  n9 --> n6
+  n9 --> n28
+  n33 --> n16
+  n36 --> n9
+  n36 --> n10
+  n36 --> n37
+  n36 --> n28
+  n36 --> n14
+  n36 --> n31
+  n28 --> n6
+  n28 --> n16
+  n38 --> n10
+  n38 --> n9
+  n38 --> n16
+  n10 --> n27
+  n10 --> n16
+  n10 --> n33
+  n10 --> n31
+  n10 --> n32
+  n10 --> n37
+  n10 --> n22
+  n10 --> n39
+  n10 --> n28
+  n10 --> n14
+  n10 --> n34
+  n40 --> n10
+  n32 --> n16
+  n32 --> n31
+  n37 --> n16
+  n37 --> n28
+  n41 --> n14
+  n41 --> n28
+  n41 --> n10
+  n41 --> n12
+  n42 --> n14
+  n42 --> n28
+  n42 --> n12
+  n43 --> n14
+  n44 --> n14
+  n45 --> n10
+  n45 --> n14
+  n46 --> n35
+  n46 --> n16
+  n35 --> n10
 ```
 
 <!-- hgraph:end auto -->

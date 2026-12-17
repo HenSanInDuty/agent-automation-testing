@@ -1,0 +1,690 @@
+"""Phase 3: analysis request, event consumer and table edits, on the disposable PostgreSQL fixture.
+
+The model is scripted; the bridge, the spool and the CLI are covered by `test_checklist_bridge.py`.
+Two accounts act: `uploader-1` (contributor: may upload, analyze and edit) and `reviewer-1`
+(reviewer: may read only).
+"""
+
+import asyncio
+import json
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from agents.prompts.checklist_analysis import build_prompt
+from agents.shared.runtime import VisionPolicy
+from api.v1.dependencies import checklists as dependency
+from api.v1.dependencies.authorization import current_principal, current_tenant
+from application.checklist_analysis import consent_failure, read_vision_policy
+from application.checklist_analysis_events import ChecklistAnalysisEventProcessor
+from auto_at.contracts.checklist_analysis import (
+    ChecklistAnalysis,
+    ChecklistAnalysisResponse,
+    RowPlan,
+    TargetRef,
+)
+from auto_at.contracts.codex_bridge import CodexBridgeReadiness, CodexInputPolicy, CodexUsage
+from checklist_workbook import Sheet, build_workbook, home_workbook
+from config import Settings, get_settings
+from domain.checklist import plan_hash
+from fastapi.testclient import TestClient
+from infrastructure.persistence.checklist_repository import SqlAlchemyChecklistRepository
+from infrastructure.persistence.models import (
+    AuditEventModel,
+    Base,
+    ChecklistAnalysisModel,
+    ChecklistModel,
+    ChecklistRowModel,
+    ConfigurationModel,
+    OutboxEventModel,
+    ProjectExecutionPolicyModel,
+    ProjectModel,
+)
+from infrastructure.persistence.repositories import (
+    SqlAlchemyAuditEventRepository,
+    SqlAlchemyConfigurationRepository,
+    SqlAlchemyOutboxEventRepository,
+)
+from main import app
+from sqlalchemy import func, select
+from sqlalchemy.orm import sessionmaker
+from test_checklist_routes import COLUMN_MAP, OUTSIDER, REVIEWER, UPLOADER, multipart
+from test_checklist_upload import FakeStorage
+
+pytest_plugins = ["vision_trace_fixtures"]
+
+TENANT, ORIGIN = "tenant-a", "https://shop.test"
+BASE = "/api/v1/checklists"
+EVENT = "agent.checklist_analysis.requested.v1"
+ENABLED_POLICY = {
+    "enabled": True, "provider": "claude_cli", "model": "claude-opus-5-5",
+    "codex": {"dom_transfer_accepted": True, "dom_transfer_provider": "claude_cli"},
+}
+
+
+def make_settings(tmp_path, **changes):
+    return Settings(**{
+        "_env_file": None, "codex_bridge_enabled": True, "codex_bridge_id": uuid4(),
+        "codex_bridge_allowed_tenant": TENANT, "codex_bridge_host_spool": str(tmp_path),
+        "codex_bridge_container_spool": str(tmp_path), "codex_bridge_engine": "claude",
+        "codex_bridge_executable": "/usr/local/bin/claude"} | changes)
+
+
+class Ready:
+    def __init__(self):
+        self.value = CodexBridgeReadiness(
+            provider="claude_cli", configured=True, online=True, authenticated=True,
+            capabilities_qualified=True)
+
+    def read(self, *_):
+        return self.value
+
+
+@pytest.fixture
+def world(disposable_database, monkeypatch, tmp_path):
+    Base.metadata.create_all(disposable_database)
+    factory = sessionmaker(bind=disposable_database, expire_on_commit=False)
+    project_id = uuid4()
+    with factory.begin() as session:
+        session.add(ProjectModel(
+            id=project_id, tenant_id=TENANT, name="Shop", default_target="web_ui"))
+        session.flush()
+        session.add(ProjectExecutionPolicyModel(
+            project_id=project_id, tenant_id=TENANT, allowed_origins=[ORIGIN]))
+        session.add(ConfigurationModel(
+            tenant_id=TENANT, key="agent.runtime.v1", value={"vision": ENABLED_POLICY}))
+    state = SimpleNamespace(
+        factory=factory, project_id=project_id, storage=FakeStorage(), tenant=TENANT,
+        principal=UPLOADER, settings=make_settings(tmp_path), ready=Ready(),
+    )
+    monkeypatch.setattr(dependency, "create_session_factory", lambda _settings: factory)
+    app.dependency_overrides[current_tenant] = lambda: state.tenant
+    app.dependency_overrides[current_principal] = lambda: state.principal
+    app.dependency_overrides[get_settings] = lambda: state.settings
+    app.dependency_overrides[dependency.checklist_store] = lambda: state.storage
+    app.dependency_overrides[dependency.checklist_readiness] = lambda: state.ready
+    with TestClient(app) as client:
+        state.client = client
+        yield state
+    app.dependency_overrides.clear()
+
+
+def count(world, model, *where) -> int:
+    with world.factory() as session:
+        return session.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+
+def audits(world) -> list[str]:
+    with world.factory() as session:
+        return list(session.scalars(select(AuditEventModel.action)))
+
+
+def make_checklist(world, data=None, filename="list.xlsx", url=ORIGIN + "/", rows=70) -> str:
+    data = data or home_workbook(check_rows=rows).data
+    body, headers = multipart(world.project_id, data, filename)
+    upload = world.client.post(f"{BASE}/uploads", content=body, headers=headers).json()
+    created = world.client.post(BASE, json={
+        "upload_id": upload["upload_id"], "sheet_name": "Home", "column_map": COLUMN_MAP,
+        "target_url": url})
+    assert created.status_code == 201, created.text
+    return created.json()["id"]
+
+
+def analyze(world, checklist_id, key="key-1", accept=True, **kwargs):
+    return world.client.post(
+        f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": accept},
+        headers={"Idempotency-Key": key}, **kwargs)
+
+
+def checklist_state(world, checklist_id) -> dict:
+    return world.client.get(f"{BASE}/{checklist_id}").json()
+
+
+# ---- scripted model -----------------------------------------------------------------------------
+
+
+def plan_for(row_no: int, **override) -> RowPlan:
+    fields = dict(row_no=row_no, row_class="check", confidence=0.9, check_kind="text_present",
+                  target=TargetRef(text="Mua ngay"), params={"text": "Mua ngay"})
+    return RowPlan(**(fields | override))
+
+
+class Model:
+    """Answers each batch from `decide(row_no)`; records what it was sent."""
+
+    def __init__(self, decide=plan_for, responses=None):
+        self.decide, self.sent, self.responses = decide, [], list(responses or [])
+
+    async def analyze(self, job_id, payload):
+        self.sent.append((job_id, payload))
+        if self.responses:
+            return self.responses.pop(0)
+        numbers = [item["row_no"] for item in json.loads(payload)["rows"]]
+        return ChecklistAnalysisResponse(
+            request_hash="a" * 64, usage=CodexUsage(input_tokens=100, output_tokens=20),
+            output=ChecklistAnalysis(rows=[self.decide(n) for n in numbers]),
+        )
+
+
+def failed(code) -> ChecklistAnalysisResponse:
+    return ChecklistAnalysisResponse(request_hash="a" * 64, failure_code=code)
+
+
+def consume(world, model, *, policy_reader=None) -> list[str]:
+    """Run the event consumer over every unpublished analysis event, like one publisher pass."""
+    async def go():
+        outcomes = []
+        with world.factory() as session:
+            def default_policy(tenant):
+                with world.factory() as fresh:
+                    return read_vision_policy(
+                        world.settings, SqlAlchemyConfigurationRepository(fresh), tenant)
+
+            processor = ChecklistAnalysisEventProcessor(
+                SqlAlchemyChecklistRepository(session), SqlAlchemyAuditEventRepository(session),
+                world.settings, read_policy=policy_reader or default_policy,
+                readiness=world.ready, model_factory=lambda *_: model,
+            )
+            for event in SqlAlchemyOutboxEventRepository(session).list_unpublished(100):
+                outcomes.append(await processor.execute(event))
+            session.commit()
+        return outcomes
+
+    return asyncio.run(go())
+
+
+def plans(world, checklist_id) -> dict[int, dict]:
+    with world.factory() as session:
+        rows = session.scalars(
+            select(ChecklistRowModel).where(ChecklistRowModel.checklist_id == checklist_id))
+        return {row.row_no: row.plan for row in rows}
+
+
+# ---- request ------------------------------------------------------------------------------------
+
+
+def test_a_request_queues_one_batch_and_one_event_per_35_rows(world):
+    checklist_id = make_checklist(world)
+    response = analyze(world, checklist_id)
+    assert response.status_code == 202
+    body = response.json()
+    assert (body["state"], body["checklist_state"], body["provider"], body["model"]) == (
+        "running", "analyzing", "claude_cli", "claude-opus-5-5")
+    assert [(b["batch_no"], b["state"], b["rows"]) for b in body["batches"]] == [
+        (0, "queued", 35), (1, "queued", 35)]
+    assert (body["rows_total"], body["rows_done"], body["requested_by"]) == (70, 0, "uploader-1")
+    assert count(world, ChecklistAnalysisModel) == 2
+    with world.factory() as session:
+        events = list(session.scalars(select(OutboxEventModel)))
+    assert [e.event_type for e in events] == [EVENT, EVENT]
+    assert {json.dumps(sorted(e.payload)) for e in events} == {'["analysis_id", "checklist_id"]'}
+    assert "checklist.analysis.requested:claude_cli:claude-opus-5-5:70" in audits(world)
+    assert checklist_state(world, checklist_id)["state"] == "analyzing"
+    assert world.client.get(f"{BASE}/{checklist_id}/analysis").json()["state"] == "running"
+
+
+def test_the_same_request_again_is_a_replay_and_another_one_meanwhile_is_a_conflict(world):
+    checklist_id = make_checklist(world, rows=40)
+    first = analyze(world, checklist_id)
+    again = analyze(world, checklist_id)
+    assert (again.status_code, again.json()) == (202, first.json())
+    assert count(world, ChecklistAnalysisModel) == 2 and count(world, OutboxEventModel) == 2
+    other = analyze(world, checklist_id, key="key-2")
+    assert other.status_code == 409 and other.json()["detail"]["code"] == "invalid_transition"
+    assert count(world, ChecklistAnalysisModel) == 2
+
+
+def test_a_request_without_an_idempotency_key_or_with_an_unknown_field_is_refused(world):
+    checklist_id = make_checklist(world, rows=5)
+    bare = world.client.post(f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": True})
+    assert bare.status_code == 422
+    extra = world.client.post(
+        f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": True, "model": "x"},
+        headers={"Idempotency-Key": "k"})
+    assert extra.status_code == 422
+    assert count(world, ChecklistAnalysisModel) == 0
+
+
+def break_bridge_disabled(world):
+    world.settings = world.settings.model_copy(update={"codex_bridge_enabled": False})
+
+
+def break_tenant(world):
+    world.settings = world.settings.model_copy(update={"codex_bridge_allowed_tenant": "other"})
+
+
+def policy_with(world, **changes):
+    with world.factory.begin() as session:
+        row = session.scalar(select(ConfigurationModel).where(
+            ConfigurationModel.key == "agent.runtime.v1"))
+        row.value = {"vision": ENABLED_POLICY | changes}
+
+
+def break_policy_disabled(world):
+    policy_with(world, enabled=False)
+
+
+def break_provider(world):
+    policy_with(world, provider="codex_cli", model="gpt-6-luna",
+                codex={"dom_transfer_accepted": True, "dom_transfer_provider": "codex_cli"})
+
+
+def break_dom_consent(world):
+    policy_with(world, codex={"dom_transfer_accepted": False})
+
+
+def break_offline(world):
+    world.ready.value = CodexBridgeReadiness(provider="claude_cli", configured=True)
+
+
+def break_readiness_provider(world):
+    """The policy says claude_cli, but the bridge that is running reports codex_cli."""
+    world.ready.value = CodexBridgeReadiness(
+        provider="codex_cli", configured=True, online=True, authenticated=True,
+        capabilities_qualified=True)
+
+
+@pytest.mark.parametrize(
+    ("code", "breaker"),
+    [
+        ("bridge_disabled", break_bridge_disabled),
+        ("bridge_tenant_mismatch", break_tenant),
+        ("vision_policy_disabled", break_policy_disabled),
+        ("provider_not_claude_cli", break_provider),
+        ("bridge_offline", break_offline),
+        ("bridge_offline", break_readiness_provider),
+    ],
+)
+def test_each_missing_condition_has_its_own_code_and_writes_no_job(world, code, breaker):
+    checklist_id = make_checklist(world, rows=5)
+    breaker(world)
+    response = analyze(world, checklist_id)
+    assert (response.status_code, response.json()["detail"]) == (409, {"code": code})
+    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert checklist_state(world, checklist_id)["state"] == "parsed"
+    assert not any(action.startswith("checklist.analysis") for action in audits(world))
+
+
+def test_a_stored_policy_that_enables_claude_without_consent_is_refused_as_disabled(world):
+    """`VisionPolicy` makes that state invalid, so it never reaches the consent check."""
+    checklist_id = make_checklist(world, rows=5)
+    break_dom_consent(world)
+    response = analyze(world, checklist_id)
+    assert (response.status_code, response.json()["detail"]) == (
+        409, {"code": "vision_policy_disabled"})
+    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+
+
+def valid_policy(**changes):
+    return VisionPolicy.model_construct(**{  # construct: skip the validator that forbids these
+        "enabled": True, "provider": "claude_cli",
+        "codex": CodexInputPolicy(dom_transfer_accepted=True, dom_transfer_provider="claude_cli"),
+    } | changes)
+
+
+def test_consent_failure_names_the_first_unmet_condition_in_the_documented_order(world):
+    settings, ready = world.settings, Ready().value
+    assert consent_failure(settings, TENANT, valid_policy(), ready) is None
+    # the producer may run with engine `codex`; what matters is the live bridge's readiness
+    codex_engine = settings.model_copy(update={"codex_bridge_engine": "codex"})
+    assert consent_failure(codex_engine, TENANT, valid_policy(), ready) is None
+    cases = [
+        ("bridge_disabled", settings.model_copy(update={"codex_bridge_enabled": False}),
+         TENANT, valid_policy(), ready),
+        ("bridge_tenant_mismatch", settings, "tenant-b", valid_policy(), ready),
+        ("vision_policy_disabled", settings, TENANT, valid_policy(enabled=False), ready),
+        ("provider_not_claude_cli", settings, TENANT, valid_policy(provider="codex_cli"), ready),
+        ("dom_transfer_not_accepted", settings, TENANT, valid_policy(codex=None), ready),
+        ("dom_transfer_not_accepted", settings, TENANT, valid_policy(
+            codex=CodexInputPolicy(dom_transfer_accepted=True, dom_transfer_provider="codex_cli")),
+         ready),
+        ("dom_transfer_not_accepted", settings, TENANT, valid_policy(
+            codex=CodexInputPolicy()), ready),
+        ("bridge_offline", settings, TENANT, valid_policy(), CodexBridgeReadiness()),
+        ("bridge_offline", settings, TENANT, valid_policy(), CodexBridgeReadiness(
+            provider="codex_cli", configured=True, online=True, authenticated=True,
+            capabilities_qualified=True)),
+    ]
+    for code, *arguments in cases:
+        assert consent_failure(*arguments) == code, code
+    # when several are missing, the earlier one wins
+    assert consent_failure(
+        settings.model_copy(update={"codex_bridge_enabled": False}), "tenant-b",
+        valid_policy(enabled=False), CodexBridgeReadiness()) == "bridge_disabled"
+
+
+@pytest.mark.parametrize("accept", ["true", "yes", 1, "1", "on", [True], {"a": 1}])
+def test_only_the_json_true_counts_as_the_acknowledgement(world, accept):
+    checklist_id = make_checklist(world, rows=5)
+    response = world.client.post(
+        f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": accept},
+        headers={"Idempotency-Key": "k"})
+    assert (response.status_code, response.json()["detail"]) == (
+        422, {"code": "transfer_not_acknowledged"})
+    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+
+
+@pytest.mark.parametrize("accept", [False, None])
+def test_without_the_per_request_acknowledgement_nothing_is_queued(world, accept):
+    checklist_id = make_checklist(world, rows=5)
+    body = {} if accept is None else {"accept_text_transfer": accept}
+    response = world.client.post(f"{BASE}/{checklist_id}/analysis", json=body,
+                                 headers={"Idempotency-Key": "k"})
+    assert (response.status_code, response.json()["detail"]) == (
+        422, {"code": "transfer_not_acknowledged"})
+    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+
+
+def test_only_a_contributor_of_the_tenant_may_request_but_a_reviewer_may_read_progress(world):
+    checklist_id = make_checklist(world, rows=5)
+    world.principal = REVIEWER
+    assert analyze(world, checklist_id).status_code == 404
+    assert world.client.get(f"{BASE}/{checklist_id}/analysis").json()["state"] == "none"
+    world.principal, world.tenant = OUTSIDER, "tenant-b"
+    assert analyze(world, checklist_id).status_code == 404
+    assert world.client.get(f"{BASE}/{checklist_id}/analysis").status_code == 404
+    assert world.client.get(f"{BASE}/{uuid4()}/analysis").status_code == 404
+    assert count(world, ChecklistAnalysisModel) == 0
+
+
+# ---- the event consumer ------------------------------------------------------------------------
+
+
+def test_the_consumer_writes_every_row_plan_and_moves_the_checklist_to_analyzed(world):
+    checklist_id = make_checklist(world)
+    analyze(world, checklist_id)
+    model = Model(decide=lambda n: plan_for(n) if n % 2 else plan_for(
+        n, row_class="manual", check_kind=None, target=None, params={},
+        manual_reason="design_comparison"))
+    assert consume(world, model) == ["completed", "completed"]
+    assert len(model.sent) == 2
+    detail = checklist_state(world, checklist_id)
+    assert detail["state"] == "analyzed" and detail["failure_reason"] is None
+    assert sum(detail["class_counts"].values()) == 70 and set(detail["class_counts"]) == {
+        "check", "manual"}
+    stored = plans(world, checklist_id)
+    assert len(stored) == 70 and all(plan["row_no"] == row_no for row_no, plan in stored.items())
+    with world.factory() as session:
+        checklist = session.get(ChecklistModel, checklist_id)
+        rows = list(session.scalars(select(ChecklistRowModel)))
+        assert {row.plan_source for row in rows} == {"model"} and not any(r.edited_by for r in rows)
+        expected = plan_hash(
+            [row.plan for row in rows], checklist.target_url, checklist.column_map)
+    assert detail["plan_hash"] == expected and len(expected) == 64
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert (progress["state"], progress["rows_done"]) == ("completed", 70)
+    assert [b["state"] for b in progress["batches"]] == ["completed", "completed"]
+    assert [(b["attempts"], b["input_tokens"], b["output_tokens"], sum(b["classes"].values()))
+            for b in progress["batches"]] == [(1, 100, 20, 35)] * 2
+    with world.factory() as session:
+        outputs = [a.output for a in session.scalars(select(ChecklistAnalysisModel))]
+    assert all(o["attempts"] == 1 and o["input_tokens"] == 100 and "classes" in o for o in outputs)
+    assert "checklist.analysis.completed" in audits(world)
+    # a consumed event is not processed twice
+    assert consume(world, Model()) == ["already_processed", "already_processed"]
+
+
+def test_a_second_pass_over_the_same_events_never_calls_the_model_again(world):
+    checklist_id = make_checklist(world, rows=10)
+    analyze(world, checklist_id)
+    model = Model()
+    consume(world, model)
+    consume(world, model)
+    assert len(model.sent) == 1
+
+
+def test_the_consumer_demotes_doubtful_rows_and_never_promotes(world):
+    checklist_id = make_checklist(world, rows=6)
+    analyze(world, checklist_id)
+    rows = {}
+    with world.factory() as session:
+        rows = {r.row_no: r for r in session.scalars(select(ChecklistRowModel))}
+    numbers = sorted(rows)
+
+    def decide(n):
+        index = numbers.index(n)
+        if index == 0:
+            return plan_for(n, confidence=0.59)
+        if index == 1:
+            return RowPlan(row_no=n, row_class="agent", confidence=0.9,
+                           agent_task="bấm nút Gửi form liên hệ")
+        if index == 2:
+            return plan_for(n, check_kind="attribute_literal",
+                            target=TargetRef(literal_id="not-in-the-sheet"),
+                            params={"attribute": "id", "value": "x"})
+        if index == 3:
+            return plan_for(n, params={"text": "x", "eval": "1"})
+        if index == 4:
+            return plan_for(n, confidence=0.6)
+        return RowPlan(row_no=n, row_class="agent", confidence=0.9,
+                       agent_task="Mở menu Sản phẩm và đọc các mục")
+
+    consume(world, Model(decide=decide))
+    stored = plans(world, checklist_id)
+    summary = [(stored[n]["row_class"], stored[n]["manual_reason"]) for n in numbers]
+    assert summary == [
+        ("manual", "low_confidence"), ("manual", "agent_task_mutating"),
+        ("manual", "literal_id_not_in_source"), ("manual", "params_not_allowed"),
+        ("check", None), ("agent", None)]
+
+
+def test_a_batch_answered_wrongly_twice_becomes_manual_but_the_others_are_kept(world):
+    checklist_id = make_checklist(world)
+    analyze(world, checklist_id)
+    bad = ChecklistAnalysisResponse(
+        request_hash="a" * 64, output=ChecklistAnalysis(rows=[plan_for(9999)]))
+    model = Model(responses=[bad, bad])  # both attempts at the first batch answer the wrong row
+    assert consume(world, model) == ["batch_failed", "completed"]
+    assert len(model.sent) == 3  # two attempts, then the second batch
+    stored = plans(world, checklist_id)
+    classes = [(plan["row_class"], plan["manual_reason"]) for plan in stored.values()]
+    assert classes.count(("manual", "analysis_failed")) == 35
+    assert classes.count(("check", None)) == 35
+    detail = checklist_state(world, checklist_id)
+    assert detail["state"] == "analyzed" and detail["plan_hash"]
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    # events come out of the queue in id order, so which batch got the bad answers varies
+    assert sorted((b["state"], b["failure_reason"] or "") for b in progress["batches"]) == [
+        ("completed", ""), ("failed", "invalid_output")]
+
+
+def test_a_timeout_makes_the_batch_manual_without_a_retry(world):
+    checklist_id = make_checklist(world, rows=10)
+    analyze(world, checklist_id)
+    model = Model(responses=[failed("bridge_deadline_exceeded")])
+    assert consume(world, model) == ["batch_failed"] and len(model.sent) == 1
+    assert {p["manual_reason"] for p in plans(world, checklist_id).values()} == {"analysis_failed"}
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_a_bridge_that_cannot_be_used_returns_the_checklist_to_parsed_and_cancels_the_rest(world):
+    checklist_id = make_checklist(world)
+    analyze(world, checklist_id)
+    assert consume(world, Model(responses=[failed("bridge_offline")])) == [
+        "failed", "already_processed"]
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["failure_reason"], detail["plan_hash"]) == (
+        "parsed", "bridge_offline", None)
+    assert set(plans(world, checklist_id).values()) == {None}
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert progress["state"] == "failed"
+    assert sorted(b["state"] for b in progress["batches"]) == ["cancelled", "failed"]
+    assert "checklist.analysis.failed:bridge_offline" in audits(world)
+    # a new request (new key) starts again from `parsed`
+    assert analyze(world, checklist_id, key="again").status_code == 202
+
+
+def test_consent_withdrawn_before_the_batch_runs_stops_the_analysis_without_a_model_call(world):
+    checklist_id = make_checklist(world, rows=10)
+    analyze(world, checklist_id)
+    break_policy_disabled(world)
+    model = Model()
+    assert consume(world, model) == ["failed"] and model.sent == []
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["failure_reason"]) == ("parsed", "bridge_policy_revoked")
+
+
+def test_a_bridge_gone_offline_before_the_batch_runs_is_reported_as_offline(world):
+    checklist_id = make_checklist(world, rows=10)
+    analyze(world, checklist_id)
+    break_offline(world)
+    assert consume(world, Model()) == ["failed"]
+    assert checklist_state(world, checklist_id)["failure_reason"] == "bridge_offline"
+
+
+def test_only_the_five_text_columns_reach_the_model(world):
+    header = ["Trang", "Khu vực", "Item", "Nội dung", "Nhãn", "Desktop", "Mobile", "Ghi chú"]
+    sheet = Sheet("Home", [header, ["P1", "A1", "I1", "C1", "L1", "MARK_RESULT", "MARK_RESULT",
+                                    "MARK_NOTE"]])
+    checklist_id = make_checklist(
+        world, data=build_workbook([sheet]), filename="MARK_FILE.xlsx", url=ORIGIN + "/MARK_URL/")
+    analyze(world, checklist_id)
+    model = Model()
+    consume(world, model)
+    (_, payload), = model.sent
+    prompt = build_prompt(payload)
+    assert json.loads(payload)["rows"] == [
+        {"row_no": 2, "page": "P1", "area": "A1", "item": "I1", "content": "C1", "label": "L1"}]
+    for marker in ("MARK_RESULT", "MARK_NOTE", "MARK_FILE", "MARK_URL"):
+        assert marker.encode() not in payload and marker.encode() not in prompt
+    with world.factory() as session:  # the stored traces hold counts only, never row text
+        assert "C1" not in json.dumps([a.output for a in session.scalars(
+            select(ChecklistAnalysisModel))])
+    assert not any("C1" in action or "MARK" in action for action in audits(world))
+
+
+# ---- editing the table -------------------------------------------------------------------------
+
+
+def analyzed(world, rows=8) -> str:
+    checklist_id = make_checklist(world, rows=rows)
+    analyze(world, checklist_id)
+    consume(world, Model())
+    return checklist_id
+
+
+def edit(world, checklist_id, *items):
+    return world.client.put(f"{BASE}/{checklist_id}/rows", json={"rows": list(items)})
+
+
+def item(row_no, **plan):
+    fields = {"row_no": row_no, "row_class": "manual", "confidence": 1.0,
+              "manual_reason": "design_comparison"}
+    return {"row_no": row_no, "plan": fields | plan}
+
+
+def force_state(world, checklist_id, state):
+    with world.factory.begin() as session:
+        session.get(ChecklistModel, checklist_id).state = state
+
+
+def test_an_edit_stores_a_human_plan_changes_the_hash_and_records_who_and_what(world):
+    checklist_id = analyzed(world)
+    before = checklist_state(world, checklist_id)["plan_hash"]
+    row_no = sorted(plans(world, checklist_id))[1]
+    response = edit(world, checklist_id, item(row_no))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["state"] == "analyzed" and body["updated"] == 1 and body["plan_hash"] != before
+    assert checklist_state(world, checklist_id)["plan_hash"] == body["plan_hash"]
+    with world.factory() as session:
+        rows = list(session.scalars(select(ChecklistRowModel)))
+        edited = next(r for r in rows if r.row_no == row_no)
+        assert (edited.plan_source, edited.edited_by, edited.plan["row_class"]) == (
+            "human", "uploader-1", "manual")
+        assert {r.plan_source for r in rows if r.row_no != row_no} == {"model"}
+        checklist = session.get(ChecklistModel, checklist_id)
+        assert body["plan_hash"] == plan_hash(
+            [r.plan for r in rows], checklist.target_url, checklist.column_map)
+    trail = [a for a in audits(world) if a.startswith("checklist.row.edited:")]
+    assert len(trail) == 1 and trail[0].startswith(f"checklist.row.edited:{row_no}:")
+    assert "design_comparison" not in trail[0] and "Nội dung" not in trail[0]
+    # putting the same plan again changes nothing
+    again = edit(world, checklist_id, item(row_no)).json()
+    assert again["plan_hash"] == body["plan_hash"]
+
+
+@pytest.mark.parametrize("state", ["resolved", "approved", "done"])
+def test_an_edit_after_resolve_or_approval_steps_the_checklist_back_to_analyzed(world, state):
+    checklist_id = analyzed(world)
+    force_state(world, checklist_id, state)
+    row_no = sorted(plans(world, checklist_id))[0]
+    response = edit(world, checklist_id, item(row_no))
+    assert response.status_code == 200 and response.json()["state"] == "analyzed"
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_an_edit_while_running_is_a_conflict_and_changes_nothing(world):
+    checklist_id = analyzed(world)
+    force_state(world, checklist_id, "running")
+    before = (checklist_state(world, checklist_id)["plan_hash"], plans(world, checklist_id))
+    row_no = sorted(before[1])[0]
+    response = edit(world, checklist_id, item(row_no))
+    assert (response.status_code, response.json()["detail"]) == (409, {"code": "checklist_running"})
+    assert (checklist_state(world, checklist_id)["plan_hash"], plans(world, checklist_id)) == before
+    assert checklist_state(world, checklist_id)["state"] == "running"
+
+
+@pytest.mark.parametrize("state", ["parsed", "analyzing"])
+def test_a_table_that_is_not_analyzed_yet_cannot_be_edited(world, state):
+    checklist_id = make_checklist(world, rows=5)
+    force_state(world, checklist_id, state)
+    response = edit(world, checklist_id, item(2))
+    assert (response.status_code, response.json()["detail"]) == (409, {"code": "not_analyzed"})
+
+
+def test_an_edit_that_breaks_the_contract_or_the_post_check_is_refused_whole(world):
+    checklist_id = analyzed(world)
+    numbers = sorted(plans(world, checklist_id))
+    before = plans(world, checklist_id)
+    valid = item(numbers[0])
+    cases = {
+        "agent_task_mutating": item(numbers[1], row_class="agent", manual_reason=None,
+                                    agent_task="bấm nút Gửi form liên hệ"),
+        "params_not_allowed": item(numbers[1], row_class="check", manual_reason=None,
+                                   check_kind="text_present", target={"text": "a"},
+                                   params={"selector": "#a"}),
+        "literal_id_not_in_source": item(
+            numbers[1], row_class="check", manual_reason=None, check_kind="attribute_literal",
+            target={"literal_id": "nowhere"}, params={"attribute": "id", "value": "x"}),
+        "unknown_row": item(99999),
+        "duplicate_row": valid,
+    }
+    for reason, bad in cases.items():
+        response = edit(world, checklist_id, valid, bad)
+        assert response.status_code == 422, reason
+        assert response.json()["detail"]["reason"] == reason, response.text
+    mismatch = edit(world, checklist_id, {"row_no": numbers[0], "plan": item(numbers[1])["plan"]})
+    assert mismatch.json()["detail"]["reason"] == "row_no_mismatch"
+    structural = edit(world, checklist_id, item(numbers[0], manual_reason=None))
+    assert structural.status_code == 422  # a manual row without a reason
+    assert edit(world, checklist_id).status_code == 422  # no rows at all
+    assert plans(world, checklist_id) == before  # nothing was applied
+    assert not any(a.startswith("checklist.row.edited") for a in audits(world))
+
+
+def test_a_persons_edit_may_have_low_confidence_and_may_promote_a_manual_row(world):
+    checklist_id = analyzed(world)
+    row_no = sorted(plans(world, checklist_id))[0]
+    check = item(row_no, row_class="check", confidence=0.1, manual_reason=None,
+                 check_kind="text_present", target={"text": "Mua ngay"},
+                 params={"text": "Mua ngay"})
+    assert edit(world, checklist_id, check).status_code == 200
+    assert plans(world, checklist_id)[row_no]["row_class"] == "check"
+
+
+def test_reviewer_and_outsider_cannot_edit(world):
+    checklist_id = analyzed(world)
+    row_no = sorted(plans(world, checklist_id))[0]
+    world.principal = REVIEWER
+    assert edit(world, checklist_id, item(row_no)).status_code == 404
+    world.principal, world.tenant = OUTSIDER, "tenant-b"
+    assert edit(world, checklist_id, item(row_no)).status_code == 404
+    assert count(world, AuditEventModel, AuditEventModel.action.like("checklist.row.edited%")) == 0
+
+
+def test_the_rows_listing_shows_the_plan_and_its_source(world):
+    checklist_id = analyzed(world, rows=3)
+    rows = world.client.get(f"{BASE}/{checklist_id}/rows").json()["items"]
+    assert {r["plan_source"] for r in rows} == {"model"}
+    assert all(r["plan"]["row_class"] == "check" for r in rows)

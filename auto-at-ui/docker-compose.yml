@@ -1,5 +1,13 @@
+# Bound the engine's log file of every container so it cannot fill the disk (phase 3 of the log redesign).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   control-plane:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -59,6 +67,7 @@ services:
     restart: unless-stopped
 
   dashboard:
+    logging: *default-logging
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
@@ -76,6 +85,7 @@ services:
     restart: unless-stopped
 
   playwright-worker:
+    logging: *default-logging
     init: true
     build:
       context: ./workers/playwright
@@ -111,6 +121,7 @@ services:
     restart: unless-stopped
 
   artifact-init:
+    logging: *default-logging
     image: busybox:1.37
     command: ["sh", "-c", "mkdir -p /artifacts && chown -R 1001:1001 /artifacts"]
     volumes:
@@ -118,12 +129,14 @@ services:
     restart: "no"
 
   benchmark-target:
+    logging: *default-logging
     build: ./benchmarks/targets/web-ui
     expose:
       - "7200"
     restart: unless-stopped
 
   temporal-worker:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -161,6 +174,7 @@ services:
     restart: unless-stopped
 
   postgres:
+    logging: *default-logging
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-auto_at}
@@ -178,6 +192,7 @@ services:
     restart: unless-stopped
 
   temporal-postgres:
+    logging: *default-logging
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: temporal
@@ -193,6 +208,7 @@ services:
     restart: unless-stopped
 
   temporal:
+    logging: *default-logging
     image: temporalio/auto-setup:1.29.7
     environment:
       DB: postgres12
@@ -202,6 +218,8 @@ services:
       POSTGRES_SEEDS: temporal-postgres
       DEFAULT_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
       DEFAULT_NAMESPACE_RETENTION: 1d
+      # The auto-setup image's default is info, which wrote ~25k lines in 9 hours.
+      LOG_LEVEL: warn
     depends_on:
       temporal-postgres:
         condition: service_healthy
@@ -210,6 +228,7 @@ services:
     restart: unless-stopped
 
   temporal-ui:
+    logging: *default-logging
     image: temporalio/ui:2.40.0
     environment:
       TEMPORAL_ADDRESS: temporal:7233
@@ -222,6 +241,7 @@ services:
     restart: unless-stopped
 
   redis:
+    logging: *default-logging
     image: redis:7-alpine
     ports:
       - "${REDIS_PORT:-6379}:6379"
@@ -235,6 +255,7 @@ services:
     restart: unless-stopped
 
   rustfs:
+    logging: *default-logging
     # Includes the conditional-create fix required by immutable Vision frames.
     image: rustfs/rustfs:1.0.0-alpha.73
     command: /data
@@ -252,6 +273,7 @@ services:
     restart: unless-stopped
 
   rustfs-init:
+    logging: *default-logging
     image: busybox:1.37
     depends_on:
       rustfs:
@@ -265,6 +287,7 @@ services:
     restart: "no"
 
   loki:
+    logging: *default-logging
     build: ./observability/loki
     image: auto-at-loki:local
     command: -config.file=/etc/loki/loki-config.yaml
@@ -278,18 +301,24 @@ services:
     restart: unless-stopped
 
   fluent-bit:
+    logging: *default-logging
     build: ./observability/fluent-bit
     image: auto-at-fluent-bit:local
     command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/etc/fluent-bit.conf", "-R", "/fluent-bit/etc/parsers.conf"]
     depends_on:
       loki:
         condition: service_healthy
+    environment:
+      # Docker: the defaults. Kiri: see CONTAINER_LOG_* in .env.example (its log files are another format).
+      CONTAINER_LOG_GLOB: ${CONTAINER_LOG_GLOB:-*/*-json.log}
+      CONTAINER_LOG_PARSER: ${CONTAINER_LOG_PARSER:-docker}
     volumes:
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ${CONTAINER_LOG_DIR:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
       - fluent-bit-buffer:/buffers
     restart: unless-stopped
 
   grafana:
+    logging: *default-logging
     build: ./observability/grafana
     image: auto-at-grafana:local
     environment:

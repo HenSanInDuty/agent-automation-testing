@@ -16,7 +16,7 @@ import { EmptyState } from "../components/states";
 import { ControlPlaneError } from "../api-client";
 import { createProject, createRun, projects, renameTestCase, testCases, type Project, type TestCase } from "../run-api";
 
-const artifactPolicy = { trace_on_failure: true, video_on_failure: true, screenshot_on_failure: true, trace_on_success: true, video_on_success: true, screenshot_on_success: true, retain_days: 30 };
+const artifactPolicy = { trace_on_failure: true, video_on_failure: true, screenshot_on_failure: true, trace_on_success: false, video_on_success: false, screenshot_on_success: true, retain_days: 30 };
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ControlPlaneError ? error.message : fallback;

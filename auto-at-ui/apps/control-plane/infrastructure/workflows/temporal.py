@@ -23,6 +23,7 @@ from infrastructure.persistence.repositories import (
     SqlAlchemyActivityEventRepository,
     SqlAlchemyArtifactRepository,
     SqlAlchemyAuditEventRepository,
+    SqlAlchemyCatalogRepository,
     SqlAlchemyOutboxEventRepository,
     SqlAlchemyRunRepository,
 )
@@ -82,7 +83,7 @@ def dispatch_test_run(payload: RunWorkflowInput) -> dict[str, str]:
             ).persist_result_artifacts(
                 payload.tenant_id, result, request.artifact_policy.retain_days
             )
-        except (ArtifactStorageError, ValueError):
+        except (ArtifactStorageError, ValueError) as error:
             # Evidence promotion is observational and retriable; it cannot replace
             # the runner verdict.
             log_event(
@@ -92,6 +93,7 @@ def dispatch_test_run(payload: RunWorkflowInput) -> dict[str, str]:
                 "Artifact promotion failed; staging evidence is retained for retry.",
                 run_id=request.run_id,
                 correlation_id=request.correlation_id,
+                error_type=type(error).__name__,
             )
         run = RecordDeterministicResult(runs).execute(payload.tenant_id, result)
         activities.append(
@@ -110,11 +112,13 @@ def dispatch_test_run(payload: RunWorkflowInput) -> dict[str, str]:
             SqlAlchemyOutboxEventRepository(session),
             SqlAlchemyAuditEventRepository(session),
             activities,
+            SqlAlchemyCatalogRepository(session),
         ).execute(run)
         RequestRunReport(
             SqlAlchemyOutboxEventRepository(session),
             SqlAlchemyAuditEventRepository(session),
             activities,
+            SqlAlchemyCatalogRepository(session),
         ).execute(run)
     return {"run_id": str(run.id), "status": result.status.value}
 

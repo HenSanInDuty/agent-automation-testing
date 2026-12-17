@@ -16,6 +16,7 @@ import { VisionTaskAssessmentPanel } from "./vision-task-assessment";
 import { VisionLiveScreen } from "./vision-live-screen";
 import { VisionProgressTimeline } from "./vision-progress-timeline";
 import { VisionPageInventoryList } from "./vision-page-inventory";
+import { visionFailureLine } from "./vision-progress-timeline-model";
 
 export function VisionSessionDetail({ apiUrl, session, canDelete, onActivity }: { apiUrl: string; session: VisualExploration; canDelete: boolean; onActivity: () => void }) {
   const [result, setResult] = useState<VisionResult | null>(null);
@@ -106,7 +107,7 @@ export function VisionSessionDetail({ apiUrl, session, canDelete, onActivity }: 
         <p>Session provider: {visionProviderLabel(session.provider)} · Model: <Code>{session.model}</Code></p>
         <p>Correlation: <Code>{session.correlation_id}</Code></p>
       </div>
-      {session.trace_version === "v4" && <VisionProgressTimeline apiUrl={apiUrl} sessionId={session.id} live={live} onActivity={onActivity} onProgress={setProgress} />}
+      {session.trace_version === "v4" && <VisionProgressTimeline apiUrl={apiUrl} sessionId={session.id} live={live} failureReason={visionFailureLine(session.state, completionReason)} onActivity={onActivity} onProgress={setProgress} />}
       {trace?.trace_version === "v4" && <VisionLocatorCatalog items={catalog} hasMore={more} onMore={() => void loadMore()} />}
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setRefresh((value) => value + 1)}>Refresh saved result</Button>{canDelete && trace?.items.length ? <Button type="button" variant="destructive" size="sm" onClick={() => setDeletion("all")}>Delete all evidence</Button> : null}</div>
     </Disclosure>

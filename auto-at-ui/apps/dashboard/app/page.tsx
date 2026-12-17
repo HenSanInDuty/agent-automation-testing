@@ -1,4 +1,4 @@
-import { Bot, FolderKanban, PlayCircle, ShieldCheck, Users } from "lucide-react";
+import { Bot, FolderKanban, ListChecks, PlayCircle, ShieldCheck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Section } from "./components/section";
@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 const quickLinks: { href: string; title: string; description: string; icon: LucideIcon }[] = [
   { href: "/runs", title: "Runs", description: "Create and investigate deterministic test runs.", icon: PlayCircle },
   { href: "/projects", title: "Projects & Tests", description: "Organise projects and manage their test catalog.", icon: FolderKanban },
+  { href: "/checklists", title: "Checklists", description: "Upload a QA spreadsheet and get it back filled in.", icon: ListChecks },
   { href: "/agent", title: "Agent workspace", description: "Generate and refine tests with the vision agent.", icon: Bot },
   { href: "/reviews", title: "Reviews", description: "Approve generated changes before they are promoted.", icon: ShieldCheck },
   { href: "/admin", title: "Admin", description: "Provision tenant accounts and assign least-privilege roles.", icon: Users },
@@ -18,6 +19,7 @@ const steps = [
   { title: "Create a project", description: "Add the application under test in Projects & Tests.", href: "/projects" },
   { title: "Run a test", description: "Start a deterministic run and follow it live.", href: "/runs" },
   { title: "Review the results", description: "Inspect evidence and approve what should be kept.", href: "/reviews" },
+  { title: "Check a QA spreadsheet", description: "Upload a checklist and let the platform fill in the results.", href: "/checklists" },
 ];
 
 export default function DashboardPage() {

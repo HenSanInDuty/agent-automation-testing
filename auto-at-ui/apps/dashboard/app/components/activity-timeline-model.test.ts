@@ -19,6 +19,11 @@ test("timeline preserves a stable event order and announces its connection mode"
   assert.equal(timelineConnectionLabel("polling"), "Reconnecting - polling fallback active");
 });
 
+test("a run that is not live shows a one-time load, never the polling label", () => {
+  assert.equal(timelineConnectionLabel("complete"), "Saved activity");
+  assert.doesNotMatch(timelineConnectionLabel("complete"), /polling/i);
+});
+
 test("timeline safely falls back to polling when live updates are unavailable", () => {
   assert.equal(usesPollingFallback(false, true), true);
   assert.equal(usesPollingFallback(true, false), true);

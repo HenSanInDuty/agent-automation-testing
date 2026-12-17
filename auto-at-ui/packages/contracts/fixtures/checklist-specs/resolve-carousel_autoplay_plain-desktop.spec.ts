@@ -1,0 +1,39 @@
+import { test, expect } from '@playwright/test';
+test.use({ viewport: { width: 1280, height: 720 } });
+test("r12@desktop", async ({ page }) => {
+  test.setTimeout(8000);
+  await page.goto("http://task-target:7300/checklist", { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('load', { timeout: 3000 })
+    .catch(() => undefined);
+  const target = page.getByRole("region", { name: "Banner khuy\u1ebfn m\u00e3i", exact: true });
+  await target.first().waitFor({ state: 'attached', timeout: 3000 })
+    .catch(() => undefined);
+  const found = await target.count();
+  const readSlides = () => target.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const shown = (el) => {
+      for (let up = el; up && up !== node.parentElement; up = up.parentElement) {
+        const style = getComputedStyle(up);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        if (Number(style.opacity) < 0.1 || up.getAttribute('aria-hidden') === 'true') return false;
+      }
+      const r = el.getBoundingClientRect();
+      const w = Math.min(r.right, box.right) - Math.max(r.left, box.left);
+      const h = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+      return r.width > 0 && r.height > 0 && w > 0.5 * r.width && h > 0.5 * r.height;
+    };
+    const mark = '[aria-roledescription="slide"], [class*="slide" i]';
+    const slides = Array.from(node.querySelectorAll(mark)).filter((el) => !el.querySelector(mark));
+    const leaves = Array.from(node.querySelectorAll('*')).filter((el) => el.children.length === 0);
+    const signature = leaves.filter(shown).map((el) => el.tagName + ':' + (
+      el.getAttribute('src') || (el.textContent || '').trim().slice(0, 40))).join('|');
+    return { count: slides.length, active: slides.findIndex(shown), signature };
+  });
+  const slides = found === 1 ? await readSlides()
+    : { count: 0, active: -1, signature: '' };
+  const record = { count: found, tag: 'carousel',
+    name: 'slides=' + slides.count + ' active=' + slides.active,
+    html_excerpt: slides.signature.slice(0, 300) };
+  test.info().annotations.push({
+    type: 'AUTOAT_RESOLVE', description: JSON.stringify(record) });
+});

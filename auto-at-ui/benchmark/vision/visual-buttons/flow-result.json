@@ -5,7 +5,7 @@
   "expected_clicks": 47,
   "confirmed_clicks": 47,
   "negative_targets_clicked": 0,
-  "operations": 99,
-  "model_batches": 6,
+  "operations": 96,
+  "model_batches": 5,
   "state": "completed"
 }

@@ -293,7 +293,9 @@ for the test verdict.
 6. Send `Get approved generated run` until the deterministic status is
    terminal, then send `List approved generated run evidence`. The artifacts
    contain the runner evidence (for example trace, screenshot, video, console,
-   and network output) needed to inspect a failure. The same flow is available
+   and network output) needed to inspect a failure. A passing run keeps its
+   screenshot and no video; the verification run of an approved draft also keeps
+   its trace (ADR-051). The same flow is available
    in the dashboard, which polls only `queued` and `generating` requests.
 
 For live local diagnostics, follow the generation worker log:
@@ -301,6 +303,66 @@ For live local diagnostics, follow the generation worker log:
 ```bash
 docker compose logs -f temporal-worker
 ```
+
+Project logs also go to Loki (Grafana, `GRAFANA_PORT`, dashboard "run investigation"):
+`fluent-bit` tails the engine's container log files. They are in another place and format on
+Kiri, so there set `CONTAINER_LOG_DIR`, `CONTAINER_LOG_GLOB` and `CONTAINER_LOG_PARSER` in
+`.env` (values in `.env.example`; find the directory with
+`docker inspect <container> -f '{{.LogPath}}'`). After changing them, remove the
+`fluent-bit-buffer` volume and recreate `fluent-bit`. To check, send a request with your own
+`X-Correlation-Id` and, inside the `loki` container, query it:
+`wget -qO- 'http://localhost:3100/loki/api/v1/query_range?query={service=~"auto-at-.%2B"}%20|=%20"<id>"'`.
+The same query with a Vision session id finds the session in every service (control-plane
+`path`, temporal-worker `vision.session.started` / `vision.session.finished`, playwright-worker
+`session_id`).
+
+What the container logs hold (ADR-051): one `api.request.completed` line per API request, with
+`method`, `route` (the path pattern), `path` (the real path), `status_code`, `duration_ms` and
+`correlation_id`; `GET /healthz` is not logged unless it fails. For a streaming endpoint
+`duration_ms` is the time until the response headers. Errors carry `error_type`, never the
+exception text. Quiet is normal: an idle control-plane writes almost nothing, and the temporal-worker writes
+one `artifact.retention.completed` line an hour. The old `uvicorn.access` and `httpx` info lines are gone.
+
+Run evidence follows the run: a passing run keeps the final screenshot but no trace and no
+video; a failing run keeps all three. Reading a Vision operation frame writes no audit row.
+
+## Run tests from a checklist
+
+A QA checklist (xlsx or csv, up to 5 MB and 500 rows by default) can be turned into
+a reviewed, executable plan. The flow is in the dashboard page `/checklists`; the
+API lives under `/api/v1/checklists` (ADR-049, `docs/graphs/checklist-upload.md`).
+
+1. **Upload.** `POST /checklists/uploads`, then create the checklist from the upload.
+   Macro, zip-bomb, `<!DOCTYPE>`, oversize and non-zip/csv files are rejected with a
+   fixed reason and nothing is stored.
+2. **Analyse.** `POST /checklists/{id}/analysis` classifies each row as `check`,
+   `agent` or `manual` with Claude. It needs an `Idempotency-Key` header and
+   `accept_text_transfer: true` in the body, and the tenant must already satisfy the
+   `claude_cli` consent: the Claude bridge enabled for that tenant, a Vision policy
+   with provider `claude_cli`, the DOM-transfer acceptance for `claude_cli`, and the
+   bridge online. Each missing condition returns its own code (for example
+   `bridge_disabled`, `dom_transfer_not_accepted`, `transfer_not_acknowledged`) and
+   no job is written. Only the page, area, item, content and label columns are sent.
+   Rows below the minimum confidence, or whose agent task would change data, stay
+   `manual`. A person can correct rows with `PUT /checklists/{id}/rows`.
+3. **Review.** `POST /checklists/{id}/resolve` runs a non-scoring resolve run, then
+   `POST /checklists/{id}/decision` approves or rejects the plan by `plan_hash`.
+   The reviewer must hold the decide permission. One person may approve their own
+   plan (decision D16); set `CHECKLIST_REQUIRE_SECOND_APPROVER=true` to require an
+   account different from the uploader, the creator, the requester of the analysis
+   and everyone who edited rows (`reviewer_is_author`). Editing a row or the target URL changes
+   `plan_hash` and requires resolve and approval again.
+4. **Run.** `POST /checklists/{id}/runs` is refused until the current plan is
+   approved. `check` rows run as generated Playwright specs; the worker is the only
+   authority for their verdict. `agent` rows are only suggestions from an agent
+   session and never replace a deterministic verdict. Read progress and per-row,
+   per-viewport results with `GET /checklists/{id}/results`.
+5. **Export.** `GET /checklists/{id}/export.xlsx` writes the results back as xlsx.
+
+Concurrency is bounded: the Playwright worker accepts `WORKER_MAX_CONCURRENT_RUNS`
+runs at once (default 2, a run waits 20 s then fails as `worker_busy`) and the
+Temporal worker starts at most `TEMPORAL_MAX_CONCURRENT_RUNS` (default 2, see
+`.env.example`). Keep the two aligned with the worker's memory limit.
 
 ## Repository layout
 

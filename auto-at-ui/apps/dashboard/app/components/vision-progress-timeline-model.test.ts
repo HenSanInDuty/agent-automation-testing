@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  isVisionModelPending, latestVisionProgress, orderedVisionProgress, parseVisionProgress, visionConnectionLabel, visionModelWaitLabel, visionProgressLabel, visionProgressMetrics,
+  isVisionModelPending, latestVisionProgress, orderedVisionProgress, parseVisionProgress, visionConnectionLabel, visionDurationLabel, visionFailureLine, visionModelWaitLabel, visionOriginDetail, visionProgressLabel, visionProgressMetrics,
 } from "./vision-progress-timeline-model.ts";
 import type { VisionProgressActivity, VisualOperation } from "../generation-types";
 
@@ -59,4 +59,53 @@ test("Vision progress parser rejects untrusted or non-vision event payloads", ()
     safe_summary: "Candidate action recorded.", metadata: { action_kind: "click" },
     occurred_at: "2026-09-06T10:00:00Z",
   })?.safe_summary, "Candidate action recorded.");
+});
+
+const row = (stage: string, metadata: VisionProgressActivity["metadata"] = {}, at = "2026-12-13T00:00:00Z"): VisionProgressActivity => (
+  { id: `${stage}-${at}`, run_id: null, correlation_id: "fixture", source: "vision", status: "completed", safe_summary: "Synthetic", stage, occurred_at: at, metadata }
+);
+
+test("a failed session gets a reason line and a successful one does not", () => {
+  assert.equal(typeof visionFailureLine("unavailable", "policy_disabled"), "string");
+  assert.ok(visionFailureLine("unavailable", "policy_disabled")!.length > 0);
+  assert.equal(typeof visionFailureLine("cancelled", "policy_disabled"), "string");
+  assert.equal(visionFailureLine("completed", "policy_disabled"), undefined);
+  assert.equal(visionFailureLine("running", "policy_disabled"), undefined);
+  assert.equal(visionFailureLine("unavailable", "no_such_code"), undefined);
+  assert.equal(visionFailureLine("unavailable", null), undefined);
+});
+
+test("agent steps are labelled and operation duration shows only when recorded", () => {
+  assert.notEqual(visionProgressLabel("agent.step"), "Advisory progress updated");
+  assert.equal(visionDurationLabel(row("operation.completed", { duration_ms: 1375 })), "Took 1.4s");
+  assert.equal(visionDurationLabel(row("operation.completed")), "");
+  assert.equal(visionDurationLabel(row("operation.completed", { duration_ms: -5 })), "");
+  assert.equal(visionDurationLabel(row("codex.started", { duration_ms: 10 })), "");
+});
+
+test("origin rows of both shapes render, even inside one session", () => {
+  const batched = row("origin.observed", { origins: [{ origin: "https://a.test" }, { origin: "https://b.test" }] as never });
+  const legacy = row("origin.observed", { origin: "https://old.test", request_kind: "script" }, "2026-12-13T00:00:01Z");
+  assert.deepEqual(visionOriginDetail(batched), { text: "2 external origins" });
+  assert.deepEqual(visionOriginDetail(legacy), { host: "https://old.test", text: " · script" });
+  assert.equal(visionOriginDetail(row("origin.observed")), null);
+  assert.equal(visionOriginDetail(row("completed")), null);
+  assert.equal(orderedVisionProgress([legacy, batched]).length, 2);
+});
+
+test("stages that are no longer written still build labels and ordering", () => {
+  const old = ["operation.prepared", "operation.executing", "edge.proposed", "locator.verified", "state.restore_started"];
+  const rows = old.map((stage, index) => row(stage, {}, `2026-12-13T00:00:0${index}Z`));
+  for (const stage of old) assert.notEqual(visionProgressLabel(stage), "Advisory progress updated");
+  assert.equal(orderedVisionProgress(rows).length, 5);
+  assert.doesNotThrow(() => latestVisionProgress(rows));
+});
+
+test("model wait does not depend on the retired operation stages", () => {
+  const request = row("candidate.requested", {}, "2026-12-13T00:00:10Z");
+  const done = { status: "completed", started_at: "2026-12-13T00:00:05Z" } as VisualOperation;
+  assert.equal(isVisionModelPending(request, done), true);
+  assert.equal(isVisionModelPending(request, undefined), true);
+  assert.equal(isVisionModelPending(row("operation.completed", { duration_ms: 5 }), done), false);
+  assert.equal(isVisionModelPending(row("origin.observed", { origins: [] as never }), undefined), false);
 });

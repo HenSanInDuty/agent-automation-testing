@@ -10,7 +10,7 @@ import { Hint, Notice, Panel } from "./agent-ui";
 import { visionFailureMessage } from "./vision-provider-model";
 import { advanceClickPreview, verifiedClickTarget, verifiedTargetPosition, clickMarkerPosition, confirmedClick, confirmedClickTarget, type ClickPreviewHistory } from "./vision-click-model";
 import { clickTargetClass, VisionClickOverlay } from "./vision-click-overlay";
-import { operationLabel, operationStatus } from "./vision-operation-model";
+import { createHeldCache, operationLabel, operationStatus } from "./vision-operation-model";
 import { isVisionModelPending, visionModelWaitLabel, visionProgressMetrics } from "./vision-progress-timeline-model";
 import { createScreenStreamParser, screenStreamAnswer } from "./vision-screen-stream";
 
@@ -89,6 +89,20 @@ export function VisionLiveScreen({ apiUrl, sessionId, live, operations, locators
   </Panel>;
 }
 
+type HeldFrame = { blob: Promise<Blob>; url?: string };
+const frameCache = createHeldCache<HeldFrame>((key, signal) => {
+  const [apiUrl, sessionId, frameId] = key.split("|");
+  return { blob: getOperationFrameBlob(apiUrl, sessionId, frameId, signal) };
+}, (frame) => { if (frame.url) URL.revokeObjectURL(frame.url); });
+
+/** One download and one blob URL per recorded frame, shared by every image showing it (and by a replacement mounted right after). */
+function holdFrame(apiUrl: string, sessionId: string, frameId: string): { url: Promise<string>; release: () => void } {
+  const key = `${apiUrl}|${sessionId}|${frameId}`;
+  const { value, release } = frameCache.hold(key);
+  value.blob.catch(() => frameCache.forget(key, value));
+  return { url: value.blob.then((blob) => (value.url ??= URL.createObjectURL(blob))), release };
+}
+
 function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, target, pulse = false, compact = false, onLoaded, onUnavailable }: {
   apiUrl: string; sessionId: string; live: boolean; saved?: string | null; label: string; missing: string;
   click?: ExecutedClick | null; pulse?: boolean; compact?: boolean; onLoaded?: () => void; onUnavailable?: () => void;
@@ -116,21 +130,29 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let objectUrl: string | null = null;
+    let release: (() => void) | null = null;
     let polls = 0, streamSupported = true, streamed = false, refusals = 0;
     setUrl(null); setStreaming(false);
     const denied = () => {
-      setUrl(null); setStreaming(false); if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = null;
+      setUrl(null); setStreaming(false); if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = null; release?.(); release = null;
       setStatus("Screen unavailable or access revoked."); callbacks.current.onUnavailable?.();
     };
     const load = async () => {
       try {
-        const image = live ? await getVisionScreen(apiUrl, sessionId, abort.signal)
-          : saved ? await getOperationFrameBlob(apiUrl, sessionId, saved, abort.signal) : null;
+        let next: string | null = null;
+        if (live) {
+          const image = await getVisionScreen(apiUrl, sessionId, abort.signal);
+          if (abort.signal.aborted) return;
+          if (image) { next = URL.createObjectURL(image); if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = next; }
+        } else if (saved) {
+          release?.();
+          const held = holdFrame(apiUrl, sessionId, saved);
+          release = held.release;
+          next = await held.url;
+        }
         if (abort.signal.aborted) return;
-        if (image) {
-          const next = URL.createObjectURL(image);
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
-          objectUrl = next; setUrl(next); setStreaming(false);
+        if (next) {
+          setUrl(next); setStreaming(false);
           setStatus(live ? "Live browser · updates every second" : label);
         } else setStatus(live ? "Waiting for the browser to start…" : "Session stopped · no page screenshot was saved.");
       } catch (error) {
@@ -188,7 +210,7 @@ function ScreenImage({ apiUrl, sessionId, live, saved, label, missing, click, ta
       void load();
     };
     void (live ? stream() : load());
-    return () => { abort.abort(); if (timer) clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+    return () => { abort.abort(); if (timer) clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); release?.(); };
   }, [apiUrl, sessionId, live, saved, label]);
   const targetBounds = image && target ? verifiedTargetPosition(target, image, container) : null;
   // A "browser chrome" frame: window dots plus the status line where an address bar would be.

@@ -28,6 +28,8 @@ from domain.codex_bridge import CLAUDE_CLI_VERSION as CLAUDE_CLI_VERSION
 from domain.codex_bridge import BridgeProcessResult
 from pydantic import ValidationError
 
+from infrastructure.observability.logging import log_event
+
 CLAUDE_MODEL = BRIDGE_PROVIDER_MODELS["claude_cli"]
 CLAUDE_EFFORT = "low"
 STRUCTURED_OUTPUT_TOOL = "StructuredOutput"
@@ -323,27 +325,33 @@ class ClaudeProcess:
                 parse_agent_output if request.agent_context is not None else parse_codex_output
             )
             output = parse(data)
-            logging.getLogger(__name__).info("Claude proposal: %s", json.dumps({
-                "job_id": str(request.job_id), "stage": request.stage,
-                "outcome": output.outcome, "reason": getattr(output, "reason", None),
-                "candidates": len(getattr(output, "candidates", ()) or ()),
-                "schema_rejections": reader.schema_rejections,
-            }))
+            log_event(
+                logging.getLogger(__name__), logging.INFO, "claude.process.proposal",
+                "Claude proposal.",
+                job_id=str(request.job_id), stage=request.stage,
+                outcome=getattr(output, "outcome", None),
+                reason=getattr(output, "reason", None),
+                candidates=len(getattr(output, "candidates", ()) or ()),
+                schema_rejections=reader.schema_rejections,
+            )
             return BridgeProcessResult(
                 output=output, actual_model=reader.actual_model, usage=reader.usage,
             )
         except ProcessRejected as exc:
-            logging.getLogger(__name__).warning("Claude rejection: %s", json.dumps({
-                "job_id": str(request.job_id), "phase": phase, "code": exc.code,
-                "schema_rejections": reader.schema_rejections,
-            }))
+            log_event(
+                logging.getLogger(__name__), logging.WARNING, "claude.process.rejected",
+                "Claude process rejected.",
+                job_id=str(request.job_id), phase=phase, code=exc.code,
+                schema_rejections=reader.schema_rejections,
+            )
             return BridgeProcessResult(failure_code=exc.code, usage=reader.usage)
         except (ValueError, ValidationError, BrokenPipeError, ConnectionResetError) as exc:
             # Keep only library error categories, never model output or exception text.
-            logging.getLogger(__name__).warning("Claude invalid response: %s", json.dumps({
-                "job_id": str(request.job_id), "phase": phase,
-                "error_type": type(exc).__name__,
-            }))
+            log_event(
+                logging.getLogger(__name__), logging.WARNING, "claude.process.invalid_response",
+                "Claude response was not a valid proposal.",
+                job_id=str(request.job_id), phase=phase, error_type=type(exc).__name__,
+            )
             return BridgeProcessResult(failure_code="bridge_malformed_output", usage=reader.usage)
         except OSError:
             return BridgeProcessResult(failure_code="bridge_io_error")

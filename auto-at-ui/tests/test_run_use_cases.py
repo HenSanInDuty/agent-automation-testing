@@ -10,9 +10,10 @@ from application.runs import (
     RequestRunReport,
     RunNotFoundError,
 )
-from auto_at.contracts.execution import RunStatus
+from auto_at.contracts.execution import RunStatus, TargetType
 from auto_at.contracts.execution import TestExecutionResult as ExecutionResult
 from domain.entities import ArtifactRecord
+from domain.entities import TestCase as DomainTestCase
 from domain.runs import OutboxEvent
 from domain.runs import TestRun as DomainTestRun
 
@@ -219,3 +220,64 @@ def test_cancel_run_persists_a_cancellation_delivery_command() -> None:
     assert outbox.event.event_type == "test.run.cancelled.v1"
     assert outbox.event.payload == {"run_id": str(run.id)}
     assert audits.events[0].action == "run.cancelled"
+
+
+class _Outbox:
+    def __init__(self) -> None:
+        self.events: list[OutboxEvent] = []
+
+    def get_by_idempotency_key(self, tenant_id: str, idempotency_key: str):
+        return next((e for e in self.events if e.idempotency_key == idempotency_key), None)
+
+    def append(self, event: OutboxEvent) -> None:
+        self.events.append(event)
+
+
+class _Audits:
+    def append(self, event: object) -> None:
+        return None
+
+
+class _Cases:
+    def __init__(self, specification: dict[str, object] | None) -> None:
+        self._specification = specification
+
+    def get_test_case(self, tenant_id: str, test_case_id: str):
+        if self._specification is None:
+            return None
+        return DomainTestCase(
+            test_case_id, tenant_id, uuid4(), TargetType.WEB_UI, "a" * 40, self._specification
+        )
+
+
+@pytest.mark.parametrize(
+    ("specification", "expected"),
+    [
+        ({"purpose": "checklist_resolve"}, 0),
+        ({"purpose": "checklist_score"}, 0),
+        ({"purpose": "something_else"}, 2),
+        ({}, 2),
+        (None, 2),
+    ],
+)
+def test_checklist_runs_never_queue_triage_or_report(
+    specification: dict[str, object] | None, expected: int
+) -> None:
+    run = make_run()
+    RecordDeterministicResult(InMemoryRuns(run)).execute(
+        "tenant-a",
+        ExecutionResult(
+            run_id=run.id,
+            correlation_id=run.correlation_id,
+            status=RunStatus.FAILED,
+            started_at="2026-11-29T00:00:00Z",
+            completed_at="2026-11-29T00:00:01Z",
+            summary="Done.",
+        ),
+    )
+    outbox, cases = _Outbox(), _Cases(specification)
+
+    RequestFailureTriage(outbox, _Audits(), test_cases=cases).execute(run)
+    RequestRunReport(outbox, _Audits(), test_cases=cases).execute(run)
+
+    assert len(outbox.events) == expected

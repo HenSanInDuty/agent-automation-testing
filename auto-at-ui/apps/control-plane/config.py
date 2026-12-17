@@ -144,6 +144,26 @@ class Settings(BaseSettings):
     rustfs_region: str = "us-east-1"
     rustfs_path_style: bool = True
     artifact_upload_max_bytes: int = Field(default=100_000_000, ge=1_024, le=1_000_000_000)
+    # Uploaded QA checklists (untrusted xlsx/csv): size, zip-bomb and row limits.
+    checklist_upload_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1_024, le=50_000_000)
+    checklist_zip_max_entries: int = Field(default=500, ge=1, le=10_000)
+    checklist_zip_max_uncompressed_bytes: int = Field(
+        default=50 * 1024 * 1024, ge=1_024, le=500_000_000
+    )
+    checklist_zip_max_ratio: int = Field(default=100, ge=1, le=10_000)
+    checklist_max_rows: int = Field(default=500, ge=1, le=5_000)
+    # Read from the analysis (phase 3) and the run (phase 6) steps; defined here with the rest.
+    checklist_min_confidence: float = Field(default=0.6, ge=0, le=1)
+    checklist_analysis_batch_rows: int = Field(default=35, ge=1, le=200)
+    # A checklist run waits behind the worker slots, so its deadline is this base plus
+    # `checklist_run_seconds_each` for every round of `temporal_max_concurrent_runs` runs.
+    checklist_run_deadline_seconds: int = Field(default=600, ge=1, le=7_200)
+    checklist_run_seconds_each: int = Field(default=30, ge=1, le=600)
+    # Decision D16: false lets one person approve their own plan; true refuses an author
+    # (`reviewer_is_author`). The same value is sent to the screens as `second_person_required`.
+    checklist_require_second_approver: bool = False
+    # Commit of the running build (env GIT_SHA), recorded with each approved checklist plan.
+    git_sha: str | None = None
     runner_dispatch_enabled: bool = False
     playwright_worker_url: str = "http://127.0.0.1:7100"
     worker_progress_callback_secret: str | None = None
@@ -155,11 +175,18 @@ class Settings(BaseSettings):
     temporal_task_queue: str = "auto-at-run-dispatch-v1"
     temporal_outbox_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60.0)
     artifact_retention_cleanup_interval_seconds: int = Field(default=3_600, ge=60, le=86_400)
+    # Runs executed at once by one worker: sizes the thread pool and the activity slots together.
+    temporal_max_concurrent_runs: int = Field(default=2, ge=1, le=10)
     temporal_activity_timeout_seconds: int = Field(default=600, ge=1, le=3_600)
     temporal_run_deadline_seconds: int = Field(default=1_200, ge=1, le=7_200)
     temporal_retry_initial_interval_seconds: int = Field(default=1, ge=1, le=300)
     temporal_retry_maximum_interval_seconds: int = Field(default=30, ge=1, le=600)
     temporal_retry_maximum_attempts: int = Field(default=3, ge=1, le=10)
+
+    def checklist_deadline_seconds(self, runs: int) -> int:
+        """Seconds a checklist waits for each of `runs` runs created together (queue included)."""
+        rounds = -(-max(runs, 0) // self.temporal_max_concurrent_runs)
+        return self.checklist_run_deadline_seconds + rounds * self.checklist_run_seconds_each
 
     @model_validator(mode="after")
     def validate_codex_bridge(self) -> "Settings":

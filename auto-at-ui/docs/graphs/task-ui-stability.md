@@ -19,11 +19,14 @@ files:
     role: other
   - path: scripts/run_task_stability.py
     role: other
+  - path: tests/test_checklist_fixture.py
+    role: test
   - path: tests/test_task_stability.py
     role: test
-updated: 2026-11-28
+updated: 2026-11-29
 generated_by: hgraph 1.0.0
 ---
+
 
 # Fixture task-ui và bộ đo ổn định agent loop theo task (ADR-046)
 
@@ -56,6 +59,10 @@ Chạy lại test đã duyệt đi qua `POST /api/v1/runs` (như dashboard): th�
 
 - Tên container, mạng `auto-at-ui_default`, image `auto-at-ui-task-target` và tên DB/user (`auto_at`) được ghi cứng trong script phase 16.
 
+- `/checklist` và `/checklist-broken` trong `server.mjs` (kế hoạch checklist-upload, phase 5) cùng `benchmarks/targets/task-ui/checklist-oracle.json`
+  (không được hgraph lập chỉ mục) là một cặp: đổi trang thì sửa oracle và ngược lại; `tests/test_checklist_fixture.py` ghim cả hai bằng cách
+  chạy `node server.mjs`. Chỉ thêm trang mới, không đổi trang cũ và không thêm liên kết vào thanh điều hướng, để không lệch bộ đo ổn định.
+  Hai trang này là nơi duy nhất của fixture có timer (phần tử hiện sau 500 ms).
 - `benchmarks/task-ui/tasks.v1.json` và `benchmarks/targets/task-ui/{Dockerfile,README.md}` không được hgraph lập chỉ mục.
 - `docker-compose.agent-loop.yml` chạy fixture; đổi cổng/tên service thì sửa cả compose.
 - Runner gọi API control-plane đang chạy (vision sessions); đổi response của API đó thì sửa `stability.py`.
@@ -64,7 +71,7 @@ Chạy lại test đã duyệt đi qua `POST /api/v1/runs` (như dashboard): th�
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-11-28 · `hgraph sync task-ui-stability --apply` để tạo lại.
+Cập nhật: 2026-11-29 · `hgraph sync task-ui-stability --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
@@ -72,12 +79,13 @@ Cập nhật: 2026-11-28 · `hgraph sync task-ui-stability --apply` để tạo 
 | `benchmarks/targets/task-ui/server.mjs` | other | — | — |
 | `scripts/run_agent_task_draft_e2e.py` | other | `scripts/run_task_stability.py`<br>`benchmark/task_ui/stability.py` | — |
 | `scripts/run_task_stability.py` | other | `benchmark/task_ui/stability.py` | `scripts/run_agent_task_draft_e2e.py`<br>`tests/test_task_stability.py` |
+| `tests/test_checklist_fixture.py` | test | — | — |
 | `tests/test_task_stability.py` | test | `scripts/run_task_stability.py`<br>`benchmark/task_ui/stability.py` | — |
 
 ### Ranh giới (blast radius ra ngoài graph)
 
-- **File ngoài graph đang gọi vào** (3): `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_qa_p09_agent_task_consistency.py`
-- **File ngoài graph bị graph này gọi** (0): —
+- **File ngoài graph đang gọi vào** (4): `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_qa_p09_agent_task_consistency.py`, `tests/test_qa_p15c_fixes.py`
+- **File ngoài graph bị graph này gọi** (1): `apps/control-plane/application/checklist_renderer.py`
 
 ```mermaid
 graph LR
@@ -86,6 +94,7 @@ graph LR
   n2["stability.py<br/><small>benchmark/task_ui</small>"]
   n3["test_task_stability.py<br/><small>tests</small>"]
   n4["server.mjs<br/><small>benchmarks/targets/task-ui</small>"]
+  n5["test_checklist_fixture.py<br/><small>tests</small>"]
   n0 --> n1
   n0 --> n2
   n1 --> n2

@@ -204,8 +204,6 @@ def test_compose_worker_reports_a_deterministic_pass() -> None:
         "runner-log",
         "screenshot",
         "step-history",
-        "trace",
-        "video",
     }
 
 

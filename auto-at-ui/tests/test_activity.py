@@ -1,5 +1,5 @@
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -54,3 +54,41 @@ def test_activity_stream_resumes_after_last_event_id(monkeypatch: pytest.MonkeyP
     assert f"id: {second.id}" in events
     assert str(first.id) not in events
     assert keepalive == ": keepalive\n\n"
+
+
+def test_activity_stream_polls_from_a_cursor_in_a_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    run_id, base = uuid4(), datetime.now(UTC)
+
+    def row(at):
+        return ActivityResponse(
+            id=uuid4(), run_id=run_id, correlation_id=uuid4(), source="worker", stage="x",
+            status="running", safe_summary="s", metadata={}, occurred_at=at,
+        )
+
+    first, second = row(base), row(base + timedelta(seconds=2))
+    afters = []
+
+    def listing(run, correlation, after, *rest):
+        afters.append(after)
+        return [first] if len(afters) == 1 else [first, second]
+
+    real_sleep = asyncio.sleep
+
+    async def no_wait(_seconds):
+        await real_sleep(0)
+
+    monkeypatch.setattr(activity_routes, "list_activities", listing)
+    monkeypatch.setattr(activity_routes.asyncio, "sleep", no_wait)
+
+    async def collect() -> str:
+        response = await activity_routes.stream_activities(
+            run_id=run_id, tenant_id="tenant-a", principal=None, settings=None
+        )
+        iterator = response.body_iterator
+        messages = [await anext(iterator) for _ in range(3)]
+        await iterator.aclose()
+        return "".join(messages)
+
+    body = asyncio.run(collect())
+    assert body.count(f"id: {first.id}") == 1 and body.count(f"id: {second.id}") == 1
+    assert afters == [None, base - activity_routes.STREAM_CURSOR_LOOKBACK]

@@ -35,6 +35,7 @@ function reportProgress(payload: ProgressPayload, tenantId: string | undefined, 
 }
 
 createServer(async (request, response) => {
+  const received = performance.now();
   const url = request.url ?? "";
   if (url.startsWith("/visual-explorations")) {
     await handleVisual(request, response);
@@ -77,7 +78,7 @@ createServer(async (request, response) => {
         (stage, status, summary) => reportProgress(payload, tenantId, stage, status, summary),
       );
       reportProgress(payload, tenantId, "terminal", result.status, "Worker returned its deterministic result.");
-      logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: result.status });
+      logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: result.status, duration_ms: Math.round(performance.now() - received) });
       response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(result));
     } finally {
       activeExecutions.delete(payload.run_id);

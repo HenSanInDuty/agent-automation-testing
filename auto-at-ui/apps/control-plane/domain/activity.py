@@ -21,10 +21,11 @@ _STATUSES = {
     "unavailable",
 }
 
+_MAX_ORIGINS_PER_EVENT = 100  # the worker's origin log limit
 _VISION_PROGRESS = {
     "origin.observed": (
         "info", "External origin observed; browsing continued.",
-        frozenset({"origin", "request_kind"}),
+        frozenset({"origins"}),
     ),
     "origin.observations_limited": (
         "info", "External-origin log reached its 100-entry limit; browsing continued.",
@@ -87,19 +88,6 @@ _VISION_PROGRESS = {
             }
         ),
     ),
-    "edge.proposed": (
-        "running",
-        "Visual trajectory candidate was proposed.",
-        frozenset(
-            {
-                "state_sequence",
-                "action_sequence",
-                "action_kind",
-                "confidence",
-                "coordinate_available",
-            }
-        ),
-    ),
     "edge.observed": (
         "running",
         "Visual trajectory candidate was observed.",
@@ -142,15 +130,11 @@ _VISION_PROGRESS = {
 }
 
 for _stage, _summary in {
-    "operation.prepared": "Browser operation evidence was prepared.",
-    "operation.executing": "Browser operation was dispatched.",
     "operation.completed": "Browser operation completed.",
     "operation.failed": "Browser operation failed.",
     "operation.rejected": "Browser operation was rejected.",
     "operation.unknown": "Browser operation outcome is unknown.",
-    "locator.verified": "Browser locator was verified.",
     "locator.unresolved": "Browser locator could not be verified.",
-    "state.restore_started": "Browser state restoration started.",
     "state.restored": "Browser state restoration was verified.",
     "state.restore_failed": "Browser state restoration failed.",
     "state.branch_unreachable": "A branch was skipped: restoring it would need an unsafe replay.",
@@ -158,7 +142,8 @@ for _stage, _summary in {
     "handoff.unavailable": "Exploration handoff is unavailable.",
 }.items():
     _VISION_PROGRESS[_stage] = (
-        "info", _summary, frozenset({"operation_id", "operation_sequence", "purpose"}),
+        "info", _summary,
+        frozenset({"operation_id", "operation_sequence", "purpose", "duration_ms"}),
     )
 
 _VISION_PROGRESS["handoff.unavailable"] = (
@@ -263,7 +248,12 @@ class ActivityEvent:
         status, safe_summary, allowed_keys = definition
         safe_metadata = metadata or {}
         if stage == "origin.observed":
-            VisualExternalOrigin.model_validate({**safe_metadata, "observed_at": occurred_at})
+            origins = safe_metadata.get("origins")
+            if (not isinstance(origins, list) or not 1 <= len(origins) <= _MAX_ORIGINS_PER_EVENT
+                    or any(not isinstance(item, dict) for item in origins)):
+                raise ValueError("vision progress origins are invalid")
+            for item in origins:
+                VisualExternalOrigin.model_validate({**item, "observed_at": occurred_at})
         if "reason_code" in safe_metadata and safe_metadata["reason_code"] not in {
             "handoff_branch_limit", "handoff_incomplete", "no_eligible_branches",
             "generation_request_unavailable",
@@ -307,7 +297,13 @@ class ActivityEvent:
             or not 1 <= safe_metadata["operation_sequence"] <= 100_000
         ):
             raise ValueError("vision progress sequence is invalid")
-        for value in safe_metadata.values():
+        if "duration_ms" in safe_metadata and stage.startswith("operation.") and (
+            type(safe_metadata["duration_ms"]) is not int or safe_metadata["duration_ms"] < 0
+        ):
+            raise ValueError("vision progress duration is invalid")
+        for name, value in safe_metadata.items():
+            if stage == "origin.observed" and name == "origins":
+                continue
             if not isinstance(value, (str, int, float, bool)):
                 raise ValueError("vision progress metadata value is invalid")
         return cls.create(

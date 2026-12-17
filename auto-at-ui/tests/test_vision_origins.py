@@ -27,7 +27,8 @@ def test_origin_audit_deduplicates_and_records_truncation_and_transport_failure(
     assert operations.uow.progress.call_count == 2
     event = operations.uow.progress.call_args_list[0]
     assert event.args[1] == "origin.observed"
-    assert event.args[3] == {"origin": "https://cdn.fixture.test", "request_kind": "resource"}
+    assert event.args[3] == {"origins": [
+        {"origin": "https://cdn.fixture.test", "request_kind": "resource"}]}
     operations.worker.origins.side_effect = ConnectionError("private diagnostic")
     asyncio.run(recorder.capture())
     asyncio.run(recorder.capture())
@@ -47,5 +48,58 @@ def test_origin_metadata_rejects_credentials_paths_and_non_http_urls(origin):
         ActivityEvent.create_vision_progress(
             tenant_id="fixture", correlation_id=uuid4(), visual_exploration_session_id=uuid4(),
             stage="origin.observed", progress_key="origin", occurred_at=datetime.now(UTC),
-            metadata={"origin": origin, "request_kind": "resource"},
+            metadata={"origins": [{"origin": origin, "request_kind": "resource"}]},
         )
+
+
+def _origins(*names):
+    return VisualWorkerOriginObservations(
+        tenant_id="fixture", project_id=uuid4(), session_id=uuid4(), fencing_token=1,
+        truncated=False, items=[
+            VisualExternalOrigin(origin=f"https://{name}.fixture.test", request_kind="resource",
+                                 observed_at=datetime.now(UTC)) for name in names
+        ])
+
+
+def test_origin_capture_batches_new_origins_into_one_progress_call():
+    worker = Mock(origins=AsyncMock(return_value=_origins("a", "b", "c")))
+    operations = SimpleNamespace(worker=worker, uow=Mock(), lease=object(), identity={})
+    recorder = RecordVisualOrigins(operations)
+    asyncio.run(recorder.capture())
+    assert operations.uow.progress.call_count == 1
+    assert len(operations.uow.progress.call_args.args[3]["origins"]) == 3
+    asyncio.run(recorder.capture())
+    assert operations.uow.progress.call_count == 1
+    worker.origins.return_value = _origins("a", "b", "c", "d")
+    asyncio.run(recorder.capture())
+    assert operations.uow.progress.call_count == 2
+    assert operations.uow.progress.call_args.args[3]["origins"] == [
+        {"origin": "https://d.fixture.test", "request_kind": "resource"}]
+
+
+@pytest.mark.parametrize("metadata", [
+    {"origins": [{"origin": "https://a.test", "request_kind": "resource", "extra": "x"}]},
+    {"origins": [{"origin": f"https://a{i}.test", "request_kind": "resource"} for i in range(101)]},
+    {"origins": []},
+    {"origin": "https://a.test", "request_kind": "resource"},
+])
+def test_origin_observed_rejects_unknown_keys_oversized_and_old_shape(metadata):
+    with pytest.raises(ValueError):
+        ActivityEvent.create_vision_progress(
+            tenant_id="fixture", correlation_id=uuid4(), visual_exploration_session_id=uuid4(),
+            stage="origin.observed", progress_key="origins:x", occurred_at=datetime.now(UTC),
+            metadata=metadata,
+        )
+
+
+@pytest.mark.parametrize("stage", [
+    "operation.prepared", "operation.executing", "edge.proposed", "locator.verified",
+    "state.restore_started",
+])
+def test_removed_progress_stages_are_rejected(stage):
+    with pytest.raises(ValueError):
+        ActivityEvent.create_vision_progress(
+            tenant_id="fixture", correlation_id=uuid4(), visual_exploration_session_id=uuid4(),
+            stage=stage, progress_key=f"{stage}:1", occurred_at=datetime.now(UTC), metadata={},
+        )
+

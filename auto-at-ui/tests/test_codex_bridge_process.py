@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import os
 import sys
 import time
@@ -15,6 +16,8 @@ from infrastructure.codex_bridge.process import (
     ProcessRejected,
     command,
 )
+from test_agent_loop_bridge import run_claude
+from test_claude_bridge import claude_request
 from test_codex_bridge_spool import job
 
 
@@ -95,7 +98,11 @@ async def test_fake_process_lifecycle(tmp_path, mode, expected, caplog):
     assert time.monotonic() - began < 5
     assert not (tmp_path / "raw-output.json").exists()
     if mode in {"malformed", "fenced_json", "extra_fields"}:
-        diagnostic = json.loads(caplog.records[-1].getMessage().split(": ", 1)[1])
+        record = caplog.records[-1]
+        # The values are first-level fields of the record, not JSON packed into the message.
+        assert record.event == "codex.process.invalid_response"
+        assert "{" not in record.getMessage()
+        diagnostic = vars(record)
         assert diagnostic["phase"] == "output"
         assert diagnostic["fenced"] is (mode == "fenced_json")
         assert diagnostic["output_bytes"] > 0
@@ -117,6 +124,31 @@ async def test_fake_process_lifecycle(tmp_path, mode, expected, caplog):
         # Docker --init reaps terminated orphan descendants; a zombie cannot execute.
         status = Path(f"/proc/{pid}/status")
         assert not status.exists() or "\nState:\tZ" in status.read_text()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="bridge process runs in the Linux container")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode,event,level,fields", [
+    ("v4", "claude.process.proposal", "INFO",
+     {"outcome": "stop", "reason": "complete", "candidates": 0, "schema_rejections": 0}),
+    ("ok", "claude.process.invalid_response", "WARNING",
+     {"phase": "output", "error_type": "ValidationError"}),
+])
+async def test_claude_process_logs_values_as_fields_not_as_json_in_the_message(
+    tmp_path, caplog, mode, event, level, fields,
+):
+    caplog.set_level(logging.INFO)
+    req = claude_request()
+    result = await run_claude(req, tmp_path, b"p", mode)
+
+    assert (result.failure_code is None) is (mode == "v4")
+    (record,) = [r for r in caplog.records if getattr(r, "event", None) == event]
+    assert record.levelname == level
+    assert record.getMessage() in {"Claude proposal.", "Claude response was not a valid proposal."}
+    assert record.job_id == str(req.job_id)
+    for name, value in fields.items():
+        assert getattr(record, name) == value
+    assert "{" not in record.getMessage()
 
 
 @pytest.mark.skipif(os.name != "posix", reason="bridge process runs in the Linux container")

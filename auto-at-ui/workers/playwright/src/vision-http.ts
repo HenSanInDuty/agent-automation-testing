@@ -8,6 +8,13 @@ import { logVisionEvent, visionErrorDetails, visionErrorType, visionLogScope } f
 
 const MAX_BODY_BYTES = 64 * 1024;
 export const SCREEN_STREAM_BOUNDARY = "auto-at-frame";
+/**
+ * A viewer asking for the live screen of a session that is full or already gone is routine (tab reopened,
+ * session closed a moment ago), not a fault: `vision.request_rejected` stays, but at `info`. Anything else is a warning.
+ */
+export function isExpectedStreamRefusal(fields: Record<string, unknown>, failureCode: string | undefined): boolean {
+  return fields.stage === "live_screen_stream" && (failureCode === "session_busy" || failureCode === "session_unavailable");
+}
 export function visualHttpHandler(root: string, secret: () => string | undefined, display?: VisionDisplayFactory) {
   const worker = new VisualOperationWorker(root, undefined, display);
   return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
@@ -40,7 +47,7 @@ export function visualHttpHandler(root: string, secret: () => string | undefined
           (fields.outcome_code === "settle_timeout" ? " Page did not reach a stable state before the settle deadline." : "")
         : rejected ? `Vision worker request rejected at ${fields.stage}: ${failureCode ?? "route_not_found"}.`
           : "Vision worker request completed.";
-      logVisionEvent(newFailure ? "error" : rejected ? "warn" : "info", event, summary, context,
+      logVisionEvent(newFailure ? "error" : rejected && !isExpectedStreamRefusal(fields, failureCode) ? "warn" : "info", event, summary, context,
         { ...fields, status_code: response.statusCode, duration_ms: Math.round(performance.now() - started),
           ...(failureCode ? { code: failureCode, error_type: errorType, ...errorDetails } : {}) });
     });

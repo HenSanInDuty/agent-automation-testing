@@ -1,7 +1,7 @@
 """Authorized read-only timeline for a run or correlation."""
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -26,6 +26,9 @@ from pydantic import BaseModel
 from api.v1.dependencies.authorization import current_principal, current_tenant
 
 router = APIRouter(prefix="/activities", tags=["activities"])
+
+# Rows can commit slightly after their `occurred_at`; each stream tick re-reads this far back.
+STREAM_CURSOR_LOOKBACK = timedelta(seconds=10)
 
 
 class ActivityResponse(BaseModel):
@@ -100,6 +103,7 @@ async def stream_activities(
     """Stream the authorized history, then append new events with keepalives."""
     initial = list_activities(run_id, correlation_id, None, tenant_id, principal, settings)
     seen = {str(event.id) for event in initial}
+    cursor = max((event.occurred_at for event in initial), default=None)
     if last_event_id:
         try:
             resume_at = next(
@@ -112,12 +116,17 @@ async def stream_activities(
     async def events():
         for event in initial:
             yield _sse_event(event)
+        nonlocal cursor
         while True:
             await asyncio.sleep(5)
-            current = list_activities(run_id, correlation_id, None, tenant_id, principal, settings)
+            after = None if cursor is None else cursor - STREAM_CURSOR_LOOKBACK
+            current = await asyncio.to_thread(
+                list_activities, run_id, correlation_id, after, tenant_id, principal, settings
+            )
             fresh = [event for event in current if str(event.id) not in seen]
             for event in fresh:
                 seen.add(str(event.id))
+                cursor = event.occurred_at if cursor is None else max(cursor, event.occurred_at)
                 yield _sse_event(event)
             yield ": keepalive\n\n"
 

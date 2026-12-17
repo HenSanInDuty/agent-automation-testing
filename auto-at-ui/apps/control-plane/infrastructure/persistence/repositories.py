@@ -585,6 +585,38 @@ class SqlAlchemyArtifactRepository:
         )
         self._session.flush()
 
+    def list_expired(self, before: datetime, limit: int) -> list[ArtifactRecord]:
+        statement = (
+            select(ArtifactModel)
+            .where(
+                ArtifactModel.retention_until.is_not(None), ArtifactModel.retention_until <= before
+            )
+            .order_by(ArtifactModel.retention_until, ArtifactModel.id)
+            .limit(limit)
+        )
+        return [
+            ArtifactRecord(
+                id=model.id,
+                tenant_id=model.tenant_id,
+                run_id=model.run_id,
+                kind=model.kind,
+                uri=model.uri,
+                checksum=model.checksum,
+                size=model.size,
+                content_type=model.content_type,
+                retention_until=model.retention_until,
+            )
+            for model in self._session.scalars(statement)
+        ]
+
+    def delete_expired(self, tenant_id: str, artifact_id: UUID) -> bool:
+        result = self._session.execute(
+            ArtifactModel.__table__.delete().where(
+                ArtifactModel.id == artifact_id, ArtifactModel.tenant_id == tenant_id
+            )
+        )
+        return bool(result.rowcount)
+
 
 class SqlAlchemyProposalRepository:
     def __init__(self, session: Session) -> None:
@@ -869,38 +901,6 @@ class SqlAlchemyConfigurationRepository:
         else:
             model.value = value
         self._session.flush()
-
-    def list_expired(self, before: datetime, limit: int) -> list[ArtifactRecord]:
-        statement = (
-            select(ArtifactModel)
-            .where(
-                ArtifactModel.retention_until.is_not(None), ArtifactModel.retention_until <= before
-            )
-            .order_by(ArtifactModel.retention_until, ArtifactModel.id)
-            .limit(limit)
-        )
-        return [
-            ArtifactRecord(
-                id=model.id,
-                tenant_id=model.tenant_id,
-                run_id=model.run_id,
-                kind=model.kind,
-                uri=model.uri,
-                checksum=model.checksum,
-                size=model.size,
-                content_type=model.content_type,
-                retention_until=model.retention_until,
-            )
-            for model in self._session.scalars(statement)
-        ]
-
-    def delete_expired(self, tenant_id: str, artifact_id: UUID) -> bool:
-        result = self._session.execute(
-            ArtifactModel.__table__.delete().where(
-                ArtifactModel.id == artifact_id, ArtifactModel.tenant_id == tenant_id
-            )
-        )
-        return bool(result.rowcount)
 
 
 class SqlAlchemyVisualTraceRepository:
@@ -1282,6 +1282,16 @@ class SqlAlchemyVisualTraceRepository:
                 *self._scope(VisualAgentStepModel, scope),
             ).order_by(VisualAgentStepModel.step_index)
         ))
+
+    def frame(self, scope: VisualSessionScope, frame_id: UUID) -> VisualOperationFrameRecord | None:
+        """Return one frame (tombstones included) of the session, or None."""
+        row = self._session.scalar(
+            select(VisualOperationFrameModel).where(
+                *self._scope(VisualOperationFrameModel, scope),
+                VisualOperationFrameModel.id == frame_id,
+            )
+        )
+        return None if row is None else self._frame_record(row)
 
     def snapshot(self, scope: VisualSessionScope) -> dict[str, tuple]:
         """Return detached contracts, including frame tombstones, from one DB snapshot."""

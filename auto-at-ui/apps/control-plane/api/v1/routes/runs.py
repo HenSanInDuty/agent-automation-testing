@@ -877,7 +877,9 @@ def record_result(
                 tenant_id, payload
             )
             RequestFailureTriage(
-                SqlAlchemyOutboxEventRepository(session), SqlAlchemyAuditEventRepository(session)
+                SqlAlchemyOutboxEventRepository(session),
+                SqlAlchemyAuditEventRepository(session),
+                test_cases=SqlAlchemyCatalogRepository(session),
             ).execute(run)
         except RunNotFoundError as error:
             raise HTTPException(
