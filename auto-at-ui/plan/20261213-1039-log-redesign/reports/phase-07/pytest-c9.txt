@@ -1,0 +1,26 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Scripts\python.exe
+rootdir: D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui
+configfile: pyproject.toml
+plugins: anyio-4.14.2, langsmith-0.10.6, asyncio-0.26.0
+asyncio: mode=Mode.STRICT, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 32 items
+
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[call_limit] PASSED [  3%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[buttons] PASSED [  6%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[button_tabs] PASSED [  9%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[anonymous] PASSED [ 12%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_dataset] PASSED [ 15%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_navigation] PASSED [ 18%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_navigation_drift] PASSED [ 21%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_question] PASSED [ 25%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_compact_scan] PASSED [ 28%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_noop_replacement] PASSED [ 31%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_deep_twenty] PASSED [ 34%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_deep_ten] PASSED [ 37%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue] PASSED [ 40%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue_form] PASSED [ 43%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue_limit] PASSED [ 46%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_panel_order] PASSED [ 50%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_noop_batch] PASSED [ 53%]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_delayed] 

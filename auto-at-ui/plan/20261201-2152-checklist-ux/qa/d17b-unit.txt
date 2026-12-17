@@ -1,0 +1,327 @@
+
+> @auto-at/dashboard@0.1.0 test
+> node --experimental-strip-types --test
+
+(node:19232) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-agent-rule.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the word lists equal the shared fixture (2.9764ms)
+✔ mutatingWordIn gives the fixture's answer for every vector (15.0077ms)
+✔ rule 2 edges: NFD input, a lone quote mark, a hard term inside quotes (0.7732ms)
+✔ bulkSetAgent writes the fixture's two accepted and one refused 'Check on the page, at' tasks (2.2329ms)
+✔ the filter by reason keeps the By-hand rows with that reason, from the edited plan (0.969ms)
+✔ byHandReasonOptions counts the reasons of the edited plan, most rows first (33.9941ms)
+✔ the fixture carries the vectors of the red-team slips: format characters, whitespace, code points, folds, connectives, long quotes, flow words (1.5869ms)
+✔ rule 2 treats the characters of the red-team findings the way the server does (2.7466ms)
+✔ the advice depends on why the task was refused (6.9486ms)
+(node:14676) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-focus.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ C-03: focus goes back to the element that had it, else to the fallback (2.0513ms)
+✔ VB-03: only a click that leaves the page is stopped (2.0246ms)
+✔ VA-03: the upload dialog has one sentence for a missing address (0.5799ms)
+(node:14944) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ headings suggest a column for every role, ignoring case and diacritics (7.1415ms)
+✔ a heading that fits no role, or a role already taken, stays unmapped (0.8591ms)
+✔ the column map needs item, content and both result columns, each on its own column (0.9764ms)
+✔ the request column map uses 0-based indexes, null for unmapped optional roles, and the previewed heading row (0.8386ms)
+✔ the upload form has exactly the project and the file (67.1606ms)
+✔ a file over the upload ceiling is refused in the browser; exactly the ceiling is not (0.5672ms)
+✔ control plane refusals become readable text, including the reject reason (0.6902ms)
+✔ an upload request carries the boundary header the runtime writes, not a JSON content type (57.9563ms)
+✔ a JSON request still gets application/json, and an explicit content type is kept (2.7707ms)
+✔ an analysis request sends the JSON true and an idempotency key (3.4136ms)
+✔ the control plane's 409 code and 422 reject reason reach the thrown error; a 204 resolves empty (5.1744ms)
+✔ the export is a plain link (0.1941ms)
+✔ the column labels and hints are the words of the glossary, and a clash says so (0.2155ms)
+✔ refusals of the file reader and the create request have their own titles (0.7746ms)
+✔ originOf keeps the origin of a web address and nothing else (0.3992ms)
+✔ targetProblem and its words (0.5182ms)
+✔ suggestedTarget prefers the last address when its website is allowed (0.744ms)
+✔ duplicateView tells the three cases apart (2.0064ms)
+✔ duplicateUploadId reads the upload id of a 409 duplicate (1.235ms)
+✔ the words of the upload dialog, the list and the find box (1.5778ms)
+(node:17656) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-results.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ codeSentence has a sentence for every code of the glossary and names an unknown code (2.1431ms)
+✔ agentNote speaks for an AI suggestion only (0.6779ms)
+✔ rowOutcome gives one outcome per row, worst first, and never a pass to an AI suggestion (0.6589ms)
+✔ summarizeRows counts rows by outcome and the automatic checks (1.5941ms)
+✔ verdict gives the five headlines of the results tab and a detail that adds up (2.4598ms)
+✔ the default filter, the AI agent counters (0.6638ms)
+✔ retryPlan counts results, with the example of the spec (1.6005ms)
+✔ resultsHidden is true only for a plan that changed after results existed (0.4249ms)
+✔ joinResults carries page, area and the sentence of the plan (1.2219ms)
+✔ reviewErrorView gives every row of the refusals table its own title (3.9539ms)
+✔ reviewErrorView says where to go: reload, the row, the settings (1.4698ms)
+✔ analysisFailureText has one sentence per group of failure codes (0.4362ms)
+✔ every sentence that holds a count has a singular form (6.3418ms)
+✔ glossary guard: no screen word of the old vocabulary is left in the checklist models (284.2742ms)
+(node:1140) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-review-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ filters narrow by class, area and 'needs a look' together (37.7665ms)
+✔ the class filter looks at the edited plan, not only the stored one (0.9259ms)
+✔ attention reasons say why, and platform demotions are named (1.6581ms)
+✔ a diff holds only rows whose plan really changed, and undoing an edit clears it (4.9017ms)
+✔ after a save only the drafts that were sent are dropped (0.8275ms)
+✔ class, target and param edits keep types and fill what the class needs (0.6628ms)
+✔ planGap mirrors what each class needs (0.7883ms)
+✔ polling runs only while the control plane is working (1.6129ms)
+✔ each button is enabled only in the state it belongs to (1.0833ms)
+✔ resolve tags tell a fix from a hand check (1.0058ms)
+✔ the approval summary counts rows per class and names what will not match (1.5073ms)
+✔ the approval lines say what runs, what the AI agent takes and what stays with a person (0.9805ms)
+✔ all seven result statuses have a distinct word, not only a colour (0.748ms)
+✔ the passed count never includes an agent suggestion (0.7778ms)
+✔ result filters keep the rows with a matching cell in either viewport (0.5297ms)
+✔ joined results carry the row's own words (0.7969ms)
+✔ cell notes cut page text and never produce markup (0.7385ms)
+✔ links to the run, the screenshot and the agent session need the right ids (0.4181ms)
+✔ each 409 code has its own message and the unresolved rows are listed (1.572ms)
+✔ other refusals fall back to the shared wording; 404 means no access (0.9448ms)
+✔ switching a class and back leaves no change, and a body never carries what the class ignores (0.6906ms)
+(node:4980) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-review-rules.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ stateView gives the eight badges of the glossary and ignores looking outside analyzed (6.2804ms)
+✔ journey marks the steps before the current one done (0.77ms)
+✔ the list says what to do next for each of the seven states (0.4559ms)
+✔ viewerOf reads the server block, treats a missing block as unknown and honours a refused approval (0.582ms)
+✔ analysisReadiness names the first blocker in the order of the server (0.9337ms)
+✔ the agent limit and its sentence follow the server (0.7687ms)
+✔ page loads count two per automatic check and one for a hover check, on the edited plan (1.4221ms)
+✔ the minute estimates match the two measured runs (0.6903ms)
+✔ guideFor gives the title and the one primary button of every row of the table (6.9304ms)
+✔ guideFor holds its invariants for every state, looking, unsaved and viewer (21.3719ms)
+✔ guideFor resolves the overlaps of the binding order (1.6483ms)
+✔ the example card of the specification (0.6566ms)
+✔ the planning card shows its progress, the D3 promise and the stall (1.0718ms)
+✔ the running card shows the wait for the AI agent and the approved card names the website and the page loads (0.5662ms)
+✔ the finished card counts rows, and the review cards offer their three buttons (1.0406ms)
+✔ the by-one forms of the card lines (1.3354ms)
+✔ foundLines for no automatic check, all found, some not found, some not read, both and one (0.6085ms)
+✔ planCounts reads classes from the edited plan and attention from the saved plan (26.6223ms)
+✔ attentionItems says one thing per cause and keeps fix apart from look (1.7767ms)
+✔ needsLook stays true for an edited row until it is saved (1.4611ms)
+✔ search ignores case, accents and đ, and finds a row by its number (2.5339ms)
+✔ visibleRows orders by the saved plan, in file order on request, and filters by page (3.2815ms)
+✔ checkKindSpec holds exactly the ten kinds (0.56ms)
+✔ targetPhrase follows the way the server uses, and a role without a name is nothing (0.6745ms)
+✔ planSentence reads each kind, a missing value, an AI row and a by-hand row (0.8019ms)
+✔ the tags of the page, one per line of the glossary (0.3198ms)
+✔ rowResolveTag names the screen only when one screen has the problem (0.5827ms)
+✔ foundSentence gives the sentences of the row sheet (0.794ms)
+✔ withKind keeps only what the new kind allows, and the same kind changes nothing (0.6747ms)
+✔ setParam types by the kind, and an empty text removes the key (0.7238ms)
+✔ targetWay, unusedWays and withTargetWay (0.6333ms)
+✔ planGap names what is missing, in the order of the table (2.9306ms)
+✔ mutatingWordIn refuses what the task asks, also in Vietnamese (rule 2) (1.2012ms)
+✔ bulk edits create drafts only where something changes (4.0409ms)
+✔ saveConsequence names what a save costs in each state (0.3777ms)
+✔ saveWarning asks first for a second person, an approved plan and a finished one (0.4022ms)
+✔ planLock follows its table, and a role that cannot edit is never offered the unlock (0.5502ms)
+✔ editOffReason gives one reason, in order (0.5316ms)
+✔ actionsFor turns resolve and save off while the search runs (0.7762ms)
+✔ unmatchedItems carries the tag of the row and splits unread rows from rows to fix (1.9529ms)
+✔ unionRows and withoutRows keep a sorted list without repeats (0.6055ms)
+✔ the approve fallbacks converge in at most three requests (1.2678ms)
+✔ rowOutcome ranks the worst cell first and never calls an AI suggestion a pass (0.8918ms)
+✔ analysisFailureText gives one sentence for each group of codes (0.4405ms)
+✔ the unknown limit and the none-limit type compile (0.3555ms)
+✔ C-01: a row Claude failed to plan gets one badge even though the server sends confidence 0 (0.6947ms)
+✔ VA-07: the way chosen in Find it by is never reported as also stored (0.2778ms)
+✔ VA-08 and VB-08: wording follows the subject and the viewer (0.6673ms)
+✔ VB-07: the passed line counts only the results of automatic checks (0.5108ms)
+✔ C-06: the bulk toast counts only rows whose draft really changed (0.6865ms)
+✔ C-04: the card counts a not-found attribute_literal row the way the table shows it (1.1013ms)
+(node:2604) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-second-person.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ secondPersonNeeded is true unless the server said false (2.3592ms)
+✔ viewerOf carries second_person_required, and no field means unknown (0.7065ms)
+✔ mayApproveNow: can_decide, and an author only when no second person is needed (0.5535ms)
+✔ losesApproval: an edit costs the right to approve only when a second person is needed (0.4902ms)
+✔ the journey caption and the list next step have two forms (1.8532ms)
+✔ resolved card (a): who may approve now gets the approve card, an author with the self-prepared line (2.1813ms)
+✔ resolved card (b): an author with a second person required gets the hand-over card; a missing field counts as required (0.6487ms)
+✔ resolved card (c): the waiting card names who did not prepare the plan only when a second person is needed (0.7657ms)
+✔ the link toast names who to send it to, in both modes (0.5387ms)
+✔ resolved card: an unknown viewer keeps today's card, the rule line only when a second person is needed (0.7096ms)
+✔ the planning card promise about approval has two forms and the same second half (0.6061ms)
+✔ saveWarning and planLock: the price of an edit appears only when a second person is needed (0.7881ms)
+✔ saveConsequence ends in the form of the mode (0.3615ms)
+✔ the before-approval sentence of the plan dialog and the upload dialog has two forms (0.4366ms)
+✔ the upload dialog description, the list description and the list empty text have two forms (0.4225ms)
+✔ the Results empty text and the approve dialog sentence have two forms (0.3923ms)
+(node:8116) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/checklist-storage.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the last project is remembered, read back and replaced (1.6356ms)
+✔ the find-after-plan tick is remembered, checked and cleared (2.6533ms)
+✔ the tick does not count for someone else's planning request or when it is too old (0.4462ms)
+✔ the old value 1 and other shapes count as nothing stored (0.3915ms)
+✔ a store that throws on every call behaves as nothing stored (0.7221ms)
+✔ a null store means no storage, and a missing browser is survived (0.7551ms)
+(node:2224) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/activity-timeline-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ timeline preserves a stable event order and announces its connection mode (21.8234ms)
+✔ timeline safely falls back to polling when live updates are unavailable (1.0018ms)
+(node:21200) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/agent-task-draft-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the type steps are the API's list: numbered by position, with the locator name and the exact length it expects (3.2347ms)
+✔ an answer that is not in the agreed shape is unusable instead of guessed (0.6612ms)
+✔ typed values live in a fresh array, and nothing of them stays once cleared (0.6537ms)
+✔ building, editing and clearing the form never touches storage, the console or the address (0.9795ms)
+✔ the request button follows the API's own verdict and a malformed report is not trusted (1.0236ms)
+✔ the report is worded with the API's own numbers and never invents a verdict (1.4549ms)
+✔ every reason the API gives has a plain label, and a new one falls back to readable text (0.6941ms)
+✔ every refusal code of the create route is explained, and the explanation carries no value (0.7643ms)
+✔ review refusals are worded for the reviewer and unknown text is left to the caller (0.4536ms)
+✔ approval needs the disposable-account confirmation exactly when the draft carries test values (0.4224ms)
+✔ an agent-session draft is recognised by its provenance and a malformed one is not (0.5952ms)
+✔ the reviewer is told plainly where typed values came from (0.3515ms)
+(node:19444) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/agent-workspace-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ website exploration is the default and draft review takes precedence (1.2251ms)
+(node:21088) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/app-shell.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ status badges reserve semantic color tones for execution states (1.659ms)
+✔ responsive navigation opens only on toggle and closes for escape or navigation (0.5634ms)
+✔ confirmation keyboard handling protects focus and does not dismiss a busy decision (0.2222ms)
+✔ empty, loading, and error states expose distinct accessible rendering contracts (1.1549ms)
+✔ unauthenticated visitors go to login and come back only to a safe same-origin page (0.6028ms)
+✔ after login the user changes a temporary password, then picks a tenant, then reaches the page (0.4117ms)
+(node:10376) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/data-table.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a row without deps on either side is never the same (1.9717ms)
+✔ identical everything is the same, even when the render functions differ (0.4874ms)
+✔ a changed row object, stacked flag or dep draws the row again (2.1574ms)
+✔ deps of a different length are not the same (0.3426ms)
+✔ deps are compared with Object.is: NaN equals NaN, -0 differs from 0 (0.4491ms)
+✔ a changed column key, header, className or hideHeader draws the row again (0.3776ms)
+✔ a different number of columns draws the row again (0.608ms)
+(node:3672) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-click-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ only confirmed clicks on their retained before frame are eligible (3.7229ms)
+✔ projection accounts for both letterbox directions, viewport edges and DPR (5.9846ms)
+✔ target highlight requires a matching verified locator containing the confirmed click (0.676ms)
+✔ target bounds stay aligned with a contained image at desktop, mobile and high DPR (0.6422ms)
+✔ bootstrap and resume skip backlog; finalization at the same sequence and batches preview once (3.2282ms)
+(node:4260) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-operation-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ steps distinguish execution outcomes and hide technical selectors (1.7187ms)
+✔ polling preserves a scrubbed operation and follows latest only when enabled (0.4317ms)
+✔ terminal exploration polls only active downstream work (0.5381ms)
+(node:10268) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-progress-timeline-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Codex stages show observed mode and counters without claiming browser work (1.9467ms)
+✔ late Codex progress cannot replace terminal job or session state (17.4873ms)
+✔ model wait ends when newer browser work or a completion event is observed (0.5615ms)
+✔ Vision progress is ordered, deduplicated, and mapped to safe user copy (1.6092ms)
+✔ Vision progress parser rejects untrusted or non-vision event payloads (0.486ms)
+(node:18848) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-provider-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Codex DOM-only consent is independent and switching recipients resets both (3.5757ms)
+✔ Codex readiness distinguishes connection, login, compatibility, model access and busy (0.8114ms)
+✔ switching recipient resets consent, enablement and model without changing saved policy (0.7703ms)
+✔ confirmation freezes saved recipient through unsaved edits or failed save (0.5467ms)
+✔ recipient labels and error messages do not expose arbitrary provider diagnostics (0.6129ms)
+✔ claude_cli uses the DOM-first bridge consent bound to its own provider (0.5274ms)
+✔ agent-loop reason codes map to their own copy, not the generic fallback (0.4945ms)
+✔ unknown or hostile skipped reasons fall back to a bounded, non-generic line (0.5129ms)
+✔ agent step view is absent without a step and renders three fields for a step (0.9482ms)
+✔ engine values: unknown strings act as Planner and only Agent loop adds the request field (0.5524ms)
+✔ QA: agent step view tolerates malformed skipped actions and caps the blocked list (0.6664ms)
+(node:18028) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-replay-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ replay frames are ordered by capture sequence and markers scale with the image (20.9968ms)
+✔ trajectory selects observed branches and retains siblings as alternatives (0.568ms)
+✔ representative fixture covers sibling, terminal, failed, and missing-frame evidence (0.2356ms)
+✔ alternative selection builds a different path and malformed cycles terminate (0.6404ms)
+(node:6904) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-task-assessment-model.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ status labels and tones are plain and distinct (2.5892ms)
+✔ facts sentence and source label (0.5344ms)
+✔ step limit explains the exhausted model call budget (0.424ms)
+✔ an assessment replaces failure copy; without one existing behaviour is kept (0.5064ms)
+✔ badge helper ignores malformed or missing assessments (0.4943ms)
+(node:18896) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/generation-api.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ provider catalogue and confirmation preserve API shape and structured errors (27.9473ms)
+✔ generation submission sends session credentials and an idempotency key (1.1036ms)
+✔ control-plane errors retain only the safe API detail (0.5919ms)
+✔ review collection and decision requests use the control-plane routes (1.923ms)
+✔ project policy can be loaded after it has been saved (0.8095ms)
+✔ project policy keeps configured Vision tree bounds (0.7096ms)
+✔ vision calls use the dedicated server-side policy and exploration routes (2.0462ms)
+✔ replay evidence stays on session-scoped cookie and CSRF-protected routes (1.4046ms)
+✔ trace pagination restarts on a changed revision without mixing snapshots (1.1231ms)
+✔ operation image requests can be aborted and use private session credentials (0.6827ms)
+✔ the consistency report is read with no cache from the session's own route (0.8205ms)
+✔ the expected lengths are read with no cache from the draft inputs route, as a plain GET with nothing sent (0.8077ms)
+✔ a refused or failed draft inputs request keeps its code and does not become an answer (1.9996ms)
+✔ a draft request carries the typed values only in its body and never in the address, a header, storage or the console (1.6405ms)
+✔ a session without type steps is sent as an empty list (0.3983ms)
+✔ every refusal of the draft route keeps its code and nothing else of the answer (1.447ms)
+✔ a decision sends the disposable-account confirmation only when it was given (0.7176ms)
+✔ review refusals arrive as a plain code or a generic 404 and are not rewritten by the client (0.6477ms)
+(node:17876) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/generation-dashboard.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ only non-terminal generation states are polled (2.5184ms)
+✔ the review screen asks for the disposable-account confirmation only for a draft that carries test values (0.493ms)
+✔ the review screen words the refusals the decision route gives (0.4244ms)
+✔ the draft form keeps typed values out of storage, the address and the console, and out of the browser's memory (1.6499ms)
+✔ the draft panel adds no way to run a test: the only action it takes is creating a draft (1.1313ms)
+(node:10676) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/run-api.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ project creation sends only the user-facing name and target (26.114ms)
+✔ run reporting is read through the dedicated immutable report route (0.6728ms)
+✔ artifact archive download uses the run-scoped ZIP route (0.1518ms)
+ℹ tests 227
+ℹ suites 0
+ℹ pass 227
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 972.8954

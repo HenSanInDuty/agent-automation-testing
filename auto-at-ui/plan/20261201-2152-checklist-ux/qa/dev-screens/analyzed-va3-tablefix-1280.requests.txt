@@ -1,0 +1,13 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+CSS-INJECTED [data-slot=table-container] tr>*:last-child{position:sticky;right:0;background:var(--card,#fff);box-shadow:-1px 0 0 var(--border,#ddd)}  (every picture and line after this shows a TRIED FIX, not the product)
+WIDTH tried-sticky document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=843 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+COVER button:Open row 5 box(left,top,right,bottom)=1145,558,1206,590 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=843 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908

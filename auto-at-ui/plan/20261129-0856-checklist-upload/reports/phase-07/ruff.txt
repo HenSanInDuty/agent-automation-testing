@@ -1,0 +1,218 @@
+E501 Line too long (104 > 100)
+   --> benchmark\vision\accuracy\run.py:292:101
+    |
+290 |     def retain_panels(self, iteration, folder, items):
+291 |         """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
+292 |         reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+    |                                                                                                     ^^^^
+293 |         for item in items:
+294 |             if item.get("panel", {}).get("availability") != "retained":
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:2:1
+  |
+1 |   """Dump an xlsx workbook to text using only the standard library."""
+2 | / import re
+3 | | import sys
+4 | | import zipfile
+5 | | import xml.etree.ElementTree as ET
+  | |__________________________________^
+6 |
+7 |   NS = {
+  |
+help: Organize imports
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:38:65
+   |
+36 |         root = ET.fromstring(z.read("xl/sharedStrings.xml"))
+37 |         for si in root.findall("m:si", NS):
+38 |             shared.append("".join(t.text or "" for t in si.iter("{%s}t" % NS["m"])))
+   |                                                                 ^^^^^^^^^^^^^^^^^
+39 |
+40 |     wb = ET.fromstring(z.read("xl/workbook.xml"))
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:45:21
+   |
+43 |     sheets = []
+44 |     for s in wb.find("m:sheets", NS).findall("m:sheet", NS):
+45 |         rid = s.get("{%s}id" % NS["r"])
+   |                     ^^^^^^^^^^^^^^^^^^
+46 |         target = relmap[rid]
+47 |         target = target.lstrip("/")
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:15
+   |
+54 |         rows = root.find("m:sheetData", NS).findall("m:row", NS)
+55 |         dim = root.find("m:dimension", NS)
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+57 |
+58 |     for name, target, state in sheets:
+   |
+help: Replace with format specifiers
+
+E501 Line too long (131 > 100)
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:101
+   |
+54 |         rows = root.find("m:sheetData", NS).findall("m:row", NS)
+55 |         dim = root.find("m:dimension", NS)
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+57 |
+58 |     for name, target, state in sheets:
+   |
+
+B007 Loop control variable `state` not used within loop body
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:58:23
+   |
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+57 |
+58 |     for name, target, state in sheets:
+   |                       ^^^^^
+59 |         if want and name.strip().lower() != want.strip().lower():
+60 |             continue
+   |
+help: Rename unused `state` to `_state`
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:61:15
+   |
+59 |         if want and name.strip().lower() != want.strip().lower():
+60 |             continue
+61 |         print("\n===== SHEET %r =====" % name)
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+62 |         root = ET.fromstring(z.read(target))
+63 |         merges = root.find("m:mergeCells", NS)
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:75:64
+   |
+73 |                     val = shared[int(v.text)]
+74 |                 elif t == "inlineStr":
+75 |                     val = "".join(x.text or "" for x in c.iter("{%s}t" % NS["m"]))
+   |                                                                ^^^^^^^^^^^^^^^^^
+76 |                 elif v is not None:
+77 |                     val = v.text
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:34
+   |
+77 |                     val = v.text
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+help: Replace with format specifiers
+
+E501 Line too long (107 > 100)
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:101
+   |
+77 |                     val = v.text
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                                                                                     ^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests\test_checklist_export.py:8:1
+   |
+ 6 |   """
+ 7 |
+ 8 | / import csv
+ 9 | | import io
+10 | | import re
+11 | | import xml.etree.ElementTree as ET
+12 | | import zipfile
+13 | | from types import SimpleNamespace
+14 | | from uuid import UUID, uuid4
+15 | |
+16 | | import pytest
+17 | | from api.v1.dependencies import checklists as dependency
+18 | | from api.v1.dependencies.authorization import current_principal, current_tenant
+19 | | from application.checklist_export import (
+20 | |     NOT_RUN_TEXT,
+21 | |     TEXT_BY_STATUS,
+22 | |     ExportFile,
+23 | |     export_csv,
+24 | |     export_xlsx,
+25 | |     patch_sheet,
+26 | |     verdict_text,
+27 | | )
+28 | | from application.checklist_xlsx import ReadLimits, open_source
+29 | | from auto_at.contracts.checklist import ResultStatus
+30 | | from checklist_workbook import HOME_COLUMN_MAP, HomeFixture, col_letter, home_workbook
+31 | | from config import Settings
+32 | | from domain.authorization import Principal, Role
+33 | | from domain.checklist import ChecklistConflict, ChecklistRejected, build_rows
+34 | | from fastapi.testclient import TestClient
+35 | | from infrastructure.persistence.models import AuditEventModel, ChecklistModel, ChecklistUploadModel
+36 | | from main import app
+37 | | from sqlalchemy import select
+38 | | from test_checklist_analysis_routes import edit, item
+39 | | from test_checklist_runs_routes import (  # noqa: F401  (fixtures and helpers)
+40 | |     BASE,
+41 | |     ED,
+42 | |     OTHER_TENANT,
+43 | |     OUTSIDER,
+44 | |     TENANT,
+45 | |     VIEWER,
+46 | |     approve,
+47 | |     cell,
+48 | |     finish_score,
+49 | |     outcomes,
+50 | |     prepare,
+51 | |     results,
+52 | |     rows_of,
+53 | |     start,
+54 | |     started,
+55 | | )
+56 | | from test_checklist_analysis_routes import world as analysis_world  # noqa: F401
+   | |__________________________________________________________________^
+57 |
+58 |   pytest_plugins = ["vision_trace_fixtures"]
+   |
+help: Organize imports
+
+UP012 [*] Unnecessary call to `encode` as UTF-8
+   --> tests\test_checklist_export.py:344:14
+    |
+343 |   def test_csv_cells_that_would_run_as_formulas_get_a_quote_and_numbers_do_not():
+344 |       source = (
+    |  ______________^
+345 | |         'h\n=HYPERLINK("http://x"),+cmd|calc,-2+3,@SUM(A1),-5,+1.5,plain,"=1,2"\n'
+346 | |     ).encode()
+    | |______________^
+347 |       data, _ = export_csv(source, CSV_MAP, {})
+348 |       row = list(csv.reader(io.StringIO(data.decode())))[1]
+    |
+help: Rewrite as bytes literal
+
+E501 Line too long (101 > 100)
+   --> tests\test_checklist_export.py:459:101
+    |
+457 |         for viewport, letter in (("desktop", "F"), ("mobile", "G")):
+458 |             status = row["cells"][viewport]["status"]
+459 |             assert written[f"{letter}{row['row_no']}"] == expected[status], (row["row_no"], viewport)
+    |                                                                                                     ^
+460 |     assert written[f"G{rows[0]}"] == "Không có/Sai" and written[f"F{rows[1]}"] == "Lỗi chạy"
+461 |     assert {written[f"{letter}{no}"] for no in rows for letter in "FG"} <= SIX
+    |
+
+Found 14 errors.
+[*] 3 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

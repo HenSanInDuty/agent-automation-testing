@@ -1,0 +1,60 @@
+[
+ {
+  "vp": "1280x720",
+  "step": "7-results",
+  "scrollWidth": 1280,
+  "innerWidth": 1280,
+  "ok": true,
+  "hasResultWords": true,
+  "head": "CHECKLIST Home 22 rows, checked at http://task-target:7300/checklist-broken Done Save changes Run failed batches again All runs finished. Download the filled workbook or run the failed batches again. Results Each row on desktop 1280x720 and mobile 390x844. Onl"
+ },
+ {
+  "vp": "1280x720",
+  "step": "8-resolved",
+  "scrollWidth": 1280,
+  "innerWidth": 1280,
+  "ok": true
+ },
+ {
+  "vp": "1280x720",
+  "step": "9-approve-dialog",
+  "scrollWidth": 1280,
+  "innerWidth": 1280,
+  "ok": true,
+  "dialog": "Approve this plan? Check rows: 15, run on desktop and mobile in 10 runs. Agent rows: 0, suggestions only that never count as passed. Manual rows: 0, left for a person. 4 of the check rows did not match exactly one element; they will report an error unless you fix their description. Approving covers plan e26f2ec3 only: editing a row or the target URL needs a new review. Cancel Approve plan"
+ },
+ {
+  "vp": "1280x720",
+  "step": "mutations",
+  "list": []
+ },
+ {
+  "vp": "390x844",
+  "step": "7-results",
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "ok": true,
+  "hasResultWords": true,
+  "head": "CHECKLIST Home 22 rows, checked at http://task-target:7300/checklist-broken Done Save changes Run failed batches again All runs finished. Download the filled workbook or run the failed batches again. Results Each row on desktop 1280x720 and mobile 390x844. Onl"
+ },
+ {
+  "vp": "390x844",
+  "step": "8-resolved",
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "ok": true
+ },
+ {
+  "vp": "390x844",
+  "step": "9-approve-dialog",
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "ok": true,
+  "dialog": "Approve this plan? Check rows: 15, run on desktop and mobile in 10 runs. Agent rows: 0, suggestions only that never count as passed. Manual rows: 0, left for a person. 4 of the check rows did not match exactly one element; they will report an error unless you fix their description. Approving covers plan e26f2ec3 only: editing a row or the target URL needs a new review. Cancel Approve plan"
+ },
+ {
+  "vp": "390x844",
+  "step": "mutations",
+  "list": []
+ }
+]

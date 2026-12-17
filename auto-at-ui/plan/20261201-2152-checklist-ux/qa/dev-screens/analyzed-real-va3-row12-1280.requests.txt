@@ -1,0 +1,13 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=19824 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1489>908
+WIDTH row12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1410 pageHeight=19824 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1489>908
+COVER button:Open row 12 box(left,top,right,bottom)=1161,345,1222,377 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH row12-sentence document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1428 pageHeight=19824 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1489>908
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1428 pageHeight=19824 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1489>908

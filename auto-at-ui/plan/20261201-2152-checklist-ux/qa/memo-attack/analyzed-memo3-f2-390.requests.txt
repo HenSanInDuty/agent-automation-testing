@@ -1,0 +1,23 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+COVER 8 rows selected box(left,top,right,bottom)=54,478,158,504 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER Tick rows to change several at once. box(left,top,right,bottom)=54,440,285,466 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH cleared-r190 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=80135 pageHeight=83485
+COVER 1 row selected box(left,top,right,bottom)=54,370,148,396 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 2 rows selected box(left,top,right,bottom)=54,-78299,158,-78273 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 3 rows selected box(left,top,right,bottom)=54,-78299,158,-78273 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 4 rows selected box(left,top,right,bottom)=54,-79125,158,-79099 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 5 rows selected box(left,top,right,bottom)=54,-79125,158,-79099 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 6 rows selected box(left,top,right,bottom)=54,-79951,157,-79925 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 7 rows selected box(left,top,right,bottom)=54,-79951,156,-79925 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 8 rows selected box(left,top,right,bottom)=54,-80793,158,-80767 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH eight-bar document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1548 pageHeight=83675
+WIDTH eight-r193 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=81564 pageHeight=83675
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=81564 pageHeight=83675

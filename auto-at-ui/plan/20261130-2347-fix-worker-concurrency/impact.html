@@ -1,0 +1,493 @@
+<title>Phạm vi ảnh hưởng F-W1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: một cột đọc 880px, mục A-H đánh chữ cái theo đúng mẫu Gate 2; bảng và code cuộn ngang trong khung riêng. */
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --fg: #1b2127;
+  --muted: #5b6671;
+  --line: #d9dee3;
+  --accent: #0b6e8a;
+  --accent-soft: #e3f1f5;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd9;
+  --bad: #a3262a;
+  --bad-soft: #fbe6e6;
+  --ok: #1f7a46;
+  --ok-soft: #e2f3e9;
+  --code-bg: #eef1f3;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14191d; --surface: #1b2127; --fg: #e4e8eb; --muted: #9aa5af; --line: #2f3841;
+    --accent: #5fc0da; --accent-soft: #17313a; --warn: #e6b05a; --warn-soft: #3a2d14;
+    --bad: #f0898c; --bad-soft: #3d1d1f; --ok: #6fcf96; --ok-soft: #173325; --code-bg: #10151a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14191d; --surface: #1b2127; --fg: #e4e8eb; --muted: #9aa5af; --line: #2f3841;
+  --accent: #5fc0da; --accent-soft: #17313a; --warn: #e6b05a; --warn-soft: #3a2d14;
+  --bad: #f0898c; --bad-soft: #3d1d1f; --ok: #6fcf96; --ok-soft: #173325; --code-bg: #10151a;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-size: 15px; line-height: 1.6;
+  padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 1.2rem; margin: 0 0 12px; text-wrap: balance; display: flex; gap: 10px; align-items: baseline; }
+h2 .tag { font-family: var(--font-mono); font-size: .8rem; color: var(--accent); background: var(--accent-soft); padding: 1px 8px; border-radius: 3px; flex: none; }
+h3 { font-size: 1rem; margin: 20px 0 6px; }
+p { margin: 0 0 10px; max-width: 70ch; }
+ul, ol { margin: 0 0 10px; padding-left: 1.3em; max-width: 74ch; }
+li { margin-bottom: 4px; }
+code { font-family: var(--font-mono); font-size: .85em; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+pre { font-family: var(--font-mono); font-size: .8rem; line-height: 1.5; background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; margin: 6px 0 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.cite { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); margin: 8px 0 0; display: block; }
+.meta { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+.summary { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; padding: 14px 16px; }
+.summary p { margin: 0; max-width: none; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; min-width: 560px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--bg); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.rec { background: var(--accent-soft); color: var(--accent); }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 14px; }
+.item > :last-child { margin-bottom: 0; }
+.six { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 6px 14px; margin: 8px 0 0; }
+.six dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; padding-top: 3px; }
+.six dd { margin: 0; min-width: 0; }
+.six dd p { max-width: none; }
+.note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 10px 14px; border-radius: 0 4px 4px 0; margin: 10px 0; }
+.note p:last-child { margin-bottom: 0; }
+.gate { border-top: 2px solid var(--accent); padding-top: 18px; }
+.decide li { margin-bottom: 8px; }
+@media (max-width: 560px) { .six { grid-template-columns: minmax(0, 1fr); } .six dt { padding-top: 8px; } }
+</style>
+
+<main>
+  <header>
+    <p class="meta">Gate 2 của /h-fix · plan 20261130-2347-fix-worker-concurrency · chưa sửa code</p>
+    <h1>Phạm vi ảnh hưởng của lỗi F-W1</h1>
+  </header>
+
+  <section class="summary" aria-label="Tóm tắt">
+    <p><strong>Tóm tắt.</strong> Worker Playwright nhận mọi lời gọi <code>/execute</code> và chạy ngay, mỗi lời gọi sinh một cây Chromium riêng. Container chỉ có 256 pids, 1 GiB, 1 CPU, nên từ 2 run đồng thời đã chạm trần và từ 4 run trở lên đa số run hỏng. Lỗi hạ tầng lại bị gán nhãn "blocked by execution policy" nên trông như vi phạm chính sách. Đề xuất sửa bằng một semaphore (mặc định 2) trong worker và tách nhãn timeout/spawn (Gói 1, bắt buộc); bốn gói control-plane còn lại độc lập, bạn chọn gói nào đưa vào. Không đụng database, không đổi contract <code>ExecutionResultV1</code>.</p>
+  </section>
+
+  <section id="a">
+    <h2><span class="tag">A</span>Root cause</h2>
+
+    <h3>A1. Phía worker Playwright (gốc chính)</h3>
+    <div class="item">
+      <dl class="six">
+        <dt>1. Triệu chứng</dt>
+        <dd>
+          <p>Run <code>7236c6d2-b65e-470f-862f-93c24387b7d1</code> và <code>37214e42-4d5c-4276-8b87-ae2f65ec1c09</code>: <code>GET /api/v1/runs/{id}</code> trả <code>status: "errored"</code>, <code>terminal_summary: "Generated source blocked by execution policy."</code>, <code>blocked_external_origins: []</code> (không origin nào bị chặn). Log worker: <code>runner.execution.completed ... "status":"errored"</code> lúc 14:50:27 và 15:55:32, trong khi các run cùng lô ra <code>failed</code> và 3 run ra <code>passed</code>.</p>
+          <p>stderr tái hiện (4 run song song, 3 hỏng): <code>Error: browserType.launch: Target page, context or browser has been closed</code> kèm <code>pthread_create: Resource temporarily unavailable (11)</code>. Với 12 run: <code>spawn /ms-playwright/chromium_headless_shell-1155/chrome-linux/headless_shell EAGAIN</code> (1 run), <code>Cannot fork</code> (6 lần), 1 run treo quá 80 s.</p>
+          <p class="meta">API không lộ <code>runner_metadata.policy_reason</code> nên không đọc được thông điệp gốc của hai run thật; thông điệp gốc lấy từ lần tái hiện.</p>
+        </dd>
+        <dt>2. Tái hiện</dt>
+        <dd>Trong container worker, chạy N tiến trình <code>node /worker/node_modules/@playwright/test/cli.js test</code> song song với đúng config của <code>execute.ts:341</code> (workers 1, timeout 60000), cùng một sampler 1 s đọc <code>pids.current</code>, <code>memory.current</code>, <code>memory.events</code>, <code>cpu.stat</code>. Kết quả ở bảng bên dưới.</dd>
+        <dt>3. Mong đợi vs thực tế</dt>
+        <dd>Mong đợi: nhiều run xếp hàng hoặc chạy đồng thời và pass (mỗi run đơn lẻ 2-5 s), hoặc lỗi hạ tầng được gắn nhãn là lỗi hạ tầng. Thực tế: mọi <code>/execute</code> chạy ngay; từ N=2 chạm trần 256 pids và 1 GiB, từ N=4 đa số lỗi launch. Lỗi launch ra <code>failed</code>; lỗi <code>spawn EAGAIN</code> hoặc treo quá 65 s ra <code>errored</code> với nhãn "blocked by execution policy".</dd>
+        <dt>4. Root cause</dt>
+        <dd>
+          <p><strong>(i) Không có giới hạn đồng thời.</strong> <code>server.ts:55-72</code> (nhánh <code>/execute</code>) gọi <code>executeRequest</code> ngay cho mọi request, chỉ giữ <code>activeExecutions</code> (Map để huỷ, dòng 9). <code>executePlaywrightTestSource</code> spawn một <code>playwright test</code> mỗi request; <code>preflight</code> (<code>execute.ts:292</code>, <code>server.ts:50</code>) và các phiên vision (<code>vision-operations.ts:154</code>, <code>vision.ts:129,162</code>, <code>execute.ts:436</code>) đều <code>chromium.launch</code> trong cùng container, cũng không được đếm.</p>
+<pre><code>// server.ts:63-70
+if (cancelledRuns.has(payload.run_id)) throw new Error("run was cancelled before execution");
+const controller = new AbortController();
+activeExecutions.set(payload.run_id, controller);
+try {
+  ...
+  const result = await executeRequest(payload, process.env.ARTIFACT_ROOT ?? "/artifacts", controller.signal, ...</code></pre>
+<pre><code>// execute.ts:348 (mỗi request một tiến trình playwright test)
+const child = spawn(process.execPath, [runner, "test", "--config=playwright.config.ts", "--reporter=line,json"], {</code></pre>
+          <p><strong>(ii) Ngân sách tài nguyên nhỏ so với tải.</strong> Một run đơn đã dùng tới 171 pids (pids_limit đếm cả thread) và khoảng 975 MB.</p>
+<pre><code># docker-compose.yml:99-101
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 1.0</code></pre>
+          <p><strong>(iii) Nhãn sai.</strong> Catch-all áp <code>policyResult</code> cho mọi ngoại lệ ngoài huỷ, kể cả <code>ExecutionTimeoutError</code> từ trần 65 s (<code>execute.ts:365-367</code>) và lỗi spawn (<code>child.once("error")</code>, dòng 366).</p>
+<pre><code>// execute.ts:399-401
+  } catch (error) {
+    if (error instanceof ExecutionCancelledError) throw error;
+    return policyResult(request, startedAt, error instanceof Error ? error.message : String(error));</code></pre>
+<pre><code>// execute.ts:171-176 (rút gọn)
+function policyResult(request, startedAt, reason): ExecutionResultV1 {
+  ... status: "errored", ...
+  summary: "Generated source blocked by execution policy.", artifacts: [],
+  runner_metadata: { ..., policy_blocked: true, policy_reason: reason, evidence: {} },</code></pre>
+          <p><strong>(iv) Trần 65 s so với timeout test 60 s.</strong> Với 1 CPU và 12 tiến trình, run bị bão hoà tới khi vượt 65 s thì bị <code>SIGKILL</code>:</p>
+<pre><code>// execute.ts:365-367
+const exit = await withinTimeout(new Promise&lt;number | null&gt;((resolveExit, reject) => {
+  child.once("error", reject); child.once("exit", resolveExit);
+}), 65_000, signal).catch((error) => { child.kill("SIGKILL"); throw error; });</code></pre>
+          <span class="cite">Đo thêm: cpu.max 100000 100000 (1 CPU), nr_throttled 81 → 476, throttled_usec 154 s; /dev/shm 64 MB, mức dùng đọc ra 0 (không phải điểm nghẽn); oom_kill luôn 0.</span>
+        </dd>
+        <dt>5. Vì sao bây giờ</dt>
+        <dd>Giới hạn compose, trần 65 s, catch-all và <code>policyResult</code> đều có từ commit <code>57e6054</code> (2026-07-28), không đổi từ đó; diff hiện tại của worker (94 dòng <code>execute.ts</code>, 28 dòng <code>contract.spec.ts</code>) không đụng đường spawn. Tải mới đến từ phase checklist-upload: resolve phát một lô cho mỗi dòng desktop/mobile cùng lúc, và phase 9 mở phiên agent vision (browser launch ở <code>session_open</code>) cùng lúc với run check. Log: 7 run <code>failed</code> liên tiếp ở 14:43-14:44; 8 run (2 <code>errored</code>, 5 <code>failed</code>, 3 <code>passed</code>) ở 15:55-15:56.</dd>
+        <dt>6. Blast radius</dt>
+        <dd>
+          <p><span class="pill rec">từ hgraph impact</span> <code>hgraph impact workers/playwright/src/execute.ts --depth 2</code>: phụ thuộc <code>contract.ts</code>, <code>observability.ts</code>; bị phụ thuộc bởi <code>server.ts</code>, <code>fixtures/vision-integration-server.ts</code>, <code>contract.spec.ts</code>, <code>execute-results.spec.ts</code>, <code>execute-results.qa.spec.ts</code>, <code>observability.spec.ts</code>. <code>execute.ts</code> và <code>contract.ts</code> chưa thuộc graph nào.</p>
+          <p><span class="pill warn">tự grep</span> Chuỗi "blocked by execution policy" chỉ có ở <code>execute.ts:175</code> và <code>contract.spec.ts:149</code> (kỳ vọng đúng chuỗi và <code>policy_blocked: true</code> cho <code>source_hash</code> sai). Không code control-plane hay dashboard nào đọc chuỗi này hay <code>policy_blocked</code>/<code>policy_reason</code> (grep <code>apps</code>, <code>packages</code>, <code>tests</code>). <code>status: errored</code> được đọc ở <code>agents/reporting/service.py:16</code>, <code>domain/runs.py:19</code>, <code>persistence/repositories.py:1422</code>, <code>apps/dashboard/app/runs/page.tsx:17</code>, <code>runs/[id]/page.tsx:94</code>. Control-plane gọi worker qua <code>infrastructure/runners.py:31-33</code> (timeout 90 s) và <code>vision_worker.py:237</code>.</p>
+        </dd>
+      </dl>
+    </div>
+
+    <h3>Số đo đồng thời</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th class="num">N song song</th><th>Pass/fail</th><th>Thời gian</th><th class="num">pids đỉnh (trần 256)</th><th>Bộ nhớ đỉnh (trần 1 GiB)</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td><span class="pill ok">1/1 pass</span></td><td>4,0-5,0 s</td><td class="num">138-171</td><td>859-975 MB</td></tr>
+          <tr><td class="num">2</td><td><span class="pill ok">2/2 pass</span></td><td>9,6-9,9 s (gấp 2)</td><td class="num">236-243</td><td>1 073 741 824, chạm trần (<code>memory.events max</code> 1734 → 2474)</td></tr>
+          <tr><td class="num">4</td><td><span class="pill bad">1/4 pass</span>, 3 rc=1</td><td>15-17 s</td><td class="num">196 mẫu 1 s (EAGAIN xảy ra giữa hai mẫu)</td><td>chạm trần, <code>max</code> → 4608</td></tr>
+          <tr><td class="num">8</td><td><span class="pill bad">0/8 pass</span> (6 pthread_create EAGAIN, 2 SIGABRT)</td><td>22-34 s</td><td class="num">245</td><td>chạm trần; <code>pids.events max</code> 23 → 77</td></tr>
+          <tr><td class="num">12</td><td><span class="pill bad">4/12 pass</span>, 1 treo tới 80 s, 1 spawn EAGAIN</td><td>30-80 s</td><td class="num">256 (chạm trần)</td><td>chạm trần; <code>pids.events max</code> 77 → 184</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">Container vừa khởi động lại trước khi đo (<code>pids.events max</code> và <code>memory.events max</code> đều 0). Đã dọn <code>/tmp/gate1</code>, không còn headless_shell, <code>pids.current</code> về 52.</p>
+
+    <h3>A2. Phía control-plane (mục a-d)</h3>
+
+    <div class="item">
+      <p><strong>a. Giới hạn đồng thời</strong> <span class="pill ok">giới hạn 2 có thật</span> <span class="pill warn">chỉ ngầm</span></p>
+      <dl class="six">
+        <dt>1. Triệu chứng</dt>
+        <dd>Plan (plan.md:33,121) nói tối đa 2 run đồng thời. QA phase 10 (qa-r1.md:22-23) thấy 12-22 run hỏng khi "chạy đồng thời". DB, 10 run resolve tạo 15:53:20: <code>activity_events</code> stage <code>dispatch</code> rơi theo cặp (15:55:32 x2, 15:55:58 x2, 15:56:14 x2, ...). Run đầu <code>37214e42</code>: dispatch 15:54:26, completed 15:55:32 (66 s), <code>policy_reason="Browser run exceeded 65000ms."</code>. Truy vấn tự-nối trên 102 run/24 h: đồng thời tối đa = 2.</dd>
+        <dt>2. Tái hiện</dt>
+        <dd>Đọc <code>temporal_worker.py:206-212</code> cộng truy vấn khoảng dispatch/completed; không cần chạy lại.</dd>
+        <dt>3. Mong đợi vs thực tế</dt>
+        <dd>Mong đợi: "2 run đồng thời" là giới hạn có chủ đích cho mọi run. Thực tế: đúng với run qua <code>TestRunWorkflow</code> (resolve và score đều qua <code>CreateRun</code> → outbox → <code>TemporalWorkflowStarter.start_run</code>, <code>temporal.py:131-157</code>), nhưng giới hạn chỉ là kích cỡ pool, và phiên <code>agent_loop</code> không nằm trong đó. "10-12 run cùng lúc" là được tạo cùng lúc, không phải gửi cùng lúc.</dd>
+        <dt>4. Root cause</dt>
+        <dd>
+<pre><code># infrastructure/workflows/temporal_worker.py:206-212
+worker = Worker(
+    client,
+    task_queue=settings.temporal_task_queue,
+    workflows=[TestRunWorkflow],
+    activities=[dispatch_test_run],
+    activity_executor=ThreadPoolExecutor(max_workers=2),
+)</code></pre>
+          <p>Không đặt <code>max_concurrent_activities</code> (mặc định 100 trong temporalio 1.30). Temporal giao tới 100 activity, chỉ 2 chạy, phần còn lại xếp hàng trong executor; <code>start_to_close_timeout</code> 600 s (<code>definitions.py:42</code>, <code>config.py:172</code>) chạy từ lúc worker nhận task nên tính cả thời gian xếp hàng. Hạn <code>checklist_run_deadline_seconds=600</code> (<code>config.py:158</code>) tính từ lúc tạo run nên lô cuối có thể bị chốt <code>run_timeout</code>/<code>resolve_missing</code> dù chưa tới lượt (plan.md:224).</p>
+          <p>Phiên agent: <code>vision_publisher.py:32-51</code> chạy tuần tự trong <code>publish_forever</code> (<code>temporal_worker.py:71-135</code>), gọi cùng <code>playwright_worker_url</code> (<code>vision_publisher.py:27</code>), không qua pool 2 luồng và không có semaphore dùng chung: tối đa 2 run check cộng 1 phiên agent cùng lúc trên một worker 1 GiB. Khớp phase 9 OBS-3 (<code>session_open</code> launch lỗi → <code>unavailable</code>).</p>
+          <p class="meta">Kèm: <code>runners.py:31</code> <code>timeout_seconds=90</code> (HTTP) lớn hơn 65 s kill của worker; kill trả 200 <code>errored</code> nên workflow không retry (<code>definitions.py:50-52</code> chỉ retry exception).</p>
+        </dd>
+        <dt>5. Vì sao bây giờ</dt>
+        <dd><code>max_workers=2</code> có từ <code>97c88c26</code> (2026-07-24), chưa đổi. Phase checklist đưa tải 10-22 run mỗi lô vào, lần đầu làm lộ giới hạn ngầm và tương tác với phiên agent.</dd>
+        <dt>6. Blast radius</dt>
+        <dd>
+          <p><span class="pill rec">từ hgraph impact</span> <code>temporal_worker.py</code>: không file nào import nó (entrypoint <code>python -m</code>); thuộc graph <code>vision-exploration</code>.</p>
+          <p><span class="pill warn">tự grep</span> <code>ThreadPoolExecutor|max_workers</code> trong apps: duy nhất dòng 211. Key mới chưa tồn tại (<code>temporal_.*concurr</code> trống).</p>
+        </dd>
+      </dl>
+    </div>
+
+    <div class="item">
+      <p><strong>b. Resolve lần 2 trả kết quả cũ</strong> <span class="pill warn">đúng thiết kế, thiếu đường thoát</span></p>
+      <dl class="six">
+        <dt>1. Triệu chứng</dt>
+        <dd>qa-r2.md:13: <code>POST /checklists/{id}/resolve</code> lần 2 trả kết quả cũ trong 0,1 s, không chạy lại, dù nhiều ô <code>resolve_missing</code>.</dd>
+        <dt>2. Tái hiện</dt>
+        <dd>Đọc <code>checklist_resolve.py:190-197</code>; DB: checklist <code>b4f2e6b1-9789-42f3-835a-198b45512320</code> ở state <code>resolved</code>, 66 run resolve, 0 <code>checklist_results</code>.</dd>
+        <dt>3. Mong đợi vs thực tế</dt>
+        <dd>Mong đợi: có đường chạy lại lô hỏng. Thực tế: mọi đường đều idempotent. Lệnh gọi lần 2 trả bản cũ <strong>không phải bug</strong> (ADR 049:105-106, test <code>test_checklist_resolve.py:333</code>); thiếu đường chạy lại khi hạ tầng hỏng là lỗ hổng.</dd>
+        <dt>4. Root cause</dt>
+        <dd>
+          <p><code>checklist_resolve.py:195-197</code> trả bản chiếu cũ khi state khác <code>ANALYZED</code> và <code>resolved_plan_hash == digest</code>. Ngay cả ở <code>ANALYZED</code>, <code>_create_run</code> trả 0 khi khoá <code>checklist-resolve:{id}:{plan_hash}:{lô}:{viewport}</code> đã có run (<code>:278-279</code>); khoá không có số lần thử. <code>read_batch</code> coi run <code>errored</code> là "đã đọc, <code>resolve_missing</code>" (<code>:123-127</code>) nên lô hỏng hạ tầng vẫn được đóng thành <code>resolved</code>:</p>
+<pre><code># checklist_resolve.py:338-340
+if state is ChecklistState.ANALYZED and done == total and (run_ids or requested):
+    transition(state, ChecklistState.RESOLVED)
+    self._repository.mark_resolved(checklist, digest)</code></pre>
+          <p>Lối thoát duy nhất hiện có: sửa một dòng plan (đổi <code>plan_hash</code>) hoặc duyệt <code>accept_unresolved</code> (<code>checklist_execution.py:295-303</code>); cả hai không phải "chạy lại".</p>
+        </dd>
+        <dt>5. Vì sao bây giờ</dt>
+        <dd><code>checklist_resolve.py</code> (untracked) từ phase 5; trước phase 8 chưa có lô hỏng do hạ tầng.</dd>
+        <dt>6. Blast radius</dt>
+        <dd>
+          <p><span class="pill rec">từ hgraph impact</span> <code>checklist_resolve.py</code>: 0 file phụ thuộc theo hgraph (chưa thuộc graph nào).</p>
+          <p><span class="pill warn">tự grep</span> Caller thật: <code>routes/checklist_resolve.py:55-81</code>, <code>dependencies/checklists.py</code>, <code>test_checklist_resolve.py</code>, <code>test_checklist_phase5_qa.py</code>; dashboard <code>app/api-client.ts</code>, <code>checklist-review-model.ts:124</code>. Chuỗi <code>resolve_missing</code>: 2 chỗ Python + 1 TS.</p>
+        </dd>
+      </dl>
+    </div>
+
+    <div class="item">
+      <p><strong>c. Dòng agent <code>unavailable</code> không chạy lại được</strong> <span class="pill bad">lỗi thật</span></p>
+      <dl class="six">
+        <dt>1. Triệu chứng</dt>
+        <dd>Phase 9 qa-r1.md:20 OBS-1: "Run failed batches again" trả 409 <code>no_failed_batches</code> khi mọi batch check đạt, dù dòng agent <code>unavailable</code>.</dd>
+        <dt>2. Tái hiện</dt>
+        <dd>Đọc <code>checklist_execution.py:393-400</code>; test <code>tests/test_checklist_phase9_qa.py:56</code> có đúng kịch bản.</dd>
+        <dt>3. Mong đợi vs thực tế</dt>
+        <dd>Mong đợi: nút gửi lại phiên agent hỏng. Thực tế: 409.</dd>
+        <dt>4. Root cause</dt>
+        <dd>
+          <p>Tầng 1: retry chỉ gồm ô <code>ERROR</code> có <code>test_name</code>; ô agent có <code>run_id=None</code>, <code>test_name=None</code> (<code>checklist_agent_rows.py:224-229</code>) nên danh sách lô rỗng và 409 trước khi tới <code>AFTER_APPROVAL_STEPS</code> (dòng 422).</p>
+<pre><code># checklist_execution.py:393-400
+if only_failed_batches:
+    retry = {
+        cell.test_name for cell in cells
+        if cell.status == ResultStatus.ERROR.value and cell.test_name
+    }
+    batches = [batch for batch in batches if retry &amp; set(batch.tests)]
+    if not batches:
+        raise ChecklistConflict("no_failed_batches")</code></pre>
+          <p>Tầng 2: khoá phiên cố định nên gửi lại cũng trả phiên cũ (<code>application/vision.py:92-110</code>), <code>_read</code>/<code>assessed</code> đọc lại <code>unavailable</code> → <code>ERROR session_unavailable</code> (<code>checklist_agent_rows.py:113-116</code>).</p>
+<pre><code># checklist_agent_rows.py:81-82 và 183-184
+def session_key(approval_id: UUID, row_no: int) -> str:
+    return f"checklist-agent:{approval_id}:{row_no}"
+...
+key = session_key(approval_id, row.row_no)
+known = self._sessions.get_by_key(self._tenant_id, key)</code></pre>
+        </dd>
+        <dt>5. Vì sao bây giờ</dt>
+        <dd>Phase 9 (<code>checklist_agent_rows.py</code>, untracked); phase 6 đặt <code>only_failed_batches</code> khi chưa có dòng agent.</dd>
+        <dt>6. Blast radius</dt>
+        <dd>
+          <p><span class="pill rec">từ hgraph impact</span> <code>checklist_execution.py</code>: 9 file phụ thuộc (<code>checklist_runs.py</code>, <code>checklist_agent_rows.py</code>, <code>checklist_export.py</code>, <code>dependencies/checklists.py</code>, 5 test); chưa thuộc graph nào.</p>
+          <p><span class="pill warn">tự grep</span> <code>only_failed_batches</code>: 7 chỗ, gồm <code>routes/checklist_runs.py:170-183</code>, dashboard <code>checklists/[id]/page.tsx:177-199</code> (nút "Run failed batches again"), <code>test_checklist_runs_routes.py:654</code>, <code>test_checklist_phase6_qa.py:332</code>, <code>test_checklist_phase9_qa.py:56</code>, <code>test_checklist_agent_rows.py</code>.</p>
+        </dd>
+      </dl>
+    </div>
+
+    <div class="item">
+      <p><strong>d. Run bị kill 65 s được ghi thế nào</strong> <span class="pill warn">thiếu phân biệt lý do</span></p>
+      <dl class="six">
+        <dt>1. Triệu chứng</dt>
+        <dd>32/102 run trong 24 h có <code>status=errored</code>; cả 32 có <code>summary="Generated source blocked by execution policy."</code>, <code>policy_blocked=true</code>, <code>policy_reason="Browser run exceeded 65000ms."</code> (ví dụ <code>37214e42</code>, 66 s). Worker trả 200 với kết quả <code>errored</code>, không phải ngoại lệ; control-plane lưu nguyên (<code>temporal.py:~95-105</code>, <code>RecordDeterministicResult</code>).</dd>
+        <dt>2. Tái hiện</dt>
+        <dd><code>select result-&gt;&gt;'summary', count(*) from test_runs where status='errored'</code> cho đúng một nhóm.</dd>
+        <dt>3. Mong đợi vs thực tế</dt>
+        <dd>Mong đợi: phân biệt hạ tầng/worker kill với lỗi assertion. Thực tế: về trạng thái thì phân biệt một phần (<code>errored</code> khác <code>failed</code>; <code>fail</code> chỉ khi <code>failed</code> + <code>AUTOAT_ASSERT</code>, <code>classify_test</code> <code>checklist_execution.py:152-184</code>), nên không chấm nhầm thành assertion fail; về lý do thì không.</dd>
+        <dt>4. Root cause</dt>
+        <dd>
+          <p><code>checklist_execution.py:198-200</code>: mọi run <code>errored/cancelled/skipped</code> thành <code>error</code> với mã <code>run_errored|run_cancelled|run_skipped</code>; <code>checklist_resolve.py:123-127</code> thành <code>resolve_missing</code>. <code>grep policy_blocked|policy_reason</code> trong <code>apps/control-plane</code> Python: 0 kết quả. <code>run_timeout</code> (<code>checklist_execution.py:~190</code>) là hạn 600 s của control-plane, khác kill 65 s. Nhãn "blocked by execution policy" cho timeout là gán sai ở worker (xem A1).</p>
+        </dd>
+        <dt>5. Vì sao bây giờ</dt>
+        <dd>Cùng nguồn (phase 5/6 viết <code>read_run</code>/<code>read_batch</code>); lộ ra khi F-W1 làm lô hỏng thật.</dd>
+        <dt>6. Blast radius</dt>
+        <dd>
+          <p><span class="pill rec">từ hgraph impact</span> như mục c (<code>checklist_execution.py</code>) và mục b (<code>checklist_resolve.py</code>).</p>
+          <p><span class="pill warn">tự grep</span> <code>read_run</code> chỉ dùng ở <code>checklist_execution._project</code> (<code>:484</code>); <code>read_batch</code> ở <code>checklist_resolve._project</code>; <code>checklist-review-model.ts:253</code> map mã sang chữ (thêm mã mới cần thêm nhãn, nếu không UI hiện mã thô).</p>
+        </dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="b">
+    <h2><span class="tag">B</span>Database</h2>
+    <div class="item">
+      <p><strong>Không đụng.</strong> Cả hai báo cáo kết luận không có migration, không đổi schema, không thêm cột. Khoá idempotency mới (Gói 3, 4) chỉ là chuỗi trong cột đã có; <code>test_case_id</code> dài 200 ký tự, đủ chỗ cho hậu tố lần thử.</p>
+    </div>
+  </section>
+
+  <section id="c">
+    <h2><span class="tag">C</span>Trường bị ảnh hưởng</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tên</th><th>Nơi định nghĩa</th><th>Nơi đọc</th><th>Nơi ghi</th><th>Thay đổi</th></tr></thead>
+        <tbody>
+          <tr><td><code>status: errored</code></td><td><code>ExecutionResultV1</code> (<code>contract.ts</code>, <code>packages/contracts</code>)</td><td><code>reporting/service.py:16</code>, <code>domain/runs.py:19</code>, <code>repositories.py:1422</code>, dashboard <code>runs/page.tsx:17</code>, <code>runs/[id]/page.tsx:94</code>; checklist: <code>checklist_execution.py:198-200</code>, <code>checklist_resolve.py:123-127</code></td><td><code>execute.ts:174</code> (<code>policyResult</code>)</td><td>Giữ nguyên giá trị; lỗi hạ tầng vẫn là <code>errored</code></td></tr>
+          <tr><td><code>summary</code></td><td><code>ExecutionResultV1</code></td><td>API run (<code>terminal_summary</code>), dashboard</td><td><code>execute.ts:175</code></td><td>Lỗi timeout/spawn đổi sang câu mô tả lỗi hạ tầng; trường hợp <code>source_hash</code> sai giữ nguyên câu cũ (<code>contract.spec.ts:149</code>)</td></tr>
+          <tr><td><code>runner_metadata.policy_blocked</code></td><td><code>execute.ts:176</code></td><td>Chưa có code control-plane/dashboard nào đọc</td><td><code>execute.ts:176</code> (true), <code>:378</code> (false)</td><td>Timeout/spawn không còn mang <code>true</code></td></tr>
+          <tr><td><code>runner_metadata.policy_reason</code></td><td><code>execute.ts:176</code></td><td>Chưa ai đọc; Gói 5 sẽ đọc</td><td><code>execute.ts:176</code></td><td>Giữ làm nơi chứa lý do; Gói 5 đọc ở <code>read_run</code>/<code>read_batch</code></td></tr>
+          <tr><td>Khoá idempotency phiên agent <code>checklist-agent:{approval_id}:{row_no}</code></td><td><code>checklist_agent_rows.py:81-82</code></td><td><code>checklist_agent_rows.py:184</code>, <code>application/vision.py:92-110</code></td><td><code>checklist_agent_rows.py</code> (<code>link_session</code>)</td><td>Gói 3: thêm hậu tố <code>:a{n}</code> khi phiên cũ ở <code>unavailable|cancelled</code></td></tr>
+          <tr><td>Khoá resolve <code>checklist-resolve:{id}:{plan_hash}:{lô}:{viewport}</code></td><td><code>checklist_resolve.py:278-279</code></td><td><code>_create_run</code></td><td><code>_create_run</code></td><td>Gói 4: hậu tố <code>:a{n}</code> khi <code>retry_failed</code></td></tr>
+          <tr><td><code>WORKER_MAX_CONCURRENT_RUNS</code> (env mới)</td><td>Chưa có; thêm trong code worker, mặc định 2</td><td><code>execute.ts</code> / <code>server.ts</code></td><td>Không ghi; compose không bắt buộc đổi</td><td>Mới (Gói 1)</td></tr>
+          <tr><td><code>temporal_max_concurrent_runs</code> (config mới)</td><td><code>config.py</code> cạnh dòng 176: <code>Field(default=2, ge=1, le=10)</code></td><td><code>temporal_worker.py:206-212</code></td><td>Không ghi</td><td>Mới (Gói 2)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="d">
+    <h2><span class="tag">D</span>File bị ảnh hưởng</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Gói</th><th>Đường dẫn</th><th>Tạo/sửa</th><th>Lý do</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="5">1</td><td><code>workers/playwright/src/execute.ts</code> (~289-313, 315-402)</td><td>sửa</td><td>Semaphore bao <code>preflightPlaywrightTestSource</code> và <code>executePlaywrightTestSource</code>; tách catch dòng 401 theo loại lỗi</td></tr>
+          <tr><td><code>workers/playwright/src/vision-operations.ts:154</code></td><td>sửa (chỉ nếu chọn dùng chung bộ đếm)</td><td><code>session_open</code> đi qua cùng giới hạn</td></tr>
+          <tr><td><code>workers/playwright/src/contract.spec.ts</code> hoặc <code>concurrency.spec.ts</code></td><td>sửa hoặc tạo</td><td>Test tái hiện</td></tr>
+          <tr><td><code>docs/graphs/playwright-vision-worker.md</code></td><td>sửa</td><td>Thêm <code>execute.ts</code>, <code>contract.ts</code> vào graph</td></tr>
+          <tr><td><code>docker-compose.yml</code></td><td>không sửa</td><td>Mặc định nằm trong code; chỉ nhắc ở graph dòng 124 để kiểm tra</td></tr>
+          <tr><td rowspan="2">2</td><td><code>apps/control-plane/config.py</code> (cạnh dòng 176)</td><td>sửa</td><td>Thêm <code>temporal_max_concurrent_runs</code></td></tr>
+          <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code> (206-212)</td><td>sửa</td><td>Một giá trị cho <code>ThreadPoolExecutor</code> và <code>max_concurrent_activities</code>; trích <code>build_worker(client, settings)</code> để test được</td></tr>
+          <tr><td rowspan="2">3</td><td><code>apps/control-plane/application/checklist_agent_rows.py</code> (81-83, 183-205)</td><td>sửa</td><td>Khoá phiên có lần thử, gửi lại phiên <code>unavailable|cancelled</code></td></tr>
+          <tr><td><code>apps/control-plane/application/checklist_execution.py</code> (393-400)</td><td>sửa</td><td>Tính <code>agent_retry</code>, chỉ 409 khi không còn gì để thử</td></tr>
+          <tr><td rowspan="3">4</td><td><code>apps/control-plane/application/checklist_resolve.py</code> (176-197, 270-300, 310-340)</td><td>sửa</td><td>Tham số <code>retry_failed</code>, khoá có hậu tố lần thử, <code>RESOLVED → ANALYZED</code></td></tr>
+          <tr><td><code>apps/control-plane/api/v1/routes/checklist_resolve.py</code></td><td>sửa</td><td>Model body có <code>retry_failed: bool = False</code></td></tr>
+          <tr><td>Dashboard (api-client, một nút)</td><td>sửa</td><td>Gọi <code>retry_failed</code></td></tr>
+          <tr><td rowspan="3">5</td><td><code>checklist_execution.py</code> (198-200, <code>read_run</code>)</td><td>sửa</td><td>Đọc <code>policy_blocked/policy_reason</code>, mã <code>run_blocked_by_worker</code></td></tr>
+          <tr><td><code>checklist_resolve.py</code> (123-127, <code>read_batch</code>)</td><td>sửa</td><td>Giữ <code>resolve_missing</code>, thêm <code>"cause":"worker"</code></td></tr>
+          <tr><td><code>apps/dashboard/.../checklist-review-model.ts</code> (~253)</td><td>sửa</td><td>Nhãn cho mã mới</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">Test mới nằm cạnh test hiện có của từng gói (mục H).</p>
+  </section>
+
+  <section id="e">
+    <h2><span class="tag">E</span>Caller và contract</h2>
+    <ul>
+      <li><strong><code>executeRequest</code> / <code>/execute</code></strong>: <code>server.ts:70</code>; test <code>contract.spec.ts</code>, <code>execute-results.spec.ts</code>, <code>execute-results.qa.spec.ts</code>, <code>observability.spec.ts</code>, <code>fixtures/vision-integration-server.ts</code>. Phía gọi vào worker: <code>infrastructure/runners.py:31-33</code> (timeout 90 s).</li>
+      <li><strong><code>/preflight</code></strong>: <code>server.ts:57-62</code> gọi <code>preflightPlaywrightTestSource</code> (<code>execute.ts:292</code>); qua cùng <code>runners.py</code>.</li>
+      <li><strong><code>session_open</code></strong>: <code>vision-operations.ts:154</code> (<code>launch</code> timeout 30 s), do <code>vision_worker.py:237</code> và <code>vision_publisher.py:27</code> gọi.</li>
+      <li><strong>Đọc <code>status: errored</code></strong>: <code>reporting/service.py:16</code>, <code>domain/runs.py:19</code>, <code>repositories.py:1422</code> (coi là terminal), <code>runs/page.tsx:17</code>, <code>runs/[id]/page.tsx:94</code>, lô resolve của checklist.</li>
+      <li><strong>Contract <code>ExecutionResultV1</code></strong>: giữ nguyên <code>status: errored</code>, không thêm trường bắt buộc. Chỉ thêm key env <code>WORKER_MAX_CONCURRENT_RUNS</code> và config <code>temporal_max_concurrent_runs</code>. Gói 4 thêm body request tuỳ chọn (mặc định false, tương thích ngược); Gói 5 thêm giá trị <code>detail.code</code> mới ở checklist, không đổi contract runner.</li>
+    </ul>
+  </section>
+
+  <section id="f">
+    <h2><span class="tag">F</span>Rủi ro và hướng sửa</h2>
+
+    <div class="item">
+      <p><strong>Gói 1. Worker: semaphore và tách nhãn</strong> <span class="pill rec">khuyến nghị</span> <span class="pill bad">bắt buộc để hết F-W1</span></p>
+      <p>Semaphore (env <code>WORKER_MAX_CONCURRENT_RUNS</code>, mặc định 2) bao thân <code>executePlaywrightTestSource</code> và <code>preflightPlaywrightTestSource</code>, là điểm mọi caller của worker cùng đi qua. Ở catch <code>execute.ts:401</code>, <code>ExecutionTimeoutError</code> và lỗi spawn không đi qua <code>policyResult</code>: vẫn trả <code>errored</code>, nhưng với summary mô tả lỗi hạ tầng và <code>policy_blocked: false</code>.</p>
+      <h3>Rủi ro</h3>
+      <ul>
+        <li><strong>Sát trần.</strong> Ở N=2 đo 236-243/256 pids và chạm 1 GiB. Semaphore 2 vẫn là mức cao nhất đã đo pass 2/2; không còn dư địa. Semaphore 1 an toàn hơn nhưng chậm gấp đôi.</li>
+        <li><strong>Hàng đợi và các trần thời gian.</strong> Nếu semaphore đặt ngoài <code>withinTimeout</code> (<code>execute.ts:365</code>), thời gian chờ không tính vào trần 65 s. Nó vẫn tính vào timeout HTTP 90 s của <code>runners.py:31</code> và vào <code>start_to_close</code> 600 s. Ước tính của báo cáo: 12 run x khoảng 5 s / 2 = khoảng 30 s thì vừa 90 s; hàng đợi dài hơn 90 s làm control-plane báo timeout.</li>
+        <li><strong>Huỷ khi đang chờ.</strong> <code>/cancel</code> chỉ abort controller trong <code>activeExecutions</code> (<code>server.ts:53</code>). Run đang xếp hàng phải thoát khỏi hàng khi signal abort, nếu không giữ chỗ vô ích. Cần xử lý khi sửa.</li>
+      </ul>
+      <h3>Lựa chọn: <code>session_open</code> có dùng chung bộ đếm không</h3>
+      <p>Phiên vision <code>session_open</code> giữ browser suốt phiên.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Lựa chọn</th><th>Giả định</th><th>Vỡ trước tiên khi</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Dùng chung</strong> (<code>vision-operations.ts:154</code> qua semaphore)</td><td>Phiên agent nặng như một run check và đáng chiếm một chỗ; độ trễ run check chấp nhận được</td><td>Run check phải chờ phiên agent giữ chỗ lâu, hàng đợi vượt 90 s HTTP hoặc hạn 600 s (<code>run_timeout</code>/<code>resolve_missing</code>); với mặc định 2, một phiên dài chỉ còn 1 chỗ cho run</td></tr>
+            <tr><td><strong>Không dùng chung</strong> (chỉ <code>/execute</code> + <code>/preflight</code>)</td><td>Phiên agent đủ nhẹ để cùng tồn tại với 2 run</td><td>2 run + 1 phiên vượt 256 pids / 1 GiB (2 run đã 236-243 pids), <code>session_open</code> launch lỗi → <code>unavailable</code> như phase 9 OBS-3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="meta">Chưa đo tài nguyên riêng của một phiên vision; đây là điểm cần kiểm khi test sau sửa.</p>
+    </div>
+
+    <div class="item">
+      <p><strong>Gói 2. Control-plane (a): cấu hình hoá giới hạn 2</strong> <span class="pill rec">khuyến nghị đi kèm Gói 1</span></p>
+      <p>Thêm <code>temporal_max_concurrent_runs: int = Field(default=2, ge=1, le=10)</code> ở <code>config.py</code>; dùng một giá trị cho <code>ThreadPoolExecutor(max_workers=n)</code> và <code>Worker(max_concurrent_activities=n)</code> (<code>temporal_worker.py:211</code>), để Temporal giữ hàng chờ và <code>start_to_close</code> chỉ tính từ lúc chạy thật.</p>
+      <ul>
+        <li>Giả định: temporalio 1.30 tôn trọng <code>max_concurrent_activities</code> (thấy tham số, chưa chạy thử).</li>
+        <li>Vỡ trước tiên: nếu worker chạy nhiều tiến trình thì giới hạn nhân lên.</li>
+        <li>Lưu ý: giá trị &gt; 2 cộng với worker mặc định 2 sẽ trở lại vùng hỏng đã đo; nên giữ khớp với <code>WORKER_MAX_CONCURRENT_RUNS</code>.</li>
+      </ul>
+    </div>
+
+    <div class="item">
+      <p><strong>Gói 3. Control-plane (c): dòng agent <code>unavailable</code> chạy lại được</strong> <span class="pill bad">lỗi thật</span> <span class="pill rec">nên làm</span></p>
+      <p>Trong <code>AgentRows.submit</code> (<code>checklist_agent_rows.py:183-205</code>), khi phiên cũ ở <code>unavailable|cancelled</code> thì dùng khoá <code>session_key(...)+":a{n}"</code> và gửi phiên mới, <code>link_session</code>. Ở <code>start_runs</code> (<code>checklist_execution.py:393-400</code>) tính thêm <code>agent_retry</code>; chỉ 409 <code>no_failed_batches</code> khi <code>batches</code> rỗng và <code>agent_retry</code> sai. Phiên <code>completed</code> không bị gửi lại; <code>max_requests_per_minute</code> vẫn áp.</p>
+      <p>Phương án chỉ nới <code>start_runs</code> bị loại ngay trong gói này vì vô dụng: <code>submit</code> vẫn trả phiên cũ (tầng 2).</p>
+    </div>
+
+    <div class="item">
+      <p><strong>Gói 4. Control-plane (b): resolve chạy lại khi lô hỏng do hạ tầng</strong> <span class="pill warn">cải tiến</span></p>
+      <p>Thêm <code>retry_failed: bool = False</code> vào body <code>POST /resolve</code>. Khi bật và <code>resolved_plan_hash == digest</code>: mỗi lô có run ở <code>_FAILED</code> hoặc <code>policy_blocked</code> tạo run mới với khoá thêm <code>:a{n}</code> (giống <code>_attempt_key</code> ở <code>checklist_execution.py:243,591-600</code>), <code>RESOLVED → ANALYZED</code> (domain cho phép, <code>domain/checklist.py:138</code>), xoá <code>resolved_plan_hash</code>; <code>_project</code> đọc run mới nhất theo lô. Gọi thường không tham số vẫn idempotent như cũ.</p>
+      <p>Vỡ trước tiên: nếu worker vẫn hỏng thì nút "chạy lại" tạo thêm run hỏng; nên đi sau Gói 1.</p>
+    </div>
+
+    <div class="item">
+      <p><strong>Gói 5. Control-plane (d): mã riêng cho lỗi hạ tầng</strong> <span class="pill warn">cải tiến</span></p>
+      <p>Trong <code>read_run</code> (<code>checklist_execution.py:198-200</code>) và <code>read_batch</code>, đọc <code>runner_metadata.policy_blocked/policy_reason</code>: run <code>errored</code> có <code>policy_blocked</code> thì mã <code>run_blocked_by_worker</code> kèm <code>detail.reason</code> rút gọn; resolve giữ <code>resolve_missing</code> thêm <code>"cause":"worker"</code>; thêm nhãn trong <code>checklist-review-model.ts</code>.</p>
+      <div class="note"><p>Tương tác với Gói 1: sau Gói 1, timeout/spawn mang <code>policy_blocked: false</code> nên điều kiện của Gói 5 không còn bắt được các run này. Nếu chọn Gói 5, cần chốt điều kiện đọc (ví dụ phân loại theo <code>policy_reason</code> hoặc một cờ hạ tầng riêng) trước khi viết test. Đây là điểm cần bạn lưu ý.</p></div>
+    </div>
+
+    <h3>Hướng đã loại</h3>
+    <ul>
+      <li><strong>B. Nâng tài nguyên compose</strong> (<code>pids_limit</code>, <code>mem_limit</code>, <code>cpus</code>, <code>shm_size</code>): chỉ dời ngưỡng. CPU 1 core đã làm N=2 chậm gấp đôi và N=12 vẫn vượt; chạm file compose, ngoài phạm vi nhỏ nhất.</li>
+      <li><strong>C đơn lẻ</strong> (chỉ sửa nhãn lỗi): không giảm số run hỏng, chỉ báo đúng. Giữ lại như một phần của Gói 1.</li>
+    </ul>
+
+    <h3>Chưa kiểm chứng</h3>
+    <ul>
+      <li>Thời lượng hàng chờ thực của khoảng 100 run trên pool 2 luồng so với hạn 600 s: suy từ cấu hình, chưa đo.</li>
+      <li>Treo 65 s được mô phỏng bằng <code>timeout 80</code> của người điều tra, không chạy qua <code>executeRequest</code>.</li>
+      <li>Khoảng chờ 66 s trước dispatch đầu của lô 15:53:20: không có <code>created_at</code> trong <code>outbox_events</code>, log worker đã xoay.</li>
+      <li><code>max_concurrent_activities=2</code> đủ giữ <code>start_to_close</code> với temporalio 1.30: chưa thử.</li>
+    </ul>
+  </section>
+
+  <section id="g">
+    <h2><span class="tag">G</span>Convention và graph</h2>
+    <ul>
+      <li>Convention: <code>AGENTS.md</code> (config chỉ đọc env ở <code>config.py</code>; <code>api/</code> không gọi DB/runner trực tiếp; thêm test cho mỗi thay đổi hành vi; Python dùng <code>uv</code>), <code>docs/code-standards.md</code>. Không thêm dependency.</li>
+      <li>Graph: <code>docs/graphs/playwright-vision-worker.md</code>. Sau sửa chạy trong <code>auto-at-ui/</code>: <code>hgraph add playwright-vision-worker workers/playwright/src/execute.ts workers/playwright/src/contract.ts</code>.</li>
+      <li><code>temporal_worker.py</code> thuộc graph <code>vision-exploration</code>.</li>
+      <li>Các file checklist control-plane (<code>checklist_execution.py</code>, <code>checklist_resolve.py</code>, <code>checklist_renderer.py</code>, <code>checklist_repository.py</code>, <code>checklist_checks_dynamic.py</code>) chưa thuộc graph nào; phase 11 sẽ lập graph, không làm trong bản fix này.</li>
+      <li>Kiểm tra sau sửa: worker <code>playwright test</code>, <code>eslint src</code>, <code>tsc --noEmit</code>; control-plane <code>uv run ruff check .</code>, <code>uv run pytest</code>.</li>
+    </ul>
+  </section>
+
+  <section id="h">
+    <h2><span class="tag">H</span>Test sẽ viết</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Gói</th><th>Test</th></tr></thead>
+        <tbody>
+          <tr><td>1 (bắt buộc)</td><td>Test tái hiện: N lời gọi <code>executeRequest</code> với spawn thay bằng stub không bao giờ chạy quá giới hạn; test timeout/spawn không mang <code>policy_blocked: true</code>; test <code>contract.spec.ts:149</code> giữ nguyên (<code>source_hash</code> sai vẫn <code>policy_blocked: true</code>). Thêm: run đang xếp hàng bị huỷ thì thoát hàng.</td></tr>
+          <tr><td>2</td><td>Unit test khẳng định <code>max_concurrent_activities == executor._max_workers == settings.temporal_max_concurrent_runs</code> qua <code>build_worker</code>; <code>le=10</code>/<code>ge=1</code> bị từ chối ngoài khoảng.</td></tr>
+          <tr><td>3</td><td>Agent <code>unavailable</code> + mọi batch check đạt + <code>only_failed_batches</code> → 202 và phiên mới; phiên <code>completed</code> không gửi lại; vượt <code>max_requests_per_minute</code> vẫn <code>rate_limited</code>. Cập nhật <code>test_checklist_phase9_qa.py:56</code> theo hành vi mới.</td></tr>
+          <tr><td>4</td><td>Lô <code>errored</code> + <code>retry_failed</code> → run mới, ô chuyển từ <code>resolve_missing</code> sang giá trị; không retry lô đã tốt; không đổi <code>plan_hash</code>; gọi thường vẫn idempotent (<code>test_checklist_resolve.py:333</code> giữ nguyên).</td></tr>
+          <tr><td>5</td><td>Run <code>errored</code> có <code>policy_blocked</code> → mã mới, không phải <code>fail</code>; resolve giữ <code>resolve_missing</code> kèm <code>cause</code>; nhãn UI cho mã mới.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="ketqua" class="gate">
+    <h2><span class="tag">KQ</span>Kết quả sửa (2026-12-01)</h2>
+    <div class="summary"><p><strong>Đã sửa, leader PASS (r2), QA PASS (r2).</strong> Thay đổi nằm trên máy (chưa commit); stack local đã dựng lại <code>playwright-worker</code>, <code>control-plane</code>, <code>temporal-worker</code> và khởi động lại <code>claude-bridge</code>.</p></div>
+    <h3>Đã sửa gì</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Gói</th><th>File</th><th>Thay đổi</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>workers/playwright/src/run-gate.ts</code> (mới), <code>execute.ts</code>, <code>server.ts</code></td><td>Cổng FIFO cho <code>/execute</code>, env <code>WORKER_MAX_CONCURRENT_RUNS</code> (mặc định 2), chờ tối đa 20 s (<code>WORKER_QUEUE_WAIT_MS</code>) rồi trả <code>errored</code> "Worker busy" (<code>infra_error: worker_busy</code>); trần 65 s tính sau khi có slot (20 + 65 &lt; 90 s HTTP); <code>/cancel</code> gỡ run đang chờ. Timeout/spawn trả <code>infra_error</code> và <code>policy_blocked: false</code>; policy thật giữ nguyên. <code>/preflight</code> không qua cổng (chỉ <code>test --list</code>, không mở Chromium) — sửa ở r2 theo leader r1.</td></tr>
+        <tr><td>1</td><td><code>docker-compose.yml</code></td><td><code>pids_limit</code> 256 → 512, <code>mem_limit</code> 1g → 1536m: 2 run + 1 phiên vision ở 256/1g chạm trần (1 run fail, 1 timeout); ở 512/1536m 2 run pass, đỉnh 349 pids, 994 MB.</td></tr>
+        <tr><td>1</td><td><code>run-gate.spec.ts</code> (mới), <code>execute-results.qa.spec.ts:157</code>, <code>workers/playwright/README.md</code></td><td>Test cổng, cập nhật QA-R03 theo nhãn mới, tài liệu env.</td></tr>
+        <tr><td>2</td><td><code>config.py</code>, <code>.env.example</code>, <code>temporal_worker.py</code> (<code>build_worker</code>)</td><td><code>temporal_max_concurrent_runs</code> (mặc định 2) cho cả <code>ThreadPoolExecutor</code> và <code>max_concurrent_activities</code>.</td></tr>
+        <tr><td>3</td><td><code>checklist_execution.py</code>, <code>checklist_agent_rows.py</code>, <code>tests/test_checklist_phase9_qa.py</code></td><td>Dòng agent <code>unavailable</code>/<code>cancelled</code> chạy lại được với khoá <code>:a{n}</code>; 409 <code>no_failed_batches</code> chỉ khi không còn gì để chạy lại.</td></tr>
+      </tbody></table></div>
+    <h3>Kiểm chứng thật</h3>
+    <ul>
+      <li>Worker trên stack: N=4/8/12 không còn <code>pthread_create</code>/<code>EAGAIN</code>, <code>pids.events</code> và <code>memory.events</code> bằng 0; run dư trả <code>worker_busy</code> có nhãn. Bật lại cấu hình cũ: bug tái hiện 7/8 hỏng.</li>
+      <li>Oracle qua <code>POST /runs</code>: <code>/checklist</code> 40/40 ô khớp; <code>/checklist-broken</code> 40/40 ô khớp, 0 ô busy. Resolve 104–112 s, chạy ~100 s.</li>
+      <li>Gói 3: chạy lại lô lỗi 202, phiên mới <code>agent_advisory</code> thay ô cũ. Vision v4 chạy cùng 2 run: không <code>unavailable</code>. 3 preflight khi 2 run giữ slot: 200, không 503.</li>
+      <li>Test: worker 54 passed, 0 skip; control-plane DB 201 + 788 passed (1 fail đã biết cần tiến trình claude thật); typecheck sạch, lint/ruff không thêm lỗi.</li>
+      <li>Graph: <code>execute.ts</code>, <code>contract.ts</code>, <code>run-gate.ts</code> vào <code>playwright-vision-worker</code>; <code>hgraph check --changed</code> chỉ còn <code>uncovered-changed</code> của file checklist chưa có graph (phase 11 lập), không drift.</li>
+    </ul>
+    <h3>Nợ còn lại</h3>
+    <ul>
+      <li>Gói 4 (resolve chạy lại khi lô hỏng hạ tầng) và Gói 5 (mã riêng cho lỗi hạ tầng ở control-plane): chưa làm.</li>
+      <li>Preflight dồn dập (9 cái cùng lúc khi checklist đang chạy) có thể trả <code>accepted:false</code> "preflight timed out" (10 s), control-plane có thể đọc như source hỏng. Hành vi này có từ trước bản fix (preflight vốn không qua cổng).</li>
+      <li><code>claude-bridge</code> đã dừng (mã 255, không log lỗi) khoảng 23:06; khởi động lại bằng tay.</li>
+      <li>Không có comment <code>ponytail:</code> mới; leader không nêu mục cần lược bỏ ngoài phạm vi.</li>
+    </ul>
+  </section>
+
+  <section id="quyet" class="gate">
+    <h2>Cần bạn quyết</h2>
+    <ol class="decide">
+      <li><strong>Gói nào đưa vào bản fix?</strong> Gói 1 là bắt buộc để hết F-W1. Khuyến nghị thêm Gói 2 (nhỏ, cùng gốc) và Gói 3 (lỗi thật, hẹp, độc lập). Gói 4 và 5 là cải tiến: làm cùng, để sau, hoặc bỏ.</li>
+      <li><strong>Semaphore mặc định 2 hay 1?</strong> 2 là mức cao nhất đã đo pass nhưng sát trần (236-243/256 pids, chạm 1 GiB); 1 an toàn hơn nhưng chậm gấp đôi và kéo hàng đợi ~100 run dài hơn.</li>
+      <li><strong><code>session_open</code> có dùng chung bộ đếm không?</strong> Dùng chung: run check có thể phải chờ phiên agent. Không dùng chung: 2 run + 1 phiên có thể vượt trần.</li>
+      <li><strong>Nếu chọn Gói 5:</strong> cách nhận diện lỗi hạ tầng sau khi Gói 1 đổi <code>policy_blocked</code> (xem ghi chú ở Gói 5).</li>
+    </ol>
+    <p class="meta">Duyệt xong mới sửa code. Chưa có file sản phẩm nào bị sửa ở Gate 1 và Gate 2.</p>
+    <div class="note"><p><strong>Đã quyết (2026-11-30).</strong> User giao phiên chính tự chốt và chạy tiếp không chờ duyệt. Làm Gói 1, 2, 3; Gói 4 và 5 ghi nợ. Semaphore mặc định 2. Với <code>session_open</code>: developer đo 2 run + 1 phiên rồi chọn cách nhỏ nhất không vượt trần; chỉ được nâng <code>pids_limit</code>/<code>mem_limit</code> khi số đo chứng minh cần. Hàng đợi có hạn chờ để không vượt timeout HTTP 90 s. Chi tiết: <code>decision.md</code>.</p></div>
+  </section>
+</main>

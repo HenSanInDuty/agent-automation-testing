@@ -1,0 +1,9 @@
+auto-at-ui/benchmark/task_ui/stability.py
+auto-at-ui/benchmarks/targets/task-ui/Dockerfile
+auto-at-ui/benchmarks/targets/task-ui/README.md
+auto-at-ui/benchmarks/targets/task-ui/server.mjs
+auto-at-ui/benchmarks/task-ui/tasks.v1.json
+auto-at-ui/docker-compose.agent-loop.yml
+auto-at-ui/docker-compose.spool-volume.yml
+auto-at-ui/scripts/run_task_stability.py
+auto-at-ui/tests/test_task_stability.py

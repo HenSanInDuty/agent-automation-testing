@@ -1,0 +1,11 @@
+dev server pid 19984
+(node:12556) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ready=true
+
+Running 88 tests using 1 worker
+················································································
+········
+  Slow test file: src\vision-dashboard.spec.ts (3.8m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  88 passed (3.8m)

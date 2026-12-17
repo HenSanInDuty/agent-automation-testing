@@ -1,0 +1,15 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH agent2 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3108 pageHeight=22160 | toast-over-unsaved-bar=no
+COVER button:Save changes (1) box(left,top,right,bottom)=1086,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=790,338,877,361 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH one-left document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3063 pageHeight=22115 | toast-over-unsaved-bar=no
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3063 pageHeight=22115 | toast-over-unsaved-bar=no

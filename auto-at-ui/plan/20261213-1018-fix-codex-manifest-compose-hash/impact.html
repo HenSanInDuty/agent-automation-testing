@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phạm vi sửa TC-07 manifest Codex</title>
+<meta name="claude:search" content="Báo cáo phạm vi ảnh hưởng cho một bản sửa lỗi: test kiểm tra hash nguồn của manifest benchmark Codex bị fail vì một file compose đã đổi mà chưa đóng dấu lại. Trang nêu nguyên nhân gốc, file và trường bị ảnh hưởng, các hướng sửa và test sẽ chạy, để người đọc duyệt trước khi sửa. Dạng tài liệu một cột có bảng và đoạn mã.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: one reading column, 46rem; a status strip on top, then lettered sections A–H as in the fix process. */
+:root {
+  --paper: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #18222d;
+  --muted: #586675;
+  --line: #d5dce3;
+  --accent: #0b5cad;
+  --bad: #b3261e;
+  --bad-bg: #fbeceb;
+  --good: #1b6e3c;
+  --good-bg: #e6f3ea;
+  --warn: #8a5a00;
+  --warn-bg: #fbf1da;
+  --code-bg: #eaeef2;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #11171d; --surface: #19212a; --ink: #e4eaf0; --muted: #9aa8b6; --line: #2e3a46;
+    --accent: #6cb0f2; --bad: #f2928b; --bad-bg: #3a1d1b; --good: #7fd19e; --good-bg: #17301f;
+    --warn: #e6bd6a; --warn-bg: #33290f; --code-bg: #222c37;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #11171d; --surface: #19212a; --ink: #e4eaf0; --muted: #9aa8b6; --line: #2e3a46;
+  --accent: #6cb0f2; --bad: #f2928b; --bad-bg: #3a1d1b; --good: #7fd19e; --good-bg: #17301f;
+  --warn: #e6bd6a; --warn-bg: #33290f; --code-bg: #222c37;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--body); }
+main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; display: flex; flex-direction: column; gap: 2rem; }
+header { display: flex; flex-direction: column; gap: .75rem; }
+h1 { font: 600 2rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.25 var(--display); margin: 0; text-wrap: balance; display: flex; gap: .6rem; align-items: baseline; }
+h2 .letter { font: 500 .85rem var(--mono); color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 .4rem; }
+h3 { font: 600 1rem/1.3 var(--body); margin: 0; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: .85rem; }
+.meta { color: var(--muted); font-size: .9rem; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+.status div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .7rem .85rem; display: flex; flex-direction: column; gap: .2rem; }
+.status span { font-size: .78rem; color: var(--muted); }
+.status strong { font-weight: 600; font-size: .98rem; }
+.pill { display: inline-block; font: 500 .78rem var(--mono); padding: .05rem .45rem; border-radius: 3px; }
+.pill.bad { color: var(--bad); background: var(--bad-bg); }
+.pill.good { color: var(--good); background: var(--good-bg); }
+.pill.warn { color: var(--warn); background: var(--warn-bg); }
+code, pre { font-family: var(--mono); font-size: .86rem; }
+code { background: var(--code-bg); padding: .05rem .3rem; border-radius: 3px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 6px; padding: .85rem 1rem; margin: 0; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+.del { color: var(--bad); } .add { color: var(--good); }
+ol.six { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .85rem; counter-reset: six; }
+ol.six > li { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .85rem 1rem; display: flex; flex-direction: column; gap: .55rem; counter-increment: six; }
+ol.six > li > h3::before { content: counter(six) ". "; color: var(--accent); font-family: var(--mono); font-weight: 500; }
+ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .35rem; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: .55rem .75rem; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.option { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; padding: .85rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.option.pick { border-left-color: var(--good); }
+.option.drop { border-left-color: var(--bad); }
+.option dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: .3rem .9rem; font-size: .92rem; }
+.option dt { color: var(--muted); }
+.option dd { margin: 0; }
+.note { border-left: 3px solid var(--warn); background: var(--warn-bg); padding: .7rem .9rem; border-radius: 0 6px 6px 0; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 420px) { .option dl { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="meta">h-fix · Gate 3 · xong · đã sửa, chưa commit · cổng graph được ghi nợ · 2026-12-13 · nhánh <code>feat/agent-live-display</code> @ <code>b372abc</code></p>
+  <h1>TC-07: test manifest Codex fail vì <code>docker-compose.codex.yml</code> chưa được đóng dấu lại</h1>
+  <p>Nguồn: báo cáo QA <code>qa-test/20261213-1009-live-display/report.md</code>, dòng TC-07. Phạm vi được duyệt lúc 10:21; bản sửa một dòng đã nằm trong cây làm việc trên máy, chưa commit, không có gì lên server.</p>
+  <div class="status">
+    <div><span>Test TC-07</span><strong><span class="pill good">PASS</span> 94 passed, 0 failed</strong></div>
+    <div><span>Nguồn lệch hash</span><strong>0 trong 71 file</strong></div>
+    <div><span>Leader review</span><strong><span class="pill good">PASS</span> có ghi chú</strong></div>
+    <div><span>QA</span><strong>10/11 pass · <span class="pill warn">nợ</span> cổng graph</strong></div>
+  </div>
+</header>
+
+<section>
+  <h2><span class="letter">KQ</span>Kết quả sau khi sửa</h2>
+  <h3>Đã sửa gì</h3>
+<pre><code># git diff -U0 -- benchmark/vision/codex/manifest.json   (dòng 48 có từ trước, không thuộc bản sửa)
+@@ -37 +37 @@
+<span class="del">-    "docker-compose.codex.yml": "f4739c8c17c5bbb3779ce37393653b0cb1e6038bb52e6124631edd0f07e55d32",</span>
+<span class="add">+    "docker-compose.codex.yml": "885517a825949536a951721aa5d67c17b5c6625f60cbf77159b825d962c04b3c",</span></code></pre>
+  <p>Không file nào khác bị đụng: <code>docker-compose.codex.yml</code> vẫn 3 dòng thêm, 1 dòng bớt như trước; file test không có diff; manifest vẫn dùng LF, 0 ký tự CR.</p>
+  <h3>Output test thật</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Lệnh</th><th>Trước</th><th>Sau</th></tr></thead>
+    <tbody>
+      <tr><td>Test tái hiện bug, chạy riêng</td><td><span class="pill bad">FAIL</span></td><td><code>1 passed in 0.32s</code></td></tr>
+      <tr><td><code>tests/test_codex_bridge_benchmark.py</code></td><td>1 failed, 6 passed, 3 skipped</td><td><code>7 passed, 3 skipped in 0.35s</code></td></tr>
+      <tr><td>Đúng lệnh 4 file của TC-07</td><td>1 failed, 93 passed, 7 skipped</td><td><code>94 passed, 7 skipped in 3.16s</code> (xem ghi chú thư mục tạm)</td></tr>
+      <tr><td>Đối chiếu 71 nguồn, cây làm việc</td><td>1 lệch</td><td>0 lệch</td></tr>
+      <tr><td>Đối chiếu 71 nguồn, bản ở HEAD</td><td>0 lệch</td><td>0 lệch</td></tr>
+      <tr><td>Kiểm chứng âm trong bộ nhớ: hash cũ so với file hiện tại</td><td></td><td>lệch, đúng như test phải bắt</td></tr>
+      <tr><td><code>test_opt_in_overlay_keeps_credentials_out_of_producers</code></td><td>pass</td><td><code>1 passed</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><strong>Ghi chú thư mục tạm.</strong> Lần chạy đầu của lệnh 4 file cho <code>82 passed, 7 skipped, 12 errors</code>: cả 12 là <code>PermissionError [WinError 5]</code> khi pytest tạo <code>C:\Users\hen\AppData\Local\Temp\pytest-of-hen</code>. QA chạy lại với <code>--basetemp</code> trỏ sang thư mục khác thì ra 94 passed. Đây là vấn đề của máy, không liên quan bản sửa, nhưng pytest chạy mặc định sẽ còn gặp.</p>
+  <h3>Phán quyết</h3>
+  <ul>
+    <li><strong>Leader: PASS WITH NOTES.</strong> Không mục chặn. Lượt over-engineering: không phát hiện nào. Leader tự tính lại hash và tự chạy test. Ghi chú: hai dòng chưa commit của manifest (37 và 48) mỗi dòng phải đi cùng commit với file của nó.</li>
+    <li><strong>QA: FAIL, lý do duy nhất là cổng graph.</strong> 11 test case, 10 pass. Case fail là <code>hgraph check --changed</code> exit 1. Tài liệu: <code>qa/test-cases.md</code>, <code>qa/test-report.md</code> trong thư mục plan này.</li>
+  </ul>
+  <h3>Cổng graph: lỗi có từ trước, và một chỗ tôi đã ghi sai</h3>
+  <p>Bản đầu của trang này ghi <code>hgraph check --changed</code> "hiện exit 0". Con số đó sai: lệnh được nối qua <code>tail</code> nên exit code ghi lại là của <code>tail</code>. Chạy lại đúng cách thì exit 1, cả trước lẫn sau bản sửa cho cùng một danh sách.</p>
+  <ul>
+    <li>Danh sách có 31 file <code>uncovered-changed</code>. Không có <code>manifest.json</code>, <code>docker-compose.codex.yml</code> hay file test. File mới nhất trong danh sách được sửa ngày 03/12.</li>
+    <li>23 file là báo nhầm: <code>hgraph which</code> cho thấy chúng đã thuộc graph. Công cụ so đường dẫn có tiền tố <code>auto-at-ui/</code> với đường dẫn không tiền tố trong graph, nên mọi file đã theo dõi mà chưa commit đều bị báo.</li>
+    <li>8 file thật sự chưa thuộc graph nào, đều của việc cũ chưa commit: <code>apps/dashboard/app/page.tsx</code>, <code>scripts/export_claude_bridge_token.py</code>, <code>tests/test_export_claude_bridge_token.py</code>, và 5 script trong <code>plan/20261129-0856-checklist-upload/</code>, <code>plan/20261201-2152-checklist-ux/</code>.</li>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "Không có vấn đề".</li>
+  </ul>
+  <p>Thêm 8 file kia vào graph vẫn chưa làm cổng này xanh: 23 file báo nhầm chỉ hết khi việc cũ được commit hoặc công cụ được sửa.</p>
+  <p class="note"><strong>Quyết định của chủ repo, 2026-12-13 10:35: chấp nhận và ghi nợ.</strong> Bản sửa TC-07 được coi là xong. Nợ còn lại, thuộc việc cũ: 8 file chưa có graph cần <code>hgraph add</code> khi việc đó được commit, và lỗi so đường dẫn của <code>hgraph check --changed</code>.</p>
+  <h3>Các mục còn lại</h3>
+  <ul>
+    <li><strong>Convention đã theo:</strong> <code>AGENTS.md</code>, "Required checks before helping" điểm 2, 3, 8. Không lệch.</li>
+    <li><strong>Graph đã cập nhật:</strong> không cần và không làm; bản sửa không thêm file hay import.</li>
+    <li><strong>Comment <code>ponytail:</code> đã thêm:</strong> không có.</li>
+    <li><strong>Gợi ý ngoài phạm vi (chưa làm):</strong> đưa <code>.pytest-artifacts/refresh_manifest.py</code> (script đóng dấu đang nằm trong thư mục gitignore) vào repo; sửa quyền thư mục <code>pytest-of-hen</code>; sửa lỗi so đường dẫn của <code>hgraph check --changed</code>.</li>
+    <li><strong>Chưa kiểm:</strong> toàn bộ <code>uv run pytest</code> (máy thiếu bộ nhớ); 7 test skipped là skip có sẵn.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="letter">A</span>Root cause</h2>
+  <ol class="six">
+    <li>
+      <h3>Triệu chứng chính xác</h3>
+<pre><code>tests\test_codex_bridge_benchmark.py:41: AssertionError
+>           assert sha256((ROOT / path).read_text(encoding="utf-8").encode()).hexdigest() == expected
+E           AssertionError: assert '885517a82594...825d962c04b3c' == 'f4739c8c17c5...edd0f07e55d32'
+E             - f4739c8c17c5bbb3779ce37393653b0cb1e6038bb52e6124631edd0f07e55d32
+E             + 885517a825949536a951721aa5d67c17b5c6625f60cbf77159b825d962c04b3c
+FAILED tests/test_codex_bridge_benchmark.py::test_offline_manifest_provenance_and_explicit_live_boundary
+1 failed, 93 passed, 7 skipped in 4.55s</code></pre>
+      <p>Chạy lại lúc 10:18 hôm nay cho cùng hai hash: <code>1 failed, 6 passed, 3 skipped</code> trên riêng file test này.</p>
+    </li>
+    <li>
+      <h3>Cách tái hiện</h3>
+<pre><code>cd auto-at-ui
+CODEX_BRIDGE_ENABLED=false uv run pytest tests/test_codex_bridge_benchmark.py -q</code></pre>
+      <p>Môi trường: cây làm việc hiện tại (có thay đổi chưa commit), Windows, Python qua <code>uv</code>.</p>
+    </li>
+    <li>
+      <h3>Mong đợi và thực tế</h3>
+      <p>Mong đợi: mỗi file trong <code>manifest["sources"]</code> có SHA-256 (đã chuẩn hoá xuống dòng LF) bằng giá trị ghi trong manifest. Thực tế: 70 file khớp, riêng <code>docker-compose.codex.yml</code> cho <code>885517a8…</code> trong khi manifest ghi <code>f4739c8c…</code>.</p>
+    </li>
+    <li>
+      <h3>Root cause</h3>
+      <p><code>benchmark/vision/codex/manifest.json:37</code> vẫn giữ hash của bản <code>docker-compose.codex.yml</code> ở HEAD, còn file trong cây làm việc đã đổi ở dòng 86 đến 88 mà không ai đóng dấu lại manifest.</p>
+<pre><code>// benchmark/vision/codex/manifest.json:37
+"docker-compose.codex.yml": "f4739c8c17c5bbb3779ce37393653b0cb1e6038bb52e6124631edd0f07e55d32",
+
+# git diff -- docker-compose.codex.yml  (service claude-bridge)
+<span class="del">-    restart: "no"</span>
+<span class="add">+    # Comes back by itself after a Docker or WSL restart and after a crash. `docker compose stop
++    # claude-bridge` (for example to switch to codex-bridge) keeps it stopped, also across restarts.
++    restart: unless-stopped</span></code></pre>
+      <p>Đối chiếu cả 71 nguồn giữa HEAD và cây làm việc:</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>File</th><th>HEAD: file = manifest</th><th>Cây làm việc: file = manifest</th><th>Kết luận</th></tr></thead>
+        <tbody>
+          <tr><td><code>docker-compose.codex.yml</code></td><td><span class="pill good">khớp</span> f4739c8c</td><td><span class="pill bad">lệch</span> file 885517a8, manifest f4739c8c</td><td>file đổi, manifest chưa đổi</td></tr>
+          <tr><td><code>apps/control-plane/application/codex_bridge.py</code></td><td><span class="pill good">khớp</span> e07c769b</td><td><span class="pill good">khớp</span> 66452ba7</td><td>file đổi, manifest đã đóng dấu lại (chưa commit)</td></tr>
+          <tr><td>69 file còn lại</td><td><span class="pill good">khớp</span></td><td><span class="pill good">khớp</span></td><td>không đổi</td></tr>
+        </tbody>
+      </table></div>
+      <p>Bản commit ở HEAD tự nhất quán. Lỗi chỉ tồn tại trong cây làm việc.</p>
+    </li>
+    <li>
+      <h3>Vì sao bây giờ</h3>
+      <p><code>docker-compose.codex.yml</code> được sửa ngày 2026-12-03 18:06 (mtime của file, chưa commit), cùng đợt với phần tài liệu chưa commit trong <code>docs/claude-local-bridge.md</code> dòng 77 đến 84 mô tả đúng chính sách <code>restart: unless-stopped</code> này. Lần đóng dấu lại gần nhất, commit <code>b372abc</code> (03:35 hôm nay), chỉ xử lý 11 file mà các commit trên nhánh đã đổi. File compose không nằm trong commit nào của nhánh nên bị bỏ qua. Bộ pytest đầy đủ gần đây bị dừng giữa chừng vì thiếu bộ nhớ, nên lỗi chỉ lộ ra khi TC-07 chạy riêng 4 file test.</p>
+    </li>
+    <li>
+      <h3>Blast radius</h3>
+      <p><strong>Từ <code>hgraph</code>:</strong> <code>hgraph impact docker-compose.codex.yml --depth 2</code> và <code>hgraph impact benchmark/vision/codex/manifest.json --depth 2</code> đều trả 0 file phụ thuộc. Cả hai file không có trong index (hgraph chỉ dò import của mã nguồn), nên phần dưới là grep.</p>
+      <p><strong>Tự grep:</strong></p>
+      <ul>
+        <li><code>manifest["sources"]</code> của manifest Codex chỉ được đọc ở <code>tests/test_codex_bridge_benchmark.py:33,40-41</code>. <code>scripts/run_benchmark.py</code> đọc một manifest khác (<code>benchmarks/manifest.v1.json</code>).</li>
+        <li><code>docker-compose.codex.yml</code> còn được đọc ở <code>tests/test_codex_bridge_benchmark.py:83</code> (kiểm tra chuỗi của service <code>codex-bridge</code>; vẫn pass với file hiện tại), <code>benchmark/vision/codex/Dockerfile:26</code> (COPY vào image offline), và <code>benchmark/vision/accuracy/run.py:88</code> (góp vào <code>source_hash()</code> của vòng accuracy, tính lúc chạy, không so với giá trị lưu trong manifest này).</li>
+        <li>Manifest của gehihi và các file validation trong <code>benchmark/vision/accuracy/</code> không liệt kê file compose này.</li>
+        <li>Container đang chạy <code>auto-at-ui-claude-bridge-1</code> đã dùng <code>unless-stopped</code> (docker inspect). Bản sửa không đụng tới container.</li>
+      </ul>
+      <p>Không đường mã sản phẩm nào phụ thuộc vào giá trị hash này. Thứ duy nhất đang hỏng là test provenance.</p>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="letter">B</span>Database bị ảnh hưởng</h2>
+  <p><strong>Database: không đụng.</strong> Không bảng, cột, migration hay dữ liệu nào liên quan.</p>
+</section>
+
+<section>
+  <h2><span class="letter">C</span>Trường bị ảnh hưởng</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Trường</th><th>Định nghĩa</th><th>Nơi đọc</th><th>Nơi ghi</th><th>Thay đổi</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>sources["docker-compose.codex.yml"]</code></td>
+        <td><code>benchmark/vision/codex/manifest.json:37</code></td>
+        <td><code>tests/test_codex_bridge_benchmark.py:40-41</code></td>
+        <td>Sửa tay; lần gần nhất là commit <code>b372abc</code>. Có một script đóng dấu cục bộ, <code>.pytest-artifacts/refresh_manifest.py</code>, nằm trong thư mục gitignore nên không thuộc repo</td>
+        <td><code>f4739c8c…55d32</code> thành <code>885517a8…4b3c</code></td>
+      </tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="letter">D</span>File bị ảnh hưởng</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Đường dẫn</th><th>Việc</th><th>Lý do</th></tr></thead>
+    <tbody>
+      <tr><td><code>auto-at-ui/benchmark/vision/codex/manifest.json</code></td><td>sửa 1 dòng</td><td>ghi hash hiện tại của file compose</td></tr>
+      <tr><td><code>auto-at-ui/plan/20261213-1018-fix-codex-manifest-compose-hash/impact.html</code></td><td>tạo</td><td>trang này</td></tr>
+      <tr><td><code>…/qa/test-cases.md</code>, <code>…/qa/test-report.md</code></td><td>tạo</td><td>tài liệu QA của bản sửa</td></tr>
+    </tbody>
+  </table></div>
+  <p>Không sửa: <code>docker-compose.codex.yml</code>, file test, mã control-plane, worker, dashboard.</p>
+</section>
+
+<section>
+  <h2><span class="letter">E</span>Caller và contract</h2>
+  <p>Không hàm nào đổi chữ ký. Không đổi exported type, response API, event, env var hay config key. Nơi duy nhất tiêu thụ giá trị sắp đổi là vòng lặp ở <code>tests/test_codex_bridge_benchmark.py:40-41</code>.</p>
+  <p>Ý nghĩa của trường: hash ghi lại bản nguồn mà benchmark offline dựa vào. Đổi hash mà không chạy lại benchmark là cách commit <code>b372abc</code> đã làm ("Metadata only; no benchmark was rerun"). Thay đổi ở file compose chỉ là chính sách restart của service <code>claude-bridge</code>; bộ offline dùng <code>fake_cli</code> và chỉ đọc file này như văn bản ở dòng test 83.</p>
+</section>
+
+<section>
+  <h2><span class="letter">F</span>Rủi ro và cách sửa đề xuất</h2>
+  <div class="option pick">
+    <h3>Hướng 1 (khuyến nghị): đóng dấu lại dòng 37 của manifest</h3>
+<pre><code><span class="del">-    "docker-compose.codex.yml": "f4739c8c17c5bbb3779ce37393653b0cb1e6038bb52e6124631edd0f07e55d32",</span>
+<span class="add">+    "docker-compose.codex.yml": "885517a825949536a951721aa5d67c17b5c6625f60cbf77159b825d962c04b3c",</span></code></pre>
+    <dl>
+      <dt>Giả định chính</dt><dd>Thay đổi <code>restart: unless-stopped</code> là thứ bạn muốn giữ. Tài liệu chưa commit và container đang chạy đều theo nó.</dd>
+      <dt>Vỡ trước tiên khi</dt><dd>Dòng manifest này được commit tách khỏi <code>docker-compose.codex.yml</code> (hoặc ngược lại): bản checkout sạch sẽ fail đúng test này. File compose bị sửa tiếp cũng làm lệch lại.</dd>
+      <dt>Đã kiểm trước</dt><dd>Với hash mới, mọi assert còn lại của test đều đạt (đủ 10 case bắt buộc, mọi file evidence tồn tại, <code>prompt_version</code> = <code>codex-dom-v11</code>).</dd>
+    </dl>
+  </div>
+  <div class="option drop">
+    <h3>Hướng 2 (đã loại): trả <code>docker-compose.codex.yml</code> về <code>restart: "no"</code></h3>
+    <dl>
+      <dt>Giả định chính</dt><dd>Thay đổi ngày 03/12 là ngoài ý muốn.</dd>
+      <dt>Vì sao loại</dt><dd>Trái với tài liệu đi kèm và với container đang chạy; bridge sẽ lại không tự lên sau khi Docker hoặc WSL khởi động lại (đã từng gây <code>bridge_offline</code> trong các báo cáo phase 16 và fix worker-concurrency). Đây là xoá thay đổi cũ của bạn, không phải sửa lỗi.</dd>
+    </dl>
+  </div>
+  <div class="option drop">
+    <h3>Hướng 3 (đã loại): nới test, bỏ qua file có thay đổi chưa commit hoặc rút file compose khỏi <code>sources</code></h3>
+    <dl>
+      <dt>Giả định chính</dt><dd>Kiểm tra provenance không cần chặt với cây làm việc.</dd>
+      <dt>Vì sao loại</dt><dd>Chỉ vá triệu chứng và làm yếu đúng kiểm tra đang bắt được lỗi thật.</dd>
+    </dl>
+  </div>
+  <p class="note"><strong>Một điều cần biết khi commit sau này.</strong> Sau bản sửa, <code>manifest.json</code> trong cây làm việc mang hai dòng chưa commit thuộc hai thay đổi cũ khác nhau: dòng của <code>application/codex_bridge.py</code> (đi với việc checklist) và dòng của <code>docker-compose.codex.yml</code>. Mỗi dòng phải vào cùng commit với file của nó. Bản sửa này không commit gì.</p>
+  <p>Không thêm dependency. Gợi ý ngoài phạm vi, không làm trong bản sửa này: đưa script đóng dấu <code>.pytest-artifacts/refresh_manifest.py</code> vào repo, vì đây là lần thứ hai trong một ngày manifest bị lệch.</p>
+</section>
+
+<section>
+  <h2><span class="letter">G</span>Convention và graph</h2>
+  <ul>
+    <li><strong>Convention:</strong> <code>AGENTS.md</code>, mục "Required checks before helping": điểm 2 (giữ nguyên thay đổi sẵn có của user), điểm 3 (lệnh Python qua <code>uv run</code>), điểm 8 (chạy kiểm tra nhỏ nhất liên quan). Mục "Code organization rules" yêu cầu test đi kèm thay đổi hành vi; bản sửa không đổi hành vi nào. Không phải lệch convention.</li>
+    <li><strong>Graph phủ vùng lỗi:</strong> không graph nào chứa ba file này (<code>hgraph brief</code>). <code>docs/graphs/codex-bridge.md:115</code> nhắc file compose trong phần mô tả và vẫn đúng sau bản sửa.</li>
+    <li><strong>Sau khi sửa:</strong> không cần cập nhật graph (không thêm, xoá file, không đổi import). <code>hgraph check --changed</code> exit 1 từ trước khi sửa vì việc cũ chưa commit (xem phần Kết quả; bản đầu của trang ghi nhầm là exit 0).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="letter">H</span>Test sẽ chạy</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Test</th><th>Trước</th><th>Sau (mong đợi)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Tái hiện bug:</strong> <code>test_offline_manifest_provenance_and_explicit_live_boundary</code> (đã có sẵn, chính là test đang fail)</td><td><span class="pill bad">FAIL</span></td><td><span class="pill good">PASS</span></td></tr>
+      <tr><td>Cả file <code>tests/test_codex_bridge_benchmark.py</code></td><td>1 failed, 6 passed, 3 skipped</td><td>7 passed, 3 skipped</td></tr>
+      <tr><td>Đúng lệnh của TC-07 (4 file test)</td><td>1 failed, 93 passed, 7 skipped</td><td>94 passed, 7 skipped</td></tr>
+      <tr><td>Đối chiếu 71 nguồn với cây làm việc, và xác nhận HEAD vẫn tự nhất quán</td><td>1 lệch</td><td>0 lệch</td></tr>
+      <tr><td><code>manifest.json</code> vẫn là JSON hợp lệ, diff chỉ thêm đúng 1 dòng so với hiện tại</td><td></td><td>đạt</td></tr>
+    </tbody>
+  </table></div>
+  <p>Không viết test mới: lỗi là một test có sẵn đang đỏ, và nó tái hiện đúng lỗi. Không chạy toàn bộ <code>uv run pytest</code> (lần trước bị dừng vì thiếu bộ nhớ) trừ khi bạn yêu cầu.</p>
+</section>
+</main>
+</body>
+</html>

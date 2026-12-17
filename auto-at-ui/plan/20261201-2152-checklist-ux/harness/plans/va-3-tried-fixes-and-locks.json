@@ -1,0 +1,8 @@
+[
+  { "scene": "analyzed-real", "tag": "va3-row12", "do": "scroll:button:Open row 12;;view:row12;;cover:button:Open row 12;;scrollid:row-sentence-12;;view:row12-sentence" },
+  { "scene": "analyzed", "tag": "va3-row3gap", "do": "click:button:Open row 3;;wait:400;;fill:Words on it, row 3=;;wait:200;;press:Escape;;wait:500;;scrollid:row-sentence-3;;view:row3-badge;;cover:button:Open row 3" },
+  { "scene": "analyzed", "tag": "va3-tablefix", "do": "scroll:group:Filter rows;;css:[data-slot=table-container] tr>*:last-child{position:sticky;right:0;background:var(--card,#fff);box-shadow:-1px 0 0 var(--border,#ddd)};;wait:200;;view:tried-sticky;;cover:button:Open row 5" },
+  { "scene": "upload-real", "tag": "va3-fix", "do": "file:Checklist file;;wait:1200;;css:[data-slot=dialog-content] form{grid-template-columns:minmax(0,1fr)};;wait:200;;view:tried-fix;;scrollend:dialog:Upload a checklist;;view:tried-fix-end" },
+  { "scene": "resolved-approver", "tag": "va3-unlock", "do": "scrollid:plan-lock;;click:button:Edit the plan;;wait:300;;view:unlocked;;scroll:table:Rows of the checklist and how each will be checked;;select:How row 1 is checked=manual;;wait:300;;view:bar-approver;;click:button:Save changes (1);;wait:400;;view:save-warning" },
+  { "scene": "approved", "tag": "va3-unlock", "do": "scrollid:plan-lock;;click:button:Edit the plan;;wait:300;;scroll:table:Rows of the checklist and how each will be checked;;select:How row 1 is checked=manual;;wait:300;;view:bar-approved;;click:button:Save changes (1);;wait:400;;view:save-warning;;click:button:Cancel;;wait:300;;click:button:Discard changes;;wait:400;;view:discard-dialog" }
+]

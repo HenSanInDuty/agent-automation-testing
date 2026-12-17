@@ -1,0 +1,9 @@
+[
+  { "scene": "done-shot-desktop", "tag": "vb", "do": "scroll:table:Result of every row on desktop and mobile;;view:thumb;;click:button:Enlarge screenshot of row 2 on desktop;;wait:800;;view:enlarged;;imgsize:Large screenshot of row 2 on desktop;;covertext:Row 2 on desktop (1280x720): Fail;;covertext:Open in a new tab" },
+  { "scene": "done-shot-mobile", "tag": "vb", "do": "scroll:table:Result of every row on desktop and mobile;;view:thumb;;click:button:Enlarge screenshot of row 4 on mobile;;wait:800;;view:enlarged;;imgsize:Large screenshot of row 4 on mobile;;covertext:Row 4 on mobile (390x844): Pass;;covertext:Open in a new tab" },
+  { "scene": "upload-duplicate-used", "tag": "vb", "do": "file:Checklist file;;wait:1500;;view:dup;;scrollend:dialog:Upload a checklist;;view:dup-end" },
+  { "scene": "upload-duplicate-unused", "tag": "vb", "do": "file:Checklist file;;wait:1500;;view:dup;;scrollend:dialog:Upload a checklist;;view:dup-end" },
+  { "scene": "approved", "tag": "vb-run", "do": "clickid:next-step-primary;;wait:700;;view:run-started" },
+  { "scene": "done", "tag": "vb-seeplan-back", "do": "scroll:table:Result of every row on desktop and mobile;;measure:before-see-plan;;click:button:See the plan of row 2;;wait:600;;press:Escape;;wait:400;;measure:after-sheet-closed;;view:where-am-i;;scroll:tab:Results;;click:tab:Results;;wait:400;;scroll:combobox:Show;;view:results-again" },
+  { "scene": "analyzed", "tag": "vb-leave", "do": "scroll:group:Filter rows;;select:How row 1 is checked=manual;;wait:300;;view:edited;;click:link:Checklists;;wait:1500;;view:left-without-asking" }
+]

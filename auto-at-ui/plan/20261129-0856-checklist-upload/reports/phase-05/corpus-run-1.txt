@@ -1,0 +1,51 @@
+
+Running 41 tests using 1 worker
+
+  ✓  1 src/checklist-spec-corpus.spec.ts:25:1 › checklist spec corpus is not empty (52ms)
+  ✓  2 src/checklist-spec-corpus.spec.ts:30:3 › resolve-all-kinds-desktop.spec.ts (282ms)
+  ✓  3 src/checklist-spec-corpus.spec.ts:30:3 › resolve-all-kinds-mobile.spec.ts (157ms)
+  ✓  4 src/checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal-desktop.spec.ts (147ms)
+  ✓  5 src/checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal-mobile.spec.ts (16ms)
+  ✓  6 src/checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal_by_id-desktop.spec.ts (14ms)
+  ✓  7 src/checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal_by_id-mobile.spec.ts (45ms)
+  ✓  8 src/checklist-spec-corpus.spec.ts:30:3 › resolve-cursor_on_hover-desktop.spec.ts (90ms)
+  ✓  9 src/checklist-spec-corpus.spec.ts:30:3 › resolve-escaped-desktop.spec.ts (32ms)
+  ✓  10 src/checklist-spec-corpus.spec.ts:30:3 › resolve-escaped-mobile.spec.ts (42ms)
+  ✓  11 src/checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank-desktop.spec.ts (28ms)
+  ✓  12 src/checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank-mobile.spec.ts (18ms)
+  ✓  13 src/checklist-spec-corpus.spec.ts:30:3 › resolve-seo_meta-desktop.spec.ts (17ms)
+  ✓  14 src/checklist-spec-corpus.spec.ts:30:3 › resolve-seo_meta-mobile.spec.ts (18ms)
+  ✓  15 src/checklist-spec-corpus.spec.ts:30:3 › resolve-style_on_hover-desktop.spec.ts (19ms)
+  ✓  16 src/checklist-spec-corpus.spec.ts:30:3 › resolve-text_present-desktop.spec.ts (16ms)
+  ✓  17 src/checklist-spec-corpus.spec.ts:30:3 › resolve-text_present-mobile.spec.ts (34ms)
+  ✓  18 src/checklist-spec-corpus.spec.ts:30:3 › resolve-url_slug-desktop.spec.ts (11ms)
+  ✓  19 src/checklist-spec-corpus.spec.ts:30:3 › resolve-url_slug-mobile.spec.ts (16ms)
+  ✓  20 src/checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible-desktop.spec.ts (22ms)
+  ✓  21 src/checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible-mobile.spec.ts (15ms)
+  ✓  22 src/checklist-spec-corpus.spec.ts:30:3 › score-all-kinds-desktop.spec.ts (18ms)
+  ✓  23 src/checklist-spec-corpus.spec.ts:30:3 › score-all-kinds-mobile.spec.ts (14ms)
+  ✓  24 src/checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal-desktop.spec.ts (10ms)
+  ✓  25 src/checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal-mobile.spec.ts (10ms)
+  ✓  26 src/checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal_by_id-desktop.spec.ts (8ms)
+  ✓  27 src/checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal_by_id-mobile.spec.ts (8ms)
+  ✓  28 src/checklist-spec-corpus.spec.ts:30:3 › score-cursor_on_hover-desktop.spec.ts (11ms)
+  ✓  29 src/checklist-spec-corpus.spec.ts:30:3 › score-escaped-desktop.spec.ts (12ms)
+  ✓  30 src/checklist-spec-corpus.spec.ts:30:3 › score-escaped-mobile.spec.ts (10ms)
+  ✓  31 src/checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank-desktop.spec.ts (9ms)
+  ✓  32 src/checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank-mobile.spec.ts (10ms)
+  ✓  33 src/checklist-spec-corpus.spec.ts:30:3 › score-seo_meta-desktop.spec.ts (13ms)
+  ✓  34 src/checklist-spec-corpus.spec.ts:30:3 › score-seo_meta-mobile.spec.ts (12ms)
+  ✓  35 src/checklist-spec-corpus.spec.ts:30:3 › score-style_on_hover-desktop.spec.ts (10ms)
+  ✓  36 src/checklist-spec-corpus.spec.ts:30:3 › score-text_present-desktop.spec.ts (8ms)
+  ✓  37 src/checklist-spec-corpus.spec.ts:30:3 › score-text_present-mobile.spec.ts (7ms)
+  ✓  38 src/checklist-spec-corpus.spec.ts:30:3 › score-url_slug-desktop.spec.ts (8ms)
+  ✓  39 src/checklist-spec-corpus.spec.ts:30:3 › score-url_slug-mobile.spec.ts (8ms)
+  ✓  40 src/checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-desktop.spec.ts (9ms)
+  ✓  41 src/checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-mobile.spec.ts (7ms)
+
+  41 passed (8.9s)
+npm notice
+npm notice New major version of npm available! 10.9.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

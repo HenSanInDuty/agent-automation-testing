@@ -1,0 +1,43 @@
+ runs | cases |       pmin        |       pmax        
+------+-------+-------------------+-------------------
+   20 |    20 | checklist_resolve | checklist_resolve
+(1 row)
+
+          tcid           | status |  dur   | tests 
+-------------------------+--------+--------+-------
+ -12d1fe5..2d6-1-desktop | passed | 09.359 |     3
+ -12d1fe5..42d6-1-mobile | passed | 06.409 |     2
+ -12d1fe5..2d6-2-desktop | passed | 12.629 |     2
+ -12d1fe5..42d6-2-mobile | passed | 08.454 |     1
+ -12d1fe5..2d6-3-desktop | passed | 12.493 |     3
+ -12d1fe5..42d6-3-mobile | passed | 13.902 |     3
+ -12d1fe5..2d6-4-desktop | passed | 14.555 |     4
+ -12d1fe5..42d6-4-mobile | passed | 15.240 |     4
+ -12d1fe5..2d6-5-desktop | passed | 06.663 |     3
+ -12d1fe5..42d6-5-mobile | passed | 08.714 |     3
+ -6724626..ec3-1-desktop | passed | 09.126 |     3
+ -6724626..2ec3-1-mobile | passed | 10.358 |     2
+ -6724626..ec3-2-desktop | passed | 10.740 |     2
+ -6724626..2ec3-2-mobile | passed | 08.871 |     1
+ -6724626..ec3-3-desktop | passed | 11.815 |     3
+ -6724626..2ec3-3-mobile | passed | 10.943 |     3
+ -6724626..ec3-4-desktop | passed | 18.560 |     4
+ -6724626..2ec3-4-mobile | passed | 09.255 |     4
+ -6724626..ec3-5-desktop | passed | 11.419 |     3
+ -6724626..2ec3-5-mobile | passed | 09.799 |     3
+(20 rows)
+
+ triage_or_report_events 
+-------------------------
+                       0
+(1 row)
+
+ event_type | count 
+------------+-------
+(0 rows)
+
+ results 
+---------
+       0
+(1 row)
+

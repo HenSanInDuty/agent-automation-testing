@@ -1,0 +1,12 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+WIDTH row3-badge document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2012 pageHeight=19596 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1090>908
+COVER button:Open row 3 box(left,top,right,bottom)=1165,327,1226,359 | top-left=seen | top-right=clipped | middle=seen | bottom-left=seen | bottom-right=clipped
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2012 pageHeight=19596 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1090>908

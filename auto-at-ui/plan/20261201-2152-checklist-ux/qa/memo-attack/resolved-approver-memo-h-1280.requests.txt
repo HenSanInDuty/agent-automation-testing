@@ -1,0 +1,417 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=18884
+WIDTH locked-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1294 pageHeight=18884
+WIDTH locked-150 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=14399 pageHeight=18884
+WIDTH locked-196 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=18164 pageHeight=18884
+WIDTH lock document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=693 pageHeight=18884
+COVER combobox:How row 1 is checked box(left,top,right,bottom)=790,1511,966,1543 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 1 box(left,top,right,bottom)=330,1537,346,1553 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 2 is checked box(left,top,right,bottom)=790,1604,966,1636 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 2 box(left,top,right,bottom)=330,1638,346,1654 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 3 is checked box(left,top,right,bottom)=790,1713,966,1745 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 3 box(left,top,right,bottom)=330,1755,346,1771 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 4 is checked box(left,top,right,bottom)=790,1838,966,1870 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 4 box(left,top,right,bottom)=330,1864,346,1880 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 5 is checked box(left,top,right,bottom)=790,1931,966,1963 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 5 box(left,top,right,bottom)=330,1965,346,1981 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 6 is checked box(left,top,right,bottom)=790,2040,966,2072 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 6 box(left,top,right,bottom)=330,2074,346,2090 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 7 is checked box(left,top,right,bottom)=790,2149,966,2181 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 7 box(left,top,right,bottom)=330,2191,346,2207 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 8 is checked box(left,top,right,bottom)=790,2274,966,2306 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 8 box(left,top,right,bottom)=330,2300,346,2316 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 9 is checked box(left,top,right,bottom)=790,2367,966,2399 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 9 box(left,top,right,bottom)=330,2393,346,2409 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 10 is checked box(left,top,right,bottom)=790,2460,966,2492 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 10 box(left,top,right,bottom)=330,2486,346,2502 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 11 is checked box(left,top,right,bottom)=790,2553,966,2585 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 11 box(left,top,right,bottom)=330,2595,346,2611 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 12 is checked box(left,top,right,bottom)=790,2678,966,2710 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 12 box(left,top,right,bottom)=330,2704,346,2720 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 13 is checked box(left,top,right,bottom)=790,2771,966,2803 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 13 box(left,top,right,bottom)=330,2797,346,2813 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 14 is checked box(left,top,right,bottom)=790,2864,966,2896 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 14 box(left,top,right,bottom)=330,2898,346,2914 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 15 is checked box(left,top,right,bottom)=790,2973,966,3005 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 15 box(left,top,right,bottom)=330,3015,346,3031 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 16 is checked box(left,top,right,bottom)=790,3098,966,3130 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 16 box(left,top,right,bottom)=330,3124,346,3140 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 17 is checked box(left,top,right,bottom)=790,3191,966,3223 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 17 box(left,top,right,bottom)=330,3225,346,3241 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 18 is checked box(left,top,right,bottom)=790,3300,966,3332 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 18 box(left,top,right,bottom)=330,3334,346,3350 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 19 is checked box(left,top,right,bottom)=790,674,966,706 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER checkbox:Select row 19 box(left,top,right,bottom)=330,700,346,716 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER combobox:How row 20 is checked box(left,top,right,bottom)=790,3409,966,3441 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 20 box(left,top,right,bottom)=330,3435,346,3451 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 21 is checked box(left,top,right,bottom)=790,3502,966,3534 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 21 box(left,top,right,bottom)=330,3528,346,3544 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 22 is checked box(left,top,right,bottom)=790,3595,966,3627 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 22 box(left,top,right,bottom)=330,3629,346,3645 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 23 is checked box(left,top,right,bottom)=790,3704,966,3736 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 23 box(left,top,right,bottom)=330,3746,346,3762 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 24 is checked box(left,top,right,bottom)=790,3829,966,3861 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 24 box(left,top,right,bottom)=330,3855,346,3871 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 25 is checked box(left,top,right,bottom)=790,3922,966,3954 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 25 box(left,top,right,bottom)=330,3948,346,3964 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 26 is checked box(left,top,right,bottom)=790,4015,966,4047 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 26 box(left,top,right,bottom)=330,4049,346,4065 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 27 is checked box(left,top,right,bottom)=790,4124,966,4156 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 27 box(left,top,right,bottom)=330,4166,346,4182 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 28 is checked box(left,top,right,bottom)=790,4249,966,4281 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 28 box(left,top,right,bottom)=330,4275,346,4291 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 29 is checked box(left,top,right,bottom)=790,4342,966,4374 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 29 box(left,top,right,bottom)=330,4368,346,4384 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 30 is checked box(left,top,right,bottom)=790,4435,966,4467 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 30 box(left,top,right,bottom)=330,4461,346,4477 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 31 is checked box(left,top,right,bottom)=790,4528,966,4560 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 31 box(left,top,right,bottom)=330,4570,346,4586 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 32 is checked box(left,top,right,bottom)=790,4653,966,4685 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 32 box(left,top,right,bottom)=330,4679,346,4695 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 33 is checked box(left,top,right,bottom)=790,4746,966,4778 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 33 box(left,top,right,bottom)=330,4772,346,4788 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 34 is checked box(left,top,right,bottom)=790,4839,966,4871 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 34 box(left,top,right,bottom)=330,4873,346,4889 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 35 is checked box(left,top,right,bottom)=790,4948,966,4980 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 35 box(left,top,right,bottom)=330,4990,346,5006 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 36 is checked box(left,top,right,bottom)=790,5073,966,5105 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 36 box(left,top,right,bottom)=330,5099,346,5115 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 37 is checked box(left,top,right,bottom)=790,5166,966,5198 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 37 box(left,top,right,bottom)=330,5192,346,5208 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 38 is checked box(left,top,right,bottom)=790,767,966,799 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 38 box(left,top,right,bottom)=330,793,346,809 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 39 is checked box(left,top,right,bottom)=790,5259,966,5291 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 39 box(left,top,right,bottom)=330,5301,346,5317 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 40 is checked box(left,top,right,bottom)=790,5384,966,5416 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 40 box(left,top,right,bottom)=330,5410,346,5426 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 41 is checked box(left,top,right,bottom)=790,5477,966,5509 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 41 box(left,top,right,bottom)=330,5503,346,5519 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 42 is checked box(left,top,right,bottom)=790,5570,966,5602 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 42 box(left,top,right,bottom)=330,5604,346,5620 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 43 is checked box(left,top,right,bottom)=790,5679,966,5711 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 43 box(left,top,right,bottom)=330,5721,346,5737 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 44 is checked box(left,top,right,bottom)=790,5804,966,5836 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 44 box(left,top,right,bottom)=330,5830,346,5846 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 45 is checked box(left,top,right,bottom)=790,5897,966,5929 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 45 box(left,top,right,bottom)=330,5923,346,5939 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 46 is checked box(left,top,right,bottom)=790,5990,966,6022 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 46 box(left,top,right,bottom)=330,6024,346,6040 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 47 is checked box(left,top,right,bottom)=790,6099,966,6131 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 47 box(left,top,right,bottom)=330,6141,346,6157 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 48 is checked box(left,top,right,bottom)=790,6224,966,6256 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 48 box(left,top,right,bottom)=330,6250,346,6266 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 49 is checked box(left,top,right,bottom)=790,6317,966,6349 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 49 box(left,top,right,bottom)=330,6343,346,6359 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 50 is checked box(left,top,right,bottom)=790,6410,966,6442 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 50 box(left,top,right,bottom)=330,6436,346,6452 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 51 is checked box(left,top,right,bottom)=790,6503,966,6535 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 51 box(left,top,right,bottom)=330,6537,346,6553 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 52 is checked box(left,top,right,bottom)=790,6612,966,6644 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 52 box(left,top,right,bottom)=330,6638,346,6654 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 53 is checked box(left,top,right,bottom)=790,6705,966,6737 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 53 box(left,top,right,bottom)=330,6731,346,6747 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 54 is checked box(left,top,right,bottom)=790,6798,966,6830 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 54 box(left,top,right,bottom)=330,6832,346,6848 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 55 is checked box(left,top,right,bottom)=790,6907,966,6939 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 55 box(left,top,right,bottom)=330,6949,346,6965 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 56 is checked box(left,top,right,bottom)=790,7032,966,7064 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 56 box(left,top,right,bottom)=330,7058,346,7074 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 57 is checked box(left,top,right,bottom)=790,860,966,892 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 57 box(left,top,right,bottom)=330,886,346,902 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 58 is checked box(left,top,right,bottom)=790,7125,966,7157 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 58 box(left,top,right,bottom)=330,7159,346,7175 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 59 is checked box(left,top,right,bottom)=790,7234,966,7266 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 59 box(left,top,right,bottom)=330,7276,346,7292 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 60 is checked box(left,top,right,bottom)=790,7359,966,7391 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 60 box(left,top,right,bottom)=330,7385,346,7401 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 61 is checked box(left,top,right,bottom)=790,7452,966,7484 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 61 box(left,top,right,bottom)=330,7478,346,7494 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 62 is checked box(left,top,right,bottom)=790,7545,966,7577 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 62 box(left,top,right,bottom)=330,7579,346,7595 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 63 is checked box(left,top,right,bottom)=790,7654,966,7686 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 63 box(left,top,right,bottom)=330,7696,346,7712 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 64 is checked box(left,top,right,bottom)=790,7779,966,7811 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 64 box(left,top,right,bottom)=330,7805,346,7821 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 65 is checked box(left,top,right,bottom)=790,7872,966,7904 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 65 box(left,top,right,bottom)=330,7898,346,7914 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 66 is checked box(left,top,right,bottom)=790,7965,966,7997 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 66 box(left,top,right,bottom)=330,7999,346,8015 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 67 is checked box(left,top,right,bottom)=790,8074,966,8106 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 67 box(left,top,right,bottom)=330,8116,346,8132 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 68 is checked box(left,top,right,bottom)=790,8199,966,8231 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 68 box(left,top,right,bottom)=330,8233,346,8249 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 69 is checked box(left,top,right,bottom)=790,8308,966,8340 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 69 box(left,top,right,bottom)=330,8334,346,8350 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 70 is checked box(left,top,right,bottom)=790,8401,966,8433 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 70 box(left,top,right,bottom)=330,8427,346,8443 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 71 is checked box(left,top,right,bottom)=790,8494,966,8526 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 71 box(left,top,right,bottom)=330,8536,346,8552 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 72 is checked box(left,top,right,bottom)=790,8619,966,8651 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 72 box(left,top,right,bottom)=330,8645,346,8661 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 73 is checked box(left,top,right,bottom)=790,8712,966,8744 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 73 box(left,top,right,bottom)=330,8738,346,8754 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 74 is checked box(left,top,right,bottom)=790,8805,966,8837 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 74 box(left,top,right,bottom)=330,8839,346,8855 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 75 is checked box(left,top,right,bottom)=790,8914,966,8946 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 75 box(left,top,right,bottom)=330,8956,346,8972 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 76 is checked box(left,top,right,bottom)=790,953,966,985 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 76 box(left,top,right,bottom)=330,979,346,995 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 77 is checked box(left,top,right,bottom)=790,9039,966,9071 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 77 box(left,top,right,bottom)=330,9065,346,9081 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 78 is checked box(left,top,right,bottom)=790,9132,966,9164 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 78 box(left,top,right,bottom)=330,9166,346,9182 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 79 is checked box(left,top,right,bottom)=790,9241,966,9273 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 79 box(left,top,right,bottom)=330,9283,346,9299 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 80 is checked box(left,top,right,bottom)=790,9366,966,9398 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 80 box(left,top,right,bottom)=330,9392,346,9408 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 81 is checked box(left,top,right,bottom)=790,9459,966,9491 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 81 box(left,top,right,bottom)=330,9485,346,9501 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 82 is checked box(left,top,right,bottom)=790,9552,966,9584 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 82 box(left,top,right,bottom)=330,9586,346,9602 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 83 is checked box(left,top,right,bottom)=790,9661,966,9693 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 83 box(left,top,right,bottom)=330,9703,346,9719 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 84 is checked box(left,top,right,bottom)=790,9786,966,9818 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 84 box(left,top,right,bottom)=330,9812,346,9828 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 85 is checked box(left,top,right,bottom)=790,9879,966,9911 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 85 box(left,top,right,bottom)=330,9913,346,9929 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 86 is checked box(left,top,right,bottom)=790,9988,966,10020 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 86 box(left,top,right,bottom)=330,10022,346,10038 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 87 is checked box(left,top,right,bottom)=790,10097,966,10129 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 87 box(left,top,right,bottom)=330,10139,346,10155 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 88 is checked box(left,top,right,bottom)=790,10222,966,10254 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 88 box(left,top,right,bottom)=330,10248,346,10264 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 89 is checked box(left,top,right,bottom)=790,10315,966,10347 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 89 box(left,top,right,bottom)=330,10341,346,10357 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 90 is checked box(left,top,right,bottom)=790,10408,966,10440 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 90 box(left,top,right,bottom)=330,10434,346,10450 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 91 is checked box(left,top,right,bottom)=790,10501,966,10533 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 91 box(left,top,right,bottom)=330,10543,346,10559 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 92 is checked box(left,top,right,bottom)=790,10626,966,10658 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 92 box(left,top,right,bottom)=330,10652,346,10668 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 93 is checked box(left,top,right,bottom)=790,10719,966,10751 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 93 box(left,top,right,bottom)=330,10745,346,10761 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 94 is checked box(left,top,right,bottom)=790,10812,966,10844 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 94 box(left,top,right,bottom)=330,10846,346,10862 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 95 is checked box(left,top,right,bottom)=790,1046,966,1078 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 95 box(left,top,right,bottom)=330,1072,346,1088 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 96 is checked box(left,top,right,bottom)=790,10921,966,10953 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 96 box(left,top,right,bottom)=330,10947,346,10963 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 97 is checked box(left,top,right,bottom)=790,11014,966,11046 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 97 box(left,top,right,bottom)=330,11040,346,11056 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 98 is checked box(left,top,right,bottom)=790,11107,966,11139 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 98 box(left,top,right,bottom)=330,11141,346,11157 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 99 is checked box(left,top,right,bottom)=790,11216,966,11248 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 99 box(left,top,right,bottom)=330,11258,346,11274 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 100 is checked box(left,top,right,bottom)=790,11341,966,11373 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 100 box(left,top,right,bottom)=330,11367,346,11383 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 101 is checked box(left,top,right,bottom)=790,11434,966,11466 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 101 box(left,top,right,bottom)=330,11460,346,11476 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 102 is checked box(left,top,right,bottom)=790,11527,966,11559 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 102 box(left,top,right,bottom)=330,11561,346,11577 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 103 is checked box(left,top,right,bottom)=790,11636,966,11668 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 103 box(left,top,right,bottom)=330,11678,346,11694 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 104 is checked box(left,top,right,bottom)=790,11761,966,11793 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 104 box(left,top,right,bottom)=330,11795,346,11811 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 105 is checked box(left,top,right,bottom)=790,11870,966,11902 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 105 box(left,top,right,bottom)=330,11896,346,11912 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 106 is checked box(left,top,right,bottom)=790,11963,966,11995 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 106 box(left,top,right,bottom)=330,11997,346,12013 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 107 is checked box(left,top,right,bottom)=790,12072,966,12104 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 107 box(left,top,right,bottom)=330,12114,346,12130 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 108 is checked box(left,top,right,bottom)=790,12197,966,12229 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 108 box(left,top,right,bottom)=330,12231,346,12247 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 109 is checked box(left,top,right,bottom)=790,12306,966,12338 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 109 box(left,top,right,bottom)=330,12332,346,12348 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 110 is checked box(left,top,right,bottom)=790,12399,966,12431 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 110 box(left,top,right,bottom)=330,12425,346,12441 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 111 is checked box(left,top,right,bottom)=790,12492,966,12524 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 111 box(left,top,right,bottom)=330,12534,346,12550 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 112 is checked box(left,top,right,bottom)=790,12617,966,12649 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 112 box(left,top,right,bottom)=330,12651,346,12667 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 113 is checked box(left,top,right,bottom)=790,12726,966,12758 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 113 box(left,top,right,bottom)=330,12752,346,12768 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 114 is checked box(left,top,right,bottom)=790,1139,966,1171 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 114 box(left,top,right,bottom)=330,1165,346,1181 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 115 is checked box(left,top,right,bottom)=790,12819,966,12851 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 115 box(left,top,right,bottom)=330,12861,346,12877 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 116 is checked box(left,top,right,bottom)=790,12944,966,12976 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 116 box(left,top,right,bottom)=330,12978,346,12994 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 117 is checked box(left,top,right,bottom)=790,13053,966,13085 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 117 box(left,top,right,bottom)=330,13079,346,13095 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 118 is checked box(left,top,right,bottom)=790,13146,966,13178 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 118 box(left,top,right,bottom)=330,13180,346,13196 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 119 is checked box(left,top,right,bottom)=790,13255,966,13287 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 119 box(left,top,right,bottom)=330,13289,346,13305 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 120 is checked box(left,top,right,bottom)=790,13364,966,13396 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 120 box(left,top,right,bottom)=330,13390,346,13406 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 121 is checked box(left,top,right,bottom)=790,13457,966,13489 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 121 box(left,top,right,bottom)=330,13483,346,13499 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 122 is checked box(left,top,right,bottom)=790,13550,966,13582 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 122 box(left,top,right,bottom)=330,13584,346,13600 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 123 is checked box(left,top,right,bottom)=790,13659,966,13691 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 123 box(left,top,right,bottom)=330,13701,346,13717 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 124 is checked box(left,top,right,bottom)=790,13784,966,13816 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 124 box(left,top,right,bottom)=330,13818,346,13834 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 125 is checked box(left,top,right,bottom)=790,13893,966,13925 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 125 box(left,top,right,bottom)=330,13919,346,13935 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 126 is checked box(left,top,right,bottom)=790,13986,966,14018 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 126 box(left,top,right,bottom)=330,14020,346,14036 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 127 is checked box(left,top,right,bottom)=790,14095,966,14127 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 127 box(left,top,right,bottom)=330,14137,346,14153 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 128 is checked box(left,top,right,bottom)=790,14220,966,14252 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 128 box(left,top,right,bottom)=330,14254,346,14270 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 129 is checked box(left,top,right,bottom)=790,14329,966,14361 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 129 box(left,top,right,bottom)=330,14355,346,14371 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 130 is checked box(left,top,right,bottom)=790,14422,966,14454 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 130 box(left,top,right,bottom)=330,14448,346,14464 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 131 is checked box(left,top,right,bottom)=790,14515,966,14547 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 131 box(left,top,right,bottom)=330,14557,346,14573 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 132 is checked box(left,top,right,bottom)=790,14640,966,14672 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 132 box(left,top,right,bottom)=330,14674,346,14690 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 133 is checked box(left,top,right,bottom)=790,1232,966,1264 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 133 box(left,top,right,bottom)=330,1258,346,1274 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 134 is checked box(left,top,right,bottom)=790,14749,966,14781 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 134 box(left,top,right,bottom)=330,14783,346,14799 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 135 is checked box(left,top,right,bottom)=790,14858,966,14890 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 135 box(left,top,right,bottom)=330,14900,346,14916 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 136 is checked box(left,top,right,bottom)=790,14983,966,15015 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 136 box(left,top,right,bottom)=330,15017,346,15033 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 137 is checked box(left,top,right,bottom)=790,15092,966,15124 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 137 box(left,top,right,bottom)=330,15118,346,15134 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 138 is checked box(left,top,right,bottom)=790,15185,966,15217 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 138 box(left,top,right,bottom)=330,15219,346,15235 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 139 is checked box(left,top,right,bottom)=790,15294,966,15326 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 139 box(left,top,right,bottom)=330,15336,346,15352 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 140 is checked box(left,top,right,bottom)=790,15419,966,15451 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 140 box(left,top,right,bottom)=330,15445,346,15461 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 141 is checked box(left,top,right,bottom)=790,15512,966,15544 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 141 box(left,top,right,bottom)=330,15538,346,15554 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 142 is checked box(left,top,right,bottom)=790,15605,966,15637 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 142 box(left,top,right,bottom)=330,15639,346,15655 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 143 is checked box(left,top,right,bottom)=790,15714,966,15746 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 143 box(left,top,right,bottom)=330,15756,346,15772 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 144 is checked box(left,top,right,bottom)=790,15839,966,15871 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 144 box(left,top,right,bottom)=330,15873,346,15889 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 145 is checked box(left,top,right,bottom)=790,15948,966,15980 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 145 box(left,top,right,bottom)=330,15974,346,15990 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 146 is checked box(left,top,right,bottom)=790,16041,966,16073 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 146 box(left,top,right,bottom)=330,16075,346,16091 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 147 is checked box(left,top,right,bottom)=790,16150,966,16182 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 147 box(left,top,right,bottom)=330,16192,346,16208 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 148 is checked box(left,top,right,bottom)=790,16275,966,16307 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 148 box(left,top,right,bottom)=330,16309,346,16325 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 149 is checked box(left,top,right,bottom)=790,16384,966,16416 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 149 box(left,top,right,bottom)=330,16410,346,16426 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 150 is checked box(left,top,right,bottom)=790,16477,966,16509 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 150 box(left,top,right,bottom)=330,16503,346,16519 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 151 is checked box(left,top,right,bottom)=790,16570,966,16602 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 151 box(left,top,right,bottom)=330,16612,346,16628 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 152 is checked box(left,top,right,bottom)=790,1325,966,1357 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 152 box(left,top,right,bottom)=330,1351,346,1367 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 153 is checked box(left,top,right,bottom)=790,16695,966,16727 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 153 box(left,top,right,bottom)=330,16729,346,16745 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 154 is checked box(left,top,right,bottom)=790,16804,966,16836 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 154 box(left,top,right,bottom)=330,16838,346,16854 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 155 is checked box(left,top,right,bottom)=790,16913,966,16945 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 155 box(left,top,right,bottom)=330,16955,346,16971 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 156 is checked box(left,top,right,bottom)=790,17038,966,17070 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 156 box(left,top,right,bottom)=330,17072,346,17088 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 157 is checked box(left,top,right,bottom)=790,17147,966,17179 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 157 box(left,top,right,bottom)=330,17173,346,17189 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 158 is checked box(left,top,right,bottom)=790,17240,966,17272 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 158 box(left,top,right,bottom)=330,17274,346,17290 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 159 is checked box(left,top,right,bottom)=790,17349,966,17381 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 159 box(left,top,right,bottom)=330,17391,346,17407 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 160 is checked box(left,top,right,bottom)=790,17474,966,17506 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 160 box(left,top,right,bottom)=330,17500,346,17516 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 161 is checked box(left,top,right,bottom)=790,17567,966,17599 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 161 box(left,top,right,bottom)=330,17593,346,17609 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 162 is checked box(left,top,right,bottom)=790,17660,966,17692 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 162 box(left,top,right,bottom)=330,17694,346,17710 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 163 is checked box(left,top,right,bottom)=790,17769,966,17801 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 163 box(left,top,right,bottom)=330,17811,346,17827 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 164 is checked box(left,top,right,bottom)=790,17894,966,17926 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 164 box(left,top,right,bottom)=330,17928,346,17944 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 165 is checked box(left,top,right,bottom)=790,18003,966,18035 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 165 box(left,top,right,bottom)=330,18029,346,18045 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 166 is checked box(left,top,right,bottom)=790,18096,966,18128 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 166 box(left,top,right,bottom)=330,18130,346,18146 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 167 is checked box(left,top,right,bottom)=790,18205,966,18237 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 167 box(left,top,right,bottom)=330,18247,346,18263 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 168 is checked box(left,top,right,bottom)=790,18330,966,18362 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 168 box(left,top,right,bottom)=330,18364,346,18380 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 169 is checked box(left,top,right,bottom)=790,18439,966,18471 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 169 box(left,top,right,bottom)=330,18465,346,18481 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 170 is checked box(left,top,right,bottom)=790,18532,966,18564 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 170 box(left,top,right,bottom)=330,18558,346,18574 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 171 is checked box(left,top,right,bottom)=790,1418,966,1450 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 171 box(left,top,right,bottom)=330,1444,346,1460 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 172 is checked box(left,top,right,bottom)=790,18625,966,18657 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 172 box(left,top,right,bottom)=330,18659,346,18675 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 173 is checked box(left,top,right,bottom)=790,18734,966,18766 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 173 box(left,top,right,bottom)=330,18760,346,18776 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 174 is checked box(left,top,right,bottom)=790,18827,966,18859 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 174 box(left,top,right,bottom)=330,18861,346,18877 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 175 is checked box(left,top,right,bottom)=790,18936,966,18968 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 175 box(left,top,right,bottom)=330,18978,346,18994 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 176 is checked box(left,top,right,bottom)=790,19061,966,19093 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 176 box(left,top,right,bottom)=330,19095,346,19111 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 177 is checked box(left,top,right,bottom)=790,19170,966,19202 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 177 box(left,top,right,bottom)=330,19196,346,19212 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 178 is checked box(left,top,right,bottom)=790,19263,966,19295 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 178 box(left,top,right,bottom)=330,19297,346,19313 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 179 is checked box(left,top,right,bottom)=790,19372,966,19404 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 179 box(left,top,right,bottom)=330,19414,346,19430 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 180 is checked box(left,top,right,bottom)=790,19497,966,19529 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 180 box(left,top,right,bottom)=330,19523,346,19539 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 181 is checked box(left,top,right,bottom)=790,19590,966,19622 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 181 box(left,top,right,bottom)=330,19616,346,19632 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 182 is checked box(left,top,right,bottom)=790,19683,966,19715 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 182 box(left,top,right,bottom)=330,19717,346,19733 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 183 is checked box(left,top,right,bottom)=790,19792,966,19824 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 183 box(left,top,right,bottom)=330,19834,346,19850 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 184 is checked box(left,top,right,bottom)=790,19917,966,19949 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 184 box(left,top,right,bottom)=330,19951,346,19967 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 185 is checked box(left,top,right,bottom)=790,20026,966,20058 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 185 box(left,top,right,bottom)=330,20052,346,20068 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 186 is checked box(left,top,right,bottom)=790,20119,966,20151 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 186 box(left,top,right,bottom)=330,20153,346,20169 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 187 is checked box(left,top,right,bottom)=790,20228,966,20260 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 187 box(left,top,right,bottom)=330,20262,346,20278 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 188 is checked box(left,top,right,bottom)=790,20337,966,20369 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 188 box(left,top,right,bottom)=330,20371,346,20387 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 189 is checked box(left,top,right,bottom)=790,20446,966,20478 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 189 box(left,top,right,bottom)=330,20472,346,20488 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 190 is checked box(left,top,right,bottom)=790,20539,966,20571 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 190 box(left,top,right,bottom)=330,20565,346,20581 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 191 is checked box(left,top,right,bottom)=790,20632,966,20664 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 191 box(left,top,right,bottom)=330,20674,346,20690 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 192 is checked box(left,top,right,bottom)=790,20757,966,20789 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 192 box(left,top,right,bottom)=330,20791,346,20807 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 193 is checked box(left,top,right,bottom)=790,20866,966,20898 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 193 box(left,top,right,bottom)=330,20892,346,20908 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 194 is checked box(left,top,right,bottom)=790,20959,966,20991 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 194 box(left,top,right,bottom)=330,20993,346,21009 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 195 is checked box(left,top,right,bottom)=790,21068,966,21100 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 195 box(left,top,right,bottom)=330,21110,346,21126 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER combobox:How row 196 is checked box(left,top,right,bottom)=790,21193,966,21225 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER checkbox:Select row 196 box(left,top,right,bottom)=330,21227,346,21243 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH unlocked-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1314 pageHeight=22040
+WIDTH unlocked-150 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=16843 pageHeight=22040
+WIDTH unlocked-196 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=21320 pageHeight=22040
+COVER row-unsaved-150 box(left,top,right,bottom)=790,-4290,877,-4267 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (1) box(left,top,right,bottom)=1086,567,1227,603 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER 1 row selected box(left,top,right,bottom)=531,-15795,624,-15769 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,567,1227,603 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER row-unsaved-151 box(left,top,right,bottom)=790,349,877,372 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH edited-150 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=16778 pageHeight=22160
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=16778 pageHeight=22160

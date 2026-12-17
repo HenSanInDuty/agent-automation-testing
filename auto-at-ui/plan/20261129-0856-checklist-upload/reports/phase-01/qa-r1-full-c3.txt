@@ -1,0 +1,203 @@
+........................................................................ [  7%]
+........................................................................ [ 15%]
+..............................x......................................... [ 23%]
+........................................................................ [ 31%]
+..........................x............................................. [ 39%]
+........................................................................ [ 47%]
+........................................................................ [ 54%]
+........................................................................ [ 62%]
+......FFF.............ssss..F........................................... [ 70%]
+........................................................................ [ 78%]
+...........................................................F............ [ 86%]
+..................................................................s..... [ 94%]
+.....................................................                    [100%]
+================================== FAILURES ===================================
+__ test_q03_without_page_text_render_snapshot_equals_head_over_random_inputs __
+
+    def test_q03_without_page_text_render_snapshot_equals_head_over_random_inputs():
+>       old = head_oracle().render_snapshot
+              ^^^^^^^^^^^^^
+
+tests\test_qa_p3_page_text_snapshot.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def head_oracle():
+        """render_snapshot exactly as committed at HEAD (before phase 03)."""
+        source = subprocess.run(
+            ["git", "show", "HEAD:auto-at-ui/apps/control-plane/application/vision_agent_loop.py"],
+            cwd=ROOT, capture_output=True, check=True, timeout=30,
+        ).stdout.decode("utf-8")
+>       assert "page_text" not in source, "HEAD already has page text; the oracle is not the old code"
+E       AssertionError: HEAD already has page text; the oracle is not the old code
+E       assert 'page_text' not in '"""Closed b...n        )\n'
+E         
+E         'page_text' is contained here:
+E           et=False, page_text=False, frozen_clock=False,
+E         ?           +++++++++
+E           ) -> tuple[str, ...]:
+E               """Capabilities the worker must offer; each opt-in one only when its flag is on (ADR-040).
+E           ...
+E         
+E         ...Full output truncated (765 lines hidden), use '-vv' to show
+
+tests\test_qa_p3_page_text_snapshot.py:73: AssertionError
+____ test_q04_explicit_default_page_text_fields_do_not_change_the_snapshot ____
+
+    def test_q04_explicit_default_page_text_fields_do_not_change_the_snapshot():
+>       old = head_oracle().render_snapshot
+              ^^^^^^^^^^^^^
+
+tests\test_qa_p3_page_text_snapshot.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def head_oracle():
+        """render_snapshot exactly as committed at HEAD (before phase 03)."""
+        source = subprocess.run(
+            ["git", "show", "HEAD:auto-at-ui/apps/control-plane/application/vision_agent_loop.py"],
+            cwd=ROOT, capture_output=True, check=True, timeout=30,
+        ).stdout.decode("utf-8")
+>       assert "page_text" not in source, "HEAD already has page text; the oracle is not the old code"
+E       AssertionError: HEAD already has page text; the oracle is not the old code
+E       assert 'page_text' not in '"""Closed b...n        )\n'
+E         
+E         'page_text' is contained here:
+E           et=False, page_text=False, frozen_clock=False,
+E         ?           +++++++++
+E           ) -> tuple[str, ...]:
+E               """Capabilities the worker must offer; each opt-in one only when its flag is on (ADR-040).
+E           ...
+E         
+E         ...Full output truncated (765 lines hidden), use '-vv' to show
+
+tests\test_qa_p3_page_text_snapshot.py:73: AssertionError
+_ test_q05_section_follows_controls_and_skipped_line_and_controls_equal_head_when_it_fits _
+
+    def test_q05_section_follows_controls_and_skipped_line_and_controls_equal_head_when_it_fits():
+>       old = head_oracle().render_snapshot
+              ^^^^^^^^^^^^^
+
+tests\test_qa_p3_page_text_snapshot.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def head_oracle():
+        """render_snapshot exactly as committed at HEAD (before phase 03)."""
+        source = subprocess.run(
+            ["git", "show", "HEAD:auto-at-ui/apps/control-plane/application/vision_agent_loop.py"],
+            cwd=ROOT, capture_output=True, check=True, timeout=30,
+        ).stdout.decode("utf-8")
+>       assert "page_text" not in source, "HEAD already has page text; the oracle is not the old code"
+E       AssertionError: HEAD already has page text; the oracle is not the old code
+E       assert 'page_text' not in '"""Closed b...n        )\n'
+E         
+E         'page_text' is contained here:
+E           et=False, page_text=False, frozen_clock=False,
+E         ?           +++++++++
+E           ) -> tuple[str, ...]:
+E               """Capabilities the worker must offer; each opt-in one only when its flag is on (ADR-040).
+E           ...
+E         
+E         ...Full output truncated (765 lines hidden), use '-vv' to show
+
+tests\test_qa_p3_page_text_snapshot.py:73: AssertionError
+__ test_q10_a_page_text_cap_of_one_share_does_not_squeeze_controls_that_fit ___
+
+    def test_q10_a_page_text_cap_of_one_share_does_not_squeeze_controls_that_fit():
+        controls = [element(i, f"Control {i:03d}") for i in range(1, 60)]
+>       old = head_oracle().render_snapshot
+              ^^^^^^^^^^^^^
+
+tests\test_qa_p3_page_text_snapshot.py:265: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def head_oracle():
+        """render_snapshot exactly as committed at HEAD (before phase 03)."""
+        source = subprocess.run(
+            ["git", "show", "HEAD:auto-at-ui/apps/control-plane/application/vision_agent_loop.py"],
+            cwd=ROOT, capture_output=True, check=True, timeout=30,
+        ).stdout.decode("utf-8")
+>       assert "page_text" not in source, "HEAD already has page text; the oracle is not the old code"
+E       AssertionError: HEAD already has page text; the oracle is not the old code
+E       assert 'page_text' not in '"""Closed b...n        )\n'
+E         
+E         'page_text' is contained here:
+E           et=False, page_text=False, frozen_clock=False,
+E         ?           +++++++++
+E           ) -> tuple[str, ...]:
+E               """Capabilities the worker must offer; each opt-in one only when its flag is on (ADR-040).
+E           ...
+E         
+E         ...Full output truncated (765 lines hidden), use '-vv' to show
+
+tests\test_qa_p3_page_text_snapshot.py:73: AssertionError
+______ test_worker_dom_skips_private_inputs_and_redacts_sensitive_names _______
+
+    def test_worker_dom_skips_private_inputs_and_redacts_sensitive_names():
+        """Static guard (the browser spec is the behaviour proof): password/hidden are skipped before
+        any name is read and the sensitive-name regex still ships in the observation."""
+        source = (ROOT / "workers/playwright/src/vision-dom.ts").read_text("utf-8")
+>       assert 'type === "password" || type === "hidden"' in source and "private_input" in source
+E       assert ('type === "password" || type === "hidden"' in 'import { visualButtonSemantics } from "./vision-button-semantics.js";\nimport { randomUUID } from "node:crypto";\nimp...inding, x: (box.x + box.width / 2) / (viewport.width - 1), y: (box.y + box.height / 2) / (viewport.height - 1) };\n}\n')
+
+tests\test_qa_r8_agent_evidence.py:370: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    class TestCaseModel(TenantRecord, Base):
+
+tests/test_qa_p08_agent_task_trace.py::test_p08_hash_changes_on_each_single_field_and_tamper_is_detected
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\pydantic\main.py:475: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='project_id', input_value='ded39814-4aa9-4888-8455-346059f9e805', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='session_id', input_value='fac47c14-a944-4133-8082-39b61aabd3c9', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `AgentTaskAssessmentCopy` - serialized value may not be as expected [field_name='task_assessment', input_value={'schema_version': 'v1', ..., 'verified_text': None}, input_type=dict])
+    PydanticSerializationUnexpectedValue(Expected `tuple[AgentTaskTraceStep, ...]` - serialized value may not be as expected [field_name='steps', input_value=[{'step_index': 1, 'opera...al_change': 'changed'}}], input_type=list])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [4] tests\test_qa_p3_page_text_snapshot.py:213: contract refuses this payload before it can reach the renderer
+SKIPPED [1] tests\test_rustfs_read_after_write.py:103: set RUSTFS_STRESS=1 to stress the pinned RustFS image
+5 failed, 905 passed, 5 skipped, 2 xfailed, 13 warnings in 271.54s (0:04:31)

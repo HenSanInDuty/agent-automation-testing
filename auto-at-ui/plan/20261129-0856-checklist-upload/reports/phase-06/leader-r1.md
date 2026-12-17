@@ -1,0 +1,48 @@
+STATUS: PASS
+
+# Leader review phase 6 (r1) — duyệt, chạy lô, gom kết quả
+
+VERDICT: PASS
+CONVENTION: AGENTS.md, docs/code-standards.md (chỉ mục), ADR-049 — khớp. config.py là nơi duy nhất đọc env (git_sha ở config.py:159-160; checklist_execution.py và checklist_runs.py không có os.environ/getenv). Không có CONVENTION_CHANGE.
+GRAPH: hgraph không chạy được từ shell của tôi ("program not found"); dùng kết quả dev báo (hgraph check sạch; --changed chỉ uncovered-changed cho file checklist, chấp nhận theo prompt, graph lập ở phase 11). File mới vào graph: không (đã biết).
+
+BLOCKING: không có.
+
+## Đối chiếu từng mục yêu cầu
+
+1. Phân loại (acceptance 5) — application/checklist_execution.py classify_test và read_run. pass chỉ khi đúng một bản ghi, không flaky, status passed, có annotation AUTOAT_ASSERTED; read_run chặn trước các run errored/cancelled/skipped, thiếu result, thiếu tests, tests_truncated, quá hạn. Thiếu bản ghi, trùng, flaky, timedOut, skipped, interrupted, passed thiếu annotation, mọi lỗi khác đều ra error. Đúng. Test không DB 31 ca xanh; test DB có test_each_test_becomes_the_cell_its_report_says..., test_a_passed_test_without_the_annotation_is_never_a_pass.
+2. Tiền tố "Error: " — regex ^(?:Error:\s*)?AUTOAT_ASSERT\b (checklist_execution.py:72) neo đầu chuỗi, tiền tố chỉ là đúng "Error:"; \b làm AUTOAT_ASSERTED và AUTOAT_ASSERT_X không khớp; "Error: AUTOAT_TARGET_UNRESOLVED" không khớp (đi nhánh target_unresolved). Không có đường nào để lỗi khác thành fail, trừ tính chất sẵn có của renderer (OPTIONAL 3). Dev đã xác nhận trên worker thật: error_message là "Error: AUTOAT_ASSERT Timed out ..."; không có tiền tố thì 8 ô fail của /checklist-broken thành error. Chấp nhận. Chữ trong plan/ADR còn "bắt đầu bằng AUTOAT_ASSERT" (OPTIONAL 1).
+3. Cổng duyệt — thứ tự trong decide đúng phase: quyền (_locked, require, 404; service không có DECIDE_PROPOSAL, có test) → khoá hàng → reviewer_is_author → plan_changed → (duyệt) quyết định cũ cùng hash trả replayed → resolve_stale → unresolved_rows. _authors đủ bốn nguồn: checklists.created_by, checklist_uploads.created_by, checklist_analyses.created_by (mọi lần phân tích), mọi checklist_rows.edited_by; áp cho cả từ chối. accept_unresolved: dòng ngoài tập chưa-resolve → 422 accept_unresolved_invalid (kèm row_nos); dòng chưa resolve ngoài danh sách → 409 unresolved_rows; từ chối kèm danh sách → 422; danh sách ghi vào snapshot, hash rút gọn vào audit (cột action tối đa 200 ký tự). Khớp bảng quyết định plan.md dòng 109.
+4. Duyệt bất biến, khoá, idempotent, quyền — lock_checklist (FOR UPDATE) trước mọi kiểm; unique từng phần uq_checklist_approvals_approved_hash; test đua PUT rows × decision (hai luồng thật). POST /runs: quyền CREATE_RUN (+ SUBMIT_GENERATION khi có dòng agent), Idempotency-Key bắt buộc ở route, marker audit checklist.run.requested:{approval8}:{sha256(key)[:24]} kiểm dưới khoá, khác key khi running → 409 checklist_running; khoá idempotency của run checklist-run:{approval}:{lô}:{lần}. Đúng.
+5. GET /results — khoá hàng suốt lúc chiếu; chỉ chiếu ô còn not_run có run_id và test_name (_project), ô đã pass/fail/error đóng băng; 4 luồng song song được test (test_reading_twice_or_in_parallel...). Idempotent và an toàn khi đọc song song. Ghi dưới quyền READ là điều plan đã nêu và đã ghi vào docstring route.
+6. Không tạo checklist_results trước duyệt — start_runs chỉ ghi sau approved_for_hash; decide không ghi kết quả; có test_before_an_approval_no_scoring_run_session_or_result_exists (có run resolve làm đối chứng bộ đếm).
+7. plan_snapshot — _snapshot lưu plan_hash, target_url, column_map, renderer_version, mọi RowPlan kèm area và plan_source, analysis{provider, model, prompt_version}, git_sha (+ lý do khi thiếu), accept_unresolved. render_checklist chỉ cần (row_no, area, RowPlan) và target_url nên đủ để dựng lại spec không cần model; test test_the_approval_keeps_a_snapshot_that_renders_the_same_specs_without_the_model so với playwright_test_source của các test case đã tạo. Từ chối: snapshot null. Đúng.
+8. Migration e2a4c6d8f0b1 — ADD COLUMN plan_snapshot JSONB NULL (không khoá đáng kể, không default, không cần backfill), downgrade = DROP COLUMN; revises d1f3a5c7e9b2; model models.py:789 khớp; test down/up và test so metadata với migration (phase 1) xanh theo báo cáo dev.
+9. config.py — git_sha: str | None = None; pydantic-settings không có env_prefix nên đọc GIT_SHA; không nơi nào khác đọc env. Compose chưa truyền GIT_SHA nên snapshot hiện có git_sha null kèm lý do — dev đã nêu, không chặn.
+10. Mã lỗi thêm ngoài plan (no_failed_batches, not_analyzed, invalid_transition, source_rejected, accept_unresolved_invalid kèm HTTP 422, target_origin_not_allowed tái dùng phase 5): chấp nhận, cùng khuôn 409 code (riêng accept_unresolved_invalid là 422). Cần ghi vào plan để phase 8 (dashboard) và 11 (tài liệu) đối chiếu — OPTIONAL 1.
+11. CHECKLIST_SCORE_PURPOSE — runs.py:32,34,45 (phase 5) định nghĩa; phase 6 dùng đúng làm specification.purpose; test_a_failed_scoring_run_queues_no_triage_or_report_and_a_plain_one_would chạy thật use case và đối chứng run thường vẫn ra 2 event. runs.py không bị sửa thêm ở phase 6. Oracle stack: 0 event triage/run-report trên 20 run chấm điểm. Đúng.
+12. Phạm vi file — phase 6 tạo checklist_execution.py, routes/checklist_runs.py, hai file test, migration; phần thêm vào file chung đúng ngoại lệ plan: router.py (một dòng import + một dòng include), dependencies/checklists.py (provider), checklist_repository.py (mục phase 6). models.py (cột plan_snapshot) và config.py (git_sha) ngoài danh sách phase nhưng do quyết định user 2026-11-29 (đầu file phase, plan.md dòng 110). tests/test_vision_handoff_repository.py (ghim head bằng ScriptDirectory) là sửa hệ quả của migration mới. Không thấy sửa benchmark/vision/accuracy/run.py, offline-result.json, compose, .env.
+13. Acceptance 3, 5, 6 — 3: trước duyệt không có run chấm điểm/session/result (test + kiểm DB); sửa dòng sau duyệt đóng cổng; reviewer khác tác giả. 5: như mục 1; bất biến pass/fail có run_id + test_name (0 vi phạm trong DB hai checklist). 6 (chữ đã sửa về dòng đối chứng): stack 0 lệch / 60 ô (stack-correct.txt, stack-broken.txt); two-matches, absent-element ra error target_unresolved; 8 ô lỗi cố ý ra fail; hover × mobile na; late-banner pass. Tôi không chạy lại stack (được dặn không đụng); dựa trên output dev đã lưu.
+
+## OPTIONAL (không chặn)
+
+1. Ghi tài liệu: (a) plan.md acceptance 5 / phase 6 mục "Chiếu kết quả" và ADR-049 mục 4 nên đổi "bắt đầu bằng AUTOAT_ASSERT" thành "sau tiền tố tuỳ chọn Error: "; (b) thêm các mã lỗi ngoài plan (no_failed_batches, not_analyzed, invalid_transition, source_rejected, accept_unresolved_invalid 422) vào plan hoặc bảng API để phase 8/11 có chuẩn.
+2. checklist_execution.py (decide, nhánh earlier is not None) — duyệt lại một plan_hash đã có approval trả replayed nhưng không đưa state về approved. Kịch bản: duyệt H1, sửa dòng (state về analyzed, hash H2), hoàn tác sửa (hash lại H1), resolve, POST decision → trả quyết định cũ, state vẫn resolved; POST /runs trả 409 plan_changed vì state không thuộc approved/done. Lối thoát duy nhất là sửa một dòng khác để đổi hash. Không thuộc acceptance và không làm kết quả sai (không cho chạy sai), nên không chặn; nên sửa (replay mà state là resolved và resolved_plan_hash == digest thì set_state APPROVED) kèm một test. Hiện chưa có test cho kịch bản này.
+3. checklist_renderer.py:300-304 (phase 5, ngoài diff này) — helper asserted bọc mọi lỗi trong khối assertion (kể cả lỗi hạ tầng như "page closed") thành AUTOAT_ASSERT ..., nên các lỗi đó vẫn có thể ra fail. Regex phase 6 không làm rộng thêm; muốn chặt hơn thì phân biệt lỗi expect với lỗi khác ở renderer.
+4. Lần resolve bị kill ở 65 s (be-developer-r3 mục 4) là rủi ro hạ tầng phase 5; phase 12 nên chạy only_failed_batches hoặc resolve lại. Ghi nhận, không phải lỗi phase 6.
+5. Truyền GIT_SHA cho control-plane ở compose khi build để snapshot có SHA thật (acceptance 10).
+
+## Over-engineering (ponytail)
+
+Không có delete:/yagni:/stdlib:/native:; không dependency mới; không file/abstraction ngoài plan. Ghi chú shrink:
+- checklist_execution.py:67: shrink alias PURPOSE = CHECKLIST_SCORE_PURPOSE. Dùng thẳng CHECKLIST_SCORE_PURPOSE.
+- checklist_execution.py (dataclass Decision/RunStart/MatrixRow/Results) + routes/checklist_runs.py (DecisionResponse/RunsResponse/MatrixRowResponse/ResultsResponse và bốn hàm chuyển _decision/_start/_row/_results): shrink hai bộ kiểu lặp nhau. Một bộ kiểu là đủ.
+- checklist_execution.py (_snapshot): shrink git_sha_missing_reason (git_sha null đã nói thiếu). Bỏ trường.
+- checklist_execution.py (_create_run): shrink trùng khoảng 20 dòng với checklist_resolve._create_run (phase 5); dev đã ghi nhận, gộp khi phase 11 dọn.
+- AFTER_APPROVAL_STEPS / PROJECTION_STEPS (hai danh sách rỗng): do plan chỉ định cho phase 9, không phải yagni.
+
+## EVIDENCE
+- CODEX_BRIDGE_ENABLED=false uv run pytest tests/test_checklist_execution.py --basetemp=.pytest-artifacts/tmp-ld6 -p no:cacheprovider -q → 31 passed in 1.08s.
+- uv run ruff check trên checklist_execution.py, routes/checklist_runs.py, checklist_repository.py, config.py, migration, hai file test phase 6 → All checks passed!
+- Không chạy lại ca DB và oracle stack theo lệnh không đụng stack; số liệu dev báo (r2): 63 passed hai file phase 6 có DB, 530 passed / 2 skipped / 2 xfailed hồi quy; r3: oracle 0 lệch / 60 ô. Ruff toàn repo theo dev: 11 lỗi sẵn có (run.py:292, dump_xlsx.py), 0 lỗi file phase 6.
+- Đã đọc nguyên văn: checklist_execution.py (toàn bộ), routes/checklist_runs.py, mục phase 6 của checklist_repository.py, migration, diff router.py/config.py/models.py, renderer :260-310.

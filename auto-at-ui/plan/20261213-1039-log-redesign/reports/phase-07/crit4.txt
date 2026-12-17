@@ -1,0 +1,16 @@
+62bd2ffb-5b29-4217-831c-4c8f2d1f1014 {'auto-at-playwright-worker': 28, 'auto-at-temporal-worker': 2, 'auto-at-control-plane': 20}
+  ('auto-at-control-plane', 'api.request.completed') 20
+  ('auto-at-playwright-worker', 'vision.dom.coverage_limited') 1
+  ('auto-at-playwright-worker', 'vision.dom.page_text') 3
+  ('auto-at-playwright-worker', 'vision.request_completed') 24
+  ('auto-at-temporal-worker', 'vision.session.finished') 1
+  ('auto-at-temporal-worker', 'vision.session.started') 1
+ cp has path: True  pw has session_id: True
+4ca3a578-91a6-4424-aab6-f9f7732921af {'auto-at-playwright-worker': 27, 'auto-at-temporal-worker': 2, 'auto-at-control-plane': 20}
+  ('auto-at-control-plane', 'api.request.completed') 20
+  ('auto-at-playwright-worker', 'vision.dom.coverage_limited') 1
+  ('auto-at-playwright-worker', 'vision.dom.page_text') 3
+  ('auto-at-playwright-worker', 'vision.request_completed') 23
+  ('auto-at-temporal-worker', 'vision.session.finished') 1
+  ('auto-at-temporal-worker', 'vision.session.started') 1
+ cp has path: True  pw has session_id: True

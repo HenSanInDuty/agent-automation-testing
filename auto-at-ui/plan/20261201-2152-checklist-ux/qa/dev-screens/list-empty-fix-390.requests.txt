@@ -1,0 +1,7 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844

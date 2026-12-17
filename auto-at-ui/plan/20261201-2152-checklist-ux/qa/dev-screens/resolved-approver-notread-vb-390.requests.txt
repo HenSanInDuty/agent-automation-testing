@@ -1,0 +1,22 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+WIDTH top document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+WIDTH card-end document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=420 pageHeight=76975
+WIDTH lock document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1273 pageHeight=76975
+WIDTH rows document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1589 pageHeight=76975
+WIDTH rows2 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=2189 pageHeight=76975
+WIDTH approve document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+WIDTH approve-end document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+COVER button:Approve and run the checks box(left,top,right,bottom)=41,653,349,689 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER button:Cancel box(left,top,right,bottom)=41,741,349,777 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH approve-ticked document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975

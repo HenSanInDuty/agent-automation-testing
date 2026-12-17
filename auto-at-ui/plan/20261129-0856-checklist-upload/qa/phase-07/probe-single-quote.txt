@@ -1,0 +1,2 @@
+single-quoted row+cell: ('<worksheet xmlns="m"><sheetData><row r=\'1\'><c r=\'F1\' s=\'2\'><v>old</v></c></row></sheetData></worksheet>', ['row_missing:1'])
+single-quoted cell only: ('<worksheet xmlns="m"><sheetData><row r="1"><c r=\'F1\' s=\'2\'><v>old</v></c><c r="F1" t="inlineStr"><is><t>Đạt</t></is></c></row></sheetData></worksheet>', [])

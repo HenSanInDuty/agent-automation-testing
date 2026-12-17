@@ -1,0 +1,9 @@
+  ok 36 src\checklist-spec-corpus.spec.ts:30:3 › score-text_present-desktop.spec.ts (4ms)
+  ok 37 src\checklist-spec-corpus.spec.ts:30:3 › score-text_present-mobile.spec.ts (6ms)
+  ok 38 src\checklist-spec-corpus.spec.ts:30:3 › score-url_slug-desktop.spec.ts (5ms)
+  ok 39 src\checklist-spec-corpus.spec.ts:30:3 › score-url_slug-mobile.spec.ts (4ms)
+  ok 40 src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-desktop.spec.ts (4ms)
+  ok 41 src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-mobile.spec.ts (4ms)
+
+  41 passed (3.2s)
+{'startTime': '2026-11-29T13:30:41.676Z', 'duration': 2832.041, 'expected': 41, 'skipped': 0, 'unexpected': 0, 'flaky': 0}

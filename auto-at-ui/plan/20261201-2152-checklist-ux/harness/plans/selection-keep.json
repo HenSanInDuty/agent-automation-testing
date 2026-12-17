@@ -1,0 +1,27 @@
+[
+ {
+  "scene": "analyzed",
+  "tag": "sel-undo",
+  "do": "check:Select row 12;;check:Select row 13;;wait:200;;covertext:2 rows selected;;select:How row 14 is checked=manual;;wait:300;;covertext:1 unsaved change;;select:How row 14 is checked=check;;wait:300;;covertext:2 rows selected;;scroll:checkbox:Select row 13;;view:undo-back"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "sel-tabs",
+  "do": "check:Select row 12;;check:Select row 13;;wait:200;;click:tab:Results;;wait:300;;click:tab:Plan (196);;wait:300;;covertext:2 rows selected;;scroll:checkbox:Select row 13;;view:tabs-back"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "sel-save",
+  "do": "check:Select row 12;;check:Select row 13;;select:How row 14 is checked=manual;;wait:300;;covertext:2 rows selected;;click:button:Save changes (1);;wait:800;;covertext:Tick rows to change several at once.;;scroll:checkbox:Select row 13;;view:after-save"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "sel-discard",
+  "do": "check:Select row 12;;check:Select row 13;;select:How row 14 is checked=manual;;wait:300;;covertext:2 rows selected;;click:button:Discard changes;;wait:300;;dialogclick:button:Discard changes;;wait:500;;covertext:Tick rows to change several at once.;;scroll:checkbox:Select row 13;;view:after-discard"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "sel-filter",
+  "do": "check:Select row 12;;check:Select row 13;;wait:200;;covertext:2 rows selected;;fill:Search rows=Item 19;;wait:400;;fill:Search rows=;;wait:400;;covertext:Tick rows to change several at once.;;scroll:checkbox:Select row 13;;view:after-filter"
+ }
+]

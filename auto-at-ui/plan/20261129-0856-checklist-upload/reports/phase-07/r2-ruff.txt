@@ -1,0 +1,133 @@
+E501 Line too long (104 > 100)
+   --> benchmark\vision\accuracy\run.py:292:101
+    |
+290 |     def retain_panels(self, iteration, folder, items):
+291 |         """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
+292 |         reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+    |                                                                                                     ^^^^
+293 |         for item in items:
+294 |             if item.get("panel", {}).get("availability") != "retained":
+    |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:2:1
+  |
+1 |   """Dump an xlsx workbook to text using only the standard library."""
+2 | / import re
+3 | | import sys
+4 | | import zipfile
+5 | | import xml.etree.ElementTree as ET
+  | |__________________________________^
+6 |
+7 |   NS = {
+  |
+help: Organize imports
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:38:65
+   |
+36 |         root = ET.fromstring(z.read("xl/sharedStrings.xml"))
+37 |         for si in root.findall("m:si", NS):
+38 |             shared.append("".join(t.text or "" for t in si.iter("{%s}t" % NS["m"])))
+   |                                                                 ^^^^^^^^^^^^^^^^^
+39 |
+40 |     wb = ET.fromstring(z.read("xl/workbook.xml"))
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:45:21
+   |
+43 |     sheets = []
+44 |     for s in wb.find("m:sheets", NS).findall("m:sheet", NS):
+45 |         rid = s.get("{%s}id" % NS["r"])
+   |                     ^^^^^^^^^^^^^^^^^^
+46 |         target = relmap[rid]
+47 |         target = target.lstrip("/")
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:15
+   |
+54 |         rows = root.find("m:sheetData", NS).findall("m:row", NS)
+55 |         dim = root.find("m:dimension", NS)
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+57 |
+58 |     for name, target, state in sheets:
+   |
+help: Replace with format specifiers
+
+E501 Line too long (131 > 100)
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:101
+   |
+54 |         rows = root.find("m:sheetData", NS).findall("m:row", NS)
+55 |         dim = root.find("m:dimension", NS)
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+57 |
+58 |     for name, target, state in sheets:
+   |
+
+B007 Loop control variable `state` not used within loop body
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:58:23
+   |
+56 |         print("  %r -> %s rows=%d dim=%s state=%s" % (name, target, len(rows), dim.get("ref") if dim is not None else None, state))
+57 |
+58 |     for name, target, state in sheets:
+   |                       ^^^^^
+59 |         if want and name.strip().lower() != want.strip().lower():
+60 |             continue
+   |
+help: Rename unused `state` to `_state`
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:61:15
+   |
+59 |         if want and name.strip().lower() != want.strip().lower():
+60 |             continue
+61 |         print("\n===== SHEET %r =====" % name)
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+62 |         root = ET.fromstring(z.read(target))
+63 |         merges = root.find("m:mergeCells", NS)
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:75:64
+   |
+73 |                     val = shared[int(v.text)]
+74 |                 elif t == "inlineStr":
+75 |                     val = "".join(x.text or "" for x in c.iter("{%s}t" % NS["m"]))
+   |                                                                ^^^^^^^^^^^^^^^^^
+76 |                 elif v is not None:
+77 |                     val = v.text
+   |
+help: Replace with format specifiers
+
+UP031 Use format specifiers instead of percent format
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:34
+   |
+77 |                     val = v.text
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+help: Replace with format specifiers
+
+E501 Line too long (107 > 100)
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:101
+   |
+77 |                     val = v.text
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                                                                                     ^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+
+Found 11 errors.
+[*] 1 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

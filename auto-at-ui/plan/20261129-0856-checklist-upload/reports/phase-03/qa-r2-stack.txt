@@ -1,0 +1,11 @@
+[('791afa10-b48e-4160-9ab6-c05313c27323', 'analyzed'), ('ed5fb562-3931-4138-92c6-646913ee45e7', 'analyzed'), ('495f6456-1e41-4851-8b05-f2cf78b0dba4', 'analyzed'), ('0701615a-c25b-4a0c-bad7-c70344102e1f', 'parsed')]
+parsed: ['0701615a-c25b-4a0c-bad7-c70344102e1f']
+'yes' 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+'true' 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+1 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+'1' 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+'on' 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+[True] 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+{'a': 1} 422 {'detail': {'code': 'transfer_not_acknowledged'}}
+after parsed
+analysis rows {'state': 'failed', 'checklist_state': 'parsed', 'failure_reason': 'bridge_model_unavailable', 'provider': 'claude_cli', 'model': 'claude-opus-5-5', 'prompt_version': 'checklist-analysis-v1', 'requested_by': 'task-stability', 'batches': [{'batch_no': 0, 'state': 'failed', 'rows': 35, 'failure_reason': 'bridge_model_unavailable', 'attempts': 1, 'input_tokens': 0, 'output_tokens': 0, 'classes': {}}], 'rows_total': 35, 'rows_done': 35}

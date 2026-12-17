@@ -1,0 +1,41 @@
+checklist 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a page broken url http://task-target:7300/checklist-broken
+analysis completed None
+resolve completed resolved 62s runs 10
+accept_unresolved [5, 12, 13]
+without accept_unresolved -> 409 {'code': 'unresolved_rows', 'row_nos': [5, 12, 13]}
+approved by p6-reviewer approval 1f0a8de4-caa0-442c-ba3b-e09189fd9a09
+author decision -> 409 {'code': 'reviewer_is_author'}
+runs 10 ['fa30df58-57ac-4f25-b2c1-e9313538433f', 'a25993b9-2191-4de6-aba3-e946bfc0259c', '26682651-3d53-4034-b0ef-da118afae58d', '8c2a4035-a87f-4674-af48-cbba845b50ca', 'f97f5a76-1692-40fd-803f-9053cc16b844', 'd87f4f1e-c156-444a-8913-f61d99960586', '8ef16163-5736-47de-8334-b1c50582a43f', 'e2dab61a-099c-4b9d-bca1-ba0242cdd37a', '4b9d1c1e-86cb-414f-a824-3d4513e5187a', 'f74b4091-97a9-48c8-9bb9-46b7ebbcbef1']
+same key again: replayed = True same runs = True
+results done 91s counts {'na': 2, 'error': 6, 'fail': 8, 'pass': 14} runs 10 / 10
+OK   logo-visible           desktop  got pass want pass code None shot True run fa30df58
+OK   logo-visible           mobile   got pass want pass code None shot True run a25993b9
+OK   logo-cursor            desktop  got fail want fail code assertion_failed shot True run fa30df58
+OK   logo-cursor            mobile   got na want na code hover_on_mobile shot False run 
+OK   menu-products          desktop  got pass want pass code None shot True run fa30df58
+OK   menu-products          mobile   got pass want pass code None shot True run a25993b9
+OK   menu-promotions        desktop  got error want error code target_unresolved shot True run 26682651
+OK   menu-promotions        mobile   got error want error code target_unresolved shot True run 8c2a4035
+OK   menu-hover-style       desktop  got fail want fail code assertion_failed shot True run 26682651
+OK   menu-hover-style       mobile   got na want na code hover_on_mobile shot False run 
+OK   download-ios-href      desktop  got pass want pass code None shot True run f97f5a76
+OK   download-ios-href      mobile   got pass want pass code None shot True run d87f4f1e
+OK   download-android-href  desktop  got fail want fail code assertion_failed shot True run f97f5a76
+OK   download-android-href  mobile   got fail want fail code assertion_failed shot True run d87f4f1e
+OK   download-ios-blank     desktop  got pass want pass code None shot True run f97f5a76
+OK   download-ios-blank     mobile   got pass want pass code None shot True run d87f4f1e
+OK   fanpage-blank          desktop  got fail want fail code assertion_failed shot True run 8ef16163
+OK   fanpage-blank          mobile   got fail want fail code assertion_failed shot True run e2dab61a
+OK   late-banner            desktop  got pass want pass code None shot True run 8ef16163
+OK   late-banner            mobile   got pass want pass code None shot True run e2dab61a
+OK   two-matches            desktop  got error want error code target_unresolved shot True run 8ef16163
+OK   two-matches            mobile   got error want error code target_unresolved shot True run e2dab61a
+OK   absent-element         desktop  got error want error code target_unresolved shot True run 8ef16163
+OK   absent-element         mobile   got error want error code target_unresolved shot True run e2dab61a
+OK   seo-description        desktop  got pass want pass code None shot True run 4b9d1c1e
+OK   seo-description        mobile   got pass want pass code None shot True run f74b4091
+OK   seo-title              desktop  got fail want fail code assertion_failed shot True run 4b9d1c1e
+OK   seo-title              mobile   got fail want fail code assertion_failed shot True run f74b4091
+OK   url-slug               desktop  got pass want pass code None shot True run 4b9d1c1e
+OK   url-slug               mobile   got pass want pass code None shot True run f74b4091
+oracle mismatches: 0

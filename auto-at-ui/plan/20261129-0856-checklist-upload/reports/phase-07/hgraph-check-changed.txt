@@ -1,0 +1,76 @@
+hgraph check — 8 graph, 663 file source
+File vừa đổi: 120
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/api/v1/router.py
+  auto-at-ui/apps/control-plane/api/v1/routes/runs.py
+  auto-at-ui/apps/control-plane/application/codex_bridge.py
+  auto-at-ui/apps/control-plane/application/runs.py
+  auto-at-ui/apps/control-plane/codex_bridge_cli.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/artifacts/rustfs.py
+  auto-at-ui/apps/control-plane/infrastructure/codex_bridge/claude_process.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal_worker.py
+  auto-at-ui/apps/dashboard/app/api-client.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell-state.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.test.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.tsx
+  auto-at-ui/benchmark/vision/accuracy/run.py
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/tests/test_run_use_cases.py
+  auto-at-ui/tests/test_vision_handoff_repository.py
+  auto-at-ui/workers/playwright/src/contract.spec.ts
+  auto-at-ui/workers/playwright/src/execute.ts
+  apps/control-plane/agents/checklist/__init__.py
+  apps/control-plane/agents/checklist/analyzer.py
+  apps/control-plane/api/v1/dependencies/checklists.py
+  apps/control-plane/api/v1/routes/checklist_analysis.py
+  apps/control-plane/api/v1/routes/checklist_export.py
+  apps/control-plane/api/v1/routes/checklist_resolve.py
+  apps/control-plane/api/v1/routes/checklist_runs.py
+  apps/control-plane/api/v1/routes/checklists.py
+  apps/control-plane/application/checklist_analysis.py
+  … +82 file nữa (dùng --max 0 để xem hết)
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph
+hgraph check — 8 graph, 663 file source
+File vừa đổi: 120
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/api/v1/router.py
+  auto-at-ui/apps/control-plane/api/v1/routes/runs.py
+  auto-at-ui/apps/control-plane/application/codex_bridge.py
+  auto-at-ui/apps/control-plane/application/runs.py
+  auto-at-ui/apps/control-plane/codex_bridge_cli.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/artifacts/rustfs.py
+  auto-at-ui/apps/control-plane/infrastructure/codex_bridge/claude_process.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal_worker.py
+  auto-at-ui/apps/dashboard/app/api-client.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell-state.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.test.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.tsx
+  auto-at-ui/benchmark/vision/accuracy/run.py
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/tests/test_run_use_cases.py
+  auto-at-ui/tests/test_vision_handoff_repository.py
+  auto-at-ui/workers/playwright/src/contract.spec.ts
+  auto-at-ui/workers/playwright/src/execute.ts
+  apps/control-plane/agents/checklist/__init__.py
+  apps/control-plane/agents/checklist/analyzer.py
+  apps/control-plane/api/v1/dependencies/checklists.py
+  apps/control-plane/api/v1/routes/checklist_analysis.py
+  apps/control-plane/api/v1/routes/checklist_export.py
+  apps/control-plane/api/v1/routes/checklist_resolve.py
+  apps/control-plane/api/v1/routes/checklist_runs.py
+  apps/control-plane/api/v1/routes/checklists.py
+  apps/control-plane/application/checklist_analysis.py
+  … +82 file nữa (dùng --max 0 để xem hết)
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

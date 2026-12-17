@@ -1,0 +1,8 @@
+dom_observation 75 p50 0.251 p95 0.357
+operation_ack 111 p50 0.003 p95 0.003
+operation_execute 111 p50 1.138 p95 1.788
+operation_frame 222 p50 0.001 p95 0.002
+operation_prepare 111 p50 0.202 p95 0.233
+origin_observation 144 p50 0.000 p95 0.001
+session_close 33 p50 0.127 p95 0.159
+session_open 33 p50 0.877 p95 0.994

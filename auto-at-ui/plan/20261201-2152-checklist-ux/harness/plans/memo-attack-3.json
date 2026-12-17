@@ -1,0 +1,12 @@
+[
+ {
+  "scene": "analyzed",
+  "tag": "memo3-f2",
+  "do": "fill:Search rows=Item 19;;wait:300;;check:Select all 8 rows shown;;wait:200;;covertext:8 rows selected;;fill:Search rows=;;wait:400;;covertext:Tick rows to change several at once.;;scroll:checkbox:Select row 190;;view:cleared-r190;;click:checkbox:Select row 19;;wait:150;;covertext:1 row selected;;click:checkbox:Select row 190;;wait:150;;covertext:2 rows selected;;click:checkbox:Select row 191;;wait:150;;covertext:3 rows selected;;click:checkbox:Select row 192;;wait:150;;covertext:4 rows selected;;click:checkbox:Select row 193;;wait:150;;covertext:5 rows selected;;click:checkbox:Select row 194;;wait:150;;covertext:6 rows selected;;click:checkbox:Select row 195;;wait:150;;covertext:7 rows selected;;click:checkbox:Select row 196;;wait:150;;covertext:8 rows selected;;scroll:checkbox:Select all 196 rows shown;;view:eight-bar;;scroll:checkbox:Select row 193;;view:eight-r193"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "memo3-f3",
+  "do": "select:How it is checked=agent;;wait:300;;check:Select row 17;;check:Select row 34;;wait:200;;covertext:2 rows selected;;scroll:checkbox:Select row 34;;view:two;;click:button:Clear filters;;wait:400;;covertext:Tick rows to change several at once.;;scroll:checkbox:Select row 17;;view:cleared-r17;;click:checkbox:Select row 17;;wait:150;;covertext:1 row selected;;click:checkbox:Select row 34;;wait:150;;covertext:2 rows selected;;check:Needs a look;;wait:400;;covertext:Tick rows to change several at once.;;click:checkbox:Select row 19;;wait:150;;covertext:1 row selected;;scroll:checkbox:Select row 19;;view:look"
+ }
+]

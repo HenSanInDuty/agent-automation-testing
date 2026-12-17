@@ -1,0 +1,14 @@
+benchmark\vision\accuracy\run.py:292:101: E501 Line too long (104 > 100)
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:38:65: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:45:21: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:15: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:56:101: E501 Line too long (131 > 100)
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:58:23: B007 Loop control variable `state` not used within loop body
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:61:15: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:75:64: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:34: UP031 Use format specifiers instead of percent format
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:101: E501 Line too long (107 > 100)
+tests\test_checklist_phase3_qa.py:269:101: E501 Line too long (103 > 100)
+Found 12 errors.
+[*] 1 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

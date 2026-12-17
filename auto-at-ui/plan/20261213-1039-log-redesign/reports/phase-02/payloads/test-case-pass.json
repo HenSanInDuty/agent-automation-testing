@@ -1,0 +1,7 @@
+{
+  "id": "qa-p2-evidence-pass",
+  "name": "QA phase 2 - evidence default, passing run",
+  "target_type": "web_ui",
+  "revision": "qa2pass0123456789",
+  "specification": {}
+}

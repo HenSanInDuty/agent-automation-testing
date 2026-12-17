@@ -1,0 +1,24 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+POST /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+COVER button:Save changes (1) box(left,top,right,bottom)=1086,623,1227,659 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-14 box(left,top,right,bottom)=790,227,877,250 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 1 row selected box(left,top,right,bottom)=531,-2182,624,-2156 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH after-search document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3132 pageHeight=22091
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,623,1227,659 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 2 rows selected box(left,top,right,bottom)=531,-1954,635,-1928 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH after-more document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3254 pageHeight=22120
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3254 pageHeight=22120

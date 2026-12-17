@@ -1,0 +1,86 @@
+.......................ssssssssss..............................sss...... [  8%]
+........................................................................ [ 17%]
+........................................................................ [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 44%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 70%]
+........................................................................ [ 79%]
+....s................................s.....ss........................... [ 88%]
+........................................................................ [ 97%]
+........ssssssssssssss                                                   [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+packages\contracts\src\auto_at\contracts\execution.py:116
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:116: PytestCollectionWarning: cannot collect test class 'TestExecutionResult' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestExecutionResult(BaseModel):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestExecutionRequest(BaseModel):
+
+packages\contracts\src\auto_at\contracts\execution.py:116
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:116: PytestCollectionWarning: cannot collect test class 'TestExecutionResult' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestExecutionResult(BaseModel):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_catalog_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+tests/test_checklist_upload.py::test_migration_upgrades_matches_the_models_and_downgrades_cleanly
+tests/test_checklist_upload.py::test_migration_upgrades_matches_the_models_and_downgrades_cleanly
+tests/test_checklist_upload.py::test_migration_upgrades_matches_the_models_and_downgrades_cleanly
+tests/test_checklist_upload.py::test_migration_upgrades_matches_the_models_and_downgrades_cleanly
+tests/test_codex_bridge_end_to_end.py::test_codex_draft_requires_approval_and_preserves_execution_v1[dom]
+tests/test_codex_bridge_end_to_end.py::test_codex_draft_requires_approval_and_preserves_execution_v1[image]
+tests/test_codex_bridge_migrations.py::test_upgrade_preserves_null_consent_and_enforces_scope_identity_and_terminal_state
+tests/test_codex_bridge_migrations.py::test_upgrade_preserves_null_consent_and_enforces_scope_identity_and_terminal_state
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [2] tests\test_agent_loop_bridge.py:363: bridge process runs in the Linux container
+SKIPPED [4] tests\test_agent_loop_bridge.py:376: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge.py:388: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge.py:401: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge_qa.py:264: bridge process runs in the Linux container
+SKIPPED [1] tests\test_agent_loop_bridge_qa.py:278: bridge process runs in the Linux container
+SKIPPED [1] tests\test_checklist_xlsx.py:430: CHECKLIST_SAMPLE_XLSX is not set
+SKIPPED [1] tests\test_codex_bridge_benchmark.py:59: run in offline harness image
+SKIPPED [2] tests\test_codex_bridge_benchmark.py:145: run in offline harness image
+SKIPPED [13] tests\test_codex_bridge_process.py:73: bridge process runs in the Linux container
+SKIPPED [1] tests\test_codex_bridge_process.py:122: bridge process runs in the Linux container
+783 passed, 31 skipped, 20 warnings in 330.08s (0:05:30)

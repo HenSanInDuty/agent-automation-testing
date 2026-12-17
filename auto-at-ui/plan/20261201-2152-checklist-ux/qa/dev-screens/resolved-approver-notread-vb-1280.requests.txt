@@ -1,0 +1,22 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH card-end document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=420 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH lock document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=757 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH rows document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=941 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH rows2 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1541 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH approve document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH approve-end document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+COVER button:Approve and run the checks box(left,top,right,bottom)=688,623,903,659 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER button:Cancel box(left,top,right,bottom)=473,623,553,659 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH approve-ticked document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=16548 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 995>908

@@ -1,0 +1,6 @@
+== control-plane
+729
+levels {'info': 729} httpx 0 uvicorn.access 0 error lines checked 0 missing error_type 0
+== temporal-worker
+10
+levels {'info': 10} httpx 0 uvicorn.access 0 error lines checked 0 missing error_type 0

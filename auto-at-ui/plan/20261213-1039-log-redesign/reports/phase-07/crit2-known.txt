@@ -1,0 +1,13 @@
+GET /api/v1/projects 200
+GET /api/v1/runs 200
+GET /api/v1/nope 404
+GET /api/v1/runs 401
+GET /healthz 200
+GET /healthz 200
+GET /api/v1/vision/policy 200
+log lines 5
+api.request.completed GET /api/v1/projects /api/v1/projects 200 27 True
+api.request.completed GET /api/v1/runs /api/v1/runs 200 861 True
+api.request.completed GET unmatched /api/v1/nope 404 1 True
+api.request.completed GET /api/v1/runs /api/v1/runs 401 1 True
+api.request.completed GET /api/v1/vision/policy /api/v1/vision/policy 200 25 True

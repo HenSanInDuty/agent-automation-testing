@@ -1,0 +1,30 @@
+dev server pid 20880
+(node:9376) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+ready=true
+
+Running 20 tests using 1 worker
+
+[1A[2K[1/20] src\vision-dashboard.spec.ts:477:1 › agent step text wraps at phone width without horizontal page overflow
+[1A[2K[2/20] src\vision-dashboard.spec.ts:1000:1 › a completed agent session shows its advisory task assessment instead of a failure
+[1A[2K[3/20] src\vision-dashboard.spec.ts:1107:1 › an eligible agent session shows the agreement report, asks for each typed value in order and clears them when sent
+[1A[2K[4/20] src\vision-dashboard.spec.ts:1152:1 › an inconsistent or non-modal session shows why and offers no draft
+[1A[2K[5/20] src\vision-dashboard.spec.ts:1169:1 › a failed agreement report, or one the client cannot read, leaves the session usable without a draft button
+[1A[2K[6/20] src\vision-dashboard.spec.ts:1179:1 › a session with no type step needs no values and sends an empty list
+[1A[2K[7/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains assessment_inconsistent and keeps no typed value
+[1A[2K[8/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains input_value_mismatch and keeps no typed value
+[1A[2K[9/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains input_value_not_allowed and keeps no typed value
+[1A[2K[10/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains credentials_in_source and keeps no typed value
+[1A[2K[11/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains input_value_missing and keeps no typed value
+[1A[2K[12/20] src\vision-dashboard.spec.ts:1200:3 › the draft form explains locator_unavailable and keeps no typed value
+[1A[2K[13/20] src\vision-dashboard.spec.ts:1235:1 › the draft review screen shows the source with its typed values, the advisory assessment, agreement and origin, and holds approval until the box is ticked
+[1A[2K[14/20] src\vision-dashboard.spec.ts:1273:1 › rejecting a draft with test values needs no confirmation and sends none
+[1A[2K[15/20] src\vision-dashboard.spec.ts:1282:1 › a draft without test values has no confirmation box and approves without the field
+[1A[2K[16/20] src\vision-dashboard.spec.ts:1299:3 › the review screen explains a refused approval: reviewer_must_differ_from_requester
+[1A[2K[17/20] src\vision-dashboard.spec.ts:1299:3 › the review screen explains a refused approval: disposable_credentials_ack_required
+[1A[2K[18/20] src\vision-dashboard.spec.ts:1299:3 › the review screen explains a refused approval: owned_test_target_disabled
+[1A[2K[19/20] src\vision-dashboard.spec.ts:1299:3 › the review screen explains a refused approval: Generated draft not found.
+[1A[2K[20/20] src\vision-dashboard.spec.ts:1312:1 › the review screen stays readable at phone width
+[1A[2K  Slow test file: src\vision-dashboard.spec.ts (37.5s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  20 passed (40.8s)

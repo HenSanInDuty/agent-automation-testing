@@ -1,0 +1,41 @@
+
+> @auto-at/playwright-worker@0.1.0 lint
+> eslint src
+
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\fixtures\exploration-strategy-benchmark.ts
+   37:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   51:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  106:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  106:75  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\fixtures\vision-integration-server.ts
+  31:22  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\origin-guard.cjs
+   2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  37:24  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\vision-contract.ts
+   88:81  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  125:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  127:26  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  130:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  149:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  153:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  155:40  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  168:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\vision-dom.spec.ts
+  440:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  441:39  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  471:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  472:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  476:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  477:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\vision-outcome-capture.spec.ts
+  112:80  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 22 problems (22 errors, 0 warnings)
+

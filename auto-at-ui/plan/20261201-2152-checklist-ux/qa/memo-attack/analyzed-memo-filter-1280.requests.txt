@@ -1,0 +1,16 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+WIDTH filtered document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=804 pageHeight=3998
+WIDTH row20-left document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=654 pageHeight=3873
+COVER row-unsaved-20 box(left,top,right,bottom)=790,3308,877,3331 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,599,1227,635 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER row-unsaved-30 box(left,top,right,bottom)=790,4363,877,4386 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH row20-back document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3579 pageHeight=22062
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3579 pageHeight=22062

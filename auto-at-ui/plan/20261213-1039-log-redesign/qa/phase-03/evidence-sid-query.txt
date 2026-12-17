@@ -1,0 +1,38 @@
+resultType streams series 3
+1797167859608521223 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': 'bc0c850a-5b54-4532-af2f-d8417b62e7c7', 'duration_ms': 32}
+1797167859608524560 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '38d08f86-5f91-460c-93b2-de1adee2df68', 'duration_ms': 34}
+1797167864648753643 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '0ed076f7-9cea-4f18-b2d5-a108bfc07767', 'duration_ms': 32}
+1797167869692024230 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '6df3b074-005c-41e9-9ae2-18835dc8704f', 'duration_ms': 38}
+1797167874738341569 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': 'fc6fcb70-7ce2-4a62-b95a-95003653e4a0', 'duration_ms': 29}
+1797167879798092603 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': 'c3b24a89-4c38-4af7-abe6-f8ce4d7ff418', 'duration_ms': 35}
+1797167884856548786 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '97a9b019-1df5-40d9-96dc-b3411f6873b4', 'duration_ms': 30}
+1797167889902581691 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '17da97b2-8772-47b1-ab60-fbb09a5d2f39', 'duration_ms': 32}
+1797167894960584640 auto-at-control-plane {'event': 'api.request.completed', 'path': '/api/v1/vision/explorations/0013dff4-3a4f-4f1e-890d-c37b820b0393', 'route': '/api/v1/vision/explorations/{session_id}', 'status_code': 200, 'correlation_id': '2d08264d-e107-4fca-83f6-e5499edd8968', 'duration_ms': 31}
+1797167857870667934 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 2472}
+1797167859664539575 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 101}
+1797167859664552688 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 3}
+1797167859664562463 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1447}
+1797167867112479925 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 2}
+1797167867112489223 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 5}
+1797167867112491846 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1}
+1797167867112496614 auto-at-playwright-worker {'event': 'vision.dom.page_text', 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393'}
+1797167867112499952 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 347}
+1797167867112503290 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 246}
+1797167868367146253 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 2}
+1797167868367156744 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1150}
+1797167877107093095 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 2}
+1797167877107103109 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 5}
+1797167877107105731 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1}
+1797167877107112884 auto-at-playwright-worker {'event': 'vision.dom.page_text', 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393'}
+1797167877107120752 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 125}
+1797167877107124090 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 241}
+1797167878305023193 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1}
+1797167878305031776 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1108}
+1797167891001151084 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1}
+1797167891001160144 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 4}
+1797167891001166820 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 0}
+1797167891001169681 auto-at-playwright-worker {'event': 'vision.dom.page_text', 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393'}
+1797167891001172304 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 223}
+1797167891001174688 auto-at-playwright-worker {'event': 'vision.request_completed', 'status_code': 200, 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393', 'duration_ms': 1}
+1797167877107118368 auto-at-playwright-worker {'event': 'vision.dom.coverage_limited', 'session_id': '0013dff4-3a4f-4f1e-890d-c37b820b0393'}
+lines 36

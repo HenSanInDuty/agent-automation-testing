@@ -1,0 +1,9 @@
+codex.queued|9
+operation.completed|9
+agent.step|9
+codex.validating|9
+codex.completed|9
+codex.started|9
+started|3
+completed|3
+queued|3

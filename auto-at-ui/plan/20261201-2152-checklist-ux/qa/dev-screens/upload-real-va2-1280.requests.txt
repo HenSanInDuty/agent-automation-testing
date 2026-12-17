@@ -1,0 +1,16 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+GET /api/v1/test-generations/projects/00000000-0000-4000-8000-0000000000a1/policy
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+POST /api/v1/checklists/uploads
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720
+WIDTH before document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720
+WIDTH mapped-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720 | scrolls-sideways-inside: div.fixed.top-[50%].left-[50%] 751>670
+WIDTH columns document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720 | scrolls-sideways-inside: div.fixed.top-[50%].left-[50%] 751>670
+WIDTH end document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720 | scrolls-sideways-inside: div.fixed.top-[50%].left-[50%] 751>670
+WIDTH after-submit document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720 | scrolls-sideways-inside: div.fixed.top-[50%].left-[50%] 751>670
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=720 | scrolls-sideways-inside: div.fixed.top-[50%].left-[50%] 751>670

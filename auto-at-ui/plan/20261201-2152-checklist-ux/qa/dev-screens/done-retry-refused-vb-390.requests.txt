@@ -1,0 +1,17 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/runs/00000000-0000-4000-8000-0000000000d1/artifacts/00000000-0000-4000-8000-0000000000f1
+POST /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/runs
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2687
+WIDTH after-refused-retry document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1145 pageHeight=2805
+COVER checklist-notice box(left,top,right,bottom)=16,-515,374,-421 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH notice document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=254 pageHeight=2805
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=254 pageHeight=2805

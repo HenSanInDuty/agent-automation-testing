@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0
+rootdir: D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui
+configfile: pyproject.toml
+plugins: anyio-4.14.2, langsmith-0.10.6, asyncio-0.26.0
+asyncio: mode=Mode.STRICT, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 3 items
+
+tests\test_playwright_worker_compose.py ...                              [100%]
+
+============================= 3 passed in 11.81s ==============================

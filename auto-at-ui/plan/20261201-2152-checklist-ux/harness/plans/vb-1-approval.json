@@ -1,0 +1,18 @@
+[
+  { "scene": "overview", "tag": "vb", "do": "view:top;;scrollend;;view:end" },
+  { "scene": "resolved-author", "tag": "vb", "do": "view:top;;scrollby:420;;view:card-end;;scrolltop;;clickid:next-step-primary;;wait:300;;view:copy;;scroll:group:Filter rows;;view:rows;;scroll:tab:Results;;click:tab:Results;;wait:300;;view:results-empty" },
+  { "scene": "resolved-hidden", "tag": "vb", "do": "scroll:tab:Results;;click:tab:Results;;wait:300;;view:results-hidden" },
+  { "scene": "resolved-approver-notread", "tag": "vb", "do": "view:top;;scrollby:420;;view:card-end;;scrollid:plan-lock;;view:lock;;scroll:group:Filter rows;;view:rows;;scrollby:600;;view:rows2;;scrolltop;;clickid:next-step-primary;;wait:400;;view:approve;;scrollend:dialog:Approve this plan?;;view:approve-end;;cover:button:Approve and run the checks;;cover:button:Cancel;;check:Run these 5 rows anyway;;wait:200;;scrollend:dialog:Approve this plan?;;view:approve-ticked" },
+  { "scene": "resolved-approver-notread", "tag": "vb-run", "do": "clickid:next-step-primary;;wait:300;;check:Run these 5 rows anyway;;click:button:Approve and run the checks;;wait:700;;view:after-approve-run;;wait:6000;;scrolltop;;view:after-done" },
+  { "scene": "resolved-approver-notread", "tag": "vb-seerow", "do": "clickid:next-step-primary;;wait:300;;click:button:See row 12;;wait:600;;view:row12-sheet;;press:Escape;;wait:400;;view:after-sheet-closed" },
+  { "scene": "resolved-approver-notread", "tag": "vb-show", "do": "click:button:Show the 156 automatic checks;;wait:400;;view:show-checks" },
+  { "scene": "resolved-reviewer-notread", "tag": "vb", "do": "view:top;;scrollid:plan-lock;;view:lock;;scrolltop;;clickid:next-step-primary;;wait:400;;view:approve;;scrollend:dialog:Approve this plan?;;view:approve-end;;check:Run these 5 rows anyway;;click:button:Approve plan;;wait:900;;scrolltop;;view:approved-cannot-run" },
+  { "scene": "resolved-reviewer", "tag": "vb", "do": "view:top;;clickid:next-step-primary;;wait:400;;view:approve-clean" },
+  { "scene": "resolved-viewer", "tag": "vb", "do": "view:top;;scrollid:plan-lock;;view:lock" },
+  { "scene": "resolved-refused-author", "tag": "vb", "do": "clickid:next-step-primary;;wait:300;;click:button:Approve only;;wait:900;;scrolltop;;view:refused;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "resolved-refused-changed", "tag": "vb", "do": "clickid:next-step-primary;;wait:300;;click:button:Approve and run the checks;;wait:900;;scrolltop;;view:refused;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "approved", "tag": "vb", "do": "view:top;;scroll:tab:Results;;click:tab:Results;;wait:300;;view:results-empty" },
+  { "scene": "approved-refused-origin", "tag": "vb", "do": "clickid:next-step-primary;;wait:900;;scrolltop;;view:refused;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "approved-refused-claude", "tag": "vb", "do": "clickid:next-step-primary;;wait:900;;scrolltop;;view:refused;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "approved-cannot-run", "tag": "vb", "do": "view:top" }
+]

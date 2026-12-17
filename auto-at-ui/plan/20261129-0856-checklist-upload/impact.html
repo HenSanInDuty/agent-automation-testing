@@ -1,0 +1,370 @@
+<title>Tải checklist và chạy theo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: một cột tài liệu rộng 1040px, mục lục dính trên cùng, bảng cuộn ngang trong khung riêng. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1b2330; --muted: #5b6676; --line: #dde1e8;
+  --accent: #0b6e6e; --accent-soft: #e0f1f0;
+  --ok: #1f7a3d; --ok-soft: #e3f3e8; --warn: #9a5b00; --warn-soft: #fbefd9; --bad: #b3261e; --bad-soft: #fbe6e4;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161c; --surface: #1a2029; --fg: #e6eaf0; --muted: #9aa5b4; --line: #2c3541;
+  --accent: #5cc8c4; --accent-soft: #15302f;
+  --ok: #6fd08c; --ok-soft: #15301f; --warn: #f0b860; --warn-soft: #33270f; --bad: #ff8f86; --bad-soft: #3a1a18;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2029; --fg: #e6eaf0; --muted: #9aa5b4; --line: #2c3541;
+  --accent: #5cc8c4; --accent-soft: #15302f;
+  --ok: #6fd08c; --ok-soft: #15301f; --warn: #f0b860; --warn-soft: #33270f; --bad: #ff8f86; --bad-soft: #3a1a18;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 20px; margin: 40px 0 10px; font-weight: 600; text-wrap: balance; padding-top: 14px; border-top: 2px solid var(--line); }
+h2 .tag { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin-right: 8px; }
+h3 { font-size: 15.5px; margin: 20px 0 6px; font-weight: 600; }
+p { margin: 8px 0; max-width: 78ch; }
+.lede { color: var(--muted); max-width: 72ch; }
+.meta { color: var(--muted); font-size: 13px; }
+code, .path { font-family: var(--font-mono); font-size: 12.5px; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 18px 0 4px; }
+nav.toc a { font-size: 13px; text-decoration: none; color: var(--accent); border: 1px solid var(--line); background: var(--surface); padding: 3px 10px; border-radius: 999px; }
+nav.toc a:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+ul, ol { margin: 6px 0; padding-left: 22px; max-width: 80ch; }
+li { margin: 3px 0; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.info { background: var(--accent-soft); color: var(--accent); }
+.decide { border: 1px solid var(--line); border-left: 4px solid var(--warn); background: var(--surface); border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+.decide h3 { margin-top: 0; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.cols > div { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.cols h3 { margin-top: 0; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+</style>
+
+<div class="wrap">
+<p class="meta">h-plan · user duyệt phạm vi 2026-11-29 · plan chi tiết ở <code>plan/20261129-0856-checklist-upload/plan.md</code></p>
+<h1>Tải checklist lên, phân tích và chạy theo</h1>
+<p class="lede">Phạm vi và luồng cho tính năng: tải file testcase (xlsx/csv) lên dashboard, để model phân loại từng dòng kiểm, người duyệt bảng phân tích, rồi hệ thống chạy và trả kết quả theo dòng × desktop/mobile. Mọi mục áp dụng; không có mục nào bị bỏ.</p>
+
+<nav class="toc" aria-label="Mục lục">
+<a href="#a">A Contract</a><a href="#b">B Database</a><a href="#c">C Trường</a><a href="#d">D File</a><a href="#e">E Luồng dữ liệu</a><a href="#f">F Luồng nghiệp vụ</a><a href="#g">G Màn hình</a><a href="#h">H Sơ đồ</a><a href="#i">I Phase</a><a href="#j">J Convention</a><a href="#k">K Rủi ro &amp; quyết định</a><a href="#l">L Lược bỏ</a>
+</nav>
+
+<h2 id="a"><span class="tag">A</span>Contract</h2>
+<div class="cols">
+<div><h3>Outcome</h3>
+<p>Người dùng tải file checklist lên một project, chọn sheet, map cột, nhập URL đích. Hệ thống đọc các dòng kiểm, model phân loại mỗi dòng vào đúng một lớp: <b>check</b> (spec Playwright xác định), <b>agent</b> (task cho <code>agent_loop</code>), <b>manual</b> (cần người hoặc Figma). Người duyệt xem, sửa, duyệt. Sau duyệt hệ thống chạy trên desktop 1280×720 và mobile 390×844, hiện kết quả theo dòng × viewport kèm bằng chứng, và cho tải file xlsx đã điền cột kết quả.</p></div>
+<div><h3>Constraints</h3>
+<ul>
+<li>Verdict chỉ từ run xác định; model chỉ đề xuất (ADR-001, 002, 047).</li>
+<li>Không run chấm điểm, không phiên agent nào trước khi có người duyệt; run resolve chỉ đọc được chạy trước duyệt và được đánh dấu riêng.</li>
+<li><code>TestExecutionRequest/Result</code> v1 giữ nguyên.</li>
+<li>Đọc/ghi xlsx bằng stdlib, không thêm dependency.</li>
+<li>File tải lên là dữ liệu không tin cậy.</li>
+<li>mongchiton.vn là production: chỉ đọc, không submit, không rời host.</li>
+<li>Prompt chỉ ở <code>agents/prompts/</code>; Python dùng <code>uv</code>.</li>
+</ul></div>
+<div><h3>Non-goals</h3>
+<ul>
+<li>So với Figma (dòng "đúng thiết kế" xếp <b>manual</b>).</li>
+<li>docx, pdf, markdown.</li>
+<li>Runner API, kiểm dữ liệu theo CMS.</li>
+<li>Model tự sửa test; tự duyệt.</li>
+<li>Biến gợi ý của agent thành verdict (đường ADR-047 đã có, không nối ở bản này).</li>
+<li>Mở rộng agent sang viewport mobile.</li>
+</ul></div>
+</div>
+
+<h3>Acceptance criteria</h3>
+<ol>
+<li><b>Đọc file.</b> Sheet Home của "Checklist MCT CMS.xlsx" ra đúng 196 dòng kiểm, giữ số dòng gốc; 35 dòng có cột D nằm trong ô gộp được điền đúng. File macro, zip bomb, có <code>DOCTYPE</code>, hoặc quá hạn kích thước bị từ chối kèm lý do.</li>
+<li><b>Phân tích.</b> Mỗi dòng có đúng một lớp. Output sai schema, thiếu hoặc trùng dòng bị từ chối; dòng không phân loại được thành <b>manual</b>, không bao giờ mặc định thành check. Cột ghi chú (H) không được gửi tới model. Khi điều kiện consent hoặc bridge Claude không đạt thì phân tích bị từ chối với mã lỗi rõ.</li>
+<li><b>Cổng duyệt.</b> Trước khi có quyết định duyệt khớp <code>plan_hash</code>: 0 run, 0 phiên agent, 0 outbox event chạy. Sửa bảng sau duyệt làm quyết định cũ hết hiệu lực.</li>
+<li><b>Spec sinh ra.</b> Không chứa chữ tự do từ file (tên test là mã dòng), qua cả hai bộ kiểm source (Python và TS), không bao giờ gọi <code>route.continue()</code>.</li>
+<li><b>Kết quả theo dòng.</b> Mỗi dòng check có kết quả cho từng viewport thuộc {đạt, không đạt, lỗi chạy, không áp dụng}. Lô thiếu kết quả từng test thì cả lô là lỗi chạy, không bao giờ suy ra đạt.</li>
+<li><b>Không đạt nhầm, không lỗi nhầm.</b> Trên fixture cục bộ có lỗi cố ý: check không đạt đúng tại dòng có lỗi ở cả hai viewport, đạt ở dòng còn lại; phần tử không tìm thấy hoặc khớp nhiều hơn một là lỗi chạy, không phải không đạt.</li>
+<li><b>Dòng agent.</b> Chạy tuần tự, chỉ desktop, hiện nhãn "gợi ý của agent", không tính là đạt.</li>
+<li><b>Xuất xlsx.</b> Mọi entry khác trong file giống hệt bản gốc sau giải nén; trong sheet chỉ các ô kết quả của dòng kiểm thay đổi; mở bằng Excel không báo sửa lỗi.</li>
+<li><b>Dashboard.</b> Luồng tải lên → map cột → xem bảng → duyệt → kết quả chạy được ở 1280 px và 390 px không cuộn ngang trang; trạng thái không quyền, lỗi, rỗng đều có.</li>
+<li><b>Chạy thật.</b> Trên mongchiton.vn (chỉ đọc), sheet Home đi hết luồng; báo cáo số dòng mỗi lớp và mỗi kết quả; không có request nào rời host được cho phép.</li>
+<li><code>uv run ruff check .</code>, <code>uv run pytest</code>, test dashboard và test worker xanh; graph mới được lập.</li>
+</ol>
+
+<h3>Checklist Home sẽ rơi vào lớp nào (ước lượng theo từ khoá, model sẽ quyết)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Nhóm kiểm</th><th>Số dòng</th><th>Lớp dự kiến</th><th>Loại check</th></tr></thead>
+<tbody>
+<tr><td>Hover, con trỏ bàn tay, hiệu ứng</td><td class="num">41</td><td><span class="pill ok">check</span></td><td><code>cursor_on_hover</code>, <code>style_on_hover</code> (chỉ biết "có đổi", không biết "đúng thiết kế")</td></tr>
+<tr><td>Link ngoài, mở tab mới</td><td class="num">26</td><td><span class="pill ok">check</span></td><td><code>link_target_blank</code>: kiểm <code>href</code> và <code>target</code>, không bấm</td></tr>
+<tr><td>Nội dung có mặt, điều hướng nội bộ</td><td class="num">34</td><td><span class="pill ok">check</span> / <span class="pill info">agent</span></td><td><code>text_present</code>, <code>viewport_visible</code>; luồng nhiều bước giao agent</td></tr>
+<tr><td>id/class của nút tải (F12)</td><td class="num">8</td><td><span class="pill ok">check</span></td><td><code>attribute_literal</code>, id lấy nguyên văn từ ô bằng regex</td></tr>
+<tr><td>SEO, slug</td><td class="num">6</td><td><span class="pill ok">check</span></td><td><code>seo_meta</code>, <code>url_slug</code></td></tr>
+<tr><td>Loading, data rỗng, API lỗi</td><td class="num">10</td><td><span class="pill warn">check (phase 10)</span></td><td><code>network_state</code>: cần người chọn endpoint</td></tr>
+<tr><td>Carousel tự chuyển 3 giây</td><td class="num">8</td><td><span class="pill warn">check (phase 10)</span></td><td><code>carousel_autoplay</code></td></tr>
+<tr><td>Phân trang, tìm kiếm</td><td class="num">12</td><td><span class="pill info">agent</span> / <span class="pill bad">manual</span></td><td>Tìm kiếm trên production xếp manual</td></tr>
+<tr><td>Đúng thiết kế, responsive, zoom, API/CMS</td><td class="num">51</td><td><span class="pill bad">manual</span></td><td>Chờ giai đoạn Figma</td></tr>
+</tbody></table></div>
+
+<h2 id="b"><span class="tag">B</span>Database bị ảnh hưởng</h2>
+<p>Sáu bảng mới trong PostgreSQL <code>auto_at</code>, tất cả có <code>tenant_id</code>. Không ALTER bảng cũ, không backfill, không khoá bảng lớn.</p>
+<div class="scroll"><table>
+<thead><tr><th>Bảng</th><th>Thay đổi</th><th>Chi tiết</th></tr></thead>
+<tbody>
+<tr><td><code>checklist_uploads</code></td><td>mới</td><td>id uuid PK · project_id FK <code>projects</code> · filename varchar(255) · content_type · size int · sha256 char(64) · storage_key text · state (<code>stored/parsed/deleted</code>) · created_by · created_at. Index (tenant, project, created_at); unique từng phần (tenant, project, sha256) cho state khác <code>deleted</code>. Không có cột hạn giữ.</td></tr>
+<tr><td><code>checklists</code></td><td>mới</td><td>id · upload_id FK · sheet_name varchar(200) · column_map JSONB · target_url text · state (<code>parsed/analyzing/analyzed/resolved/approved/running/done</code>) · plan_hash char(64) null · resolved_plan_hash char(64) null · failure_reason null · created_by · created_at. Unique (upload_id, sheet_name).</td></tr>
+<tr><td><code>checklist_rows</code></td><td>mới</td><td>id · checklist_id FK · row_no int · page/area/item/content/label text · orig_desktop/orig_mobile text · plan JSONB null · plan_source (<code>model/human</code>) · edited_by null · resolve JSONB null. Unique (checklist_id, row_no).</td></tr>
+<tr><td><code>checklist_analyses</code></td><td>mới</td><td>id · checklist_id FK · provider · model · prompt_version · input_hash char(64) · output JSONB · state · failure_reason null · created_by · created_at.</td></tr>
+<tr><td><code>checklist_approvals</code></td><td>mới</td><td>id · checklist_id FK · plan_hash char(64) · approved bool · decided_by · reason null · created_at. Unique từng phần (checklist_id, plan_hash) cho quyết định duyệt: từ chối rồi duyệt lại cùng hash vẫn được.</td></tr>
+<tr><td><code>checklist_results</code></td><td>mới</td><td>id · checklist_id FK · approval_id FK · row_id FK · viewport varchar(8) · status (<code>pass/fail/error/na/manual/not_run/agent_advisory</code>) · run_id FK <code>test_runs</code> null · test_name null · session_id FK <code>visual_exploration_sessions</code> null · detail JSONB · updated_at. Unique (approval_id, row_id, viewport).</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Migration:</b> một file mới, <code>down_revision = "c8d0e2f4a6b8"</code> (head duy nhất hiện tại).</li>
+<li><b>Rollback:</b> <code>uv run alembic downgrade c8d0e2f4a6b8</code>; <code>downgrade()</code> drop sáu bảng theo thứ tự ngược khoá ngoại. File gốc trong RustFS phải xoá riêng theo prefix <code>tenants/*/checklists/</code>.</li>
+<li><b>Ai đang đọc:</b> không service, job hay báo cáo cũ nào đọc các bảng này. Bảng cũ chỉ được dùng lại qua đường có sẵn: <code>test_cases</code>, <code>test_runs</code>, <code>artifacts</code>, <code>outbox_events</code>, <code>audit_events</code>.</li>
+</ul>
+
+<h2 id="c"><span class="tag">C</span>Trường đáng chú ý</h2>
+<div class="scroll"><table>
+<thead><tr><th>Trường</th><th>Bảng</th><th>Kiểu</th><th>Ai ghi</th><th>Ai đọc</th><th>Ràng buộc</th></tr></thead>
+<tbody>
+<tr><td><code>column_map</code></td><td>checklists</td><td>JSONB</td><td>người tải lên</td><td>parser, bản xuất</td><td>Mỗi vai trò (trang, khu vực, item, nội dung, nhãn, kết quả desktop, kết quả mobile) trỏ tới đúng một cột; nội dung và hai cột kết quả là bắt buộc</td></tr>
+<tr><td><code>plan</code></td><td>checklist_rows</td><td>JSONB (<code>RowPlan</code>)</td><td>model, rồi người sửa</td><td>renderer, dashboard</td><td>Schema đóng: lớp, loại check trong catalog, tham số theo loại, mô tả phần tử, viewport</td></tr>
+<tr><td><code>plan_hash</code></td><td>checklists, checklist_approvals</td><td>char(64)</td><td>control plane</td><td>cổng duyệt, khởi chạy</td><td>sha256 của toàn bộ <code>plan</code> đã chuẩn hoá; đổi một dòng là đổi hash</td></tr>
+<tr><td><code>resolve</code></td><td>checklist_rows</td><td>JSONB</td><td>run resolve (chỉ đọc)</td><td>người duyệt</td><td>Mỗi viewport: số phần tử khớp, tag, tên, đoạn HTML cắt 200 ký tự</td></tr>
+<tr><td><code>status</code></td><td>checklist_results</td><td>varchar(16)</td><td>control plane từ <code>runner_metadata.tests</code></td><td>dashboard, bản xuất</td><td>Chỉ <code>pass/fail</code> đến từ run xác định; <code>agent_advisory</code> không bao giờ được đọc như đạt</td></tr>
+<tr><td><code>runner_metadata.tests</code></td><td>test_runs (JSONB sẵn có)</td><td>khoá mới trong dict</td><td>worker</td><td>control plane</td><td>Thêm khoá, không đổi contract v1</td></tr>
+</tbody></table></div>
+
+<h2 id="d"><span class="tag">D</span>File bị ảnh hưởng</h2>
+<div class="scroll"><table>
+<thead><tr><th>Đường dẫn</th><th>T/S</th><th>Bên</th><th>Lý do</th><th>Ladder (file mới: vì sao không tái dùng)</th></tr></thead>
+<tbody>
+<tr><td><code>packages/contracts/.../checklist.py</code></td><td>tạo</td><td>BE</td><td>Dòng, map cột, trạng thái</td><td><code>contracts/generation.py</code> có <code>extra="forbid"</code> và hash ghim bởi test; thêm vào đó làm nổ blast radius</td></tr>
+<tr><td><code>packages/contracts/.../checklist_analysis.py</code></td><td>tạo</td><td>BE</td><td><code>RowPlan</code>, catalog loại check, output model</td><td>Theo mẫu <code>VisionGroundedPlannerOutput</code> (<code>generation.py:155</code>)</td></tr>
+<tr><td><code>apps/control-plane/domain/checklist.py</code></td><td>tạo</td><td>BE</td><td>Luật thuần: điền ô gộp, <code>plan_hash</code>, bảng trạng thái</td><td>Không có module domain nào về tài liệu tải lên</td></tr>
+<tr><td><code>application/checklist_xlsx.py</code></td><td>tạo</td><td>BE</td><td>Đọc xlsx/csv an toàn (zipfile + xml)</td><td>Stdlib; repo chưa có code đọc bảng tính, không cài openpyxl</td></tr>
+<tr><td><code>application/checklist_upload.py</code></td><td>tạo</td><td>BE</td><td>Use case tải lên, xem trước sheet, tạo, liệt kê, xoá</td><td>Mẫu <code>agent_task_draft.py:136-241</code></td></tr>
+<tr><td><code>application/checklist_analysis.py</code></td><td>tạo</td><td>BE</td><td>Phân tích nền, sửa dòng</td><td>Mẫu outbox <code>generation.py:131-145</code></td></tr>
+<tr><td><code>agents/checklist/analyzer.py</code></td><td>tạo</td><td>BE</td><td>Gọi provider, kiểm schema, thử lại có giới hạn</td><td>Tái dùng cách parse của <code>agents/generation/planner.py:59-115</code></td></tr>
+<tr><td><code>agents/prompts/checklist_analysis.py</code>, <code>README.md</code></td><td>tạo, sửa</td><td>BE</td><td>Prompt <code>checklist-analysis-v1</code></td><td>Bắt buộc theo AGENTS.md</td></tr>
+<tr><td><code>application/checklist_renderer.py</code></td><td>tạo</td><td>BE</td><td>Dựng spec từ <code>RowPlan</code>, chia lô, thoát từ cấm</td><td>Dùng lại <code>literal</code>/<code>locator_expression</code> của <code>vision_source_renderer.py:12-33</code>; renderer cũ chỉ sinh click/type</td></tr>
+<tr><td><code>application/checklist_resolve.py</code></td><td>tạo</td><td>BE</td><td>Run chỉ đọc cho người duyệt thấy phần tử đã khớp</td><td>Đi qua <code>CreateRun</code> sẵn có</td></tr>
+<tr><td><code>application/checklist_execution.py</code></td><td>tạo</td><td>BE</td><td>Duyệt, khởi chạy lô, gom kết quả</td><td>Tái dùng <code>CreateRun</code>, <code>ProjectExecutionPolicy.allows</code> (<code>generation.py:84-86</code>)</td></tr>
+<tr><td><code>application/checklist_agent_rows.py</code></td><td>tạo</td><td>BE</td><td>Điều phối phiên agent tuần tự</td><td>Gọi use case submit exploration sẵn có</td></tr>
+<tr><td><code>application/checklist_export.py</code></td><td>tạo</td><td>BE</td><td>Vá ô kết quả trong XML sheet, đóng gói lại</td><td>Stdlib; ElementTree làm hỏng namespace nên vá ở mức chuỗi</td></tr>
+<tr><td><code>application/checklist_checks_dynamic.py</code></td><td>tạo</td><td>BE</td><td>Carousel và giả lập mạng (phase 10)</td><td>Tách file để phase 10 cắt được</td></tr>
+<tr><td><code>infrastructure/artifacts/rustfs.py</code></td><td>sửa</td><td>BE</td><td>Lưu, đọc, xoá file gốc theo key riêng</td><td>Nhân mẫu <code>write_replay_frame</code> (<code>:84-117</code>); <code>put_verified</code> buộc key chứa <code>/runs/</code></td></tr>
+<tr><td><code>infrastructure/persistence/models.py</code></td><td>sửa</td><td>BE</td><td>Sáu model mới</td><td>—</td></tr>
+<tr><td><code>infrastructure/persistence/checklist_repository.py</code></td><td>tạo</td><td>BE</td><td>Truy vấn theo tenant</td><td><code>repositories.py</code> đã quá lớn</td></tr>
+<tr><td><code>migrations/versions/&lt;rev&gt;_add_checklist_tables.py</code></td><td>tạo</td><td>BE</td><td>Sáu bảng</td><td>—</td></tr>
+<tr><td><code>api/v1/routes/checklists.py</code>, <code>checklist_analysis.py</code>, <code>checklist_resolve.py</code>, <code>checklist_runs.py</code>, <code>checklist_export.py</code></td><td>tạo</td><td>BE</td><td>Mỗi phase một file route</td><td>Mẫu <code>routes/vision.py:363</code> (Idempotency-Key, CSRF); route gọi use case, không tự mở session DB</td></tr>
+<tr><td><code>api/v1/router.py</code>, <code>config.py</code></td><td>sửa</td><td>BE</td><td>Đăng ký router; hạn kích thước, hạn zip, hạn giữ file</td><td>—</td></tr>
+<tr><td><code>benchmarks/targets/task-ui/</code> (trang <code>/checklist</code> và <code>/checklist-broken</code>)</td><td>sửa</td><td>BE</td><td>Fixture có lỗi cố ý cho hover, con trỏ, id, link</td><td>Dùng lại target cục bộ đã có thay vì dựng server mới</td></tr>
+<tr><td><code>workers/playwright/src/execute.ts</code></td><td>sửa</td><td>Worker</td><td>Reporter JSON, <code>runner_metadata.tests</code>, tên artifact theo mã dòng</td><td>Mở rộng hàm hiện có</td></tr>
+<tr><td><code>workers/playwright/src/execute-results.spec.ts</code>, <code>contract.spec.ts</code></td><td>tạo, sửa</td><td>Worker</td><td>Test đọc JSON, map artifact, spec mẫu hover/route/popup</td><td>—</td></tr>
+<tr><td><code>apps/dashboard/app/api-client.ts</code></td><td>sửa</td><td>FE</td><td>Không gắn <code>Content-Type: json</code> khi body là FormData (<code>:17</code>)</td><td>Sửa một dòng</td></tr>
+<tr><td><code>app/components/app-shell-state.ts</code>, <code>app-shell.tsx</code>, <code>app-shell.test.ts</code></td><td>sửa</td><td>FE</td><td>Mục điều hướng <code>/checklists</code></td><td>—</td></tr>
+<tr><td><code>app/checklist-api.ts</code>, <code>checklist-types.ts</code>, <code>checklist-model.ts</code> (+ test)</td><td>tạo</td><td>FE</td><td>Hàm gọi, kiểu, logic thuần test được</td><td>Mẫu <code>generation-api.ts</code>, <code>*-model.ts</code></td></tr>
+<tr><td><code>app/checklists/page.tsx</code>, <code>_components/upload-dialog.tsx</code>, <code>map-columns.tsx</code></td><td>tạo</td><td>FE</td><td>Danh sách, tải lên, map cột</td><td>Ghép từ <code>DataTable</code>, <code>ui/dialog</code>, <code>ui/native-select</code></td></tr>
+<tr><td><code>app/checklists/[id]/page.tsx</code>, <code>_components/review-table.tsx</code>, <code>row-sheet.tsx</code>, <code>resolve-preview.tsx</code>, <code>result-matrix.tsx</code></td><td>tạo</td><td>FE</td><td>Xem bảng, sửa, duyệt, kết quả</td><td>Ghép từ <code>DataTable</code>, <code>ui/sheet</code>, <code>confirm-dialog</code>, <code>status-badge</code></td></tr>
+<tr><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code></td><td>tạo</td><td>FE</td><td>Test UI với API giả</td><td>Theo khuôn <code>vision-dashboard.spec.ts:73-80</code></td></tr>
+<tr><td><code>docs/adr/049-checklist-driven-testing.md</code>, <code>docs/graphs/*</code></td><td>tạo</td><td>cả hai</td><td>Ghi quyết định; graph <code>checklist-upload</code>, <code>checklist-dashboard</code></td><td>—</td></tr>
+<tr><td><code>tests/test_checklist_*.py</code></td><td>tạo</td><td>BE</td><td>Unit và HTTP test theo từng phase</td><td>—</td></tr>
+</tbody></table></div>
+<p>Không đổi: <code>contracts/execution.py</code>, <code>workers/playwright/src/contract.ts</code>, <code>vision-contract.generated.ts</code>, engine planner v4, prompt <code>agent-loop-v4</code>, bảng draft. Không đổi chữ ký hàm nào hiện có.</p>
+
+<h2 id="e"><span class="tag">E</span>Luồng dữ liệu</h2>
+<ol>
+<li><b>Tải lên</b> (đồng bộ). <code>POST /checklists/uploads</code> multipart → đọc theo khối, chặn kích thước → kiểm zip (số entry, tổng kích thước, macro, <code>DOCTYPE</code>) → lưu RustFS key <code>tenants/{t}/checklists/{id}/source.bin</code> kèm sha256 → trả danh sách sheet và dòng tiêu đề gợi ý map cột. <i>Một transaction ghi <code>checklist_uploads</code> + audit.</i></li>
+<li><b>Tạo checklist</b> (đồng bộ). Sheet + map cột + URL đích → kiểm origin theo policy project → parser điền ô gộp theo <code>mergeCells</code>, bỏ hàng trống → ghi <code>checklists</code> + <code>checklist_rows</code>. <b>Đổi shape:</b> ô bảng tính → dòng có vai trò.</li>
+<li><b>Phân tích</b> (bất đồng bộ, outbox). Kiểm consent chuyển text → chia lô theo khu vực, tối đa khoảng 35 dòng mỗi lần gọi → prompt đặt dữ liệu trong khối "không tin cậy", không gửi cột ghi chú → kiểm schema đóng → ghi <code>checklist_analyses</code> và <code>checklist_rows.plan</code>. <b>Side effect:</b> text dòng kiểm đi tới provider đã đồng ý.</li>
+<li><b>Sửa</b> (đồng bộ). Người sửa lớp, tham số, bỏ dòng; lưu theo lô; mỗi dòng đổi có audit; <code>plan_hash</code> tính lại.</li>
+<li><b>Resolve</b> (bất đồng bộ, run chỉ đọc). Renderer dựng spec chỉ tìm phần tử và đính kèm mô tả phần tử khớp → chạy qua <code>CreateRun</code> → ghi <code>checklist_rows.resolve</code>. Không sinh kết quả đạt/không đạt.</li>
+<li><b>Duyệt</b> (đồng bộ). Kiểm quyền và người duyệt → ghi <code>checklist_approvals</code> gắn <code>plan_hash</code> + audit. <i>Một transaction.</i></li>
+<li><b>Chạy</b> (bất đồng bộ). Renderer chia lô theo khu vực × viewport, cỡ lô do phase 5 đo rồi chốt → mỗi lô một test case + một run qua <code>CreateRun</code> (outbox → Temporal → worker) → worker ghi <code>runner_metadata.tests</code> → control plane map tên test <code>r{dòng}@{viewport}</code> về <code>checklist_results</code>. <b>Đổi shape:</b> <code>RowPlan</code> → mã Playwright → kết quả từng test → trạng thái dòng.</li>
+<li><b>Dòng agent</b> (bất đồng bộ, tuần tự). Mỗi dòng một phiên <code>agent_loop</code>; chép gọn <code>task_assessment</code> vào <code>checklist_results.detail</code>.</li>
+<li><b>Xuất</b> (đồng bộ). Đọc file gốc → vá ô kết quả bằng <code>inlineStr</code>, giữ style → đóng gói lại → trả file.</li>
+</ol>
+
+<h2 id="f"><span class="tag">F</span>Luồng nghiệp vụ</h2>
+<p><b>Actor:</b> người tải lên (<code>SUBMIT_GENERATION</code>), người duyệt (<code>DECIDE_PROPOSAL</code>), control plane, worker Playwright. Model không phải actor có quyền.</p>
+<p><b>Tiền điều kiện:</b> project có policy origin chứa URL đích; bridge Claude bật cho tenant, policy Vision của tenant chọn <code>claude_cli</code> và đã đồng ý chuyển dữ liệu văn bản, người yêu cầu xác nhận gửi ở từng lần phân tích; dòng agent cần bật <code>vision_agent_loop_enabled</code> và bridge đang chạy.</p>
+<div class="scroll"><table>
+<thead><tr><th>Tình huống</th><th>Hành vi</th></tr></thead>
+<tbody>
+<tr><td>File không phải xlsx/csv hợp lệ, có macro, quá hạn</td><td>Từ chối ngay, ghi lý do; không lưu file</td></tr>
+<tr><td>Map cột thiếu cột nội dung hoặc cột kết quả</td><td>Không tạo checklist</td></tr>
+<tr><td>URL đích ngoài allowlist của project</td><td>Từ chối, như mọi run khác</td></tr>
+<tr><td>Chưa đồng ý chuyển text, hoặc provider chưa cấu hình</td><td>Phân tích bị từ chối; dashboard chỉ chỗ bật; vẫn cho gán lớp bằng tay</td></tr>
+<tr><td>Model trả sai schema hai lần</td><td>Lô đó thành <b>manual</b> kèm lý do; các lô khác không bị ảnh hưởng</td></tr>
+<tr><td>Dòng kiểm có chữ trùng từ bị cấm trong source</td><td>Renderer thoát ký tự; nếu vẫn không qua bộ kiểm thì dòng báo lỗi riêng trước khi duyệt, không làm hỏng cả lô</td></tr>
+<tr><td>Resolve: phần tử không thấy hoặc khớp nhiều</td><td>Dòng được đánh dấu "cần sửa mô tả"; người duyệt sửa hoặc chuyển sang manual</td></tr>
+<tr><td>Người duyệt trùng người tải lên, hoặc thiếu quyền</td><td>Từ chối; không tạo gì</td></tr>
+<tr><td>Sửa bảng sau khi duyệt</td><td><code>plan_hash</code> đổi; khởi chạy bị từ chối cho tới khi duyệt lại</td></tr>
+<tr><td>Một lô quá 65 giây hoặc worker lỗi</td><td>Mọi dòng của lô là "lỗi chạy"; chạy lại được riêng lô đó</td></tr>
+<tr><td>Check hover trên cột mobile</td><td>"Không áp dụng", không tính là không đạt</td></tr>
+<tr><td>Dòng agent khi cờ agent tắt hoặc bridge không chạy</td><td>"Chưa chạy" kèm lý do; các dòng check vẫn chạy</td></tr>
+<tr><td>Chạy lại sau khi sửa trang</td><td>Lần chạy mới theo cùng quyết định duyệt, ghi đè kết quả dòng; lịch sử run cũ vẫn còn</td></tr>
+</tbody></table></div>
+<p><b>Hậu điều kiện:</b> mỗi dòng × viewport có đúng một trạng thái; mọi trạng thái đạt/không đạt truy được về một run và tên test; file gốc không đổi.</p>
+
+<h2 id="g"><span class="tag">G</span>Màn hình</h2>
+<div class="scroll"><table>
+<thead><tr><th>Màn</th><th>Nội dung</th><th>Trạng thái phải có</th></tr></thead>
+<tbody>
+<tr><td><code>/checklists</code></td><td>Danh sách checklist theo project, nút "Tải checklist lên". Hộp thoại: chọn project, chọn file, chọn sheet, map cột (gợi ý sẵn từ dòng tiêu đề), nhập URL đích</td><td>Đang tải, chưa có checklist, file bị từ chối (hiện lý do từ server), không quyền</td></tr>
+<tr><td><code>/checklists/[id]</code> — xem bảng</td><td>Bảng dòng kiểm: số dòng, khu vực, câu kiểm, lớp (đổi được), loại check, phần tử. Lọc theo lớp, khu vực, "cần xem". Sửa tham số trong ngăn bên. Nút "Lưu thay đổi", "Phân tích lại", "Xem phần tử đã khớp"</td><td>Đang phân tích (tiến độ theo lô), phân tích lỗi, chưa đồng ý chuyển text</td></tr>
+<tr><td>Duyệt</td><td>Tóm tắt số dòng mỗi lớp, số dòng cần sửa, số run sẽ tạo; hộp xác nhận</td><td>Không quyền, trùng người tải lên, bảng đã đổi sau duyệt</td></tr>
+<tr><td>Kết quả</td><td>Ma trận dòng × desktop/mobile, nhãn chữ kèm màu; link "Mở run" và ảnh chụp theo dòng; dòng agent có nhãn "gợi ý của agent" và link phiên; nút "Tải xlsx đã điền", "Chạy lại lô lỗi"</td><td>Đang chạy (tiến độ), có lô lỗi, chưa chạy</td></tr>
+</tbody></table></div>
+<p>Responsive: ở 390 px bảng cuộn ngang trong khung riêng, trang không cuộn ngang; sửa tham số mở ngăn toàn màn hình. A11y: mỗi ô chọn có nhãn kèm số dòng; trạng thái không chỉ bằng màu; hộp thoại giữ focus. Dashboard không tự suy quyền, chỉ phản ánh mã lỗi của control plane.</p>
+
+<h2 id="h"><span class="tag">H</span>Sơ đồ</h2>
+<pre class="mermaid">
+flowchart TD
+  U["Tải file xlsx/csv"] --> V{"File hợp lệ?"}
+  V -- không --> X["Từ chối kèm lý do"]
+  V -- có --> P["Chọn sheet, map cột, URL đích"]
+  P --> R["Đọc dòng kiểm"]
+  R --> A["Model phân loại từng dòng"]
+  A --> T["Bảng phân tích"]
+  T --> E["Người sửa lớp và tham số"]
+  E --> S["Run resolve chỉ đọc: thấy phần tử đã khớp"]
+  S --> D{"Người duyệt khác duyệt?"}
+  D -- từ chối --> E
+  D -- duyệt --> K{"Lớp của dòng"}
+  K -- check --> C["Spec xác định, chia lô khu vực x viewport"]
+  K -- agent --> G["Phiên agent_loop tuần tự, chỉ desktop"]
+  K -- manual --> M["Cần kiểm tay"]
+  C --> W["Worker Playwright"]
+  W --> Q["Kết quả từng test"]
+  G --> H2["Gợi ý của agent, không phải verdict"]
+  Q --> Z["Ma trận dòng x viewport"]
+  H2 --> Z
+  M --> Z
+  Z --> O["Tải xlsx đã điền"]
+</pre>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> parsed
+  parsed --> analyzing: yêu cầu phân tích
+  analyzing --> analyzed: xong
+  analyzing --> parsed: lỗi provider
+  analyzed --> resolved: run resolve xong
+  resolved --> analyzed: sửa bảng
+  resolved --> approved: duyệt khớp plan_hash
+  approved --> analyzed: sửa bảng sau duyệt
+  approved --> running: khởi chạy
+  running --> done: mọi lô kết thúc
+  done --> running: chạy lại
+</pre>
+
+<h2 id="i"><span class="tag">I</span>Chia phase đề xuất</h2>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>Mục tiêu</th><th>File sở hữu</th><th>Phụ thuộc</th><th>Tiêu chí xong</th><th>QA</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Tải lên, đọc file, sáu bảng</td><td><code>contracts/checklist.py</code>, <code>domain/checklist.py</code>, <code>checklist_xlsx.py</code>, <code>checklist_upload.py</code>, <code>rustfs.py</code>, <code>models.py</code>, repository, migration, <code>routes/checklists.py</code>, <code>config.py</code></td><td>—</td><td>AC1; migration lên và xuống sạch</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">2</td><td>Worker trả kết quả từng test</td><td><code>execute.ts</code>, <code>execute-results.spec.ts</code>, <code>contract.spec.ts</code></td><td>—</td><td>Spec mẫu nhiều test ra <code>runner_metadata.tests</code> đúng; artifact mang mã dòng; spike reporter JSON trong image worker</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">3</td><td>Phân tích bằng model, sửa bảng</td><td><code>contracts/checklist_analysis.py</code>, <code>agents/checklist/</code>, prompt + README, <code>checklist_analysis.py</code> (use case và route)</td><td>1</td><td>AC2</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">4</td><td>Dashboard: danh sách, tải lên, map cột</td><td><code>api-client.ts</code>, app-shell (3 file), <code>checklist-api.ts</code>, <code>checklist-types.ts</code>, <code>checklist-model.ts</code>, <code>checklists/page.tsx</code>, upload-dialog, map-columns</td><td>1</td><td>Tải file thật qua cổng 3000 thành công; 390 px không cuộn ngang</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">5</td><td>Renderer, resolve, fixture, ADR-049</td><td><code>checklist_renderer.py</code>, <code>checklist_resolve.py</code>, <code>routes/checklist_resolve.py</code>, fixture <code>task-ui</code>, ADR</td><td>2, 3</td><td>AC4; resolve trả phần tử khớp trên fixture</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">6</td><td>Duyệt, chạy lô, gom kết quả</td><td><code>checklist_execution.py</code>, <code>routes/checklist_runs.py</code></td><td>5</td><td>AC3, AC5, AC6</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">7</td><td>Xuất xlsx đã điền</td><td><code>checklist_export.py</code>, <code>routes/checklist_export.py</code></td><td>6</td><td>AC8</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">8</td><td>Dashboard: xem bảng, duyệt, kết quả</td><td><code>checklists/[id]/page.tsx</code>, review-table, row-sheet, resolve-preview, result-matrix, <code>checklist-dashboard.spec.ts</code></td><td>3, 5, 6, 7</td><td>AC9</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">9</td><td>Dòng agent (gửi phiên ngay trong request "Chạy", không có tiến trình nền riêng)</td><td><code>checklist_agent_rows.py</code></td><td>6</td><td>AC7</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">10</td><td>Check động: carousel, giả lập mạng</td><td><code>checklist_checks_dynamic.py</code></td><td>5, 6</td><td>Hai loại check chạy đúng trên fixture; người chọn được endpoint cần giả lập</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">11</td><td>Kiểm offline toàn bộ trên fixture, graph, tài liệu</td><td><code>docs/graphs/*</code>, README, báo cáo QA</td><td>1–10</td><td>AC1–9, AC11 và hồi quy đường cũ</td><td><span class="pill warn">có</span></td></tr>
+<tr><td class="num">12</td><td>Chạy thật trên mongchiton.vn (chỉ khi bạn đồng ý, ghi trong <code>plan.md</code>)</td><td>báo cáo, số đo</td><td>11</td><td>AC10; 0 dòng đạt sai khi kiểm tay 20 dòng</td><td><span class="pill warn">có</span></td></tr>
+</tbody></table></div>
+<p>Phase 1, 2 chạy song song được. Phase 4 chạy song song với 3. Phase 7, 9, 10 độc lập với nhau. Mọi phase đều đụng DB, API công khai, hành vi runner hoặc luồng UI nên đều cần QA.</p>
+<p><b>Ngoại lệ luật "một file một phase":</b> <code>api/v1/router.py</code> nhận thêm một dòng đăng ký ở mỗi phase BE có route mới (1, 3, 5, 6, 8).</p>
+
+<h2 id="j"><span class="tag">J</span>Convention &amp; Graph</h2>
+<ul>
+<li><b>Convention:</b> <code>AGENTS.md</code>, mục "Code organization rules": route chỉ gọi use case; <code>config.py</code> là nơi duy nhất đọc env; prompt ở <code>agents/prompts/</code> kèm README và version; contract chung ở <code>packages/contracts/</code>; mỗi thay đổi hành vi kèm test. Mục "Required checks" 4: giữ contract thực thi v1. Mục "Boundaries": chọn provider LLM và hạn giữ dữ liệu phải hỏi user (xem K).</li>
+<li><b>Ghi nhận, không sửa:</b> vài route cũ tự mở session DB (<code>routes/generation.py:330</code>, <code>vision.py:430</code>), trái chữ AGENTS.md. Route mới đi qua use case, không chép mẫu đó.</li>
+<li><b>Graph phải đọc:</b> <code>agent-task-draft</code>, <code>vision-agent-loop</code>, <code>playwright-vision-worker</code>, <code>vision-dashboard</code>.</li>
+<li><b>Graph lập mới ở phase 11:</b> <code>checklist-upload</code> (BE) và <code>checklist-dashboard</code> (FE). <code>execute.ts</code>, <code>app-shell.tsx</code>, <code>next.config.mjs</code> hiện chưa thuộc graph nào.</li>
+<li><b>Buộc phải lệch:</b> ADR-047 Q2 ("selector không do model viết") bị nới có chủ đích cho lớp check, ghi trong ADR-049. Đây là quyết định 2 ở mục K.</li>
+</ul>
+
+<h2 id="k"><span class="tag">K</span>Rủi ro và quyết định còn treo</h2>
+
+<div class="decide"><h3>Quyết định 1 — Model nào phân tích checklist</h3>
+<p>Đường sinh test hiện có chỉ nhận <code>codex_cli</code>, <code>huggingface</code>, <code>openrouter</code> (<code>contracts/codex_generation.py:13</code>). <code>claude_cli</code>, thứ bạn đang chạy cho agent loop, không nằm trong đó. Ba lựa chọn: (a) thêm <code>claude_cli</code> làm provider cho việc phân tích, phải sửa contract bridge và build lại <code>claude-bridge</code>; (b) HuggingFace hoặc OpenRouter gọi trực tiếp, không đụng bridge nhưng cần API key; (c) Codex qua bridge. <b>Đề xuất (a)</b> vì đó là provider duy nhất bạn chạy thật gần đây; tôi chưa kiểm máy bạn có key cho (b) hay không.</p>
+<p><span class="pill ok">Đã chốt</span> (a) thêm <code>claude_cli</code>. Consent dùng lại policy Vision của tenant cộng xác nhận ở từng lần phân tích; điểm này do phiên lập plan chọn và sẽ hỏi lại bạn khi làm phase 3.</p></div>
+
+<div class="decide"><h3>Quyết định 2 — Ai tạo locator cho check</h3>
+<p>Một check "hover logo → con trỏ bàn tay" cần tìm ra "logo". <b>Đề xuất:</b> model đề xuất mô tả theo role, tên hoặc chữ; một run chỉ đọc cho người duyệt thấy đúng phần tử nào đã khớp ở từng viewport; không thấy hoặc khớp nhiều là lỗi chạy. Cách này nới ADR-047 Q2 và không cần sửa worker. Phương án giữ nguyên Q2: worker liệt kê ứng viên, model chỉ chọn mã ứng viên; tốn thêm một phase worker và một vòng gọi model.</p>
+<p><span class="pill ok">Đã chốt</span> model đề xuất, người xác nhận qua run resolve.</p></div>
+
+<div class="decide"><h3>Quyết định 3 — Người duyệt có phải khác người tải lên</h3>
+<p>ADR-047 Q7 buộc người duyệt khác người yêu cầu và có <code>DECIDE_PROPOSAL</code>. <b>Đề xuất giữ luật này</b> (sáng nay bộ mongchiton đã duyệt bằng tài khoản thứ hai). Nếu bạn muốn một mình tự duyệt thì phải ghi ngoại lệ cho tenant_admin.</p>
+<p><span class="pill ok">Đã chốt</span> bắt buộc khác người tải lên.</p></div>
+
+<div class="decide"><h3>Chốt thêm sau khi soi plan (leader và qa, 2026-11-29)</h3>
+<ul>
+<li><span class="pill ok">Đã chốt</span> Consent phân tích: dùng lại đồng ý chuyển DOM của Vision cho <code>claude_cli</code>, cộng xác nhận ở từng lần phân tích, có audit. Không đổi contract.</li>
+<li><span class="pill ok">Đã chốt</span> Run của checklist không sinh triage và báo cáo bằng model.</li>
+<li><span class="pill ok">Đã chốt</span> Tối đa 2 run cùng lúc trên mongchiton.vn; mọi lô được tạo ngay sau duyệt.</li>
+<li><span class="pill ok">Đã chốt</span> Trước phase cuối: phase 3 được gửi tối đa 35 dòng sheet Home cho Claude; phase 5 được chạy tối đa 4 run chỉ đọc trên mongchiton.vn. Lần chạy đầy đủ (phase 12) vẫn hỏi lại.</li>
+<li>Thay đổi thiết kế theo soi plan: một dòng chỉ được tính đạt khi test có dấu "đã chạy assertion"; kết quả được chiếu khi đọc <code>GET /results</code>; dòng agent có từ khoá gửi, đăng ký, nạp, tải bị ép về manual; file gốc giữ tới khi xoá tay (không có hạn giữ); người duyệt phải khác người tải lên, người tạo, người yêu cầu phân tích và người sửa dòng.</li>
+</ul></div>
+
+<h3>Mặc định tôi sẽ dùng nếu bạn không nói khác</h3>
+<div class="scroll"><table>
+<thead><tr><th>Việc</th><th>Mặc định</th></tr></thead>
+<tbody>
+<tr><td>Chuỗi ghi vào cột kết quả khi xuất</td><td>"Đạt" · "Không có/Sai" · "Cần kiểm tay" (manual và dòng agent) · "Lỗi chạy" · "Chưa chạy" · "Không áp dụng". Sheet Home không có dropdown ràng buộc nên ghi chuỗi mới không gây cảnh báo.</td></tr>
+<tr><td>Hover trên cột mobile</td><td>"Không áp dụng"</td></tr>
+<tr><td>Link ngoài</td><td>Chỉ kiểm <code>href</code> và <code>target="_blank"</code>, không bấm</td></tr>
+<tr><td>Cỡ lô</td><td>Phase 5 đo rồi chốt; ràng buộc là trường hợp xấu nhất của một lô dưới 60 giây. Điểm xuất phát 6 test mỗi run, mỗi test tối đa 8 giây (khoảng 25 đến 60 run cho cả checklist); không nâng trần 65 giây của worker</td></tr>
+<tr><td>Bằng chứng</td><td>Ảnh chụp tự động của Playwright cho từng test; tắt trace và video khi đạt để khỏi phình kho</td></tr>
+<tr><td>Xuất khi chưa chạy</td><td>Mọi dòng kiểm chưa có kết quả ghi "Chưa chạy"; giá trị gốc ở hai cột kết quả bị thay</td></tr>
+<tr><td>Hạn kích thước file</td><td>5 MB; tối đa 500 entry, 50 MB sau giải nén</td></tr>
+<tr><td>Giữ file gốc</td><td>Tới khi xoá tay; không có hạn giữ và không có job tự xoá</td></tr>
+<tr><td>Lưu chỉnh sửa</td><td>Theo lô bằng nút "Lưu thay đổi"</td></tr>
+<tr><td>Dòng agent</td><td>Chỉ desktop; cột mobile ghi "Cần kiểm tay"</td></tr>
+</tbody></table></div>
+
+<h3>Rủi ro</h3>
+<ul>
+<li><b>Khớp nhầm phần tử.</b> Mô tả "logo" có thể khớp ảnh khác và cho kết quả đạt trên phần tử sai. Giảm bằng run resolve và mắt người duyệt; không loại bỏ được hoàn toàn.</li>
+<li><b>Bộ kiểm source chặn theo từ.</b> <code>fetch</code>, <code>process</code>, <code>net</code>… bị chặn cả trong chuỗi. Cách thoát ký tự bằng <code>\uXXXX</code> chưa được chạy thử; phase 5 phải có test riêng.</li>
+<li><b>Reporter JSON chưa thử trong image worker.</b> Phase 2 mở đầu bằng một spike nhỏ.</li>
+<li><b>Chưa có số đo thời gian.</b> Một run ước 5–15 giây, cả checklist khoảng 20–25 run; một lần gọi model chưa đo. Đều là ước lượng.</li>
+<li><b>Proxy Next với file lớn</b> và kiểu trả artifact (inline hay attachment) chưa kiểm bằng chạy thật; phase 4 và 7 phải thử.</li>
+<li><b>Tải lên production.</b> Khoảng 25 run liên tiếp mở mongchiton.vn; chạy tuần tự, một worker.</li>
+<li><b>File checklist thật không vào repo.</b> Bản dump dùng cho khảo sát đã xoá khỏi thư mục plan; test đọc file thật qua biến môi trường trỏ ra ngoài repo.</li>
+</ul>
+
+<h2 id="l"><span class="tag">L</span>Lược bỏ (YAGNI)</h2>
+<h3>Đã bỏ khỏi thiết kế</h3>
+<ul>
+<li>Bỏ parse xlsx ở trình duyệt — thêm khi cần xem trước mà không tải lên.</li>
+<li>Bỏ quyền mới trong RBAC — thêm khi cần tách người tải lên khỏi người sinh test.</li>
+<li>Bỏ phân trang và ảo hoá bảng — thêm khi checklist vượt khoảng 1000 dòng.</li>
+<li>Bỏ job tự xoá file hết hạn — thêm khi triển khai ngoài máy cục bộ.</li>
+<li>Bỏ bộ luật từ khoá tiền phân loại và cache theo hash — thêm khi chi phí gọi model thành vấn đề.</li>
+<li>Bỏ tăng trần thời gian và chạy song song trong worker — thêm khi 25 run tuần tự quá chậm.</li>
+<li>Bỏ nút "tạo draft từ dòng agent" — thêm sau khi hai bug draft F-A, F-B được sửa.</li>
+</ul>
+<h3>Đề nghị cắt (bạn quyết; chưa duyệt thì vẫn giữ)</h3>
+<ul>
+<li><b>Phase 10, check động (18 dòng):</b> giả lập mạng cần người chọn đúng endpoint cho từng dòng, carousel phụ thuộc cách trang cài autoplay. Nếu cắt, các dòng này xếp manual kèm lý do — thêm lại khi lớp check cơ bản đã chạy ổn trên mongchiton.</li>
+</ul>
+
+<p class="meta">Báo cáo khảo sát: <code>plan/20261129-0856-checklist-upload/reports/survey/be-developer.md</code>, <code>fe-developer.md</code>.</p>
+</div>

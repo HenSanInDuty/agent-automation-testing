@@ -1,0 +1,17 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+WIDTH first document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+WIDTH by600 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=600 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+WIDTH window-end document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=18936 pageHeight=19656 | scrolls-sideways-inside: div.relative.w-full.overflow-x-auto 1027>908
+COVER by-hand-note box(left,top,right,bottom)=288,619,1248,701 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+CSS-INJECTED [data-slot=table-container]{overflow-x:hidden}  (every picture and line after this shows a TRIED FIX, not the product)
+WIDTH cut-test document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=345 pageHeight=19656 | cut-off-inside: table.w-full.caption-bottom.text-sm left=314 right=1341 cut by div.relative.w-full.overflow-x-auto left=314 right=1222
+WIDTH fullpage document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=345 pageHeight=19656 | cut-off-inside: table.w-full.caption-bottom.text-sm left=314 right=1341 cut by div.relative.w-full.overflow-x-auto left=314 right=1222
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=345 pageHeight=19656 | cut-off-inside: table.w-full.caption-bottom.text-sm left=314 right=1341 cut by div.relative.w-full.overflow-x-auto left=314 right=1222

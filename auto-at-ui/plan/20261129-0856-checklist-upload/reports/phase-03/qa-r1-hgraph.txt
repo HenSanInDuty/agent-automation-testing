@@ -1,0 +1,25 @@
+  auto-at-ui/benchmark/vision/accuracy/run.py
+  auto-at-ui/tests/test_vision_handoff_repository.py
+  auto-at-ui/workers/playwright/src/contract.spec.ts
+  auto-at-ui/workers/playwright/src/execute.ts
+  apps/control-plane/agents/checklist/__init__.py
+  apps/control-plane/agents/checklist/analyzer.py
+  apps/control-plane/api/v1/dependencies/checklists.py
+  apps/control-plane/api/v1/routes/checklist_analysis.py
+  apps/control-plane/api/v1/routes/checklists.py
+  apps/control-plane/application/checklist_analysis.py
+  apps/control-plane/application/checklist_analysis_events.py
+  apps/control-plane/application/checklist_upload.py
+  apps/control-plane/application/checklist_xlsx.py
+  apps/control-plane/domain/checklist.py
+  apps/control-plane/infrastructure/persistence/checklist_repository.py
+  migrations/versions/d1f3a5c7e9b2_add_checklist_tables.py
+  packages/contracts/src/auto_at/contracts/checklist.py
+  packages/contracts/src/auto_at/contracts/checklist_analysis.py
+  plan/20261129-0856-checklist-upload/reports/survey/input/dump_xlsx.py
+  tests/checklist_workbook.py
+  tests/test_checklist_analysis_contract.py
+  … +9 file nữa (dùng --max 0 để xem hết)
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

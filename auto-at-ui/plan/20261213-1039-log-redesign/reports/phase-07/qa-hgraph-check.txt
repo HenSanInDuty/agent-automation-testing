@@ -1,0 +1,2 @@
+hgraph check — 10 graph, 748 file source
+✔ Không có vấn đề.

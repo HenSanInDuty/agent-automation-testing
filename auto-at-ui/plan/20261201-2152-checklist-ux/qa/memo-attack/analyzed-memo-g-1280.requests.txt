@@ -1,0 +1,22 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+WIDTH sheet12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3016 pageHeight=21977
+COVER row-unsaved-12 box(left,top,right,bottom)=790,215,877,238 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (1) box(left,top,right,bottom)=1086,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH table-after-12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2848 pageHeight=21977
+WIDTH sheet13 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2848 pageHeight=22006
+COVER row-unsaved-12 box(left,top,right,bottom)=790,383,877,406 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=790,505,877,528 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH table-after-13 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2970 pageHeight=22006
+COVER button:Save changes (3) box(left,top,right,bottom)=1084,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-14 box(left,top,right,bottom)=790,505,877,528 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH table-after-14 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2970 pageHeight=22019
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2970 pageHeight=22019

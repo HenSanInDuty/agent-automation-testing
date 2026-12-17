@@ -1,0 +1,32 @@
+[
+ {
+  "scene": "analyzed",
+  "tag": "memo2-find2",
+  "do": "click:button:Find the elements on the page;;select:How row 14 is checked=manual;;check:Select row 15;;wait:5000;;cover:button:Save changes (1);;coverid:row-unsaved-14;;covertext:1 row selected;;scroll:combobox:How row 14 is checked;;view:after-search;;select:How row 16 is checked=manual;;check:Select row 16;;wait:200;;cover:button:Save changes (2);;covertext:2 rows selected;;scroll:combobox:How row 15 is checked;;view:after-more"
+ },
+ {
+  "scene": "done",
+  "tag": "memo2-done",
+  "do": "scroll:tab:Plan (196);;click:tab:Plan (196);;wait:400;;scroll:table:Rows of the checklist and how each will be checked;;view:locked;;scrollid:plan-lock;;click:button:Edit the plan;;wait:400;;select:How row 12 is checked=manual;;check:Select row 13;;wait:200;;cover:button:Save changes (1);;scroll:combobox:How row 13 is checked;;view:edited;;click:button:Save changes (1);;wait:400;;dialogclick:button:Save and start a new review;;wait:2000;;scroll:combobox:How row 13 is checked;;view:saved;;select:How row 13 is checked=manual;;check:Select row 14;;wait:300;;cover:button:Save changes (1);;coverid:row-unsaved-13;;covertext:1 row selected;;scroll:combobox:How row 13 is checked;;view:after-save-edit"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "memo2-all",
+  "do": "check:Select all 196 rows shown;;wait:300;;covertext:196 rows selected;;scroll:checkbox:Select row 150;;view:all-150;;click:checkbox:Select row 150;;wait:200;;covertext:195 rows selected;;scroll:checkbox:Select row 150;;view:minus-150;;click:button:Clear selection;;wait:300;;scroll:checkbox:Select row 150;;view:cleared-150;;scroll:checkbox:Select row 12;;view:cleared-12;;check:Select row 12;;wait:200;;covertext:1 row selected;;scroll:checkbox:Select all 196 rows shown;;view:one"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "memo2-undo1",
+  "do": "check:Select row 12;;check:Select row 13;;click:button:Apply to 2 rows;;wait:200;;cover:button:Save changes (2);;click:checkbox:Select row 13;;wait:200;;covertext:1 row selected;;click:button:Undo changes in these rows;;wait:300;;cover:button:Save changes (1);;coverid:row-unsaved-13;;scroll:combobox:How row 13 is checked;;view:one-undone"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "memo2-ticks",
+  "do": "check:Select row 12;;check:Select row 13;;wait:200;;covertext:2 rows selected;;select:How row 14 is checked=manual;;wait:200;;covertext:2 rows selected;;scroll:combobox:How row 13 is checked;;view:edited;;select:How row 14 is checked=check;;wait:300;;scroll:combobox:How row 13 is checked;;view:taken-back;;scroll:group:Filter rows;;view:bar"
+ },
+ {
+  "scene": "analyzed",
+  "tag": "memo2-fix",
+  "do": "select:How row 13 is checked=agent;;wait:200;;click:button:Fix row 13;;wait:500;;fill:What should the AI agent try?, row 13=Read the footer links;;wait:300;;press:Escape;;wait:500;;cover:button:Save changes (1);;scroll:combobox:How row 13 is checked;;view:task-in-row;;select:How row 13 is checked=manual;;wait:200;;select:How row 13 is checked=agent;;wait:300;;scroll:combobox:How row 13 is checked;;view:task-kept"
+ }
+]

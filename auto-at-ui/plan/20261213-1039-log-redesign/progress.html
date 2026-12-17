@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tiến độ: Thiết kế lại log của hệ thống và worker</title>
+<meta name="claude:search" content="Trang theo dõi tiến độ của một kế hoạch bảy phase nhằm thiết kế lại log của hệ thống và worker. Có bảng trạng thái từng phase và, cho mỗi phase đã xong, danh sách file đã đổi, kết quả test, kết luận review và QA. Bố cục tài liệu một cột, hỗ trợ giao diện sáng và tối.">
+
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --text: #1d2125;
+    --muted: #5b6470;
+    --line: #dcdfe3;
+    --accent: #1f5fbf;
+    --ok-bg: #e3f4e8;   --ok-fg: #14612d;
+    --wait-bg: #eceef1; --wait-fg: #4a5360;
+    --warn-bg: #fdf0d5; --warn-fg: #7a4d00;
+    --bad-bg: #fbe3e3;  --bad-fg: #8a1f1f;
+    --code-bg: #eef0f3;
+    --add: #14612d; --del: #8a1f1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a;
+      --surface: #1c2024;
+      --text: #e6e8ea;
+      --muted: #9aa3ad;
+      --line: #313840;
+      --accent: #7db0ff;
+      --ok-bg: #173324;   --ok-fg: #7fd9a0;
+      --wait-bg: #272c32; --wait-fg: #aab3bd;
+      --warn-bg: #3a2c10; --warn-fg: #f0c874;
+      --bad-bg: #3d1b1b;  --bad-fg: #f2a3a3;
+      --code-bg: #262b31;
+      --add: #7fd9a0; --del: #f2a3a3;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 80px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  h3 { font-size: 1.02rem; margin: 26px 0 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  p { margin: 8px 0; }
+  ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  code {
+    font: 0.88em ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg); padding: 10px 12px; border-radius: 6px;
+    overflow-x: auto; font: 0.85em/1.5 ui-monospace, Consolas, monospace; margin: 8px 0;
+  }
+  pre code { background: none; padding: 0; }
+  .meta { color: var(--muted); margin: 0 0 14px; }
+  .topnote {
+    background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 6px; padding: 10px 14px; margin: 14px 0 22px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 18px 20px; margin: 20px 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; letter-spacing: .03em; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  tfoot td { font-weight: 600; border-top: 2px solid var(--line); border-bottom: 0; }
+  .add { color: var(--add); } .del { color: var(--del); }
+  .tablewrap { overflow-x: auto; }
+  .badge {
+    display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .b-wait { background: var(--wait-bg); color: var(--wait-fg); }
+  .b-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .b-bad { background: var(--bad-bg); color: var(--bad-fg); }
+  .callout { border-radius: 6px; padding: 9px 13px; margin: 10px 0; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .callout.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .callout.info { background: var(--code-bg); }
+  .callout code { background: rgba(127,127,127,.18); }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-width: 120px; }
+  .stat b { display: block; font-size: 1.4rem; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 0.82rem; }
+  nav.toc { margin: 6px 0 0; }
+  nav.toc a { margin-right: 12px; white-space: nowrap; }
+  .pending-note { color: var(--muted); font-style: italic; }
+  dl.kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; margin: 8px 0; }
+  dl.kv dt { color: var(--muted); }
+  dl.kv dd { margin: 0; }
+  @media (max-width: 640px) { dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 6px; } }
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #444; --line: #bbb; --accent: #000;
+            --code-bg: #f0f0f0; --ok-bg: #fff; --ok-fg: #000; --wait-bg: #fff; --wait-fg: #000;
+            --warn-bg: #fff; --warn-fg: #000; --bad-bg: #fff; --bad-fg: #000; --add: #000; --del: #000; }
+    body { font-size: 11pt; }
+    main { max-width: none; padding: 0; }
+    .card { break-inside: auto; border-color: #888; }
+    h2, h3 { break-after: avoid; }
+    tr { break-inside: avoid; }
+    .badge { border: 1px solid #000; }
+    .callout { border: 1px solid #888; }
+    nav.toc { display: none; }
+    a { text-decoration: none; }
+    pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Tiến độ: Thiết kế lại log của hệ thống và worker</h1>
+  <p class="meta">Plan <code>20261213-1039-log-redesign</code> · tạo 2026-12-13 · nhánh <code>feat/agent-live-display</code> · 7 phase, chạy từng phase một.</p>
+  <div class="topnote">
+    Trang phạm vi và luồng đã duyệt:
+    <a href="https://claude.ai/artifact/2bmrjzwAU2xbVD81WycegF">https://claude.ai/artifact/2bmrjzwAU2xbVD81WycegF</a>
+    (nguồn: <a href="impact.html"><code>impact.html</code></a>). Kế hoạch đầy đủ: <a href="plan.md"><code>plan.md</code></a>.
+  </div>
+</header>
+
+<section id="tong-quan" class="card">
+  <h2>Trạng thái tổng</h2>
+  <div class="summary">
+    <div class="stat"><b>7 / 7</b><span>phase hoàn tất</span></div>
+    <div class="stat"><b>0</b><span>phase chưa bắt đầu</span></div>
+    <div class="stat"><b>Chờ user</b><span>ngoại lệ trace draft-run</span></div>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Tên</th><th>Trạng thái</th><th>Phụ thuộc</th><th>Owner</th><th>QA</th></tr>
+    </thead>
+    <tbody>
+      <tr id="row-1"><td>1</td><td><a href="#phase-1">Log stdout của control-plane, temporal-worker, bridge</a></td><td><span class="badge b-ok">completed</span></td><td>—</td><td>be-developer</td><td>required (PASS)</td></tr>
+      <tr id="row-2"><td>2</td><td><a href="#phase-2">Worker Playwright: log và mặc định bằng chứng</a></td><td><span class="badge b-ok">completed</span></td><td>—</td><td>both</td><td>required (PASS)</td></tr>
+      <tr id="row-3"><td>3</td><td><a href="#phase-3">Ống thu log tới Loki</a></td><td><span class="badge b-ok">completed</span></td><td>1, 2</td><td>be-developer</td><td>required (PASS)</td></tr>
+      <tr id="row-4"><td>4</td><td><a href="#phase-4">Sự kiện tiến độ và audit phía server</a></td><td><span class="badge b-ok">completed</span></td><td>—</td><td>be-developer</td><td>required (PASS)</td></tr>
+      <tr id="row-5"><td>5</td><td><a href="#phase-5">Timeline và nhịp làm mới của dashboard</a></td><td><span class="badge b-ok">completed</span></td><td>4</td><td>fe-developer</td><td>required (PASS)</td></tr>
+      <tr id="row-6"><td>6</td><td><a href="#phase-6">Sửa job dọn artifact</a></td><td><span class="badge b-ok">completed</span></td><td>1, 4</td><td>be-developer</td><td>required (PASS)</td></tr>
+      <tr id="row-7"><td>7</td><td><a href="#phase-7">Đo lại, ADR, hồi quy</a></td><td><span class="badge b-ok">completed</span></td><td>1–6</td><td>both</td><td>required (PASS, r2)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="meta">Tên, phụ thuộc, owner lấy từ bảng "Phase" trong <code>plan.md</code>.</p>
+  <nav class="toc" aria-label="Mục lục">
+    <a href="#phase-1">Phase 1</a><a href="#phase-2">Phase 2</a><a href="#phase-3">Phase 3</a><a href="#phase-4">Phase 4</a><a href="#phase-5">Phase 5</a><a href="#phase-6">Phase 6</a><a href="#phase-7">Phase 7</a>
+  </nav>
+</section>
+
+<!-- ============================================================ PHASE 1 -->
+<section id="phase-1" class="card">
+  <h2>Phase 1 — Log stdout của control-plane, temporal-worker, bridge <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Log stdout của ba service Python chỉ còn dòng có ích: một dòng mỗi request có đủ trường chẩn đoán, không còn dòng healthcheck và dòng INFO của thư viện HTTP, mọi dòng lỗi có loại lỗi (<code>error_type</code>).</p>
+  <p>Số đo nền (9 giờ): control-plane 8 820 dòng, trong đó 5 892 là <code>/healthz</code> và 244 là <code>httpx</code>; temporal-worker 726 dòng, 590 là <code>httpx</code>.</p>
+  <dl class="kv">
+    <dt>Implement</dt><dd>be-developer (vòng 1, <a href="reports/phase-01/be-developer-r1.md"><code>be-developer-r1.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-01/leader-r1.md"><code>leader-r1.md</code></a>)</dd>
+    <dt>QA</dt><dd>qa (<a href="reports/phase-01/qa-r1.md"><code>qa-r1.md</code></a>)</dd>
+    <dt>Rebuild / bằng chứng Linux</dt><dd>phiên chính (rebuild <code>control-plane</code>, <code>temporal-worker</code>; chạy test bridge trong container Linux)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-01-stdout-python.md"><code>phase-01-stdout-python.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> (repo gốc là <code>agent-at</code>, đường dẫn tính từ <code>auto-at-ui/</code>). Không tạo file mới nào ngoài danh sách phase; <code>checklist_analysis_events.py</code> là file đã có sẵn nhưng chưa được track trong git.</p>
+  <div class="callout warn">
+    Số +/− <strong>chưa tách riêng phần của phase 1</strong>: cây làm việc đang có thay đổi chưa commit của nhánh. Một phần diff của
+    <code>temporal_worker.py</code>, <code>temporal.py</code> và <code>claude_process.py</code> là thay đổi sẵn có
+    (<code>checklist_analysis_processor</code> / <code>build_worker</code>, <code>SqlAlchemyCatalogRepository</code>, <code>getattr(output, "outcome", None)</code>);
+    developer sửa chồng lên, không hoàn tác. Leader xác nhận các hunk đó không thuộc phase.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/main.py</code></td><td>sửa</td><td class="num add">+41</td><td class="num del">−6</td><td>Middleware: <code>perf_counter</code>, <code>duration_ms</code>, <code>method</code>, <code>route</code>, <code>path</code>; bỏ dòng <code>/healthz</code> &lt; 400; <code>api.request.failed</code> có <code>error_type</code>; helper <code>_route_template</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/observability/logging.py</code></td><td>sửa</td><td class="num add">+9</td><td class="num del">−1</td><td><code>httpx</code>/<code>httpcore</code> đặt WARNING; <code>uvicorn.access</code> xoá handler và <code>propagate=False</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code> *</td><td>sửa</td><td class="num add">+64</td><td class="num del">−21</td><td><code>error_type</code> cho 3 dòng lỗi (outbox, retention, debug-evidence); <code>artifact.retention.completed</code> ghi mọi vòng.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal.py</code> *</td><td>sửa</td><td class="num add">+5</td><td class="num del">−1</td><td><code>artifact.promotion_failed</code> có <code>error_type</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/codex_bridge/claude_process.py</code> *</td><td>sửa</td><td class="num add">+22</td><td class="num del">−14</td><td>3 dòng JSON-trong-message chuyển sang <code>log_event</code>: <code>claude.process.proposal</code>, <code>.rejected</code>, <code>.invalid_response</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/codex_bridge/process.py</code></td><td>sửa</td><td class="num add">+19</td><td class="num del">−14</td><td>2 dòng chuyển sang <code>log_event</code>: <code>codex.process.rejected</code>, <code>codex.process.invalid_response</code>.</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_analysis_events.py</code></td><td>sửa (file chưa track)</td><td class="num" colspan="2">không tách được<br><small>(cả file 207 dòng là untracked)</small></td><td><code>logger.exception</code> đổi thành <code>logger.error</code> kèm <code>extra</code> (<code>event</code>, <code>analysis_id</code>, <code>error_type</code>), event <code>checklist.analysis.batch_crashed</code>.</td></tr>
+      <tr><td><code>tests/test_health.py</code></td><td>sửa</td><td class="num add">+99</td><td class="num del">−0</td><td>6 test mới (route đủ tiền tố, đoạn tiền tố trùng giá trị tham số, 404 <code>unmatched</code>, <code>/healthz</code> 200 vs 405, exception không lộ message).</td></tr>
+      <tr><td><code>tests/test_telemetry.py</code></td><td>sửa</td><td class="num add">+255</td><td class="num del">−0</td><td>8 test mới: <code>configure_logging</code> qua stdout thật, vòng retention (lỗi, 0/0, 3/1), <code>error_type</code> của outbox, debug-evidence, promotion, checklist.</td></tr>
+      <tr><td><code>tests/test_codex_bridge_process.py</code></td><td>sửa</td><td class="num add">+33</td><td class="num del">−1</td><td>Sửa khẳng định dòng 98 sang trường của bản ghi; thêm 1 test Claude (2 case): giá trị ở cấp một, không có JSON trong message.</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 9 file đã track</td><td class="num add">+547</td><td class="num del">−58</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta">* Có lẫn thay đổi sẵn có chưa commit của nhánh (xem ghi chú phía trên). Tổng 547/58 là cộng các số trong bảng.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng. Không schema, không migration, không biến môi trường mới. Chữ ký <code>configure_logging</code>, <code>log_event</code>, <code>redact</code>, <code>JsonFormatter</code> không đổi.</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết ca test: <a href="qa/phase-01/test-cases.md"><code>qa/phase-01/test-cases.md</code></a>; báo cáo QA: <a href="qa/phase-01/test-report.md"><code>qa/phase-01/test-report.md</code></a>.</p>
+
+  <p><strong>Ruff</strong> (developer và leader, cùng kết quả):</p>
+<pre><code>uv run ruff check apps/control-plane tests/test_telemetry.py tests/test_health.py tests/test_codex_bridge_process.py
+All checks passed!</code></pre>
+
+  <p><strong>Nhóm test của developer</strong> (host Windows, Postgres 55437 không chạy nên phần lớn test dùng DB bị skip):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Nhóm</th><th>Kết quả</th><th>Thời gian</th></tr></thead>
+    <tbody>
+      <tr><td>A: test_telemetry, test_health, test_codex_bridge_process, test_claude_bridge, test_agent_loop_bridge, … (17 file)</td><td>256 passed, 28 skipped</td><td class="num">45 s</td></tr>
+      <tr><td>B: test_agent_task_draft_*, test_qa_*, test_checklist_analysis_routes, test_run_routes, test_dashboard_route_contracts, … (12 file)</td><td>214 passed, 174 skipped, 3 xfailed</td><td class="num">6 phút 9 giây</td></tr>
+      <tr><td>Leader chạy lại 3 file của phase (<code>CODEX_BRIDGE_ENABLED=false</code>)</td><td>29 passed, 16 skipped, 1 warning</td><td class="num">5,56 s</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Hai test bridge là posix-only nên bị skip trên Windows (16 skipped ở dòng leader). Developer chạy bản giả lập <code>killpg</code> được 6 passed; bằng chứng thật nằm ở dòng dưới.</p>
+
+  <p><strong>Container Linux</strong> (<a href="reports/phase-01/linux-bridge-tests.txt"><code>linux-bridge-tests.txt</code></a>):</p>
+<pre><code>25 passed in container Linux (auto-at-ui-control-plane venv + pytest via pip --target): tests/test_codex_bridge_process.py, 0 skipped.</code></pre>
+
+  <p><strong>QA live</strong> (control-plane và temporal-worker đã rebuild bằng code phase 1, <code>StartedAt</code> 12:20:23Z):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Idle: 10 phút 40 giây không ai gọi API</td><td>0 dòng mới sau lúc khởi động (tổng 6 dòng, đều lúc khởi động); ngưỡng của phase: không quá 1</td></tr>
+      <tr><td><code>/healthz</code> (~65 lần healthcheck + 1 curl tay)</td><td><code>grep -c healthz</code> = 0 (mốc cũ: 2 dòng mỗi lần)</td></tr>
+      <tr><td><code>uvicorn.access</code></td><td>0 dòng; dòng <code>uvicorn.error</code> lúc khởi động vẫn còn, đúng thiết kế</td></tr>
+      <tr><td>16 request (14 GET, 1 SSE, 1 POST)</td><td>Mỗi request đúng một dòng <code>api.request.completed</code>; 14/14 dòng kiểm đủ <code>method</code>, <code>route</code>, <code>path</code>, <code>status_code</code>, <code>duration_ms</code> (int), <code>correlation_id</code>; 14 correlation_id khác nhau</td></tr>
+      <tr><td>Route có tham số, 404, query string</td><td><code>/api/v1/runs/{run_id}</code> (đủ tiền tố); 404 không có route là <code>unmatched</code>; <code>?token=SECRETQUERY</code> không lọt vào log (<code>grep -c</code> = 0)</td></tr>
+      <tr><td>SSE <code>curl --max-time 4</code></td><td>1 dòng, 200, <code>duration_ms</code> = 37 dù kết nối kéo 4,011 s (đo tới khi trả header, đúng thiết kế)</td></tr>
+      <tr><td>Bị từ chối quyền</td><td>401 (dùng thay 403), có đúng một dòng</td></tr>
+      <tr><td>temporal-worker</td><td><code>"event":"httpx"</code> = 0; <code>artifact.retention.failed</code> có <code>"error_type":"AttributeError"</code> (1 dòng lúc khởi động, không lặp)</td></tr>
+      <tr><td>Tổng kết QA</td><td>pass 22 / fail 0 (2 tiêu chí chưa kiểm được live, không tính)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>Mốc hỏng sẵn trước phase 1</strong> (<a href="reports/phase-01/test-baseline.md"><code>test-baseline.md</code></a>; không tính là lỗi do plan): 1 ruff, 3 pytest, 2 test worker.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Bộ</th><th>Mốc</th><th>Test hỏng sẵn</th></tr></thead>
+    <tbody>
+      <tr><td><code>uv run ruff check .</code></td><td>1 lỗi</td><td>E501 <code>benchmark/vision/accuracy/run.py:292</code> (104 &gt; 100)</td></tr>
+      <tr><td><code>uv run pytest</code></td><td>3 failed, 4261 passed, 39 skipped, 4 xfailed (47m43s)</td><td><code>test_checklist_analysis_contract.py::…[changes0]</code>, <code>test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check</code>, <code>test_vision_benchmark.py::test_gehihi_manifest_provenance_and_mocked_response_gates</code></td></tr>
+      <tr><td><code>workers/playwright</code> <code>playwright test</code></td><td>2 failed, 695 passed, 336 skipped</td><td><code>src/execute-results.spec.ts:79</code>, <code>src/vision-agent-mode.qa.spec.ts:217</code></td></tr>
+      <tr><td><code>workers/playwright</code> <code>tsc --noEmit</code></td><td>sạch</td><td>—</td></tr>
+      <tr><td><code>apps/dashboard</code> <code>npm test</code></td><td>236 pass, 0 fail</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout info">
+    Chưa chạy lại sau phase 1: bộ <code>uv run pytest</code> đầy đủ, test dùng DB (174 skipped ở nhóm B), <code>workers/playwright</code>, <code>apps/dashboard</code>
+    (phase này không đụng hai thư mục sau). Developer, leader và QA đều không có test hỏng mới trong phần đã chạy; so sánh toàn bộ với mốc (tiêu chí 12) để phase 7.
+  </div>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> (leader xác nhận khớp): <code>main.py</code> chỉ thêm trường vào middleware có sẵn, không biến môi trường mới, mỗi thay đổi hành vi kèm test; giữ <code>correlation_id</code> (mục "Required checks", điểm 6).</p>
+  <div class="callout warn">
+    <strong>Lệch nhỏ:</strong> <code>checklist.analysis.batch_crashed</code> dùng <code>logger.error(..., extra={...})</code> thay vì <code>log_event</code>, vì <code>application/</code> không import <code>infrastructure/</code> theo "Code organization rules"
+    (mẫu <code>extra={"event": ...}</code> có sẵn ở <code>application/codex_candidates.py:245</code>; <code>JsonFormatter</code> vẫn redact mọi trường extra). Leader chấp nhận, kèm lưu ý rằng đây không phải ràng buộc cứng vì vài file trong <code>application/</code> đã import <code>infrastructure</code>.
+  </div>
+  <p>Hai điểm khác phase doc, đều đã ghi trong báo cáo developer: <code>route</code> thay giá trị tham số từ phải sang trái (tránh thay nhầm đoạn tiền tố trùng giá trị, có test); tên event bridge mới <code>codex.process.*</code>, <code>claude.process.*</code> (không trùng event cũ).</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "10 graph, 745 file source / Không có vấn đề." (developer, leader, QA đều đo).</li>
+    <li>Không thêm hay xoá file, không đổi quan hệ import giữa các module dự án nên không cần <code>hgraph add</code>.</li>
+    <li><code>apps/control-plane/main.py</code> chưa thuộc graph nào (đề xuất lập graph "control-plane-api" khi cần).</li>
+    <li><code>hgraph check --changed</code> exit 1 với 202 file chưa commit của cả nhánh: false positive đã biết với file tracked chưa commit, không do phase 1.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới: không có (kể cả test).</li>
+    <li>Helper mới duy nhất ở code chạy thật: <code>_route_template</code> trong <code>main.py</code> (shrink note của leader: 15 dòng, có thể ngắn hơn nếu bỏ bảo vệ đoạn tiền tố trùng giá trị; giữ nguyên vì hành vi đúng và có test).</li>
+    <li>Fixture <code>fresh_logging</code> trong <code>tests/test_telemetry.py</code> (shrink note: ~25 dòng lưu/khôi phục 6 logger và root; bắt buộc vì <code>configure_logging</code> chạy một lần mỗi tiến trình).</li>
+    <li>Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới. Báo cáo không nêu comment <code>ponytail:</code> mới trong code.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS</span>
+    — không có mục BLOCKING.
+  </p>
+  <p><strong>OPTIONAL của leader (không chặn):</strong> <code>checklist_analysis_events.py:88</code> chưa đưa <code>correlation_id</code> vào <code>extra</code> dù biến đã có sẵn trong phạm vi hàm; dòng crash đang không có correlation_id (không hồi quy, dòng cũ cũng không có). Thêm <code>"correlation_id": str(correlation_id)</code> là một dòng.</p>
+
+  <p><strong>QA chưa test được:</strong></p>
+  <ul>
+    <li><code>httpx</code> dưới tải thật ở temporal-worker: lúc đo không có hoạt động HTTP nào, 0 dòng chỉ chứng minh lúc rảnh (không có phiên vision, không được chạy trên mongchiton.vn).</li>
+    <li>403 thật: dùng 401 thay thế (nhánh 4xx dùng chung đường code).</li>
+    <li><code>api.request.failed</code> live: không gây được exception chưa bắt mà không sửa code; chỉ có unit test của developer.</li>
+    <li><code>artifact.retention.completed</code>: chưa có vòng thành công vì job lỗi <code>AttributeError</code>.</li>
+    <li>Bridge: container chưa rebuild (<code>auto-at-ui-claude-bridge-1</code> chạy bản cũ); chỉ có 25 passed trong container Linux của test process.</li>
+    <li>Đo 60 phút của tiêu chí 1: thuộc phase 7.</li>
+  </ul>
+
+  <p><strong>Việc cần làm tiếp:</strong></p>
+  <ul>
+    <li>Phase 6 phải tái hiện <code>AttributeError</code> của <code>artifact.retention.failed</code>: log không chứa tên thuộc tính vì phase 1 cố ý không ghi message. Cần chạy trực tiếp vòng retention (hoặc tạm bật traceback ở dev).</li>
+    <li>Phase 7: kiểm lại <code>"event":"httpx"</code> = 0 ở worker dưới tải thật, rebuild bridge, so toàn bộ test với mốc.</li>
+    <li>Phase kế: <a href="#phase-2">phase 2</a>.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ PHASE 2-7 -->
+<section id="phase-2" class="card">
+  <h2>Phase 2 — Worker Playwright: log và mặc định bằng chứng <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Worker Playwright bớt dòng info không cần, <code>runner.execution.completed</code> có <code>duration_ms</code>, và mặc định bằng chứng đổi: run pass chỉ giữ ảnh chụp cuối, run hỏng giữ trace, video và ảnh chụp. Mặc định đổi ở ba nơi cùng lúc: contract (<code>ArtifactPolicy</code>), worker (<code>execute.ts</code>) và dashboard (<code>projects/page.tsx</code>).</p>
+  <dl class="kv">
+    <dt>Implement (backend, worker)</dt><dd>be-developer (<a href="reports/phase-02/be-developer-r1.md"><code>be-developer-r1.md</code></a>)</dd>
+    <dt>Sửa spec theo mặc định mới</dt><dd>be-developer-junior (<a href="reports/phase-02/be-developer-r1b.md"><code>be-developer-r1b.md</code></a>)</dd>
+    <dt>Implement (dashboard)</dt><dd>fe-developer-junior (<a href="reports/phase-02/fe-developer-r1.md"><code>fe-developer-r1.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-02/leader-r1.md"><code>leader-r1.md</code></a>)</dd>
+    <dt>QA</dt><dd>qa (<a href="reports/phase-02/qa-r1.md"><code>qa-r1.md</code></a>)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-02-worker-evidence.md"><code>phase-02-worker-evidence.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> (đường dẫn tính từ <code>auto-at-ui/</code>). Không tạo file mới nào.</p>
+  <div class="callout warn">
+    Số +/− <strong>chưa tách riêng phần của phase 2</strong> cho <code>execute.ts</code> và <code>contract.spec.ts</code>: hai file này có thay đổi sẵn có chưa commit của nhánh (gate, JSON report, test shape checklist), nên +/− gồm cả phần đó. Developer sửa chồng lên, không hoàn tác; leader chỉ review phần phase 2.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>workers/playwright/src/execute.ts</code> *</td><td>sửa</td><td class="num add">+164</td><td class="num del">−14</td><td>Xoá 3 <code>logEvent</code> info (<code>runner.step.completed</code>, <code>runner.evidence.collection_started</code>, <code>runner.evidence.collection_completed</code>; <code>runnerLog.record</code> giữ). Mặc định trace/video <code>?? true</code> thành <code>?? false</code>. Tách <code>playwrightEvidenceModes(policy)</code>.</td></tr>
+      <tr><td><code>workers/playwright/src/server.ts</code></td><td>sửa</td><td class="num add">+2</td><td class="num del">−1</td><td><code>runner.execution.completed</code> thêm <code>duration_ms</code>.</td></tr>
+      <tr><td><code>workers/playwright/src/vision-http.ts</code></td><td>sửa</td><td class="num add">+8</td><td class="num del">−1</td><td>Thêm <code>isExpectedStreamRefusal</code>; <code>vision.request_rejected</code> của <code>live_screen_stream</code> với <code>session_busy</code>/<code>session_unavailable</code> ghi mức info, từ chối khác vẫn warn.</td></tr>
+      <tr><td><code>packages/contracts/src/auto_at/contracts/execution.py</code></td><td>sửa</td><td class="num add">+4</td><td class="num del">−4</td><td><code>trace_on_success</code>, <code>video_on_success</code> mặc định <code>False</code>; <code>screenshot_on_success</code> giữ <code>True</code>; viết lại comment.</td></tr>
+      <tr><td><code>apps/control-plane/application/generation.py</code></td><td>sửa</td><td class="num add">+3</td><td class="num del">−1</td><td>Dòng 377-379: <code>ArtifactPolicy(trace_on_success=True)</code> kèm comment ngoại lệ (xem mục chờ xác nhận).</td></tr>
+      <tr><td><code>apps/dashboard/app/projects/page.tsx</code></td><td>sửa</td><td class="num add">+1</td><td class="num del">−1</td><td>Hằng <code>artifactPolicy</code>: <code>trace_on_success</code>, <code>video_on_success</code> từ <code>true</code> sang <code>false</code>.</td></tr>
+      <tr><td><code>apps/dashboard/app/run-api.test.ts</code></td><td>sửa</td><td class="num add">+14</td><td class="num del">−0</td><td>1 test mới: đọc literal <code>artifactPolicy</code> trong <code>projects/page.tsx</code> và khẳng định 6 cờ.</td></tr>
+      <tr><td><code>workers/playwright/src/observability.spec.ts</code></td><td>sửa</td><td class="num add">+79</td><td class="num del">−3</td><td>4 test mới (steps mode, Chromium thật trên host).</td></tr>
+      <tr><td><code>workers/playwright/src/vision-observability.spec.ts</code></td><td>sửa</td><td class="num add">+45</td><td class="num del">−1</td><td>2 test mới (<code>live_screen_stream</code> info/warn, <code>isExpectedStreamRefusal</code>).</td></tr>
+      <tr><td><code>workers/playwright/src/contract.spec.ts</code> *</td><td>sửa</td><td class="num add">+40</td><td class="num del">−1</td><td>1 test mới cho <code>playwrightEvidenceModes</code>; import thêm hàm này.</td></tr>
+      <tr><td><code>tests/test_execution_contract_fixtures.py</code></td><td>sửa</td><td class="num add">+28</td><td class="num del">−0</td><td>2 test mới: mặc định <code>ArtifactPolicy()</code>; fixture nêu rõ policy thì giữ nguyên.</td></tr>
+      <tr><td><code>tests/test_agent_task_review_guards.py</code></td><td>sửa</td><td class="num add">+34</td><td class="num del">−0</td><td>1 test mới <code>test_the_verification_run_keeps_its_trace_when_it_passes</code> (không cần Postgres).</td></tr>
+      <tr><td><code>workers/playwright/src/execute-results.spec.ts</code></td><td>sửa (file chưa track)</td><td class="num" colspan="2">không tách được<br><small>(cả file 199 dòng là untracked)</small></td><td>Dòng 165-203: danh sách kind kỳ vọng của run pass đổi thành <code>playwright-2</code>, <code>playwright-3</code>, thêm khẳng định không có <code>trace</code>/<code>video</code>; thêm 1 test bật rõ <code>trace_on_success</code>/<code>video_on_success</code>.</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 12 file đã track</td><td class="num add">+422</td><td class="num del">−27</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta">* Có lẫn thay đổi sẵn có chưa commit của nhánh. Tổng 422/27 là cộng các số trong bảng.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không schema, không migration. Hệ quả dữ liệu: run pass không còn dòng <code>artifacts</code> loại <code>trace</code> và <code>video</code> (QA đo: 9 dòng cho run pass, so với 11 dòng cho run hỏng).</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết ca test: <a href="qa/phase-02/test-cases.md"><code>qa/phase-02/test-cases.md</code></a>; báo cáo QA: <a href="qa/phase-02/test-report.md"><code>qa/phase-02/test-report.md</code></a>.</p>
+
+  <p><strong>Developer và leader</strong> (host Windows, Postgres tạm không chạy nên test dùng DB bị skip):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Lệnh</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td><code>npx tsc --noEmit</code> (workers/playwright)</td><td>exit 0, không in gì</td></tr>
+      <tr><td>Worker: <code>observability.spec.ts</code>, <code>vision-observability.spec.ts</code>, <code>contract.spec.ts</code></td><td>38 passed, 1 skipped (9,8 s); skip duy nhất cần <code>/ms-playwright</code>, chỉ có trong container</td></tr>
+      <tr><td>Worker: <code>execute-results.spec.ts</code>, <code>execute-results.qa.spec.ts</code>, <code>qa-screen-stream.spec.ts</code>, <code>run-gate.spec.ts</code></td><td>31 passed, 7 skipped, 1 failed (<code>execute-results.spec.ts:79</code>, lỗi sẵn có của mốc)</td></tr>
+      <tr><td>pytest nhóm 1 (fixtures, review guards, preflight, contracts, transport, telemetry)</td><td>57 passed, 21 skipped</td></tr>
+      <tr><td>pytest nhóm 2 (compose, report contract, retention, checklist, draft, route contracts)</td><td>152 passed, 72 skipped</td></tr>
+      <tr><td>Leader chạy lại 2 file Python của phase</td><td>13 passed, 21 skipped</td></tr>
+      <tr><td><code>apps/dashboard</code> <code>npm test</code></td><td>237 pass, 0 fail (mốc 236, thêm 1 test); <code>npm run typecheck</code> exit 0; eslint hai file đã sửa exit 0</td></tr>
+      <tr><td><code>uv run ruff check .</code></td><td>1 lỗi duy nhất: E501 <code>benchmark/vision/accuracy/run.py:292</code> (sẵn có trong mốc); file đã sửa sạch</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Bốn test steps mode mới chạy Chromium thật trên host (không skip): run pass mặc định không có <code>trace</code>/<code>video</code> và không còn file <code>.webm</code> tạm; run hỏng có <code>trace</code>, <code>video</code>, <code>screenshot</code>; policy bật rõ thì có cả hai; stdout không còn <code>runner.step.completed</code>/<code>runner.evidence.*</code> nhưng <code>runner-log.jsonl</code> vẫn đủ ba sự kiện.</p>
+
+  <p><strong>QA live</strong> (stack local; <code>playwright-worker</code>, <code>control-plane</code>, <code>dashboard</code> đã rebuild; đích chỉ <code>http://task-target:7300/todos</code>):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Run pass (<code>0e879ac6-…</code>)</td><td>9 artifact: trace 0, video 0, ảnh chụp 1, runner-log 1, manifest 1; zip 9 mục; thư mục <code>video/</code> trong staging rỗng</td></tr>
+      <tr><td>2 run hỏng (<code>2ae5b46d-…</code>, <code>55c15623-…</code>)</td><td>11 artifact mỗi run, trong đó trace 1, video 1, ảnh chụp 1</td></tr>
+      <tr><td><code>POST /runs</code> không có <code>artifact_policy</code></td><td>trả <code>trace_on_success:false</code>, <code>video_on_success:false</code>, <code>screenshot_on_success:true</code></td></tr>
+      <tr><td>Log worker</td><td><code>grep -c "runner.step.completed\|runner.evidence"</code> = 0; <code>duration_ms</code> = 683 / 3746 / 1737</td></tr>
+      <tr><td>Từ chối <code>screen-stream</code></td><td><code>session_unavailable</code> 422 ở info; sai secret 401 ở warn; <code>session_busy</code> ở info (qua <code>qa-screen-stream.spec.ts</code> trong container)</td></tr>
+      <tr><td>Bundle dashboard đã build</td><td>chứa <code>trace_on_success:!1,video_on_success:!1</code></td></tr>
+      <tr><td>Test trong container worker (có <code>/ms-playwright</code>)</td><td><code>execute-results.spec.ts</code> bản cây làm việc 10/10; <code>contract.spec.ts</code> 19/19 (fixture chép vào <code>/tmp</code> của container, đã xoá); <code>qa-screen-stream.spec.ts</code> 7/7</td></tr>
+      <tr><td>Tổng kết QA</td><td>28 case chạy: pass 25, fail 0, 3 chỉ ghi nhận (TC-10, TC-15, TC-28)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Mốc hỏng sẵn</strong> (<a href="reports/phase-01/test-baseline.md"><code>test-baseline.md</code></a>): <code>execute-results.spec.ts:79</code> vẫn hỏng, đúng như mốc; E501 của ruff vẫn là lỗi duy nhất. Không có test hỏng mới trong phần đã chạy. Image worker hiện chứa bản <code>execute-results.spec.ts</code> cũ (build trước vòng sửa spec): bản cũ hỏng ở dòng 165, đúng dự đoán; lần rebuild sau sẽ có bản mới.</p>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> mục "Required checks" điểm 4 (leader xác nhận khớp): contract <code>TestExecutionRequest</code>/<code>TestExecutionResult</code> không đổi ngoài giá trị mặc định của <code>ArtifactPolicy</code>; không thêm hay bớt trường, <code>contract_version</code> vẫn <code>"v1"</code>, fixture <code>execution-v1/*.json</code> không đổi và vẫn qua test. Không lệch convention nào.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "10 graph, 745 file source / Không có vấn đề." (developer, leader, QA đều đo).</li>
+    <li>Không thêm hay xoá file, không đổi quan hệ import nên không cần <code>hgraph add</code>; mọi file phase 2 đã thuộc ít nhất một graph (QA đã grep).</li>
+    <li><code>hgraph check --changed</code> exit 1 với 212 file chưa commit của cả nhánh: false positive đã biết với file tracked chưa commit, không do phase 2.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới: không có (kể cả test).</li>
+    <li><code>isExpectedStreamRefusal</code> (<code>vision-http.ts</code>): shrink note của leader, hàm export chỉ dùng một chỗ cộng test; có thể inline một điều kiện, nhưng test trực tiếp cho <code>session_busy</code> cần nó nên giữ.</li>
+    <li><code>playwrightEvidenceModes</code> (<code>execute.ts</code>): shrink note của leader, tách ra để test được vì config sinh ra bị xoá ngay và host không chạy được chế độ source; ba dòng cũ gom thành hàm, hành vi không đổi.</li>
+    <li>Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới.</li>
+    <li>Gợi ý ngoài phạm vi: <code>runner.browser.started</code> (<code>execute.ts:499</code>) còn ghi ở cả stdout (info) và runner-log. Xoá một dòng <code>logEvent</code> sẽ đạt mục tiêu giảm log triệt để hơn; phase doc chỉ liệt kê ba sự kiện nên chưa làm.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS</span>
+    — không có mục BLOCKING, không có FAIL.
+  </p>
+
+  <div class="callout warn">
+    <strong>Ngoại lệ chờ user xác nhận:</strong> <code>generation.py:379</code> giữ <strong>trace</strong> khi pass cho run kiểm chứng bản nháp (<code>ArtifactPolicy(trace_on_success=True)</code>); video vẫn theo mặc định mới (tắt khi pass). Đây là ngoại lệ so với quyết định "chỉ giữ khi run hỏng", leader đã xem và không coi là lỗi. Nếu user từ chối: xoá đối số <code>trace_on_success=True</code> (về <code>ArtifactPolicy()</code>) và xoá test <code>test_the_verification_run_keeps_its_trace_when_it_passes</code>.
+  </div>
+
+  <p><strong>Chưa kiểm:</strong></p>
+  <ul>
+    <li>Trang chi tiết run (<code>/runs/{id}</code>) và <code>/projects</code> bằng mắt: dashboard đòi đăng nhập, QA không có tài khoản. Đã thay bằng API (mọi endpoint trang dùng trả 200, danh sách artifact và zip đúng), code và bundle đã build. Rủi ro còn lại: giao diện thật khi thiếu trace/video.</li>
+    <li>Run kiểm chứng bản nháp giữ trace khi pass: cần LLM và luồng duyệt, chỉ có unit test.</li>
+    <li><code>session_busy</code> qua phiên vision thật của stack: thay bằng spec trong container.</li>
+    <li><code>duration_ms</code> của <code>server.ts</code> không có unit test riêng (server mở cổng khi import); chỉ kiểm qua <code>docker logs</code> ở QA.</li>
+  </ul>
+
+  <p><strong>Việc cần làm tiếp:</strong></p>
+  <ul>
+    <li>Phase 7: đóng dấu lại <code>benchmark/vision/codex/manifest.json</code> (hash lệch vì <code>vision-http.ts</code> và <code>vision-observability.spec.ts</code> nằm trong <code>sources</code> và đã đổi).</li>
+    <li>Dữ liệu QA còn trong database local (1 project, 2 test case, 3 run), chưa dọn.</li>
+    <li>Quan sát của QA (chỉ là chữ, không chặn): mô tả mục Artifacts ở trang chi tiết run (<code>artifacts-section.tsx</code>) vẫn nhắc video và trace kể cả khi run pass không có.</li>
+    <li>Phase kế: <a href="#phase-3">phase 3</a>.</li>
+  </ul>
+</section>
+
+<section id="phase-3" class="card">
+  <h2>Phase 3 — Ống thu log tới Loki <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Log của các container dự án đi tới Loki và truy vấn được theo <code>correlation_id</code>; fluent-bit đọc đúng file log của engine đang dùng (Docker hoặc Kiri) qua ba biến compose; mọi service có giới hạn dung lượng file log; Loki và Temporal không ghi dòng info.</p>
+  <dl class="kv">
+    <dt>Implement</dt><dd>be-developer (<a href="reports/phase-03/be-developer-r1.md"><code>be-developer-r1.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-03/leader-r1.md"><code>leader-r1.md</code></a>)</dd>
+    <dt>QA</dt><dd>qa (<a href="reports/phase-03/qa-r2.md"><code>qa-r2.md</code></a>)</dd>
+    <dt>Rebuild</dt><dd>phiên chính (<a href="reports/phase-03/rebuild.log"><code>rebuild.log</code></a>)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-03-log-pipeline.md"><code>phase-03-log-pipeline.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> (đường dẫn tính từ <code>auto-at-ui/</code>). Không tạo hay xoá file. Cả 10 file đều đã track.</p>
+  <div class="callout warn">
+    Số +/− của <code>docker-compose.codex.yml</code>, <code>.env.example</code> và <code>README.md</code> <strong>chưa tách riêng phần của phase 3</strong>: các file này có thay đổi sẵn có chưa commit của nhánh (leader nêu: <code>TEMPORAL_MAX_CONCURRENT_RUNS</code>, <code>CHECKLIST_REQUIRE_SECOND_APPROVER</code>, mục checklist trong README, <code>restart: unless-stopped</code> ở codex.yml). Developer sửa chồng lên, không hoàn tác.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>observability/fluent-bit/fluent-bit.conf</code></td><td>sửa</td><td class="num add">+4</td><td class="num del">−2</td><td><code>Path /var/lib/docker/containers/${CONTAINER_LOG_GLOB}</code> và <code>Parser ${CONTAINER_LOG_PARSER}</code>; giữ <code>Read_from_Head On</code>, <code>DB</code>, <code>Refresh_Interval</code>, <code>Labels</code>.</td></tr>
+      <tr><td><code>observability/fluent-bit/parsers.conf</code></td><td>sửa</td><td class="num add">+10</td><td class="num del">−0</td><td>Thêm parser <code>kiri_raw</code> (regex <code>(?&lt;log&gt;\{"timestamp":.*\})</code>) bỏ phần header nhị phân của Kiri; parser <code>docker</code> và <code>first_party_json</code> không đổi.</td></tr>
+      <tr><td><code>observability/loki/loki-config.yaml</code></td><td>sửa</td><td class="num add">+1</td><td class="num del">−0</td><td><code>server.log_level: warn</code>; <code>retention_period</code> giữ 720h.</td></tr>
+      <tr><td><code>docker-compose.yml</code></td><td>sửa</td><td class="num add">+30</td><td class="num del">−1</td><td>Anchor <code>x-logging</code> (json-file, max-size 10m, max-file 3) cho 16 service; fluent-bit: mount <code>${CONTAINER_LOG_DIR:-/var/lib/docker/containers}</code>, env <code>CONTAINER_LOG_GLOB</code>, <code>CONTAINER_LOG_PARSER</code>; temporal <code>LOG_LEVEL: warn</code>.</td></tr>
+      <tr><td><code>docker-compose.codex.yml</code> *</td><td>sửa</td><td class="num add">+14</td><td class="num del">−1</td><td>Anchor <code>x-logging</code> riêng + <code>logging</code> cho <code>codex-bridge</code>, <code>claude-bridge</code>.</td></tr>
+      <tr><td><code>docker-compose.agent-loop.yml</code></td><td>sửa</td><td class="num add">+7</td><td class="num del">−0</td><td>Anchor riêng + <code>logging</code> cho <code>task-target</code>.</td></tr>
+      <tr><td><code>docker-compose.spool-volume.yml</code></td><td>sửa</td><td class="num add">+7</td><td class="num del">−0</td><td>Anchor riêng + <code>logging</code> cho <code>spool-init</code>.</td></tr>
+      <tr><td><code>.env.example</code> *</td><td>sửa</td><td class="num add">+16</td><td class="num del">−0</td><td>Ba biến <code>CONTAINER_LOG_DIR</code>, <code>CONTAINER_LOG_GLOB</code>, <code>CONTAINER_LOG_PARSER</code>; giá trị Docker đang bật, giá trị Kiri ở dạng comment.</td></tr>
+      <tr><td><code>README.md</code> *</td><td>sửa</td><td class="num add">+47</td><td class="num del">−0</td><td>Đoạn mới về ba biến, cách lấy thư mục bằng <code>docker inspect</code>, xoá volume <code>fluent-bit-buffer</code>, lệnh kiểm tra bằng <code>wget</code> trong container <code>loki</code>.</td></tr>
+      <tr><td><code>tests/test_observability_compose.py</code></td><td>sửa</td><td class="num add">+95</td><td class="num del">−0</td><td>4 test mới: fluent-bit đọc đúng file log, parser <code>kiri_raw</code>, mọi service có giới hạn file log, hạ mức log của Loki và Temporal.</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 10 file đã track</td><td class="num add">+231</td><td class="num del">−4</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta">* Có lẫn thay đổi sẵn có chưa commit của nhánh. Tổng khớp <code>git diff --stat</code> (231 insertions, 4 deletions). <code>redact.lua</code>, dashboard Grafana và <code>docker-compose.dev.yml</code> không bị sửa.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không schema, không migration. Ba biến mới là biến của compose, không thêm vào <code>config.py</code>. Loki <code>retention_period</code> không đổi (720h, test ghim giá trị này). Phiên chính xoá volume <code>fluent-bit-buffer</code> để <code>tail.db</code> cũ không giữ vị trí của đường dẫn cũ.</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết ca test: <a href="qa/phase-03/test-cases.md"><code>qa/phase-03/test-cases.md</code></a>; báo cáo QA: <a href="qa/phase-03/test-report.md"><code>qa/phase-03/test-report.md</code></a>.</p>
+
+  <p><strong>Developer và leader:</strong></p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Lệnh / kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td><code>pytest tests/test_observability_compose.py</code> (developer, leader)</td><td>5 passed (0,30 s và 0,32 s)</td></tr>
+      <tr><td><code>uv run ruff check tests/test_observability_compose.py</code></td><td>All checks passed</td></tr>
+      <tr><td>Parser <code>kiri_raw</code> ngoại tuyến (container <code>fluent/fluent-bit:4.2.0</code>, log thật của Kiri, đã tự dừng)</td><td>47 record ra: 34 control-plane, 13 playwright-worker, khớp 100% số dòng JSON đầu <code>{"timestamp"</code> trong file gốc; 0 record từ container ngoài dự án; dòng alembic và dòng header-only không ra record</td></tr>
+      <tr><td><code>fluent-bit --dry-run</code> trên cấu hình thật, bộ biến Docker và bộ biến Kiri</td><td>cả hai "configuration test is successful"</td></tr>
+      <tr><td><code>docker compose config</code> 4 file, 2 profile</td><td>20 service, không service nào thiếu <code>logging</code> json-file; mặc định (không đặt biến) giữ đúng cấu hình cũ: glob <code>*/*-json.log</code>, parser <code>docker</code>, mount <code>/var/lib/docker/containers</code></td></tr>
+      <tr><td>Temporal</td><td>template trong image <code>1.29.7</code> có <code>default .Env.LOG_LEVEL "info"</code> nên <code>LOG_LEVEL=warn</code> được hỗ trợ</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Một test ngoài phase hỏng sẵn: <code>test_codex_bridge_benchmark.py::test_offline_manifest_provenance_and_explicit_live_boundary</code> (manifest <code>benchmark/vision/codex/manifest.json</code> lệch hash 5 nguồn, đã lệch từ trước phase). Cần đóng dấu lại manifest ở phase 7. Cả bộ pytest không chạy (47 phút).</p>
+
+  <p><strong>QA live</strong> (<a href="reports/phase-03/qa-r2.md"><code>qa-r2.md</code></a>; stack Kiri dựng lại với ba biến Kiri, volume <code>fluent-bit-buffer</code> đã xoá trước; truy vấn Loki bằng <code>wget</code> trong container):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Dương: 3 correlation id UUID</td><td>cả 3 thấy <code>api.request.completed</code> trong Loki</td></tr>
+      <tr><td>Số dòng theo service (15 phút)</td><td>codex-bridge 68, control-plane 53, playwright-worker 13, temporal-worker 23</td></tr>
+      <tr><td>Âm: <code>count_over_time({service=~".+",service!~"auto-at-.+"}[15m])</code></td><td>result rỗng; label <code>service</code> chỉ có 4 giá trị <code>auto-at-*</code></td></tr>
+      <tr><td><code>LogConfig</code> của fluent-bit và loki</td><td><code>{json-file map[max-file:3 max-size:10m]}</code></td></tr>
+      <tr><td>Loki</td><td>không còn dòng info của chính nó</td></tr>
+      <tr><td>inotify (từ r1)</td><td>tail 28/30 container dự án</td></tr>
+      <tr><td>Tổng kết QA</td><td>6 case đo được: pass 6, fail 0</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout info">
+    <code>qa/phase-03/test-report.md</code> là bản ghi đè của một lượt QA r1 khác, có thêm số đo mà <code>qa-r2.md</code> nêu là chưa đo: một phiên agent loop trên <code>task-target</code> (đạt), xoay file log trên Kiri ở ~10 MB, tail 30 <code>inotify_fs_add</code> (14/16 container). Hai báo cáo không khớp hoàn toàn về phạm vi đo; trang này lấy <code>qa-r2.md</code> làm kết luận và coi các số đo thêm của test-report là tham khảo, chưa được xác nhận chéo.
+  </div>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> (leader xác nhận khớp): biến compose không đưa vào <code>config.py</code>; Loki retention không đổi (ranh giới cần user quyết định). Docs code-standards chỉ trỏ về <code>AGENTS.md</code>; không có convention riêng cho compose hay observability. Không lệch convention nào.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "10 graph, 745 file source / Không có vấn đề." (developer, leader, QA đều đo).</li>
+    <li>Không thêm hay xoá file, không đổi quan hệ import; không graph nào phủ <code>observability/**</code> và các file compose. Developer đề xuất lập graph <code>observability</code> sau phase 3 đến 7, chưa làm.</li>
+    <li><code>hgraph check --changed</code> báo file ngoài phase do cây làm việc đã bẩn sẵn (khoảng 48 file của dashboard, control-plane, benchmark, contracts); không có file phase 3 trong danh sách. Là dương tính giả đã biết với file tracked chưa commit.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới: không có. Không <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới.</li>
+    <li>Biến thứ ba <code>CONTAINER_LOG_PARSER</code> ngoài hai biến plan nêu: cần vì định dạng Kiri khác Docker; giữ (shrink note của leader).</li>
+    <li><code>.env.example</code> lặp ba dòng giá trị Docker đã là mặc định trong compose; có thể comment lại, không chặn (shrink note của leader).</li>
+    <li>Test dùng <code>yaml.safe_load</code>: PyYAML chỉ là phụ thuộc gián tiếp trong <code>uv.lock</code>. Nếu muốn bền, thêm <code>pyyaml</code> vào nhóm dev; do user hoặc leader quyết.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS</span>
+    — không có mục BLOCKING.
+  </p>
+
+  <p><strong>Chưa đo (KHÔNG ĐO):</strong></p>
+  <ul>
+    <li>Phiên agent loop trên task-ui (theo <code>qa-r2.md</code>; xem ghi chú về test-report ở trên).</li>
+    <li>Ảnh panel Grafana (cần đăng nhập admin mà QA không có mật khẩu).</li>
+    <li><code>max-size</code> trên Kiri: cấu hình đạt, chưa đo ở <code>qa-r2.md</code>.</li>
+    <li>Hành vi mặc định (không đặt biến) trên Docker thật: chưa có engine Docker thường; chỉ có test cấu hình và <code>docker compose config</code>.</li>
+  </ul>
+
+  <p><strong>Lưu ý và việc cần làm tiếp:</strong></p>
+  <ul>
+    <li>Truy vấn chỉ có matcher phủ định bị Loki trả 400; phase 7 dùng <code>{service=~".+", service!~"auto-at-.+"}</code>.</li>
+    <li><code>Time_Key time</code> của parser <code>docker</code> không có <code>Time_Format</code> nên fluent-bit không lấy giờ từ log; do <code>Read_from_Head On</code>, log cũ đọc lại lần đầu mang giờ lúc đọc. Trường <code>timestamp</code> trong dòng log vẫn đúng. Không sửa ở phase này.</li>
+    <li><code>X-Correlation-Id</code> phải là UUID (<code>main.py:77</code>); chuỗi khác bị thay bằng uuid4. Câu "tự đặt" trong phase doc nên đọc là "UUID tự đặt".</li>
+    <li>Dòng temporal-worker mang id phiên chờ phase 4; phase 7 kiểm đủ tiêu chí 4.</li>
+    <li>Phase 7: đóng dấu lại <code>benchmark/vision/codex/manifest.json</code> (nguồn <code>docker-compose.codex.yml</code> đổi thêm một lần).</li>
+    <li>Dữ liệu QA còn lại: ~20 MB log rác trong container <code>task-target</code> (hết khi dựng lại); phiên agent loop <code>0013dff4-…</code> theo test-report.</li>
+    <li>Phase kế: <a href="#phase-4">phase 4</a>.</li>
+  </ul>
+</section>
+
+<section id="phase-4" class="card">
+  <h2>Phase 4 — Sự kiện tiến độ và audit phía server <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Vòng vision ghi ít dòng <code>activity_events</code> hơn (bỏ 5 stage <code>operation.prepared</code>, <code>operation.executing</code>, <code>edge.proposed</code>, <code>locator.verified</code>, <code>state.restore_started</code>; <code>origin.observed</code> gộp theo lần quan sát; <code>operation.*</code> kết thúc thêm <code>duration_ms</code>). SSE chỉ đọc dòng mới mỗi nhịp (<code>after = cursor − 10 giây</code>) và chạy truy vấn qua <code>asyncio.to_thread</code>. Đọc một frame chỉ truy vấn đúng frame đó và không ghi audit <code>vision.operation_frame_read</code>. Temporal-worker phát hai dòng log vòng đời mỗi phiên (<code>vision.session.started</code>, <code>vision.session.finished</code>).</p>
+  <dl class="kv">
+    <dt>Số đo nền</dt><dd><a href="reports/phase-04/baseline.md"><code>baseline.md</code></a> (7 ngày: 31 dòng mỗi phiên)</dd>
+    <dt>Implement</dt><dd>be-developer (vòng 1: bước 1–6; vòng 2 <a href="reports/phase-04/be-developer-r2.md"><code>be-developer-r2.md</code></a>: xác minh, bước 7–8 và test)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-04/leader-r1.md"><code>leader-r1.md</code></a>)</dd>
+    <dt>QA</dt><dd>qa (<a href="reports/phase-04/qa-r1.md"><code>qa-r1.md</code></a>)</dd>
+    <dt>Rebuild</dt><dd>phiên chính (<a href="reports/phase-04/rebuild.log"><code>rebuild.log</code></a>: <code>control-plane</code>, <code>temporal-worker</code>)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-04-activity-audit.md"><code>phase-04-activity-audit.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> trên các file của mục "File liên quan" (đường dẫn tính từ <code>auto-at-ui/</code>). Không tạo hay xoá file sản phẩm; <code>tests/test_dashboard_route_contracts.py</code> nằm trong danh sách nhưng không có thay đổi. Ngoài danh sách có thêm file QA mới <code>tests/live_qa_log_redesign_p4.py</code> (chưa track, không thuộc graph).</p>
+  <div class="callout warn">
+    Số +/− <strong>chưa tách riêng phần của phase 4</strong> nếu file có thay đổi sẵn có chưa commit của nhánh; số dưới đây là toàn bộ diff chưa commit của từng file, tổng 364/73 khớp <code>git diff --stat</code>.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/domain/activity.py</code></td><td>sửa</td><td class="num add">+17</td><td class="num del">−21</td><td>Gỡ 5 stage khỏi <code>_VISION_PROGRESS</code>; <code>origin.observed</code> nhận <code>origins</code> (1..100 phần tử, kiểm từng phần tử bằng <code>VisualExternalOrigin</code>); allow-list <code>operation.*</code> thêm <code>duration_ms</code> (int ≥ 0).</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/vision_unit_of_work.py</code></td><td>sửa</td><td class="num add">+25</td><td class="num del">−13</td><td><code>_observe</code> bỏ qua <code>prepared</code>/<code>executing</code>, kết thúc có <code>duration_ms</code>; bỏ <code>edge.proposed</code> và <code>locator.verified</code>; <code>log_event</code> <code>vision.session.started</code>/<code>finished</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/repositories.py</code></td><td>sửa</td><td class="num add">+10</td><td class="num del">−0</td><td>Thêm <code>SqlAlchemyVisualTraceRepository.frame(scope, frame_id)</code>: một truy vấn theo id.</td></tr>
+      <tr><td><code>apps/control-plane/application/vision_origins.py</code></td><td>sửa</td><td class="num add">+7</td><td class="num del">−3</td><td><code>capture</code> gom origin mới thành một lời gọi <code>progress</code> <code>origin.observed</code>, <code>progress_key</code> = <code>origins:</code> + SHA-256.</td></tr>
+      <tr><td><code>apps/control-plane/application/vision_trace_events.py</code></td><td>sửa</td><td class="num add">+0</td><td class="num del">−3</td><td>Bỏ <code>state.restore_started</code>.</td></tr>
+      <tr><td><code>apps/control-plane/application/vision_events.py</code></td><td>sửa</td><td class="num add">+0</td><td class="num del">−12</td><td>Bỏ <code>edge.proposed</code> của đường legacy.</td></tr>
+      <tr><td><code>apps/control-plane/application/vision_results.py</code></td><td>sửa</td><td class="num add">+7</td><td class="num del">−3</td><td><code>read_frame</code> giữ kiểm quyền, gọi <code>trace.frame</code>, bỏ audit <code>vision.operation_frame_read</code>.</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/activities.py</code></td><td>sửa</td><td class="num add">+11</td><td class="num del">−2</td><td>Hằng <code>STREAM_CURSOR_LOOKBACK</code> (10 giây); cursor, <code>after</code>, <code>asyncio.to_thread</code>.</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/vision.py</code></td><td>sửa</td><td class="num add">+12</td><td class="num del">−4</td><td><code>_session_activities</code> và route danh sách nhận <code>after</code>; luồng dùng cursor + <code>to_thread</code>.</td></tr>
+      <tr><td><code>tests/test_vision_routes.py</code></td><td>sửa</td><td class="num add">+98</td><td class="num del">−3</td><td>SSE cursor, lùi 10 giây, gửi đúng một lần; route danh sách <code>after</code>; dòng stage cũ vẫn đọc được.</td></tr>
+      <tr><td><code>tests/test_vision_results.py</code></td><td>sửa</td><td class="num add">+75</td><td class="num del">−0</td><td>Không có <code>prepared</code>/<code>executing</code> trên timeline, <code>completed</code> có <code>duration_ms</code>; đúng 1 started + 1 finished; <code>read_frame</code> không snapshot/không audit, checksum sai trả 404.</td></tr>
+      <tr><td><code>tests/test_vision_origins.py</code></td><td>sửa</td><td class="num add">+56</td><td class="num del">−2</td><td>Gom origin, từ chối khoá lạ, quá giới hạn, dạng cũ, stage đã gỡ.</td></tr>
+      <tr><td><code>tests/test_activity.py</code></td><td>sửa</td><td class="num add">+39</td><td class="num del">−1</td><td>Cursor và <code>to_thread</code> ở <code>stream_activities</code>; fake theo chữ ký mới.</td></tr>
+      <tr><td><code>tests/test_vision_event_processor.py</code></td><td>sửa</td><td class="num add">+3</td><td class="num del">−1</td><td>Khẳng định không còn 5 stage.</td></tr>
+      <tr><td><code>tests/test_vision_progress.py</code></td><td>sửa</td><td class="num add">+3</td><td class="num del">−4</td><td>Bỏ 3 stage đã gỡ khỏi parametrize, thêm <code>origin.observed</code> và <code>duration_ms</code>.</td></tr>
+      <tr><td><code>tests/test_vision_live_persistence.py</code></td><td>sửa</td><td class="num add">+1</td><td class="num del">−1</td><td><code>origin.observed</code> dạng mới.</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 16 file đã track</td><td class="num add">+364</td><td class="num del">−73</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta"><code>git diff --stat</code>: 16 files changed, 364 insertions(+), 73 deletions(-).</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không schema, không migration, không xoá dòng cũ. Hệ quả dữ liệu: <code>activity_events</code> ít INSERT hơn; <code>audit_events</code> không còn INSERT cho <code>vision.operation_frame_read</code> (QA đo 6039 → 6039 sau khi tải 5 frame). Dòng cũ vẫn đọc được qua API (QA: phiên cũ trả 200, 31 dòng, gồm cả stage đã bỏ).</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết ca test: <a href="qa/phase-04/test-cases.md"><code>qa/phase-04/test-cases.md</code></a>; báo cáo QA: <a href="qa/phase-04/test-report.md"><code>qa/phase-04/test-report.md</code></a>.</p>
+
+  <p><strong>Developer</strong> (container Postgres tạm <code>p4-fixture-postgres</code> trên 127.0.0.1:55437, đã dừng; <code>CODEX_BRIDGE_ENABLED=false</code>):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td><code>test_vision_results</code> + <code>test_vision_live_persistence</code></td><td>49 passed (151 s)</td></tr>
+      <tr><td><code>test_activity</code>, <code>vision_progress</code>, <code>vision_origins</code>, <code>vision_routes</code>, <code>vision_event_processor</code>, <code>dashboard_route_contracts</code></td><td>125 passed (lần đầu 3 failed do test của developer dùng <code>AuditEvent.stage</code>, đã sửa)</td></tr>
+      <tr><td><code>test_codex_exploration_integration</code>, <code>codex_generation</code>, <code>qa_p15c_fixes</code>, <code>telemetry</code>, <code>vision_provider_integration</code>, <code>vision_handoff_repository</code></td><td>105 passed (262 s)</td></tr>
+      <tr><td><code>ruff check apps tests</code></td><td>All checks passed</td></tr>
+      <tr><td><code>ruff check .</code></td><td>1 lỗi sẵn có: E501 <code>benchmark/vision/accuracy/run.py:292</code> (mốc, ngoài phạm vi)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Bảy test hỏng ở lần chạy đầu đều do phase (3 stage trong parametrize, 1 test origins, 3 test event_processor); đã sửa từng cái. Chưa chạy toàn bộ <code>uv run pytest</code> (hơn 40 phút).</p>
+
+  <p><strong>QA live</strong> (<a href="reports/phase-04/qa-r1.md"><code>qa-r1.md</code></a>; <code>control-plane</code> và <code>temporal-worker</code> đã rebuild lúc 13:49Z; chỉ project fixture <code>task-target:7300</code>):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Nhóm test không cần DB (QA chạy lại)</td><td>125 passed; <code>ruff check apps tests</code> sạch</td></tr>
+      <tr><td>Dòng mỗi phiên (3 phiên sau sửa, <code>--repeat 3</code>)</td><td><strong>31 → 21 dòng/phiên (−32,3%)</strong>, ngưỡng của phase ≥ 25%; 0 dòng thuộc 5 stage đã bỏ; <code>operation.completed</code> có <code>duration_ms</code> (21 = 31 − 10: 3 prepared + 3 executing + 2 edge + 2 locator)</td></tr>
+      <tr><td>Hai viewer SSE đồng thời</td><td>mỗi luồng 21 id, mỗi id đúng một lần, tập bằng database</td></tr>
+      <tr><td>Đọc frame</td><td>5 frame trả 200; audit <code>vision.operation_frame_read</code> <strong>6039 → 6039</strong></td></tr>
+      <tr><td>Phiên cũ</td><td>activities 200, 31 dòng; <code>?after=</code> trả 26 dòng mới hơn mốc</td></tr>
+      <tr><td>Log worker</td><td>5 phiên QA: mỗi phiên đúng 1 <code>vision.session.started</code> và 1 <code>vision.session.finished</code> (10 dòng)</td></tr>
+      <tr><td>Tổng kết QA</td><td>15 case: pass 14 / fail 0; 1 không đo live (TC-10, <code>origin.observed</code> gộp: fixture không phát origin ngoài, chỉ có unit test)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> (leader xác nhận khớp): <code>domain/</code> thuần, route chỉ gọi use case, <code>infrastructure/</code> không import <code>application/</code>, mỗi thay đổi hành vi kèm test. "Required checks" điểm 6: chỉ bỏ audit của thao tác <strong>đọc</strong> frame thao tác theo quyết định của user; <code>vision.replay_frame_read</code> và audit xoá frame không đụng.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "✔ Không có vấn đề." (developer, leader, QA đều đo).</li>
+    <li>Không thêm hay xoá file, không đổi quan hệ import giữa file nên không cần <code>hgraph add</code>.</li>
+    <li><code>hgraph check --changed</code> exit 1 <code>uncovered-changed</code> với 230 file tracked chưa commit: false positive đã biết, phase doc cấm dùng <code>--changed</code>.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới sản phẩm: không có. Không abstraction mới; một truy vấn mới <code>repo.frame</code>; một hằng <code>STREAM_CURSOR_LOOKBACK</code> dùng chung.</li>
+    <li>Leader: không có over-engineering. Đoạn cursor lặp ở <code>activities.py</code> và <code>vision.py</code> (4–5 dòng mỗi chỗ), không đáng rút thành hàm.</li>
+    <li>Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS</span>
+    — không có mục BLOCKING.
+  </p>
+  <p><strong>OPTIONAL của leader (không chặn):</strong> <code>vision_unit_of_work.py</code> phát <code>log_event</code> started/finished trong transaction, trước commit; commit lỗi cộng Temporal retry có thể ra hai dòng cho một phiên (hiếm).</p>
+
+  <h3>Ghi chú huỷ phiên (chuyển cho phase 5)</h3>
+  <p>Không có route huỷ vision qua HTTP; QA mô phỏng bằng cách đặt <code>state='cancelled'</code> trong database cho phiên <code>653fdb83-…</code> đúng lúc <code>1:executing</code>. Có thể khác huỷ thật qua UI nếu sau này có.</p>
+  <ul>
+    <li>Timeline: <code>queued</code>, <code>started</code>, <code>operation.completed</code> (<code>duration_ms</code> 1375), <code>unavailable</code> (<code>reason_code=policy_disabled</code>); không có <code>prepared</code>/<code>executing</code>. Phiên huỷ trông như "unavailable policy_disabled", không có dòng huỷ riêng dù state là <code>cancelled</code>.</li>
+    <li>Bảng thao tác (<code>…/trace</code>): 1 thao tác <code>setup</code>/<code>navigate</code> đã <code>completed</code>; thao tác đang <code>executing</code> lúc huỷ vẫn chạy xong. Trạng thái trung gian chỉ thấy ở bảng thao tác khi đang chạy.</li>
+    <li><code>…/result</code>: <code>exploration_state=cancelled</code>, <code>operations=1 completed=1 executing=0</code>; log worker: <code>vision.session.finished state=cancelled reason_code=policy_disabled duration_ms=2740 operation_count=1</code>.</li>
+  </ul>
+
+  <p><strong>Chưa đo / hạn chế:</strong></p>
+  <ul>
+    <li>Nền "trước khi sửa" 3 phiên: không làm được vì stack đã rebuild; dùng 1 phiên cũ cùng task (31 dòng) và nền 7 ngày (trung vị 31).</li>
+    <li><code>origin.observed</code> dạng gộp trên phiên live: fixture không phát origin ngoài, chỉ có unit test. Mức giảm 32,3% chưa gồm phần gộp origin.</li>
+    <li>Test cần DB không chạy lại ở QA (dùng báo cáo developer: 49 passed); toàn bộ <code>uv run pytest</code> chưa chạy; người không có quyền đọc frame chỉ dựa test của developer; phiên chạy dở lúc rebuild (trộn <code>origin.observed</code> cũ/mới) chưa dựng lại.</li>
+  </ul>
+
+  <p><strong>Tồn đọng và việc cần làm tiếp:</strong></p>
+  <ul>
+    <li><code>artifact.retention.failed</code> với <code>AttributeError</code> ở temporal-worker (một dòng lúc khởi động 13:49:44Z, job hàng giờ chưa chạy lại): ngoài phạm vi phase 4, <strong>thuộc phase 6</strong> (cần tái hiện để biết thuộc tính nào thiếu).</li>
+    <li><code>apps/dashboard/app/components/vision-progress-timeline-model.ts</code> còn tham chiếu 5 stage đã gỡ: <strong>thuộc phase 5</strong>; phase 5 cũng cần test cho trường hợp trộn <code>origin.observed</code> cũ và mới và dùng ghi chú huỷ phiên ở trên.</li>
+    <li>Dữ liệu QA còn trong database local; file <code>tests/live_qa_log_redesign_p4.py</code> chưa track.</li>
+    <li>Phase kế: <a href="#phase-5">phase 5</a>.</li>
+  </ul>
+</section>
+
+<section id="phase-5" class="card">
+  <h2>Phase 5 — Timeline và nhịp làm mới của dashboard <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Dashboard đọc đúng dữ liệu timeline sau phase 4 và bớt request: hiện thời lượng thao tác, đọc <code>origin.observed</code> dạng gộp (<code>origins</code>) lẫn dạng cũ, hiện dòng lý do khi phiên hỏng, gom các lượt làm mới theo nhịp (không quá một lượt mỗi giây), dùng chung một lần tải cho mỗi frame, tải tiếp timeline bằng <code>?after=</code>, và đổi nhãn "polling" khi không còn live.</p>
+  <dl class="kv">
+    <dt>Implement</dt><dd>fe-developer (vòng 1: <a href="reports/phase-05/fe-developer-r1.md"><code>fe-developer-r1.md</code></a>; vòng 2 sửa lỗi tải frame lặp: <a href="reports/phase-05/fe-developer-r2.md"><code>fe-developer-r2.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-05/leader-r1.md"><code>leader-r1.md</code></a>)</dd>
+    <dt>QA</dt><dd>qa (r1 <a href="reports/phase-05/qa-r1.md"><code>qa-r1.md</code></a>: FAIL; r2 <a href="reports/phase-05/qa-r2.md"><code>qa-r2.md</code></a>: PASS)</dd>
+    <dt>Rebuild</dt><dd>phiên chính (<a href="reports/phase-05/rebuild.log"><code>rebuild.log</code></a>, <a href="reports/phase-05/rebuild-r2.log"><code>rebuild-r2.log</code></a>: dashboard)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-05-dashboard.md"><code>phase-05-dashboard.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> trên <code>apps/dashboard</code> (đường dẫn tính từ <code>auto-at-ui/apps/dashboard/app/</code>). Không tạo hay xoá file. Fe-developer liệt kê 12 file đã sửa; chỉ 12 file này được tính vào tổng.</p>
+  <div class="callout warn">
+    Số +/− <strong>chưa tách riêng phần của phase 5</strong>: cây làm việc có thay đổi chưa commit của nhánh (feat/agent-live-display) trong cùng file, nhất là <code>vision-dashboard.tsx</code> (<code>projectSettingsRef</code>, <code>requestedSettings</code>) và <code>vision-live-screen.tsx</code> (nhánh live, stream, canvas). Developer sửa chồng lên, leader xác nhận phần của nhánh không bị đụng. Các file dashboard khác trong <code>git diff</code> (<code>api-client.ts</code>, <code>app-shell*</code>, <code>data-table.tsx</code>, <code>page.tsx</code>, <code>projects/page.tsx</code>, <code>run-api.test.ts</code>…) không thuộc phase 5 và không tính vào bảng.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/apps/dashboard/app/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>vision-dashboard.tsx</code> *</td><td>sửa</td><td class="num add">+35</td><td class="num del">−6</td><td><code>requestRefresh</code> dùng <code>nextRefresh</code> (gom lượt, timer dọn khi unmount); <code>refreshSelected</code> trả Promise và lưu <code>inflight</code>; hai <code>onActivity</code> đi qua <code>requestRefresh</code>; truyền <code>failureReason</code> (<code>selected.safe_failure_reason</code>).</td></tr>
+      <tr><td><code>generation-api.ts</code></td><td>sửa</td><td class="num add">+1</td><td class="num del">−1</td><td><code>listVisionProgress(apiUrl, id, after?)</code>.</td></tr>
+      <tr><td><code>components/vision-progress-timeline.tsx</code></td><td>sửa</td><td class="num add">+20</td><td class="num del">−4</td><td>Prop <code>failureReason</code> hiện <code>Notice tone="danger"</code>; <code>resumeAfter</code> (occurred_at mới nhất trừ 10 giây, lần đầu không có <code>after</code>); hiện thời lượng và chi tiết origin qua model.</td></tr>
+      <tr><td><code>components/vision-progress-timeline-model.ts</code></td><td>sửa</td><td class="num add">+21</td><td class="num del">−0</td><td>Nhãn <code>agent.step</code>; <code>visionDurationLabel</code>; <code>visionOriginDetail</code> (hai dạng); <code>visionFailureLine</code>; giữ nhãn 5 stage đã ngừng ghi.</td></tr>
+      <tr><td><code>components/vision-progress-timeline-model.test.ts</code></td><td>sửa</td><td class="num add">+50</td><td class="num del">−1</td><td>5 test mới: dòng lý do, <code>agent.step</code> và thời lượng, origin hai dạng, stage đã gỡ, <code>isVisionModelPending</code>.</td></tr>
+      <tr><td><code>components/vision-session-detail.tsx</code></td><td>sửa</td><td class="num add">+2</td><td class="num del">−1</td><td>Truyền <code>failureReason</code> (<code>completionReason</code>) cho timeline.</td></tr>
+      <tr><td><code>components/vision-live-screen.tsx</code> *</td><td>sửa</td><td class="num add">+31</td><td class="num del">−9</td><td><code>holdFrame</code> dùng <code>createHeldCache</code>: một lần tải và một blob URL cho mọi <code>ScreenImage</code> cùng frame; URL thu hồi khi evict thật.</td></tr>
+      <tr><td><code>components/vision-operation-model.ts</code></td><td>sửa</td><td class="num add">+53</td><td class="num del">−0</td><td>Hàm thuần <code>nextRefresh</code>, <code>idleRefreshGate</code> (khoảng 1000 ms) và <code>createHeldCache</code> (refcount, evict trễ 5 s, <code>forget</code> khi lỗi tải).</td></tr>
+      <tr><td><code>components/vision-operation-model.test.ts</code></td><td>sửa</td><td class="num add">+89</td><td class="num del">−1</td><td>4 test cho gom làm mới (r1) và 2 test cho <code>createHeldCache</code> (r2).</td></tr>
+      <tr><td><code>components/activity-timeline-model.ts</code></td><td>sửa</td><td class="num add">+3</td><td class="num del">−1</td><td>Thêm trạng thái <code>"complete"</code>, nhãn "Saved activity".</td></tr>
+      <tr><td><code>components/activity-timeline-model.test.ts</code></td><td>sửa</td><td class="num add">+5</td><td class="num del">−0</td><td>1 test: không còn nhãn polling khi <code>live=false</code>.</td></tr>
+      <tr><td><code>components/activity-timeline.tsx</code></td><td>sửa</td><td class="num add">+1</td><td class="num del">−1</td><td><code>setConnection(live ? "polling" : "complete")</code> (xem mục lệch phạm vi).</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 12 file đã track</td><td class="num add">+311</td><td class="num del">−25</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta">* Có lẫn thay đổi sẵn có chưa commit của nhánh. Tổng 311/25 là cộng các số trong bảng (từ <code>git diff --numstat</code>).</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không schema, không migration, không route mới. Dashboard chỉ dùng thêm tham số <code>?after=&lt;ISO&gt;</code> của route đã có từ phase 4 và đọc <code>metadata.origins</code> (mảng), <code>metadata.duration_ms</code>, <code>metadata.origin</code> (dạng cũ).</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết ca test: <a href="qa/phase-05/test-cases.md"><code>qa/phase-05/test-cases.md</code></a>; báo cáo QA: <a href="qa/phase-05/test-report.md"><code>qa/phase-05/test-report.md</code></a> (r2 ở đầu, r1 bên dưới).</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Unit (<code>node --experimental-strip-types --test</code>, <code>apps/dashboard</code>)</td><td><strong>249/249 pass</strong>, 0 fail (r1: 247/247; r2 thêm 2 test)</td></tr>
+      <tr><td><code>tsc --noEmit</code></td><td>exit 0</td></tr>
+      <tr><td><code>eslint .</code></td><td>exit 0, không output</td></tr>
+      <tr><td>QA r1</td><td><span class="badge b-bad">FAIL</span> 14 mục: 12 pass, 1 fail (TC-09), 1 chỉ thông tin (TC-08)</td></tr>
+      <tr><td>TC-09 ở r1: "cùng một frame không tải hai lần"</td><td>Phiên đang chạy: frame <code>4f65588e…</code> 4 request trong 11 giây, <code>d3746d4b…</code> 2 request; phiên huỷ 2 request cách nhau 4 ms. Tải mới phiên đã xong: 1 request (5/5).</td></tr>
+      <tr><td>Nguyên nhân (fe-developer r2, đọc code)</td><td>Giả thuyết ban đầu về <code>release?.()</code> trước <code>holdFrame</code> là sai. Thật: refresh mỗi giây đổi key của <code>ScreenImage</code>, instance cũ unmount (refs về 0, abort, xoá cache) trước khi instance mới mount cùng frame, nên tải lại. Sửa bằng <code>createHeldCache</code> (refcount và evict trễ 5 giây: hold trong thời gian chờ huỷ evict).</td></tr>
+      <tr><td>Sửa <code>createHeldCache</code> → rebuild dashboard → QA r2</td><td><span class="badge b-ok">PASS</span> 2 phiên fixture mới, 4 frame, mỗi frame đúng 1 request (đo bằng <code>agent-browser network requests</code> và <code>docker logs</code> control-plane); cả hai phiên <code>state=completed</code>, trang hiện "3 thao tác hoàn tất · 0 lỗi", không kẹt "đang chạy"</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Đo r1 (còn hiệu lực):</strong> 21 sự kiện trong phiên đang chạy ra 8–9 lượt làm mới (result 9, trace 8, locators 8); trang v4 có đúng 1 timeline và 1 EventSource; 400 px không tràn ngang (scrollWidth 400, Notice 271 px); huỷ giữa thao tác (mô phỏng bằng database, không có route huỷ HTTP): dòng đỏ lý do ở đầu timeline, bảng thao tác còn 1 thao tác, không có thao tác dở nào biến mất. Ảnh trong <code>qa/phase-05/</code> (<code>timeline-*.png</code>, <code>m400-*.png</code>, <code>old-session-*.png</code>).</p>
+  <p><strong>Đếm request (chỉ báo cáo, không phải tiêu chí pass):</strong> r1 54 request trong 59 giây (~55/phút); r2 77 request <code>/api/v1/</code> trong ~61 giây (providers 13, result 12, trace 9, locators 9, stream 5; 113 request tính cả tài nguyên trang). Hai lần đếm theo cách khác nhau nên không so được với nhau.</p>
+  <div class="callout warn">
+    <strong>KHÔNG ĐO:</strong>
+    <ul>
+      <li>Baseline số request trước khi sửa: không có build cũ để đo (chỉ có ước tính 60–110 request/phút từ khảo sát).</li>
+      <li>Ảnh chụp ở r2; chạy lại unit, tsc, eslint ở r2 (tin báo cáo developer 249/249, tsc 0, eslint 0); <code>hgraph check --changed</code> ở r2.</li>
+      <li>Nhãn "polling" → "complete" ở trang run: chỉ có unit test.</li>
+      <li><code>origin.observed</code> dạng <code>origins</code>: chỉ có unit test (fixture không phát origin ngoài).</li>
+      <li>Huỷ thật qua UI (không có route huỷ HTTP); xem ảnh 400 px bằng mắt ngoài số đo.</li>
+      <li>Đăng nhập dashboard vượt bằng mock <code>/auth/me</code> trong trình duyệt, không phản ánh đăng nhập thật; harness cổng 3108 không dùng được (thuộc plan checklist, không có màn vision).</li>
+    </ul>
+  </div>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code> (leader xác nhận khớp): mỗi thay đổi hành vi kèm test, không thêm dependency, không thêm file mới; hàm gom làm mới và cache là hàm thuần trong model đã có để test được.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "10 graph, 746 file source — Không có vấn đề." (developer, leader); QA đo 747 file, cũng exit 0.</li>
+    <li>Không thêm hay xoá file, không đổi quan hệ import giữa file trong graph nên không cần <code>hgraph add</code> (chỉ thêm import trong cùng graph <code>vision-dashboard</code>).</li>
+    <li><code>hgraph check --changed</code> exit 1: false positive do cây bẩn (242 file <code>uncovered-changed</code> ở QA r1). <code>activity-timeline.tsx</code> và model của nó chưa thuộc graph nào từ trước; khuyến nghị lập graph cho activity-timeline khi có dịp.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới: không có. Không <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới (không có thư viện debounce trong repo nên viết hàm thuần).</li>
+    <li>Leader giữ (keep) cả năm helper đã xem: <code>nextRefresh</code> (8 dòng), refcount cache (~25 dòng, thành <code>createHeldCache</code> ở r2), <code>resumeAfter</code> (4 dòng), các hàm tách ra để test trong model, và cặp <code>inflight</code>/gate/timer ở <code>vision-dashboard.tsx</code> (cần để không nuốt lượt làm mới cuối).</li>
+  </ul>
+
+  <h3>Lệch phạm vi</h3>
+  <div class="callout warn">
+    <code>components/activity-timeline.tsx</code> <strong>không nằm</strong> trong danh sách "File liên quan" của phase doc. Bước 6 (nhãn <code>complete</code>) không làm được chỉ bằng model vì model không biết <code>live</code>, nên fe-developer sửa đúng <strong>1 dòng</strong>: <code>setConnection(live ? "polling" : "complete")</code>. Leader chấp nhận (thay đổi tối thiểu, đã báo, hoàn tác bằng cách đổi dòng về <code>"polling"</code>). Ngoài ra <code>generation-api.test.ts</code> không sửa nên tham số <code>after</code> chưa có test riêng ở lớp API (leader: optional).
+  </div>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS</span>
+    — không có mục BLOCKING; QA r1 FAIL TC-09 đã được sửa và qua ở r2.
+  </p>
+  <p><strong>OPTIONAL của leader (không chặn):</strong> timer giữ <code>refreshSelected</code> của lần render lúc hẹn, nếu <code>apiUrl</code> đổi trong đúng 1 giây đó thì gọi bằng giá trị cũ (cực hiếm); <code>visionDurationLabel</code> gọi hai lần mỗi dòng (rẻ); có thể rò rỉ một blob URL nếu ảnh gỡ đúng lúc blob vừa resolve (cửa sổ vi mô, nằm trước bản sửa r2).</p>
+
+  <div class="callout warn">
+    <strong>Điểm cần user quyết:</strong> phiên bị huỷ hiện chỉ có <strong>dòng lý do màu đỏ</strong> ở đầu timeline (ví dụ "policy disabled", vì <code>cancelled</code> được tính là hỏng), <strong>không có dòng "huỷ" riêng</strong>. Timeline của phiên huỷ vẫn đọc như "Advisory exploration unavailable". Bạn muốn timeline nói rõ "đã huỷ" (và có thể dùng tông khác với tông lỗi đỏ cho người tự huỷ), hay giữ như hiện tại? Developer không tự thêm; leader gợi ý cân nhắc tone khác cho <code>cancelled</code>.
+  </div>
+
+  <p><strong>Việc cần làm tiếp:</strong></p>
+  <ul>
+    <li>Dữ liệu QA còn trong database local (các phiên fixture r1, r2 và phiên huỷ mô phỏng); file <code>tests/live_qa_log_redesign_p5.py</code> chưa track.</li>
+    <li><code>vision/providers</code> được gọi 13 lần trong ~61 giây: nguồn request lặp lớn nhất còn lại, ngoài phạm vi phase 5.</li>
+    <li>Phase kế: <a href="#phase-6">phase 6</a> (sửa job dọn artifact, tái hiện <code>AttributeError</code> của retention).</li>
+  </ul>
+</section>
+
+<section id="phase-6" class="card">
+  <h2>Phase 6 — Sửa job dọn artifact <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Job <code>expire_artifacts_forever</code> chạy được và xoá artifact đã quá hạn theo chính sách đang có. Số đo nền: <code>artifact.retention.failed</code> xuất hiện mỗi giờ một lần; 3 703 / 9 570 dòng <code>artifacts</code> có <code>retention_until &lt;= now()</code>, cái cũ nhất hết hạn 2026-08-22. Phase này tìm nguyên nhân bằng bằng chứng trước, rồi mới sửa.</p>
+  <dl class="kv">
+    <dt>Implement</dt><dd>be-developer (vòng 1, tìm và sửa nguyên nhân 1: <a href="reports/phase-06/be-developer-r1.md"><code>be-developer-r1.md</code></a>; vòng 2, nguyên nhân 2 sau vòng xoá đầu: <a href="reports/phase-06/be-developer-r2.md"><code>be-developer-r2.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (r1 <a href="reports/phase-06/leader-r1.md"><code>leader-r1.md</code></a>: PASS; r2 <a href="reports/phase-06/leader-r2.md"><code>leader-r2.md</code></a>: PASS)</dd>
+    <dt>QA</dt><dd>qa (r1 <a href="reports/phase-06/qa-r1.md"><code>qa-r1.md</code></a>: PASS phần không chạm stack; r2 <a href="reports/phase-06/qa-r2.md"><code>qa-r2.md</code></a>: PASS phần chạm stack)</dd>
+    <dt>Rebuild</dt><dd>phiên chính (<a href="reports/phase-06/rebuild.log"><code>rebuild.log</code></a>, <a href="reports/phase-06/rebuild-r2.log"><code>rebuild-r2.log</code></a>: <code>temporal-worker</code>)</dd>
+    <dt>Phase doc</dt><dd><a href="phase-06-retention-job.md"><code>phase-06-retention-job.md</code></a></dd>
+  </dl>
+
+  <h3>Hai nguyên nhân gốc</h3>
+  <p>Job lỗi vì hai lỗi độc lập, lỗi thứ hai chỉ lộ ra sau khi sửa lỗi thứ nhất.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>Nguyên nhân</th><th>Bằng chứng</th><th>Sửa</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td><code>list_expired</code> và <code>delete_expired</code> nằm nhầm ở cuối <code>SqlAlchemyConfigurationRepository</code> thay vì <code>SqlAlchemyArtifactRepository</code> (commit <code>d5e8648</code> thêm nhầm lớp). <code>ExpireArtifacts.execute</code> gọi <code>list_expired</code> trên repo artifact nên ném <code>AttributeError</code> ngoài <code>try</code> từng artifact; không artifact nào được chạm tới, ở mọi vòng.</td>
+        <td><code>artifact.retention.failed</code> có <code>error_type = AttributeError</code>. Kiểm chỉ đọc trong container <code>temporal-worker</code>: <code>hasattr(SqlAlchemyArtifactRepository, 'list_expired') = False</code>, ở <code>SqlAlchemyConfigurationRepository</code> là <code>True</code>. Hai test tái hiện đỏ trước khi sửa (<code>AttributeError: ... no attribute 'delete_expired'</code>), xanh sau.</td>
+        <td>Chuyển nguyên văn hai method sang <code>SqlAlchemyArtifactRepository</code> (<code>repositories.py:588</code>, <code>:612</code>). Không đổi SQL, không đổi limit 100, không thêm <code>try/except</code>.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>12 dòng <code>artifacts</code> có <code>uri</code> dạng <code>file:///artifacts/&lt;run_id&gt;/&lt;kind&gt;.&lt;ext&gt;</code> (artifact của runner local, 2 run, mỗi run 6 loại). <code>rustfs.py</code> <code>_key_for_artifact</code> chỉ nhận <code>s3://</code> nên ném <code>ValueError("artifact URI is invalid")</code>, bị đếm vào <code>failed_count</code> và dòng còn nguyên. Vì <code>retention_until</code> của chúng cũ nhất nên luôn đứng đầu <code>order by retention_until, id limit 100</code>: mỗi vòng chiếm 12/100 chỗ và lỗi lặp lại mãi.</td>
+        <td>Vòng r1 sau khi sửa nguyên nhân 1: <code>deleted_count=88, failed_count=12</code>, không còn <code>artifact.retention.failed</code>. SQL: 12 / 9 557 dòng không phải <code>s3://</code> (9 545 dòng còn lại là <code>s3://auto-at-artifacts</code>). Thư mục <code>/artifacts/3b6f99fa-…</code> và <code>/artifacts/c37b05ec-…</code> không còn trong volume <code>execution-artifacts</code>, nên xoá dòng DB là đúng. Không phải <code>NoSuchKey</code> của RustFS: lỗi xảy ra trước khi gọi S3.</td>
+        <td>Thêm <code>VerifiedLocalArtifactPort.delete</code> (<code>runners.py</code>), chỉ xoá file nằm đúng trong <code>&lt;root&gt;/&lt;run_id&gt;/</code>, <code>unlink(missing_ok=True)</code>. Thêm <code>ArtifactExpiryStore(remote, local)</code> chọn store theo scheme URI (<code>file://</code> sang local, còn lại sang RustFS). <code>ExpiryResult.failed_by</code> khoá <code>"&lt;lớp exception&gt;/&lt;scheme&gt;"</code>, không ghi message, không ghi URI; <code>artifact.retention.completed</code> kèm <code>failed_by</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="meta">Dev r1 không thêm <code>failure_stage</code> vì <code>error_type</code> kèm đọc code đã định vị đủ. <code>rustfs.py</code> không sửa (S3 <code>delete_object</code> vốn idempotent với key không tồn tại).</p>
+
+  <h3>Điểm dừng bước 5</h3>
+  <div class="callout ok">
+    <strong>Đã qua.</strong> Driver AFK dừng đúng quy định của phase trước lần dựng lại <code>temporal-worker</code> đầu tiên, vì lần đó bắt đầu xoá thật và không hoàn tác được. User duyệt cho xoá thật vào khoảng 21:50 ngày 2026-12-13.
+  </div>
+  <p>Số liệu trình user (<a href="reports/phase-06/step5-stats.txt"><code>step5-stats.txt</code></a>):</p>
+  <ul>
+    <li>3 703 dòng quá hạn, tổng khoảng 2,2 MB (2 196 kB); <code>retention_until</code> từ 2026-08-22 17:07 đến 2026-12-07 21:41.</li>
+    <li>20 loại <code>kind</code>; nhiều nhất: <code>artifact-manifest</code> 748, <code>runner-log</code> 748, <code>origin-policy</code> 720, <code>playwright-output</code> 720, <code>playwright-2</code> 717.</li>
+    <li>Nhịp xoá: tối đa 100 dòng mỗi giờ, khoảng 38 giờ để hết số đang quá hạn. <strong>Dừng <code>temporal-worker</code> là dừng xoá.</strong></li>
+  </ul>
+
+  <h3>Kết quả live</h3>
+  <p>Số đếm <code>count(*) where retention_until &lt;= now()</code> trước vòng đầu: 3 703 (21:50:47, <a href="reports/phase-06/before-count.txt"><code>before-count.txt</code></a>); trước vòng r2: 3 615 (21:55:58).</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Vòng</th><th>Giờ</th><th>Build</th><th class="num">deleted</th><th class="num">failed</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td>r1</td><td>21:51:07</td><td>sau sửa nguyên nhân 1, trước sửa <code>file://</code></td><td class="num">88</td><td class="num del">12</td><td><code>failed_by</code>: <code>ValueError/file</code> (12 dòng <code>file://</code> đứng đầu hàng đợi)</td></tr>
+      <tr><td>r2</td><td>21:56:07</td><td>sau sửa nguyên nhân 2</td><td class="num">100</td><td class="num add">0</td><td><code>failed_by = {}</code>; đúng một dòng <code>artifact.retention.completed</code>; không có <code>artifact.retention.failed</code> sau 21:50 (4 dòng <code>AttributeError</code> đều trước 21:50)</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">Số dòng quá hạn còn lại</td><td class="num" colspan="3">3 703 − 88 − 100 = 3 515, khớp <code>count(*)</code> đo được</td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p>Dòng <code>file://</code> còn 0; hai run <code>3b6f99fa…</code> và <code>c37b05ec…</code> còn 0 dòng.</p>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> (đường dẫn tính từ <code>auto-at-ui/</code>). Không tạo file mới nào; không đụng <code>rustfs.py</code> và <code>domain/</code>.</p>
+  <div class="callout warn">
+    Số +/− <strong>chưa tách riêng phần của phase 6</strong>: cây làm việc có thay đổi chưa commit của nhánh và của phase 1 trong cùng file. <code>repositories.py</code> còn hunk <code>frame</code> ở <code>SqlAlchemyVisualTraceRepository</code> (sẵn có); <code>temporal_worker.py</code> và <code>test_telemetry.py</code> còn nhiều hunk không thuộc phase (<code>checklist_analysis</code>, <code>build_worker</code>, <code>configure_logging</code>, <code>error_type</code> của phase 1). Leader chỉ xét phần thuộc phase 6.
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File (dưới <code>auto-at-ui/</code>)</th><th>Tạo/sửa</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/repositories.py</code> *</td><td>sửa</td><td class="num add">+42</td><td class="num del">−32</td><td>Chuyển <code>list_expired</code> và <code>delete_expired</code> từ <code>SqlAlchemyConfigurationRepository</code> sang <code>SqlAlchemyArtifactRepository</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/runners.py</code></td><td>sửa</td><td class="num add">+7</td><td class="num del">−0</td><td><code>VerifiedLocalArtifactPort.delete</code>: chỉ trong <code>&lt;root&gt;/&lt;run_id&gt;/</code>, ngoài đó <code>ValueError</code>.</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code> *</td><td>sửa</td><td class="num add">+83</td><td class="num del">−22</td><td><code>ArtifactExpiryStore</code> chọn store theo scheme; <code>expire_artifacts_forever</code> dùng nó; <code>artifact.retention.completed</code> thêm <code>failed_by</code>.</td></tr>
+      <tr><td><code>apps/control-plane/application/artifact_retention.py</code></td><td>sửa</td><td class="num add">+9</td><td class="num del">−3</td><td><code>ExpiryResult.failed_by</code> (<code>compare=False</code>); <code>except Exception as error</code> để đếm theo lớp và scheme. Limit 100 giữ nguyên.</td></tr>
+      <tr><td><code>tests/test_artifact_retention.py</code></td><td>sửa</td><td class="num add">+199</td><td class="num del">−8</td><td>Viết lại: 6 test ở r1, thêm 4 test ở r2 (tái hiện <code>file://</code> trên SQLAlchemy và SQLite thật, file còn trên đĩa, routing theo store, từ chối xoá ngoài thư mục run).</td></tr>
+      <tr><td><code>tests/test_telemetry.py</code> *</td><td>sửa</td><td class="num add">+267</td><td class="num del">−0</td><td>Thêm 1 test log <code>failed_by</code> (<code>test_a_retention_round_with_failures_says_which_error_class_and_uri_scheme</code>); phần còn lại là test của phase 1.</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Cộng 6 file đã track</td><td class="num add">+607</td><td class="num del">−65</td><td></td></tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="meta">* Có lẫn thay đổi sẵn có chưa commit. Tổng 607/65 là cộng các số trong bảng.</p>
+
+  <h3>Database</h3>
+  <p>Không đổi schema, không migration. Hệ quả dữ liệu: job xoá dòng <code>artifacts</code> quá hạn và object tương ứng trong RustFS (hoặc file local), tối đa 100 dòng mỗi giờ. <strong>Không hoàn tác được.</strong> Đã xoá 188 dòng (88 + 100) trong hai vòng; còn khoảng 3 515 dòng quá hạn sẽ được xoá dần. Job xoá mọi tenant, không giới hạn theo <code>kind</code>; không đổi <code>retain_days</code> của từng artifact.</p>
+
+  <h3>Test</h3>
+  <p>Chi tiết: <a href="qa/phase-06/test-cases.md"><code>qa/phase-06/test-cases.md</code></a>, <a href="qa/phase-06/test-report.md"><code>qa/phase-06/test-report.md</code></a> (phần không chạm stack); <a href="qa/phase-06/test-cases-stack.md"><code>qa/phase-06/test-cases-stack.md</code></a>, <a href="qa/phase-06/test-report-stack.md"><code>qa/phase-06/test-report-stack.md</code></a> (phần chạm stack).</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>pytest <code>test_artifact_retention.py</code> + <code>test_telemetry.py</code> (dev r2, leader r2)</td><td>24 passed (4,42 s; 3,48 s)</td></tr>
+      <tr><td>Thêm <code>test_runner_transport</code>, <code>test_verified_artifacts</code>, <code>test_rustfs_artifacts</code>, <code>test_vision_debug_evidence</code> (dev r2)</td><td>39 passed (tổng các file liên quan)</td></tr>
+      <tr><td>r1 (dev, QA): tập liên quan</td><td>35 passed, 33 skipped (cần Postgres host); riêng <code>test_artifact_retention.py</code> 6 passed</td></tr>
+      <tr><td><code>uv run ruff check</code> 5 file đã sửa</td><td>All checks passed (lần đầu bắt 1 E501 ở <code>artifact_retention.py:14</code>, đã sửa)</td></tr>
+      <tr><td><code>hgraph check</code> (không <code>--changed</code>)</td><td>exit 0, "10 graph, 748 file source, Không có vấn đề." (dev, QA)</td></tr>
+      <tr><td>Toàn bộ <code>uv run pytest</code></td><td>Chưa chạy trọn (hơn 40 phút trên máy này); chỉ chạy tập liên quan. So toàn bộ với mốc để phase 7.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>QA stack r2: PASS</strong> (13 mục: pass 11, fail 0, không đo 1, ghi nhận graph 1):</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kiểm tra</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Đếm trước/sau (tiêu chí 9)</td><td>3 703 − 88 − 100 = 3 515; <code>count(*) where retention_until &lt;= now()</code> = 3 515</td></tr>
+      <tr><td>3 run ngẫu nhiên đã mất bằng chứng (<code>aa64e181</code>, <code>e5367feb</code>, <code>07accd1d</code>)</td><td>0 dòng, 0 object dưới prefix; GET/HEAD <code>NoSuchKey</code>/404 12/12; đối chứng dương 200 trên run còn sống; DB sang S3 thiếu 0/9 457</td></tr>
+      <tr><td>3 artifact chưa hạn</td><td>Tải qua API 200, size và sha256 khớp; 3 run fixture phase 2 còn 9/11/11 dòng (hạn 2027-01-12)</td></tr>
+      <tr><td>Trang run cũ</td><td>API run và artifacts trả 200 và <code>[]</code>; trang hiện "No artifacts were retained for this run.", không lỗi (ảnh <code>qa/phase-06/run-deleted-evidence*.png</code>)</td></tr>
+      <tr><td>Log</td><td>Worker 0 error; control-plane 28 dòng, 0 error/5xx</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> (leader r1, r2 xác nhận khớp): <code>infrastructure/</code> hiện thực đúng port <code>ArtifactRepository</code> (<code>domain/ports.py:148-150</code>), kèm test; ADR-006 (xoá byte rồi mới xoá metadata) khớp. Không lệch convention. Không thêm <code>try/except</code> để che lỗi (chỉ đổi <code>except Exception:</code> có sẵn thành <code>as error</code> để đếm); giữ limit 100 và <code>retain_days</code>, không thêm cấu hình.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "Không có vấn đề." Không thêm hay xoá file nên không cần <code>hgraph add</code>.</li>
+    <li><code>artifact_retention.py</code>, <code>runners.py</code> và <code>tests/test_artifact_retention.py</code> chưa thuộc graph nào từ trước; gợi ý lập graph nhỏ <code>artifact-retention</code> (việc của phiên chính).</li>
+    <li><code>hgraph check --changed</code> exit 1 với 245-246 file <code>uncovered-changed</code>: false positive đã biết với file tracked chưa commit, không do phase 6.</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>File mới ngoài phạm vi: không có; không dependency mới. Leader r1: sửa là di chuyển hai method, không abstraction, không over-engineering.</li>
+    <li>Lệch quy trình của dev r2, đã tự thú trong báo cáo, vô hại: chạy <code>touch</code> rồi <code>rm</code> file probe <code>/artifacts/.probe</code> trong container <code>temporal-worker</code> (file rỗng, đã xoá ngay và xác nhận) để thử quyền ghi; thêm test mới vào <code>tests/test_artifact_retention.py</code> bằng heredoc thay vì Write/Edit. Không chạm dữ liệu thật; test đã kiểm và xanh.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS (r1, r2)</span>
+    <span class="badge b-ok">QA: PASS (r1, r2)</span>
+    — không có mục BLOCKING.
+  </p>
+  <p><strong>OPTIONAL của leader (không chặn):</strong> <code>ArtifactExpiryStore.__init__(remote, local)</code> chưa có type hint (có thể dùng Protocol hoặc <code>VerifiedArtifactStore</code>); thêm test symlink có skip khi không tạo được symlink (leader thử trên Windows gặp WinError 1314, kết luận về symlink dựa trên đọc code); <code>artifact.retention.completed</code> giờ ghi cả vòng 0/0 (đổi hành vi log có chủ đích, có test).</p>
+
+  <p><strong>Chưa đo / còn lại:</strong></p>
+  <ul>
+    <li><strong>Vòng thứ ba (~22:56) chưa đo</strong>, xa hơn 40 phút so với lúc QA kết thúc.</li>
+    <li>Mẫu "đã xoá" của QA là suy ra: id artifact đã xoá không còn nguồn, QA suy theo run (39 run có <code>result.artifacts</code> nhưng 0 dòng trong bảng); key S3 đoán theo tên băm theo nội dung (đã có đối chứng dương).</li>
+    <li>Vẫn còn khoảng 3 515 dòng quá hạn sẽ được xoá dần (100 dòng mỗi giờ).</li>
+    <li>Ngoài phạm vi, có từ trước: 539 object mồ côi trong RustFS của 49 run không có trong <code>test_runs</code> (tenant <code>compose-dashboard-*</code>). Job đi từ bảng <code>artifacts</code> nên không dọn được; đề xuất xử lý riêng.</li>
+    <li>Đăng nhập dashboard thật: QA dùng mock <code>/auth/me</code> như phase 5.</li>
+    <li>Phase kế: <a href="#phase-7">phase 7</a> (đo lại, ADR, hồi quy).</li>
+  </ul>
+</section>
+
+<section id="phase-7" class="card">
+  <h2>Phase 7 — Đo lại, ADR, hồi quy <span class="badge b-ok">completed</span></h2>
+
+  <h3>Mục tiêu và người làm</h3>
+  <p>Đo lại số liệu so với số đo nền, viết ADR-051, cập nhật README và graph, đóng dấu lại manifest, chạy hồi quy. Phase này không đổi code sản phẩm.</p>
+  <dl class="kv">
+    <dt>Implement (ADR, README, graph, manifest)</dt><dd>be-developer (<a href="reports/phase-07/be-developer-r1.md"><code>be-developer-r1.md</code></a>)</dd>
+    <dt>Graph dashboard</dt><dd>fe-developer (<a href="reports/phase-07/fe-developer-r1.md"><code>fe-developer-r1.md</code></a>; chỉ sửa mô tả <code>vision-dashboard.md</code>)</dd>
+    <dt>Sửa lỗi QA r1</dt><dd>be-developer vòng 2 (<a href="reports/phase-07/be-developer-r2.md"><code>be-developer-r2.md</code></a>)</dd>
+    <dt>Review</dt><dd>leader (<a href="reports/phase-07/leader-r1.md"><code>leader-r1.md</code></a>: PASS)</dd>
+    <dt>QA</dt><dd>qa (r1 <a href="reports/phase-07/qa-r1.md"><code>qa-r1.md</code></a>: FAIL một tiêu chí 12; r2 <a href="reports/phase-07/qa-r2.md"><code>qa-r2.md</code></a>: PASS)</dd>
+    <dt>Số đo</dt><dd><a href="reports/phase-07/measurements-after.md"><code>measurements-after.md</code></a>; test: <a href="qa/phase-07/test-report.md"><code>qa/phase-07/test-report.md</code></a>, <a href="qa/phase-07/test-cases.md"><code>test-cases.md</code></a></dd>
+    <dt>Phase doc</dt><dd><a href="phase-07-measure-adr.md"><code>phase-07-measure-adr.md</code></a></dd>
+  </dl>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git -C &lt;repo&gt; diff --numstat</code> (đường dẫn từ <code>auto-at-ui/</code>). <strong>Số +/− của file đã track gồm cả thay đổi chưa commit có sẵn của nhánh</strong> (đã có từ phase 1–6; cây làm việc bẩn), nên không phải riêng phase 7; riêng <code>test_playwright_worker_compose.py</code> và <code>manifest.json</code> là gần đúng phần phase 7. Điểm đáng chú ý: <code>vision-dashboard.md</code> diff lớn chủ yếu do khác LF/CRLF (leader nhận xét), không phải nội dung.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>File</th><th class="num">+</th><th class="num">−</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td><code>docs/adr/051-log-design.md</code></td><td class="num add">208 dòng</td><td class="num del">—</td><td>file mới (chưa track), người làm be-developer</td></tr>
+      <tr><td><code>README.md</code></td><td class="num add">63</td><td class="num del">1</td><td>mục log: truy vấn theo id phiên, "What the logs contain", mặc định bằng chứng; gồm cả thay đổi phase 3 chưa commit</td></tr>
+      <tr><td><code>docs/graphs/vision-exploration.md</code></td><td class="num add">65</td><td class="num del">58</td><td>stage đã bỏ, <code>origin.observed</code> gom, <code>duration_ms</code>, SSE con trỏ, <code>read_frame</code> không audit</td></tr>
+      <tr><td><code>docs/graphs/playwright-vision-worker.md</code></td><td class="num add">199</td><td class="num del">133</td><td><code>runner.*</code> không còn trên stdout, mặc định không trace/video khi pass</td></tr>
+      <tr><td><code>docs/graphs/codex-bridge.md</code></td><td class="num add">125</td><td class="num del">79</td><td>event mới của process bridge</td></tr>
+      <tr><td><code>docs/graphs/vision-dashboard.md</code></td><td class="num add">149</td><td class="num del">121</td><td>fe-developer: mục 9 timeline, nhịp làm mới 1 s / 5 s; chỉ phần mô tả, không đụng khối hgraph tự sinh</td></tr>
+      <tr><td><code>benchmark/vision/codex/manifest.json</code></td><td class="num add">7</td><td class="num del">7</td><td>đóng dấu lại 6 hash nguồn (leader tính lại sha256: không lệch)</td></tr>
+      <tr><td><code>tests/test_playwright_worker_compose.py</code></td><td class="num add">0</td><td class="num del">2</td><td>bỏ <code>"trace"</code>, <code>"video"</code> khỏi kỳ vọng run pass (be-developer r2)</td></tr>
+      <tr><td><code>qa/phase-07/test-cases.md</code>, <code>test-report.md</code></td><td class="num add">36 + 49 dòng</td><td class="num del">—</td><td>tài liệu QA (chưa track)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>be-developer r2 còn sửa định dạng 2 file QA có sẵn để ruff sạch (<code>qa/phase-06/s3ro-readonly-probe.py</code>, <code>tests/live_qa_log_redesign_p5.py</code>: chỉ import/định dạng, không đổi hành vi; cả hai chưa track nên không có diff git). Không đụng code sản phẩm.</p>
+
+  <h3>Database</h3>
+  <p><strong>Không đụng.</strong> Chỉ có SELECT khi đo. QA để lại dữ liệu trong DB local: 33 phiên vision fixture và 2 run (<code>a27b8a76-…</code>, <code>93235958-…</code>), chưa dọn.</p>
+
+  <h3>Test</h3>
+  <p>Mốc (<code>reports/phase-01/test-baseline.md</code>): 3 failed, 4 261 passed, 39 skipped, 4 xfailed.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Bộ</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td><code>uv run pytest</code> chia 8 nhóm (QA r1)</td><td>4 293 passed (không trùng), 3 failed, ~41 skipped, 4 xfailed, 15 không chạy. Hỏng sẵn: <code>test_qa_dump_sources_for_the_worker_check</code>, <code>test_gehihi_manifest_provenance_and_mocked_response_gates</code>. Hỏng mới: <code>test_compose_worker_reports_a_deterministic_pass</code> (đã sửa ở r2). <code>…[changes0]</code> hỏng ở mốc nay pass, không rõ nguyên nhân.</td></tr>
+      <tr><td><code>test_codex_bridge_benchmark.py</code> sau đóng dấu manifest</td><td>7 passed, 3 skipped</td></tr>
+      <tr><td><code>uv run ruff check .</code> (r2)</td><td>1 lỗi sẵn có (<code>benchmark/vision/accuracy/run.py:292</code> E501); r1 là 7 lỗi</td></tr>
+      <tr><td><code>test_playwright_worker_compose.py</code> (r2)</td><td>3 passed (12,68 s)</td></tr>
+      <tr><td><code>apps/dashboard</code>: test / typecheck / lint</td><td>249 pass / 0 / 0 (mốc 236)</td></tr>
+      <tr><td><code>workers/playwright</code>: <code>tsc</code></td><td>0 lỗi</td></tr>
+      <tr><td><code>workers/playwright</code>: <code>eslint</code></td><td>22 lỗi, đều ở file ngoài plan; mốc không có lint nên không so được</td></tr>
+      <tr><td><code>workers/playwright</code>: <code>playwright test</code></td><td>619 passed, 1 failed (<code>execute-results.spec.ts:79</code>, hỏng sẵn), 337 skipped</td></tr>
+      <tr><td>Hồi quy task-ui fixture (30 run)</td><td>STABLE: completed 100%, agreement 100%, expected match 100%; giống r5 trước plan (<a href="reports/phase-07/regression-summary.md"><code>regression-summary.md</code></a>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Số đo sau so với nền</strong> (33 phiên fixture task-ui, stack local): 0 dòng info control-plane trong 60 phút 12 giây (nền ~700/giờ); <code>uvicorn.access</code> 0 (nền 4 296); <code>httpx</code> ở temporal-worker 0 (nền 590); <code>activity_events</code> trung vị 21 cho 3 phiên <code>modal-open-close</code> (nền 31, −32%), 17 cho 33 phiên; stage đã bỏ 0 (nền 5 364); <code>audit_events</code> <code>vision.operation_frame_read</code> 6 039 → 6 039 sau 15 lần đọc frame; quá hạn trong <code>artifacts</code> 3 415 → 3 315 qua một vòng (<code>deleted_count=100</code>, failed 0); chu kỳ <code>operation.completed</code> p50 5,90 s (nền 11,37 s), <code>codex</code> p50 4,82 s (nền 6,55 s). Nền gồm nhiều site còn sau chỉ là fixture, nên chỉ kết luận "không dài hơn", không so tuyệt đối.</p>
+
+  <div class="callout warn">
+    <strong>KHÔNG ĐO (không coi là đạt):</strong>
+    <ul>
+      <li>Tiêu chí 6: <strong>ảnh bốn loại phiên của timeline không chụp lại</strong>; chỉ có unit test (249 pass). Ảnh của phase 5 còn ở <code>qa/phase-05/*.png</code>. Phép đo 60 phút của tiêu chí 1 thì đã đo xong và đạt.</li>
+      <li>Xoay vòng log <code>max-size</code> trên Kiri và mặc định trên Docker thật: chỉ kiểm cấu hình (19/19 service gộp có <code>max-size=10m</code>, <code>max-file=3</code>; 16 container đang chạy khớp).</li>
+      <li><code>error_type</code> chỉ có unit test: log hiện tại không có dòng <code>level=error</code> nào; <code>/healthz</code> trả &gt;= 400 và <code>api.request.failed</code> trên stack thật không đo.</li>
+      <li>15 test cuối của <code>tests/test_vision_page_batch.py</code> (từ <code>[visual_delayed]</code>) không chạy kịp (67/82 passed).</li>
+      <li>Spec phase 10 của worker (<code>checklist-phase10-qa.spec.ts</code>, ~76 test): không chạy được vì <code>.pytest-artifacts/phase-10/sources</code> không đọc được.</li>
+      <li><strong>mongchiton.vn không chạy</strong> (production, guard cấm ghi, mặc định bỏ).</li>
+      <li>3 phiên "trước" cùng task cho tiêu chí 5: không có (stack đã rebuild); nền là 7 ngày (31 dòng/phiên, 233 phiên).</li>
+    </ul>
+  </div>
+
+  <h3>12 tiêu chí</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>#</th><th>Kết quả</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><span class="badge b-ok">ĐẠT</span></td><td>0 dòng info trong 60 phút 12 giây (15:54:34Z–16:54:46Z); lần đo đầu bị test compose làm nhiễu nên đo lại</td></tr>
+      <tr><td>2</td><td><span class="badge b-ok">ĐẠT</span></td><td>7 request cho đúng 5 dòng <code>api.request.completed</code>; 71/71 dòng đủ trường; <code>/healthz</code> &gt;= 400 không đo</td></tr>
+      <tr><td>3</td><td><span class="badge b-ok">ĐẠT</span> <span class="badge b-warn">hạn chế</span></td><td><code>httpx</code> 0; <code>error_type</code> chỉ unit test, không có dòng error live</td></tr>
+      <tr><td>4</td><td><span class="badge b-ok">ĐẠT</span></td><td>2 phiên, truy vấn Loki theo id thấy cả 3 service</td></tr>
+      <tr><td>5</td><td><span class="badge b-ok">ĐẠT</span></td><td>21 so 31 (−32%), trong khoảng 25–40%; nền 7 ngày chứ không phải 3 phiên cùng task</td></tr>
+      <tr><td>6</td><td><span class="badge b-ok">ĐẠT</span> <span class="badge b-wait">KHÔNG ĐO</span></td><td>đạt phần unit (249/249); ảnh bốn loại phiên không đo</td></tr>
+      <tr><td>7</td><td><span class="badge b-ok">ĐẠT</span></td><td>3 phiên × 2 người xem: mỗi luồng 21 id, bằng tập id trong DB</td></tr>
+      <tr><td>8</td><td><span class="badge b-ok">ĐẠT</span></td><td>15 lần đọc frame HTTP 200, audit 6 039 → 6 039</td></tr>
+      <tr><td>9</td><td><span class="badge b-ok">ĐẠT</span></td><td>xoá 100, 3 415 → 3 315, failed 0</td></tr>
+      <tr><td>10</td><td><span class="badge b-ok">ĐẠT</span> <span class="badge b-wait">KHÔNG ĐO</span></td><td>đạt ở mức cấu hình; xoay vòng thật trên Kiri và mặc định Docker thật không đo</td></tr>
+      <tr><td>11</td><td><span class="badge b-ok">ĐẠT</span></td><td>run pass 9 loại (không trace, không video, có screenshot); run hỏng 11 loại</td></tr>
+      <tr><td>12</td><td><span class="badge b-ok">ĐẠT (r2)</span></td><td>r1 KHÔNG ĐẠT (1 test hỏng mới + 6 lỗi ruff mới); r2 sau sửa: ruff chỉ còn lỗi sẵn, test compose 3 passed, <code>hgraph check</code> exit 0. Các mục không đo ở trên giữ nguyên.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Không có tiêu chí nào KHÔNG ĐẠT ở kết luận cuối.</p>
+
+  <h3>Convention</h3>
+  <p>Tuân theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code> (chỉ mục trỏ về <code>AGENTS.md</code>); ADR-051 theo mẫu ADR-050 (leader xác nhận khớp). <code>docs/api-conventions.md</code> không tồn tại.</p>
+
+  <h3>Graph</h3>
+  <ul>
+    <li><code>hgraph check</code> (không <code>--changed</code>): exit 0, "10 graph, 748 file source / Không có vấn đề." Không thêm hay xoá file nguồn, không đổi quan hệ import, không cần <code>hgraph add</code>.</li>
+    <li><code>hgraph check --changed</code>: exit 1 (khoảng 246 file <code>uncovered-changed</code>), là false positive đã biết do cây làm việc bẩn chưa commit; không có drift hay stale. Phase doc cấm dùng <code>--changed</code> làm cổng.</li>
+    <li><code>main.py</code>, <code>telemetry.py</code>, <code>artifact_retention.py</code>, <code>runners.py</code>, <code>observability/**</code> và các file compose vẫn chưa thuộc graph nào; be-developer đề xuất graph <code>observability</code> và <code>artifact-retention</code> (chưa làm, plan không yêu cầu).</li>
+  </ul>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Phase này chỉ tài liệu, manifest và một chỉnh kỳ vọng test; không file nguồn mới, không dependency mới (leader: không thấy agent nào báo sửa code sản phẩm).</li>
+    <li>Lệch nhỏ của fe-developer: tạo <code>fe-developer-r1.hgraph-check.txt</code> bằng redirect shell thay vì Write/Edit, và tự nêu có thể xoá.</li>
+    <li>Pytest của be-developer r2 tạo thư mục <code>.pytest-artifacts/p7-fix</code> trong repo theo <code>--basetemp</code> được giao.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <p>
+    <span class="badge b-ok">Leader: PASS</span>
+    <span class="badge b-ok">QA: PASS (r2)</span>
+    — QA r1 FAIL một tiêu chí 12, đã sửa và được r2 xác nhận. Không có mục BLOCKING.
+  </p>
+  <p><strong>OPTIONAL của leader (không chặn):</strong> ADR-051 nhắc <code>codex.completed</code>/<code>codex.failed</code> (dòng 124) không khớp literal trong <code>.py</code>/<code>.ts</code>: đó là tên stage ghép của activity, không phải tên event sai.</p>
+
+  <div class="callout warn">
+    <strong>Chờ user xác nhận:</strong> ngoại lệ trace của run kiểm chứng bản nháp (draft-run, <code>generation.py</code>) vẫn giữ trace; ADR-051 ghi kèm cách gỡ. <strong>User chưa xác nhận.</strong>
+  </div>
+
+  <p><strong>Việc còn lại:</strong></p>
+  <ul>
+    <li>ADR-051 mục "Hệ quả" nên ghi số thật (0 dòng info/giờ khi yên, 17 <code>activity_events</code> trung vị trên fixture) và câu cuối về Kiri/<code>max-size</code> cần chỉnh theo kết quả tiêu chí 10 (be-developer r1 nêu; chưa thấy báo cáo đã chỉnh).</li>
+    <li>Dọn dữ liệu QA trong DB local; không commit (theo yêu cầu).</li>
+  </ul>
+</section>
+
+<footer class="meta">Cập nhật lần cuối: sau phase 7 (2026-12-14). Các phase sau chỉ thêm nội dung vào <code>&lt;section id="phase-N"&gt;</code> tương ứng và đổi trạng thái ở bảng tổng.</footer>
+
+</main>
+</body>
+</html>

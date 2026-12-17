@@ -1,0 +1,55 @@
+...............................................sssssssssssssssssssssssss [ 56%]
+ssssss.......sssssssssssssssssss.ssssssssssssss.ssssssss                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_checklist_xlsx.py:430: CHECKLIST_SAMPLE_XLSX is not set
+SKIPPED [1] tests\test_checklist_upload.py:146: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [8] tests\test_checklist_upload.py:183: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:196: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:206: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:223: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:238: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:248: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:255: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:268: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:297: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [7] tests\test_checklist_upload.py:309: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:333: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:342: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:350: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:363: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:377: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:391: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:498: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_upload.py:529: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:115: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:153: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:172: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:191: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [4] tests\test_checklist_routes.py:206: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:227: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:245: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:256: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:273: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:284: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:293: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:300: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:310: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_routes.py:325: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [12] tests\test_checklist_phase1_qa.py:77: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:92: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:101: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:140: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:155: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:160: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:170: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:182: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:195: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:209: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+SKIPPED [1] tests\test_checklist_phase1_qa.py:224: isolated PostgreSQL fixture unavailable on 127.0.0.1:55437
+56 passed, 72 skipped, 1 warning in 150.88s (0:02:30)

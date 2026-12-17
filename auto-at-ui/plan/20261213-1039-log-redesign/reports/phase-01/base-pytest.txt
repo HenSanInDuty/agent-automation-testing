@@ -1,0 +1,304 @@
+...................................ssssssssss........................... [  1%]
+...sss.................................................................. [  3%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+.........................F.............................................. [ 20%]
+............................................s........................... [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+..............F......................................................... [ 26%]
+...............xx....................................................... [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+.............................s................................s.....ss.. [ 36%]
+........................................................................ [ 38%]
+.................................ssssssssssssss......................... [ 40%]
+.............................................s.....................s.... [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................x............................................... [ 53%]
+........................................................................ [ 55%]
+....................x................................................... [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+...................ssss................................................. [ 63%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+.......................................s................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................F............... [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+...........................................................              [100%]
+================================== FAILURES ===================================
+________ test_a_job_outside_the_closed_envelope_is_rejected[changes0] _________
+
+changes = {'deadline': datetime.datetime(2026, 12, 13, 11, 21, 44, 400209, tzinfo=datetime.timezone.utc)}
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"deadline": datetime.now(UTC) + timedelta(seconds=300)},
+            {"deadline": datetime.now(UTC) - timedelta(seconds=1)},
+            {"created_at": datetime.now() , "deadline": datetime.now() + timedelta(seconds=5)},
+            {"model": "gpt-6-luna"},
+            {"provider": "codex_cli"},
+            {"input_bytes": 100_001},
+            {"max_output_bytes": 65_537},
+            {"input_hash": "xyz"},
+            {"unexpected": 1},
+        ],
+    )
+    def test_a_job_outside_the_closed_envelope_is_rejected(changes):
+>       with pytest.raises(ValidationError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+
+tests\test_checklist_analysis_contract.py:293: Failed
+__________________ test_qa_dump_sources_for_the_worker_check __________________
+
+>   ???
+
+/work/tests/test_checklist_phase10_qa.py:308: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1047: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/.pytest-artifacts/phase-10/sources/r1-resolve-desktop.spec.ts')
+mode = 'w', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       OSError: [Errno 22] Invalid argument: 'D:\\Person\\CaoHoc\\KhoaLuanTotNghiep\\agent-at\\auto-at-ui\\.pytest-artifacts\\phase-10\\sources\\r1-resolve-desktop.spec.ts'
+
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1013: OSError
+__________ test_gehihi_manifest_provenance_and_mocked_response_gates __________
+
+    def test_gehihi_manifest_provenance_and_mocked_response_gates():
+        import json
+        from hashlib import sha256
+        from pathlib import Path
+    
+        from agents.prompts.vision import VISION_PROMPT_VERSION
+        from agents.shared.vision_providers import GEMINI_VISION_MODEL
+        from test_gemini_vision_model import invoke
+    
+        root = Path(__file__).parents[1]
+        manifest = json.loads((root / "benchmark/vision/gehihi/manifest.json").read_text())
+        assert manifest["classification"] == "synthetic_local_only"
+        assert manifest["responses"] == "mocked" and manifest["live_canary"] == "not_run"
+        assert manifest["prompt_version"] == VISION_PROMPT_VERSION
+        assert manifest["model"] == GEMINI_VISION_MODEL
+        for path, expected in manifest["sources"].items():
+>           assert sha256((root / path).read_text(encoding="utf-8").encode()).hexdigest() == expected
+E           AssertionError: assert '944a267953b5...ceba7d61c8df0' == 'b6c0a8ff19d3...baec19952a913'
+E             
+E             - b6c0a8ff19d32b41802a10f066d865f56e728f8b045b9b447a6baec19952a913
+E             + 944a267953b5b195dd5ecfbe057b127c7a7496a0e34bb6517abceba7d61c8df0
+
+tests\test_vision_benchmark.py:24: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+packages\contracts\src\auto_at\contracts\execution.py:116
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:116: PytestCollectionWarning: cannot collect test class 'TestExecutionResult' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestExecutionResult(BaseModel):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_e2e.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestExecutionRequest(BaseModel):
+
+packages\contracts\src\auto_at\contracts\execution.py:116
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:116: PytestCollectionWarning: cannot collect test class 'TestExecutionResult' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestExecutionResult(BaseModel):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_review_guards.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_catalog_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase6_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_resolve.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_resolve.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\generation.py:167
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\generation.py:167: PytestCollectionWarning: cannot collect test class 'TestGenerationPlanningRequest' because it has a __init__ constructor (from: tests/test_generation_planner.py)
+    class TestGenerationPlanningRequest(BaseModel):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    class TestCaseModel(TenantRecord, Base):
+
+tests/test_checklist_runs_routes.py: 3 warnings
+tests/test_checklist_upload.py: 4 warnings
+tests/test_codex_bridge_end_to_end.py: 2 warnings
+tests/test_codex_bridge_migrations.py: 2 warnings
+tests/test_codex_bridge_repository.py: 13 warnings
+tests/test_codex_exploration_integration.py: 9 warnings
+tests/test_codex_generation_reservation.py: 1 warning
+tests/test_vision_agent_engine_selection.py: 4 warnings
+tests/test_vision_handoff_repository.py: 3 warnings
+tests/test_vision_migration_compatibility.py: 3 warnings
+tests/test_vision_page_batch.py: 82 warnings
+tests/test_vision_target_preflight.py: 4 warnings
+tests/test_vision_viewport_scan.py: 7 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+tests/test_qa_p08_agent_task_trace.py::test_p08_hash_changes_on_each_single_field_and_tamper_is_detected
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\pydantic\main.py:475: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='project_id', input_value='13879fb2-51b5-4a68-82e4-beea6407a5f6', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='session_id', input_value='8b541ca4-a2a4-4123-bbcb-bff6098ff758', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `AgentTaskAssessmentCopy` - serialized value may not be as expected [field_name='task_assessment', input_value={'schema_version': 'v1', ..., 'verified_text': None}, input_type=dict])
+    PydanticSerializationUnexpectedValue(Expected `tuple[AgentTaskTraceStep, ...]` - serialized value may not be as expected [field_name='steps', input_value=[{'step_index': 1, 'opera...al_change': 'changed'}}], input_type=list])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_checklist_analysis_contract.py::test_a_job_outside_the_closed_envelope_is_rejected[changes0]
+FAILED tests/test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check
+FAILED tests/test_vision_benchmark.py::test_gehihi_manifest_provenance_and_mocked_response_gates
+SKIPPED [2] tests\test_agent_loop_bridge.py:363: bridge process runs in the Linux container
+SKIPPED [4] tests\test_agent_loop_bridge.py:376: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge.py:388: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge.py:401: bridge process runs in the Linux container
+SKIPPED [2] tests\test_agent_loop_bridge_qa.py:264: bridge process runs in the Linux container
+SKIPPED [1] tests\test_agent_loop_bridge_qa.py:278: bridge process runs in the Linux container
+SKIPPED [1] tests\test_checklist_bridge.py:346: claude -p is Linux-only
+SKIPPED [1] tests\test_checklist_xlsx.py:430: CHECKLIST_SAMPLE_XLSX is not set
+SKIPPED [1] tests\test_codex_bridge_benchmark.py:59: run in offline harness image
+SKIPPED [2] tests\test_codex_bridge_benchmark.py:145: run in offline harness image
+SKIPPED [13] tests\test_codex_bridge_process.py:73: bridge process runs in the Linux container
+SKIPPED [1] tests\test_codex_bridge_process.py:122: bridge process runs in the Linux container
+SKIPPED [1] tests\test_codex_bridge_service.py:210: Linux Compose producer flock contention
+SKIPPED [1] tests\test_codex_bridge_spool.py:240: symlink adversary checked in Linux image
+SKIPPED [4] tests\test_qa_p3_page_text_snapshot.py:219: contract refuses this payload before it can reach the renderer
+SKIPPED [1] tests\test_rustfs_read_after_write.py:103: set RUSTFS_STRESS=1 to stress the pinned RustFS image
+3 failed, 4261 passed, 39 skipped, 4 xfailed, 168 warnings in 2863.70s (0:47:43)

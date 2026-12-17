@@ -1,0 +1,17 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+PUT /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+WIDTH saved document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10244 pageHeight=83489
+COVER button:Save changes (1) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=58,499,145,522 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH one document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83322 | toast-over-unsaved-bar=no
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83322 | toast-over-unsaved-bar=no

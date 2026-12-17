@@ -1,0 +1,113 @@
+{
+ "session_id": "4ca3a578-91a6-4424-aab6-f9f7732921af",
+ "viewer_b_status": 200,
+ "viewer_a_status": 200,
+ "state": "completed",
+ "db_ids": [
+  "f839961d-9fe7-4495-93ac-65dafa37c50e",
+  "51733ccb-23e8-4e36-96cb-e0fee6a38d9f",
+  "fc0a2e7b-130c-47fa-8f17-1f9110a8115c",
+  "52eeee1f-a6d8-498f-bb25-874b04b86cf7",
+  "ff8eb711-d308-4487-a1c5-287095c9c759",
+  "365123f5-5917-46ba-b04a-fb7905a7b036",
+  "9f5d489e-4ff8-4c84-83d9-21d1e5335c6f",
+  "f891ae29-382c-419c-80e9-20075baf3ca2",
+  "d9fdd7ae-8585-44fe-af48-fa3aed61c330",
+  "bebb5234-6b51-4434-82d2-5c8928f00644",
+  "f9b89938-4c2d-48f5-910e-6cef39a5f3ec",
+  "ab2181cb-bb10-4de5-80df-f2e03b211210",
+  "7135541a-88ac-4f09-95b8-c19221da1bef",
+  "70df7862-0a0e-4681-85a9-f968e57a85c1",
+  "421c5757-f140-42f5-bb37-0b968f3f8fd2",
+  "1faf7eb3-122e-4996-99dc-97390f0a4286",
+  "bcba4c39-1981-428e-af0e-e040952ab6eb",
+  "1d9f6ad0-5eab-4db2-81c1-6de7be118918",
+  "9476c412-6480-47a1-8956-6dbdb73e86a8",
+  "94d2a2c1-1ee8-4c8b-b52d-2e5b3693b8b4",
+  "f0780650-ef48-4e70-859c-6c8cc3efd166"
+ ],
+ "viewer_a": [
+  "f839961d-9fe7-4495-93ac-65dafa37c50e",
+  "51733ccb-23e8-4e36-96cb-e0fee6a38d9f",
+  "fc0a2e7b-130c-47fa-8f17-1f9110a8115c",
+  "52eeee1f-a6d8-498f-bb25-874b04b86cf7",
+  "ff8eb711-d308-4487-a1c5-287095c9c759",
+  "365123f5-5917-46ba-b04a-fb7905a7b036",
+  "9f5d489e-4ff8-4c84-83d9-21d1e5335c6f",
+  "f891ae29-382c-419c-80e9-20075baf3ca2",
+  "d9fdd7ae-8585-44fe-af48-fa3aed61c330",
+  "bebb5234-6b51-4434-82d2-5c8928f00644",
+  "f9b89938-4c2d-48f5-910e-6cef39a5f3ec",
+  "ab2181cb-bb10-4de5-80df-f2e03b211210",
+  "7135541a-88ac-4f09-95b8-c19221da1bef",
+  "70df7862-0a0e-4681-85a9-f968e57a85c1",
+  "421c5757-f140-42f5-bb37-0b968f3f8fd2",
+  "1faf7eb3-122e-4996-99dc-97390f0a4286",
+  "bcba4c39-1981-428e-af0e-e040952ab6eb",
+  "1d9f6ad0-5eab-4db2-81c1-6de7be118918",
+  "9476c412-6480-47a1-8956-6dbdb73e86a8",
+  "94d2a2c1-1ee8-4c8b-b52d-2e5b3693b8b4",
+  "f0780650-ef48-4e70-859c-6c8cc3efd166"
+ ],
+ "viewer_a_lines": 103,
+ "viewer_b": [
+  "f839961d-9fe7-4495-93ac-65dafa37c50e",
+  "51733ccb-23e8-4e36-96cb-e0fee6a38d9f",
+  "fc0a2e7b-130c-47fa-8f17-1f9110a8115c",
+  "52eeee1f-a6d8-498f-bb25-874b04b86cf7",
+  "ff8eb711-d308-4487-a1c5-287095c9c759",
+  "365123f5-5917-46ba-b04a-fb7905a7b036",
+  "9f5d489e-4ff8-4c84-83d9-21d1e5335c6f",
+  "f891ae29-382c-419c-80e9-20075baf3ca2",
+  "d9fdd7ae-8585-44fe-af48-fa3aed61c330",
+  "bebb5234-6b51-4434-82d2-5c8928f00644",
+  "f9b89938-4c2d-48f5-910e-6cef39a5f3ec",
+  "ab2181cb-bb10-4de5-80df-f2e03b211210",
+  "7135541a-88ac-4f09-95b8-c19221da1bef",
+  "70df7862-0a0e-4681-85a9-f968e57a85c1",
+  "421c5757-f140-42f5-bb37-0b968f3f8fd2",
+  "1faf7eb3-122e-4996-99dc-97390f0a4286",
+  "bcba4c39-1981-428e-af0e-e040952ab6eb",
+  "1d9f6ad0-5eab-4db2-81c1-6de7be118918",
+  "9476c412-6480-47a1-8956-6dbdb73e86a8",
+  "94d2a2c1-1ee8-4c8b-b52d-2e5b3693b8b4",
+  "f0780650-ef48-4e70-859c-6c8cc3efd166"
+ ],
+ "viewer_b_lines": 103,
+ "frame_ids": [
+  "d41da554-46d2-4e94-ba08-9d5a27661f28",
+  "c08b90ad-4fc9-424b-a50f-42cbfe7019b9",
+  "14d60860-fc28-4d24-b2b2-85acb200d3cf",
+  "83f3a2a1-67cf-4369-84f5-ad24b3b2a854",
+  "12442c24-d73d-463a-b79c-9b8965670c53"
+ ],
+ "frame_http": [
+  [
+   200,
+   "image/png",
+   4331
+  ],
+  [
+   200,
+   "image/png",
+   27063
+  ],
+  [
+   200,
+   "image/png",
+   27063
+  ],
+  [
+   200,
+   "image/png",
+   36432
+  ],
+  [
+   200,
+   "image/png",
+   36432
+  ]
+ ],
+ "audit_before": "6039",
+ "audit_after": "6039"
+}
