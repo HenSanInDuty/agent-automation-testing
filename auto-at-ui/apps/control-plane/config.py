@@ -167,6 +167,10 @@ class Settings(BaseSettings):
     runner_dispatch_enabled: bool = False
     playwright_worker_url: str = "http://127.0.0.1:7100"
     worker_progress_callback_secret: str | None = None
+    # Read side of the log store (ADR-052). No default URL: unset answers 503 (unconfigured).
+    clickhouse_url: str | None = None
+    clickhouse_reader_user: str = "log_reader"
+    clickhouse_reader_password: str | None = None
     # Staging-only shared volume used between the worker and workflow promoter.
     artifact_root: str = "/tmp/auto-at-artifacts"
     temporal_enabled: bool = False

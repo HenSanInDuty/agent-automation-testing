@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Nguyên nhân hỏng từ DB"
-status: pending
+status: completed
 priority: P1
 owner: fe-developer
 qa: required

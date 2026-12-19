@@ -29,6 +29,12 @@ files:
     role: model
   - path: apps/dashboard/app/components/confirm-dialog.tsx
     role: ui
+  - path: apps/dashboard/app/components/log-model.test.ts
+    role: test
+  - path: apps/dashboard/app/components/log-model.ts
+    role: model
+  - path: apps/dashboard/app/components/log-panel.tsx
+    role: ui
   - path: apps/dashboard/app/components/section.tsx
     role: ui
   - path: apps/dashboard/app/components/state-model.ts
@@ -93,7 +99,9 @@ files:
     role: other
   - path: workers/playwright/src/vision-dashboard.spec.ts
     role: test
-updated: 2026-12-12
+  - path: workers/playwright/src/vision-stop-reasons.spec.ts
+    role: test
+updated: 2026-12-17
 generated_by: hgraph 1.0.0
 ---
 
@@ -120,6 +128,7 @@ Actor là người dùng tenant (xem session, tạo exploration) và `tenant_adm
 
 - **API control-plane**: `apps/control-plane/api/v1/routes/vision.py`, router prefix `/vision` (`:58`). FE phụ thuộc `GET/PUT /policy` (`:276`, `:306`), `GET /providers` (`:292`), `POST /explorations` (`:330`, cần header `Idempotency-Key`), `POST /explorations/{id}/reload` (`:362`), `GET /explorations`, `/trajectory`, `/actions`, `/replay-frames`, `/activities/stream`, `/trace` (`:735`), `/locators` (`:763`), `/result` (`:790`), `/screen` (`:61`), `/operation-frames` (`:815`, DELETE `:838`). Danh sách URL FE gọi nằm ở `generation-api.ts:45-111`. Đổi route, response field hay error `detail.code` ở BE phải đối chiếu `generation-types.ts` và `failureMessages`.
 - **Bản nháp test từ phiên agent-loop (ADR-047, phase 15)**: `components/agent-task-draft-panel.tsx` (+ `agent-task-draft-model.ts`) gọi `GET /vision/explorations/{id}/consistency`, `GET .../test-draft/inputs` (phase 15b) và `POST /vision/explorations/{id}/test-draft` (`generation-api.ts`: `getAgentTaskConsistency`, `getAgentTaskDraftInputs`, `createAgentTaskDraft`; body `{values}` chỉ đi trong request, không vào URL/storage/log; xoá khỏi state khi gửi). `vision-dashboard.tsx` gắn panel trên `VisionSessionDetail`; `generation-dashboard.tsx` gắn `AgentTaskDraftReview` + hộp `acknowledge_disposable_credentials` cho `decideDraft`. Hình dạng response/mã lỗi lấy từ graph `agent-task-draft` (routes `vision.py`, `generation.py`); đổi mã lỗi ở đó phải đối chiếu `draftFailureMessage`/`decisionFailureMessage`. Danh sách bước `type` và độ dài mong đợi (`text_chars`) lấy từ một nguồn là `/test-draft/inputs` (`draftInputs` trong model; không còn suy từ `/trace`); `step_index` có thể lặp nên khoá là vị trí trong mảng. `owned_test_target:false` hoặc answer sai hình dạng thì form không mở (chỉ hiện thông báo), dashboard không tự chặn gửi theo độ dài. Đổi shape route này ở BE phải đối chiếu `AgentTaskDraftInputs` (`generation-types.ts`) và `draftInputs`.
+- **Tab Log của phiên (plan log-tab)**: `components/log-panel.tsx` (chỉ mount khi tab Log được chọn; tab Progress `forceMount` + `data-[state=inactive]:hidden` vì timeline cấp `progress`/`live` cho cả trang, đừng bỏ) gọi `getVisionLog` → `GET /vision/explorations/{id}/logs` (graph `vision-exploration`, route `vision_logs.py`); logic thuần ở `log-model.ts` (`refreshPlan`, `mergeLines`, `emptyReason`, `logErrorMessage`). `vision-session-detail.tsx` truyền `live`, `detailsOpen` (sự kiện `toggle` của Technical details) và `finishedAt` (lúc client thấy phiên dừng) cho panel; đổi cách tính `live` ở đó là đổi nhịp tải log. Đổi code lỗi/field của route log ở BE phải đối chiếu `logErrorMessage` và `LogLine/LogPage` trong `generation-types.ts`.
 - **Graph liên quan**: `vision-exploration` (phía BE/worker), `agent-task-draft` (API tạo/duyệt draft). Auth `/api/v1/auth/me` được gọi trực tiếp ở `vision-dashboard.tsx:99`.
 - **Type dùng chung**: `generation-types.ts` (type Vision và Generation chung một file) còn được `generation-dashboard.tsx:17` và `generation-polling.ts` import; `generation-dashboard.tsx` mount `VisionDashboard` (`:143`), nên đổi props của `VisionDashboard` phải sửa cả file đó. `SubmitExplorationRequest` ở BE dùng `extra="forbid"` (`vision.py:99-100`), field thừa từ FE bị từ chối.
 - **Test unit** (`apps/dashboard/app/**/*.test.ts`): `components/vision-provider-model.test.ts`, `vision-operation-model.test.ts`, `vision-replay-model.test.ts`, `vision-progress-timeline-model.test.ts`, `vision-click-model.test.ts`, `generation-api.test.ts`, `generation-dashboard.test.ts`. Các component `.tsx` chưa có test riêng; hành vi UI được phủ bởi Playwright `workers/playwright/src/vision-dashboard.spec.ts` (live screen, report, inventory).
@@ -130,7 +139,7 @@ Actor là người dùng tenant (xem session, tạo exploration) và `tenant_adm
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-12-12 · `hgraph sync vision-dashboard --apply` để tạo lại.
+Cập nhật: 2026-12-17 · `hgraph sync vision-dashboard --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
@@ -138,44 +147,48 @@ Cập nhật: 2026-12-12 · `hgraph sync vision-dashboard --apply` để tạo l
 | `apps/dashboard/app/components/agent-task-draft-model.test.ts` | test | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-task-draft-model.ts` | — |
 | `apps/dashboard/app/components/agent-task-draft-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/agent-task-draft-model.test.ts`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/generation-dashboard.test.ts`<br>`apps/dashboard/app/generation-dashboard.tsx` |
 | `apps/dashboard/app/components/agent-task-draft-panel.tsx` | ui | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/agent-task-draft-model.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
-| `apps/dashboard/app/components/agent-ui.tsx` | ui | — | `apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/components/agent-ui.tsx` | ui | — | `apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/app-shell-state.ts` | ui | — | `apps/dashboard/app/components/app-shell.test.ts`<br>`apps/dashboard/app/components/app-shell.tsx` |
 | `apps/dashboard/app/components/app-shell.test.ts` | test | `apps/dashboard/app/components/confirm-dialog-model.ts`<br>`apps/dashboard/app/components/app-shell-state.ts`<br>`apps/dashboard/app/components/state-model.ts`<br>`apps/dashboard/app/components/status-model.ts` | — |
 | `apps/dashboard/app/components/app-shell.tsx` | ui | `apps/dashboard/app/components/app-shell-state.ts` | — |
 | `apps/dashboard/app/components/confirm-dialog-model.ts` | model | — | `apps/dashboard/app/components/app-shell.test.ts`<br>`apps/dashboard/app/components/confirm-dialog.tsx` |
 | `apps/dashboard/app/components/confirm-dialog.tsx` | ui | `apps/dashboard/app/components/confirm-dialog-model.ts` | `apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/components/log-model.test.ts` | test | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/log-model.ts` | — |
+| `apps/dashboard/app/components/log-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/log-model.test.ts`<br>`apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/generation-api.test.ts` |
+| `apps/dashboard/app/components/log-panel.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/log-model.ts`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/status-model.ts` | `apps/dashboard/app/components/vision-session-detail.tsx` |
 | `apps/dashboard/app/components/section.tsx` | ui | — | `apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/state-model.ts` | model | — | `apps/dashboard/app/components/app-shell.test.ts`<br>`apps/dashboard/app/components/states.tsx` |
 | `apps/dashboard/app/components/states.tsx` | ui | `apps/dashboard/app/components/state-model.ts` | `apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
-| `apps/dashboard/app/components/status-badge.tsx` | ui | `apps/dashboard/app/components/status-model.ts` | `apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
-| `apps/dashboard/app/components/status-model.ts` | model | — | `apps/dashboard/app/components/app-shell.test.ts`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts` |
+| `apps/dashboard/app/components/status-badge.tsx` | ui | `apps/dashboard/app/components/status-model.ts` | `apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/components/status-model.ts` | model | — | `apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/app-shell.test.ts`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts` |
 | `apps/dashboard/app/components/vision-live-screen.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-screen-stream.ts` | `apps/dashboard/app/components/vision-session-detail.tsx` |
 | `apps/dashboard/app/components/vision-locator-catalog.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx` | `apps/dashboard/app/components/vision-session-detail.tsx` |
 | `apps/dashboard/app/components/vision-operation-ledger.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts` | `apps/dashboard/app/components/vision-session-detail.tsx` |
-| `apps/dashboard/app/components/vision-operation-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx` |
+| `apps/dashboard/app/components/vision-operation-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-page-inventory.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx` | `apps/dashboard/app/components/vision-session-detail.tsx` |
-| `apps/dashboard/app/components/vision-progress-timeline-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx` |
+| `apps/dashboard/app/components/vision-progress-timeline-model.ts` | model | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-progress-timeline.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts` | `apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-provider-model.test.ts` | test | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts` | — |
-| `apps/dashboard/app/components/vision-provider-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-model.test.ts`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.test.ts`<br>`apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/components/vision-provider-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-model.test.ts`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.test.ts`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-provider-settings.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts` | `apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-replay-model.ts` | model | `apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-result-summary.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx` | `apps/dashboard/app/components/vision-session-detail.tsx` |
 | `apps/dashboard/app/components/vision-screen-stream.test.ts` | test | `apps/dashboard/app/components/vision-screen-stream.ts` | — |
-| `apps/dashboard/app/components/vision-screen-stream.ts` | ui | — | `apps/dashboard/app/components/vision-screen-stream.test.ts`<br>`apps/dashboard/app/components/vision-live-screen.tsx` |
-| `apps/dashboard/app/components/vision-session-detail.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-page-inventory.tsx` | `apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/components/vision-screen-stream.ts` | ui | — | `apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-screen-stream.test.ts` |
+| `apps/dashboard/app/components/vision-session-detail.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts` | `apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-task-assessment-model.test.ts` | test | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts` | — |
 | `apps/dashboard/app/components/vision-task-assessment-model.ts` | model | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/status-model.ts` | `apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.test.ts`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-task-assessment.tsx` | ui | `apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts` | `apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/components/vision-trajectory.tsx` | ui | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/vision-replay-model.ts` | `apps/dashboard/app/vision-dashboard.tsx` |
-| `apps/dashboard/app/generation-api.test.ts` | test | `apps/dashboard/app/generation-api.ts` | — |
-| `apps/dashboard/app/generation-api.ts` | other | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-api.test.ts`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
+| `apps/dashboard/app/generation-api.test.ts` | test | `apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/components/log-model.ts` | — |
+| `apps/dashboard/app/generation-api.ts` | other | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-api.test.ts`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
 | `apps/dashboard/app/generation-dashboard.test.ts` | test | `apps/dashboard/app/components/agent-task-draft-model.ts` | — |
 | `apps/dashboard/app/generation-dashboard.tsx` | other | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/states.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/agent-task-draft-model.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/run-api.ts` | — |
-| `apps/dashboard/app/generation-types.ts` | other | — | `apps/dashboard/app/components/agent-task-draft-model.test.ts`<br>`apps/dashboard/app/components/agent-task-draft-model.ts`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-model.test.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-replay-model.ts`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.test.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx`<br>`workers/playwright/src/vision-dashboard.spec.ts` |
+| `apps/dashboard/app/generation-types.ts` | other | — | `apps/dashboard/app/components/log-model.test.ts`<br>`apps/dashboard/app/components/log-model.ts`<br>`apps/dashboard/app/components/log-panel.tsx`<br>`apps/dashboard/app/components/agent-task-draft-model.test.ts`<br>`apps/dashboard/app/components/agent-task-draft-model.ts`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-live-screen.tsx`<br>`apps/dashboard/app/components/vision-locator-catalog.tsx`<br>`apps/dashboard/app/components/vision-operation-ledger.tsx`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-page-inventory.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-provider-model.test.ts`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-replay-model.ts`<br>`apps/dashboard/app/components/vision-result-summary.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.test.ts`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx`<br>`workers/playwright/src/vision-dashboard.spec.ts` |
 | `apps/dashboard/app/run-api.ts` | other | `apps/dashboard/app/api-client.ts` | `apps/dashboard/app/generation-dashboard.tsx`<br>`apps/dashboard/app/vision-dashboard.tsx` |
-| `apps/dashboard/app/vision-dashboard.tsx` | other | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/states.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/components/vision-replay-model.ts`<br>`apps/dashboard/app/run-api.ts` | `apps/dashboard/app/generation-dashboard.tsx` |
+| `apps/dashboard/app/vision-dashboard.tsx` | other | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/section.tsx`<br>`apps/dashboard/app/components/vision-session-detail.tsx`<br>`apps/dashboard/app/components/vision-provider-settings.tsx`<br>`apps/dashboard/app/components/vision-provider-model.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/generation-types.ts`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/states.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/components/vision-task-assessment.tsx`<br>`apps/dashboard/app/components/vision-task-assessment-model.ts`<br>`apps/dashboard/app/components/agent-task-draft-panel.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline.tsx`<br>`apps/dashboard/app/components/vision-progress-timeline-model.ts`<br>`apps/dashboard/app/components/vision-operation-model.ts`<br>`apps/dashboard/app/components/vision-trajectory.tsx`<br>`apps/dashboard/app/components/vision-replay-model.ts`<br>`apps/dashboard/app/run-api.ts` | `apps/dashboard/app/generation-dashboard.tsx` |
 | `workers/playwright/src/vision-dashboard.spec.ts` | test | `apps/dashboard/app/generation-types.ts` | — |
+| `workers/playwright/src/vision-stop-reasons.spec.ts` | test | — | — |
 
 ### Ranh giới (blast radius ra ngoài graph)
 
@@ -200,32 +213,36 @@ graph LR
   n13["status-model.ts<br/><small>apps/dashboard/app/components</small>"]
   n14["app-shell.tsx<br/><small>apps/dashboard/app/components</small>"]
   n15["confirm-dialog.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n16["states.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n17["status-badge.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n18["vision-live-screen.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n19["vision-provider-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n20["vision-operation-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n21["vision-progress-timeline-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n22["vision-screen-stream.ts<br/><small>apps/dashboard/app/components</small>"]
-  n23["vision-locator-catalog.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n24["vision-operation-ledger.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n25["vision-page-inventory.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n26["vision-progress-timeline.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n27["vision-provider-model.test.ts<br/><small>apps/dashboard/app/components</small>"]
-  n28["vision-provider-settings.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n29["vision-replay-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n30["vision-result-summary.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n31["vision-screen-stream.test.ts<br/><small>apps/dashboard/app/components</small>"]
-  n32["vision-session-detail.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n33["vision-task-assessment-model.test.ts<br/><small>apps/dashboard/app/components</small>"]
-  n34["vision-trajectory.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n35["generation-api.test.ts<br/><small>apps/dashboard/app</small>"]
-  n36["api-client.ts<br/><small>apps/dashboard/app</small>"]
-  n37["generation-dashboard.test.ts<br/><small>apps/dashboard/app</small>"]
-  n38["generation-dashboard.tsx<br/><small>apps/dashboard/app</small>"]
-  n39["vision-dashboard.tsx<br/><small>apps/dashboard/app</small>"]
-  n40["run-api.ts<br/><small>apps/dashboard/app</small>"]
-  n41["vision-dashboard.spec.ts<br/><small>workers/playwright/src</small>"]
+  n16["log-model.test.ts<br/><small>apps/dashboard/app/components</small>"]
+  n17["log-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n18["log-panel.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n19["status-badge.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n20["states.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n21["vision-live-screen.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n22["vision-provider-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n23["vision-operation-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n24["vision-progress-timeline-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n25["vision-screen-stream.ts<br/><small>apps/dashboard/app/components</small>"]
+  n26["vision-locator-catalog.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n27["vision-operation-ledger.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n28["vision-page-inventory.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n29["vision-progress-timeline.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n30["vision-provider-model.test.ts<br/><small>apps/dashboard/app/components</small>"]
+  n31["vision-provider-settings.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n32["vision-replay-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n33["vision-result-summary.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n34["vision-screen-stream.test.ts<br/><small>apps/dashboard/app/components</small>"]
+  n35["vision-session-detail.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n36["vision-task-assessment-model.test.ts<br/><small>apps/dashboard/app/components</small>"]
+  n37["vision-trajectory.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n38["generation-api.test.ts<br/><small>apps/dashboard/app</small>"]
+  n39["api-client.ts<br/><small>apps/dashboard/app</small>"]
+  n40["generation-dashboard.test.ts<br/><small>apps/dashboard/app</small>"]
+  n41["generation-dashboard.tsx<br/><small>apps/dashboard/app</small>"]
+  n42["vision-dashboard.tsx<br/><small>apps/dashboard/app</small>"]
+  n43["run-api.ts<br/><small>apps/dashboard/app</small>"]
+  n44["vision-dashboard.spec.ts<br/><small>workers/playwright/src</small>"]
+  n45["vision-stop-reasons.spec.ts<br/><small>workers/playwright/src</small>"]
   n0 --> n1
   n0 --> n2
   n2 --> n1
@@ -242,110 +259,125 @@ graph LR
   n9 --> n13
   n14 --> n11
   n15 --> n10
-  n16 --> n12
-  n17 --> n13
+  n16 --> n1
+  n16 --> n17
+  n17 --> n1
   n18 --> n8
   n18 --> n1
   n18 --> n4
+  n18 --> n17
   n18 --> n19
-  n18 --> n20
-  n18 --> n21
-  n18 --> n22
-  n23 --> n1
-  n23 --> n4
-  n23 --> n5
-  n24 --> n1
-  n24 --> n4
-  n24 --> n20
-  n24 --> n19
-  n20 --> n1
-  n25 --> n1
-  n25 --> n4
-  n25 --> n5
+  n18 --> n13
+  n20 --> n12
+  n19 --> n13
+  n21 --> n8
   n21 --> n1
-  n26 --> n8
+  n21 --> n4
+  n21 --> n22
+  n21 --> n23
+  n21 --> n24
+  n21 --> n25
   n26 --> n1
   n26 --> n4
   n26 --> n5
-  n26 --> n17
-  n26 --> n21
-  n26 --> n19
   n27 --> n1
-  n27 --> n19
-  n19 --> n1
+  n27 --> n4
+  n27 --> n23
+  n27 --> n22
+  n23 --> n1
   n28 --> n1
   n28 --> n4
-  n28 --> n19
+  n28 --> n5
+  n24 --> n1
+  n24 --> n22
+  n29 --> n8
   n29 --> n1
+  n29 --> n4
+  n29 --> n5
+  n29 --> n19
+  n29 --> n24
+  n29 --> n22
   n30 --> n1
-  n30 --> n8
-  n30 --> n20
-  n30 --> n19
-  n30 --> n7
-  n30 --> n4
-  n30 --> n5
+  n30 --> n22
+  n22 --> n1
+  n31 --> n1
+  n31 --> n4
   n31 --> n22
-  n32 --> n8
   n32 --> n1
-  n32 --> n4
-  n32 --> n15
-  n32 --> n23
-  n32 --> n20
-  n32 --> n24
-  n32 --> n30
-  n32 --> n19
-  n32 --> n7
-  n32 --> n6
-  n32 --> n18
-  n32 --> n26
-  n32 --> n25
   n33 --> n1
+  n33 --> n8
+  n33 --> n23
+  n33 --> n22
   n33 --> n7
-  n33 --> n19
+  n33 --> n4
+  n33 --> n5
+  n34 --> n25
+  n35 --> n8
+  n35 --> n1
+  n35 --> n4
+  n35 --> n15
+  n35 --> n18
+  n35 --> n26
+  n35 --> n23
+  n35 --> n27
+  n35 --> n33
+  n35 --> n22
+  n35 --> n7
+  n35 --> n6
+  n35 --> n21
+  n35 --> n29
+  n35 --> n28
+  n35 --> n24
+  n36 --> n1
+  n36 --> n7
+  n36 --> n22
   n7 --> n1
   n7 --> n13
   n6 --> n1
   n6 --> n4
-  n6 --> n17
+  n6 --> n19
   n6 --> n7
-  n34 --> n8
-  n34 --> n1
-  n34 --> n4
-  n34 --> n29
-  n35 --> n8
-  n8 --> n36
-  n8 --> n1
-  n37 --> n2
-  n38 --> n4
-  n38 --> n5
-  n38 --> n15
-  n38 --> n16
-  n38 --> n17
-  n38 --> n39
-  n38 --> n3
-  n38 --> n2
+  n37 --> n8
+  n37 --> n1
+  n37 --> n4
+  n37 --> n32
   n38 --> n8
-  n38 --> n1
-  n38 --> n40
-  n40 --> n36
-  n39 --> n4
-  n39 --> n5
-  n39 --> n32
-  n39 --> n28
-  n39 --> n19
-  n39 --> n8
-  n39 --> n1
-  n39 --> n15
-  n39 --> n16
-  n39 --> n17
-  n39 --> n6
-  n39 --> n7
-  n39 --> n3
-  n39 --> n26
-  n39 --> n34
-  n39 --> n29
-  n39 --> n40
+  n38 --> n17
+  n8 --> n39
+  n8 --> n1
+  n40 --> n2
+  n41 --> n4
+  n41 --> n5
+  n41 --> n15
+  n41 --> n20
+  n41 --> n19
+  n41 --> n42
+  n41 --> n3
+  n41 --> n2
+  n41 --> n8
   n41 --> n1
+  n41 --> n43
+  n43 --> n39
+  n42 --> n4
+  n42 --> n5
+  n42 --> n35
+  n42 --> n31
+  n42 --> n22
+  n42 --> n8
+  n42 --> n1
+  n42 --> n15
+  n42 --> n20
+  n42 --> n19
+  n42 --> n6
+  n42 --> n7
+  n42 --> n3
+  n42 --> n29
+  n42 --> n24
+  n42 --> n23
+  n42 --> n37
+  n42 --> n32
+  n42 --> n43
+  n44 --> n1
 ```
 
 <!-- hgraph:end auto -->

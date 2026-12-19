@@ -38,6 +38,10 @@ services:
       TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
       TEMPORAL_TASK_QUEUE: ${TEMPORAL_TASK_QUEUE:-auto-at-run-dispatch-v1}
       WATCHFILES_FORCE_POLLING: "true"
+      # Read side of the log store (the log tab, phase 3); it fails with 503, not at startup, when ClickHouse is down.
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_READER_USER: log_reader
+      CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-local-clickhouse-reader-development-only}
     ports:
       - "${CONTROL_PLANE_PORT:-7000}:7000"
     depends_on:
@@ -286,18 +290,24 @@ services:
         do sleep 2; done
     restart: "no"
 
-  loki:
+  # No `ports:`: only fluent-bit (INSERT) and control-plane (SELECT) reach it, over the compose network.
+  # By hand: docker compose exec clickhouse clickhouse-client
+  clickhouse:
     logging: *default-logging
-    build: ./observability/loki
-    image: auto-at-loki:local
-    command: -config.file=/etc/loki/loki-config.yaml
+    build: ./observability/clickhouse
+    image: auto-at-clickhouse:local
+    environment:
+      # users.xml reads both with from_env; the server does not start without them.
+      CLICKHOUSE_WRITER_PASSWORD: ${CLICKHOUSE_WRITER_PASSWORD:-local-clickhouse-writer-development-only}
+      CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-local-clickhouse-reader-development-only}
     volumes:
-      - loki-data:/loki
+      - clickhouse-data:/var/lib/clickhouse
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3100/ready"]
-      interval: 10s
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8123/ping"]
+      interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   fluent-bit:
@@ -306,32 +316,16 @@ services:
     image: auto-at-fluent-bit:local
     command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/etc/fluent-bit.conf", "-R", "/fluent-bit/etc/parsers.conf"]
     depends_on:
-      loki:
+      clickhouse:
         condition: service_healthy
     environment:
       # Docker: the defaults. Kiri: see CONTAINER_LOG_* in .env.example (its log files are another format).
       CONTAINER_LOG_GLOB: ${CONTAINER_LOG_GLOB:-*/*-json.log}
       CONTAINER_LOG_PARSER: ${CONTAINER_LOG_PARSER:-docker}
+      CLICKHOUSE_WRITER_PASSWORD: ${CLICKHOUSE_WRITER_PASSWORD:-local-clickhouse-writer-development-only}
     volumes:
       - ${CONTAINER_LOG_DIR:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
       - fluent-bit-buffer:/buffers
-    restart: unless-stopped
-
-  grafana:
-    logging: *default-logging
-    build: ./observability/grafana
-    image: auto-at-grafana:local
-    environment:
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-grafana-development-only}
-    ports:
-      - "${GRAFANA_PORT:-3001}:3000"
-    depends_on:
-      loki:
-        condition: service_healthy
-    volumes:
-      - grafana-data:/var/lib/grafana
     restart: unless-stopped
 
 volumes:
@@ -340,6 +334,5 @@ volumes:
   redis-data:
   rustfs-data:
   execution-artifacts:
-  loki-data:
+  clickhouse-data:
   fluent-bit-buffer:
-  grafana-data:

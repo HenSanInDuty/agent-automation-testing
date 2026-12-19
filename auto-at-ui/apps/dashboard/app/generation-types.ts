@@ -220,3 +220,9 @@ export type AgentTaskDraftProvenance = {
   consistency: { assessed_sessions: number; group_sessions: number; agreement_rate: number | null; modal_status: string | null; threshold: number; small_sample: boolean } | null;
 };
 export type VisionResult = { exploration_report?: VisionExplorationReport; schema_version: string; session_id: string; project_id: string; revision: string; exploration_state: string; completion_reason: string | null; task_assessment?: VisionTaskAssessment | null; evidence_status: string; counts: Record<string, number>; branches: { id: string; status: string; reason_code: string | null }[]; handoffs: { id: string; branches: VisionHandoffBranch[] }[]; links: Record<"handoff" | "generation" | "draft" | "run" | "report", { state: string; id: string | null; href: string | null; reason_code?: string | null }>; limitations: string[] };
+/** The four levels the log route accepts as `min_level` (`apps/control-plane/api/v1/routes/vision_logs.py`). */
+export type LogLevel = "debug" | "info" | "warn" | "error";
+/** One log line of a session. `level` is the stored text (it can be `warning` or `critical`): read it through `normalizeLevel`. `timestamp` is UTC with milliseconds and `Z`. `id` is stable for the same stored line. */
+export type LogLine = { id: string; timestamp: string; level: string; service: string; event: string; message: string; fields: Record<string, string | number | boolean | null> };
+/** `GET /vision/explorations/{id}/logs`: the newest lines in ascending order; `truncated` when older ones were left out; `retention_exceeded` = the session is older than the retention, so `items` is empty. */
+export type LogPage = { session_id: string; items: LogLine[]; returned: number; truncated: boolean; window: { from: string; to: string }; retention_hours: number; retention_exceeded: boolean };

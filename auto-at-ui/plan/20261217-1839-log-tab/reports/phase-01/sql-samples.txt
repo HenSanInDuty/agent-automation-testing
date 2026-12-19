@@ -1,0 +1,64 @@
+Phase 1, SELECT-only samples. Taken 2026-12-17 from container auto-at-ui-postgres-1 (db auto_at, user auto_at) with
+`docker exec auto-at-ui-postgres-1 psql -U auto_at -d auto_at -X -c "<select>"`. No write statement was run.
+Run ids are cut to 8 characters; evidence URIs, checksums, tenant ids and tokens are left out.
+
+== 1. Counts by run status (select status, count(*) from test_runs group by 1 order by 2 desc)
+passed 1196 | failed 273 | errored 43 | queued 7 | cancelled 2
+
+== 2. What `result` holds for every failed/errored run
+select status, jsonb_object_keys(coalesce(result,'{}'::jsonb)) ... group by 1,2,3,4
+All 273 failed and 43 errored runs have result with keys: artifacts, completed_at, contract_version, correlation_id,
+run_id, runner_metadata, started_at, status, summary. `summary` is never null or empty.
+
+== 3. The summary text (this is what GET /api/v1/runs/{id} returns as `terminal_summary`, control-plane runs.py:225)
+select status, left(result->>'summary',200), count(*) from test_runs where status in ('failed','errored') group by 1,2
+failed  | Playwright Test reported a failure.           | 255
+errored | Generated source blocked by execution policy. |  43
+failed  | Browser step failed: expect_text.             |  17
+failed  | Fixture: Save button locator was not found.   |   1
+(distinct summaries: failed 3, errored 1; length 33 to 45)
+
+== 4. Other stored signals of the same runs
+select r.status, count(*), count(*) filter (where rr.run_id is not null) ... from test_runs r left join lateral (latest run_reports row) rr
+errored: 43 runs, 9 with an AI review row (1 completed with a failure object, 8 unavailable)
+failed : 273 runs, 28 with an AI review row (0 completed with a failure object, 28 unavailable)
+Activity events on failed/errored runs: workflow/completed=failed (272) or =errored (42), reporting/unavailable (36),
+triage/unavailable (36). Unavailable reviews all say: "AI post-run review is unavailable."
+
+== 5. Five sample runs (3 failed, 2 errored)
+run      status   day         terminal_summary (API)                          runner_metadata (stored, NOT in the API)
+cd095b5b errored  2026-11-30  Generated source blocked by execution policy.   keys: browser, evidence, source_hash, policy_reason, policy_blocked
+37214e42 errored  2026-11-30  Generated source blocked by execution policy.   (same)
+bcce52b1 failed   2026-12-13  Browser step failed: expect_text.               steps: goto passed | expect_text failed, error "locator.waitFor: Timeout 1000ms exceeded. Call log: - waiting for getByText('deliberately absent') to be visible"
+6fe41d0f failed   2026-12-07  Playwright Test reported a failure.             keys: tests, browser, evidence, source_hash, policy_blocked, tests_truncated, playwright_version, blocked_external_origins
+f4479402 failed   2026-08-03  Fixture: Save button locator was not found.     (no steps)
+Activities: bcce52b1 and 6fe41d0f: run.created, dispatch=running, completed=failed, triage/reporting requested then unavailable.
+            37214e42 and cd095b5b: dispatch=running, completed=errored. f4479402: none (2026-08 fixture row).
+AI review status: bcce52b1 unavailable, 6fe41d0f unavailable, others no row.
+
+== 6. visual_exploration_sessions.safe_failure_reason, 41 distinct non-null values
+select safe_failure_reason from visual_exploration_sessions where safe_failure_reason is not null group by 1 order by 1
+agent_done, agent_stopped, bridge_io_error, bridge_malformed_output, bridge_model_unavailable, bridge_offline,
+bridge_policy_revoked, bridge_provider_unavailable, bridge_stale_result, capture_or_action_failed,
+dom_observation_unavailable, dom_snapshot_limit, download_unsupported, exploration_call_limit,
+exploration_coverage_incomplete, image_delivery_auth_required, initial_capture_failed, model_output_invalid,
+model_unavailable, observed, operation_unavailable, origin_blocked, policy_disabled, provider_billing_required,
+provider_timeout, provider_unavailable, session_timeout, settle_timeout, state_changed_during_observation,
+state_changed_during_prepare, state_mismatch, state_restore_failed, step_timeout, unsafe_replay,
+vision model is unavailable, vision model returned an invalid action,
+vision model returned an invalid candidate batch, visual exploration is unavailable,
+visual_exploration_unavailable, worker_result_mismatch, worker_state_unavailable
+(515 sessions have a NULL reason: state completed.)
+Not in `failureMessages` at HEAD: 13 values, the same 13 the phase file lists (diff done with comm against the map's keys).
+
+== 7. Who recorded the 13 untranslated values (state / trace_version / engine / provider / count / first-last day)
+capture_or_action_failed      v4 planner    codex_cli   3  2026-10-25..2026-11-01
+download_unsupported          v4 planner    codex_cli   1  2026-11-08
+observed                      v4 planner    codex_cli   1  2026-11-08
+operation_unavailable         v4 planner    claude_cli 1, codex_cli 2, huggingface 1  2026-09-08..2026-11-19
+settle_timeout                v4 agent_loop claude_cli  2  2026-11-21
+state_changed_during_prepare  v4 planner    codex_cli   1  2026-11-09
+unsafe_replay                 v4 planner    claude_cli 2, codex_cli 14, gemini 1  2026-10-18..2026-11-22 (17 sessions)
+visual_exploration_unavailable v4 agent_loop claude_cli 7, planner codex_cli 3, gemini 1, huggingface 2 (13 sessions) 2026-10-12..2026-12-12
+worker_result_mismatch        v4 agent_loop claude_cli  1  2026-11-20
+4 legacy free-text values     legacy planner huggingface  7 sessions in total  2026-09-01..2026-09-06

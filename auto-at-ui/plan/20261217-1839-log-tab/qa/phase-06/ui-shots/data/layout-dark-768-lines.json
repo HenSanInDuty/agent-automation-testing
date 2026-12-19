@@ -1,0 +1,54 @@
+{
+  "viewport": 768,
+  "docScrollWidth": 768,
+  "docOverflowsX": false,
+  "panelScrollWidth": 678,
+  "panelClientWidth": 678,
+  "scrollerScrollWidth": 676,
+  "scrollerClientWidth": 676,
+  "descendantsPastRightEdge": [],
+  "clippedText": [],
+  "rows": 10,
+  "levelEdges": [
+    {
+      "level": "info",
+      "borderLeft": "4px oklch(0.7 0.13 240)"
+    },
+    {
+      "level": "debug",
+      "borderLeft": "4px oklch(1 0 0 / 0.09)"
+    },
+    {
+      "level": "info",
+      "borderLeft": "4px oklch(0.7 0.13 240)"
+    },
+    {
+      "level": "warn",
+      "borderLeft": "4px oklch(0.78 0.14 75)"
+    },
+    {
+      "level": "error",
+      "borderLeft": "4px oklch(0.65 0.2 25)"
+    },
+    {
+      "level": "info",
+      "borderLeft": "4px oklch(0.7 0.13 240)"
+    },
+    {
+      "level": "error",
+      "borderLeft": "4px oklch(0.65 0.2 25)"
+    },
+    {
+      "level": "info",
+      "borderLeft": "4px oklch(0.7 0.13 240)"
+    },
+    {
+      "level": "debug",
+      "borderLeft": "4px oklch(1 0 0 / 0.09)"
+    },
+    {
+      "level": "warn",
+      "borderLeft": "4px oklch(0.78 0.14 75)"
+    }
+  ]
+}

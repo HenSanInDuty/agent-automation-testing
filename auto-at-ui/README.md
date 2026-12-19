@@ -304,17 +304,18 @@ For live local diagnostics, follow the generation worker log:
 docker compose logs -f temporal-worker
 ```
 
-Project logs also go to Loki (Grafana, `GRAFANA_PORT`, dashboard "run investigation"):
-`fluent-bit` tails the engine's container log files. They are in another place and format on
+Project logs go to ClickHouse (table `logs.app_logs`, kept 30 days; ADR-052). A Vision session shows its own
+lines in the **Log** tab of its page in the dashboard. `fluent-bit` tails the engine's container log files; they
+are in another place and format on
 Kiri, so there set `CONTAINER_LOG_DIR`, `CONTAINER_LOG_GLOB` and `CONTAINER_LOG_PARSER` in
 `.env` (values in `.env.example`; find the directory with
 `docker inspect <container> -f '{{.LogPath}}'`). After changing them, remove the
-`fluent-bit-buffer` volume and recreate `fluent-bit`. To check, send a request with your own
-`X-Correlation-Id` and, inside the `loki` container, query it:
-`wget -qO- 'http://localhost:3100/loki/api/v1/query_range?query={service=~"auto-at-.%2B"}%20|=%20"<id>"'`.
-The same query with a Vision session id finds the session in every service (control-plane
+`fluent-bit-buffer` volume and recreate `fluent-bit`. To check by hand, send a request with your own
+`X-Correlation-Id` and query it in ClickHouse:
+`docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE correlation_id = '<id>' ORDER BY ts"`.
+The same query on `session_id` finds a Vision session in every service (control-plane
 `path`, temporal-worker `vision.session.started` / `vision.session.finished`, playwright-worker
-`session_id`).
+`session_id`). If ClickHouse is down, `docker logs <container>` still has every line.
 
 What the container logs hold (ADR-051): one `api.request.completed` line per API request, with
 `method`, `route` (the path pattern), `path` (the real path), `status_code`, `duration_ms` and

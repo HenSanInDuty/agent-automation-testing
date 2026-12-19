@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime
 from pathlib import Path
@@ -50,6 +50,7 @@ from domain.entities import (
     VisualReplayFrameRecord,
     VisualTrajectoryEdgeRecord,
 )
+from domain.log_lines import LogPage
 from domain.runs import AuditEvent, OutboxEvent, TestRun
 from domain.vision import VisualSessionLease, VisualSessionScope
 
@@ -275,6 +276,22 @@ class VisualWorkerTransport(Protocol):
     ) -> tuple[VisualCheckpoint, bool]: ...
 
     async def close(self, identity: VisualWorkerIdentity) -> None: ...
+
+
+class LogReader(Protocol):
+    """Newest lines of one session from the log store; raises `LogStoreError` when it cannot."""
+
+    async def read(
+        self,
+        *,
+        session_id: str,
+        operation_ids: Sequence[str],
+        job_ids: Sequence[str],
+        start: datetime,
+        end: datetime,
+        limit: int,
+        levels: Sequence[str] | None,
+    ) -> LogPage: ...
 
 
 class RunnerTransport(Protocol):

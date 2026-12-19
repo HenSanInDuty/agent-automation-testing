@@ -1,8 +1,8 @@
 local sensitive = { authorization=true, cookie=true, token=true, secret=true, password=true, api_key=true }
 
 function redact(tag, timestamp, record)
-    -- Only first-party JSON envelopes proceed to Loki. Docker, browser, and
-    -- third-party records cannot create fallback labels or leak raw output.
+    -- Only first-party JSON envelopes proceed to ClickHouse. Docker, browser, and
+    -- third-party records cannot reach the log table or leak raw output.
     if type(record["service"]) ~= "string"
         or type(record["environment"]) ~= "string"
         or type(record["level"]) ~= "string" then

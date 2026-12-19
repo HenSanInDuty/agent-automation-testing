@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Panel và tab Log trong trang phiên"
-status: pending
+status: completed
 priority: P1
 owner: fe-developer
 qa: required

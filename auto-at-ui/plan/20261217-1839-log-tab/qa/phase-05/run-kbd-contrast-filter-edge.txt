@@ -1,0 +1,83 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 11 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  x  1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:431:5 › [kbd] Tab reaches the tab list, arrows switch tabs, the scroll area takes focus and scrolls, no aria-live on the list (5.6s)
+  x  2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:490:53 › [contrast] level labels and row text meet 4.5:1 (light) (2.2s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:490:53 › [contrast] level labels and row text meet 4.5:1 (dark) (2.2s)
+  x  4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:536:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count (7.2s)
+  ok 5 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:573:5 › [filter] Copy NDJSON copies exactly the lines on screen, in order, with their fields (2.3s)
+  ok 6 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:601:5 › [filter] Copy failure is reported without breaking the panel (2.4s)
+  ok 7 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:610:5 › [filter] truncated page: Warnings and errors only asks the server for min_level=warn (no after), Load all levels undoes it (1.9s)
+  ok 8 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:632:5 › [edge] 403 on refresh clears the lines, says so, stops asking; a 503 on the first load shows Retry and recovers (12.4s)
+  ok 9 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:648:5 › [edge] network failure (no reply) on the first load shows a retryable message (2.1s)
+  ok 10 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:660:5 › [edge] 504 and unknown 500 messages, 422 is not retryable (5.0s)
+  ok 11 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:671:5 › [edge] 1000 lines render in a few seconds and the page keeps working; the very long line stays inside 400 px (3.0s)
+
+
+  1) ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:431:5 › [kbd] Tab reaches the tab list, arrows switch tabs, the scroll area takes focus and scrolls, no aria-live on the list 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: > [32m1831[39m
+    Received:   [31m1488[39m
+
+      479 |   });
+      480 |   record("kbd-scroller", { ring, top0, atTop, afterPageDown: moved, live });
+    > 481 |   expect(moved).toBeGreaterThan(atTop);
+          |                 ^
+      482 |   expect(live.own).toEqual([]);
+      483 |   expect(live.ancestorLive).toBeNull();
+      484 |   expect(live.tabpanel).toBe(true);
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:481:17
+
+  2) ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:490:53 › [contrast] level labels and row text meet 4.5:1 (light) 
+
+    Error: level label "error" light
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m4.5[39m
+    Received:    [31m4.13[39m
+
+      520 |   const labels = rows.filter((row) => String(row.part).startsWith("level label"));
+      521 |   expect(new Set(labels.map((row) => row.text)).size).toBeGreaterThanOrEqual(4);
+    > 522 |   for (const row of labels) expect(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+          |                                                                                 ^
+      523 |   for (const row of rows.filter((r) => !String(r.part).startsWith("level label"))) expect(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+      524 | });
+      525 |
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:522:81
+
+  3) ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:536:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count 
+
+    Error: [31mTimed out 5000ms waiting for [39m[2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m()[22m
+
+    Locator: getByTestId('session-log').getByRole('status').filter({ hasText: 'Showing 2 of 7 loaded lines' })
+    Expected: visible
+    Received: <element(s) not found>
+    Call log:
+    [2m  - expect.toBeVisible with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('session-log').getByRole('status').filter({ hasText: 'Showing 2 of 7 loaded lines' })[22m
+
+
+      539 |   await openLog(page);
+      540 |   const panel = panelOf(page);
+    > 541 |   const count = (shown: number) => expect(panel.getByRole("status").filter({ hasText: `Showing ${shown} of 7 loaded lines` })).toBeVisible();
+          |                                                                                                                                ^
+      542 |   const search = panel.getByRole("searchbox", { name: "Search log lines" });
+      543 |   const level = panel.getByRole("combobox", { name: "Minimum level" });
+      544 |   const service = panel.getByRole("combobox", { name: "Service" });
+        at count (D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:541:128)
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:564:125
+
+  3 failed
+    ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:431:5 › [kbd] Tab reaches the tab list, arrows switch tabs, the scroll area takes focus and scrolls, no aria-live on the list 
+    ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:490:53 › [contrast] level labels and row text meet 4.5:1 (light) 
+    ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:536:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count 
+  8 passed (1.0m)

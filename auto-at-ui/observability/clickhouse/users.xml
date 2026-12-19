@@ -1,0 +1,55 @@
+<clickhouse>
+  <!-- Passwords come from the container environment (docker-compose.yml); none is stored here. -->
+  <profiles>
+    <log_writer>
+      <readonly>0</readonly>
+    </log_writer>
+    <log_reader>
+      <readonly>1</readonly>
+      <!-- Below the 5 s read timeout of the control-plane client, so the server answers first. -->
+      <max_execution_time>4</max_execution_time>
+      <max_result_rows>2000</max_result_rows>
+      <result_overflow_mode>throw</result_overflow_mode>
+      <max_memory_usage>500000000</max_memory_usage>
+      <max_rows_to_read>200000000</max_rows_to_read>
+    </log_reader>
+  </profiles>
+  <users>
+    <!-- The image already limits this user to localhost when no CLICKHOUSE_USER/PASSWORD is set;
+         stated here so it does not depend on the entrypoint. `clickhouse-client` inside the container still works. -->
+    <default>
+      <networks replace="replace">
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </default>
+    <log_writer>
+      <password from_env="CLICKHOUSE_WRITER_PASSWORD"/>
+      <profile>log_writer</profile>
+      <networks>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+        <ip>10.0.0.0/8</ip>
+        <ip>172.16.0.0/12</ip>
+        <ip>192.168.0.0/16</ip>
+      </networks>
+      <grants>
+        <query>GRANT INSERT ON logs.app_logs</query>
+      </grants>
+    </log_writer>
+    <log_reader>
+      <password from_env="CLICKHOUSE_READER_PASSWORD"/>
+      <profile>log_reader</profile>
+      <networks>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+        <ip>10.0.0.0/8</ip>
+        <ip>172.16.0.0/12</ip>
+        <ip>192.168.0.0/16</ip>
+      </networks>
+      <grants>
+        <query>GRANT SELECT ON logs.app_logs</query>
+      </grants>
+    </log_reader>
+  </users>
+</clickhouse>

@@ -1,5 +1,7 @@
 # ADR 051: Log design: four layers, each with one job, one reader and one bound
 
+Superseded in part by ADR-052 (the parts that name Loki and Grafana as the reader of layer 1; ClickHouse and the dashboard log tab replace them).
+
 Status: accepted (decided with the user on 2026-12-13; built in plan `plan/20261213-1039-log-redesign`,
 phases 1 to 6; the measurements after the change are in that plan's `reports/phase-07/measurements-after.md`)
 

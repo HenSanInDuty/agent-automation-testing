@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { ControlPlaneError, getOperationFrameBlob, getVisionScreen, openVisionScreenStream } from "../generation-api";
 import type { ExecutedClick, VisualLocator, VisualOperation, VisionProgressActivity } from "../generation-types";
 import { Hint, Notice, Panel } from "./agent-ui";
-import { visionFailureMessage } from "./vision-provider-model";
+import { visionFailureMessage, visionStopMessage } from "./vision-provider-model";
 import { advanceClickPreview, verifiedClickTarget, verifiedTargetPosition, clickMarkerPosition, confirmedClick, confirmedClickTarget, type ClickPreviewHistory } from "./vision-click-model";
 import { clickTargetClass, VisionClickOverlay } from "./vision-click-overlay";
 import { createHeldCache, operationLabel, operationStatus } from "./vision-operation-model";
@@ -62,7 +62,7 @@ export function VisionLiveScreen({ apiUrl, sessionId, live, operations, locators
           {stopped ? "Exploration stopped" : thinking ? "Agent is thinking" : recent ? "Recent click" : !follow ? "Selected action" : busy ? "Agent is acting" : live ? "Latest action" : "Last action"}
         </small>
         {thinking && <><strong className="text-sm font-medium">{visionModelWaitLabel(progress)}</strong><span className="text-muted-foreground">The page stays still while the model chooses the next action.</span>{visionProgressMetrics(progress) && <span className="text-muted-foreground">{visionProgressMetrics(progress)}</span>}</>}
-        {stopped && <span className="text-foreground/80">{visionFailureMessage(completionReason) ?? "Exploration stopped. Check the exploration report for the reason."}</span>}
+        {stopped && <span className="text-foreground/80">{visionStopMessage(completionReason) ?? "Exploration stopped. No reason was recorded."}</span>}
         <strong className="text-sm font-medium">{activity ? `Step ${activity.sequence}: ${operationLabel(activity, activityLocator)}` : live ? "Waiting for the agent’s first action…" : "No browser action recorded"}</strong>
         {activity && <span className="text-muted-foreground">{operationStatus(activity.status)}</span>}
       </div>

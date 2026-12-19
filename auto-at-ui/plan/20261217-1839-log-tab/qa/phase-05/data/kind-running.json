@@ -1,0 +1,5 @@
+{
+  "logRequests": [
+    "?limit=1000"
+  ]
+}

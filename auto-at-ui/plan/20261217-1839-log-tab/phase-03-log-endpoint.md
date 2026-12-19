@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Endpoint đọc log"
-status: pending
+status: completed
 priority: P1
 owner: be-developer
 qa: required

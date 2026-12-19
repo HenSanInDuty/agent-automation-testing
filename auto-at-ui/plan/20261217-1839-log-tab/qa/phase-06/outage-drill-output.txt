@@ -1,0 +1,23 @@
+outage drill (RUN: ClickHouse is stopped for 30 s) at 2026-12-18T16:04:48.365203+00:00
+emitter qa-p6-drill-drill-6a662e5b started (be33d6160c36), N=240, batch=drill-6a662e5b
+docker stop auto-at-ui-clickhouse-1: rc=0 at +3.7s
+docker start auto-at-ui-clickhouse-1: rc=0, was down 30.3s
+
+case  | result | what                                                                                                 | expected | actual
+P1    | PASS   | preflight GET /healthz                                                                               | 200 | 200
+P2    | PASS   | preflight GET .../logs (ClickHouse up)                                                               | 200 | 200 in 0.12s
+P3    | PASS   | preflight ClickHouse SELECT 1                                                                        | 1 | 1
+D1    | PASS   | ClickHouse DOWN: .../logs 503 + log_store_unavailable + Retry-After 5 + < 8 s; /healthz 200; GET ses | 503/log_store_unavailable/5/<8s; 200; 200 | 503/log_store_unavailable/5/2.09s; 200; 200
+D2    | PASS   | ClickHouse DOWN: .../logs 503 + log_store_unavailable + Retry-After 5 + < 8 s; /healthz 200; GET ses | 503/log_store_unavailable/5/<8s; 200; 200 | 503/log_store_unavailable/5/2.07s; 200; 200
+D3    | PASS   | ClickHouse DOWN: .../logs 503 + log_store_unavailable + Retry-After 5 + < 8 s; /healthz 200; GET ses | 503/log_store_unavailable/5/<8s; 200; 200 | 503/log_store_unavailable/5/2.07s; 200; 200
+D4    | PASS   | ClickHouse DOWN: .../logs 503 + log_store_unavailable + Retry-After 5 + < 8 s; /healthz 200; GET ses | 503/log_store_unavailable/5/<8s; 200; 200 | 503/log_store_unavailable/5/2.07s; 200; 200
+D5    | PASS   | ClickHouse DOWN: .../logs 503 + log_store_unavailable + Retry-After 5 + < 8 s; /healthz 200; GET ses | 503/log_store_unavailable/5/<8s; 200; 200 | 503/log_store_unavailable/5/2.06s; 200; 200
+D6    | PASS   | worst of 5 .../logs responses while down                                                             | < 8 s | 2.09s
+U1    | PASS   | ClickHouse answers SELECT 1 after start                                                              | within 120 s | 13.2s
+U2    | PASS   | GET .../logs after ClickHouse is back                                                                | 200 | 200 in 0.10s
+A1    | PASS   | emitted N == count() in ClickHouse                                                                   | 240 | 240
+A2    | PASS   | emitted N == uniqExact(seq)  (no loss)                                                               | 240 | 240
+A3    | PASS   | count() == uniqExact(seq)  (no duplicate)                                                            | equal | 240 vs 240
+A4    | PASS   | fluent-bit RestartCount unchanged                                                                    | 0 | 0
+
+DRILL RESULT: PASS  (15/15)  batch=drill-6a662e5b

@@ -220,10 +220,11 @@ updates. Terminal events stop live polling even if the result endpoint lags.
 
 ## Validation and release gates
 
-For a failed bridge handoff, query Loki by the exploration session ID:
+For a failed bridge handoff, open the Log tab of the exploration session, or, as an operator,
+query ClickHouse by the exploration session ID:
 
-```logql
-{service="auto-at-temporal-worker"} |= "<session-id>" | json | event="codex.handoff.failed"
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, event, message FROM logs.app_logs WHERE service = 'auto-at-temporal-worker' AND session_id = '<session-id>' AND event = 'codex.handoff.failed' ORDER BY ts"
 ```
 
 The event includes job/session/correlation IDs, request sequence, `phase`,

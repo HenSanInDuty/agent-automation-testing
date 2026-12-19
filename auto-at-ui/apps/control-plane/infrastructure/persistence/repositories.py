@@ -29,6 +29,7 @@ from domain.entities import (
     VisualReplayFrameRecord,
     VisualTrajectoryEdgeRecord,
 )
+from domain.log_lines import LOG_MAX_SCOPE_IDS
 from domain.runs import AuditEvent, OutboxEvent, RunLifecycleStatus, TestRun
 from domain.vision import VisualSessionLease, VisualSessionScope, validate_operation_transition
 from sqlalchemy import CursorResult, or_, select, update
@@ -40,6 +41,7 @@ from infrastructure.persistence.models import (
     ApprovalModel,
     ArtifactModel,
     AuditEventModel,
+    CodexBridgeJobModel,
     ConfigurationModel,
     GeneratedTestDecisionModel,
     GeneratedTestDraftModel,
@@ -1463,6 +1465,31 @@ class SqlAlchemyVisionRepository:
                 VisualExplorationSessionModel.id == session_id,
             )
         )
+
+    def log_scope_ids(self, tenant_id: str, session_id: UUID) -> tuple[list[str], list[str]]:
+        """Operation and bridge job ids of one session: the ids its log lines carry (ADR-052).
+
+        Newest first, at most `LOG_MAX_SCOPE_IDS` of each; read-only.
+        """
+        operations = self._session.scalars(
+            select(VisualOperationModel.id)
+            .where(
+                VisualOperationModel.tenant_id == tenant_id,
+                VisualOperationModel.session_id == session_id,
+            )
+            .order_by(VisualOperationModel.sequence.desc())
+            .limit(LOG_MAX_SCOPE_IDS)
+        )
+        jobs = self._session.scalars(
+            select(CodexBridgeJobModel.job_id)
+            .where(
+                CodexBridgeJobModel.tenant_id == tenant_id,
+                CodexBridgeJobModel.session_id == session_id,
+            )
+            .order_by(CodexBridgeJobModel.request_sequence.desc())
+            .limit(LOG_MAX_SCOPE_IDS)
+        )
+        return [str(value) for value in operations], [str(value) for value in jobs]
 
     def get_by_key(self, tenant_id: str, key: str) -> VisualExplorationSessionModel | None:
         return self._session.scalar(

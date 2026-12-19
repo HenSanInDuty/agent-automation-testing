@@ -1,10 +1,10 @@
 ---
 title: "Tab Log, ClickHouse thay Loki"
-status: pending
+status: completed
 created: 2026-12-17
 slug: log-tab
 auto_continue: false
-progress_url: ""
+progress_url: "https://claude.ai/artifact/3BkHdnFmxCqgWmyi3phQfc"
 ---
 
 # Tab Log, ClickHouse thay Loki
@@ -57,12 +57,12 @@ Plan trước (không sửa): `plan/20261213-1039-log-redesign/` (7/7 phase, ch�
 
 | # | Tên | Owner | Phụ thuộc | QA | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | Nguyên nhân hỏng từ DB | fe-developer | không | bắt buộc | pending |
-| 2 | Ống ghi, bảng ClickHouse, compose | be-developer | không | bắt buộc | pending |
-| 3 | Endpoint đọc log | be-developer | 2 | bắt buộc | pending |
-| 4 | Model, kiểu dữ liệu, API của dashboard | fe-developer | 3 | bỏ | pending |
-| 5 | Panel và tab Log | fe-developer | 3, 4 | bắt buộc | pending |
-| 6 | Gỡ Loki và Grafana, tài liệu, hồi quy | be-developer | 1 đến 5 và điểm dừng | bắt buộc (cuối) | pending |
+| 1 | Nguyên nhân hỏng từ DB | fe-developer | không | bắt buộc | completed |
+| 2 | Ống ghi, bảng ClickHouse, compose | be-developer | không | bắt buộc | completed (nợ: chưa thử chạm trần buffer, làm ở phase 6) |
+| 3 | Endpoint đọc log | be-developer | 2 | bắt buộc | completed |
+| 4 | Model, kiểu dữ liệu, API của dashboard | fe-developer | 3 | bỏ | completed |
+| 5 | Panel và tab Log | fe-developer | 3, 4 | bắt buộc | completed (điểm dừng: chờ user thử tab Log) |
+| 6 | Gỡ Loki và Grafana, tài liệu, hồi quy | be-developer | 1 đến 5 và điểm dừng | bắt buộc (cuối) | completed |
 
 Ngoại lệ có chủ ý cho quy tắc "mỗi file một phase": `docker-compose.yml`, `.env.example`, `observability/fluent-bit/fluent-bit.conf`, `tests/test_observability_compose.py`, `docs/adr/052-...` (phase 2 và 6); `docs/graphs/vision-dashboard.md` (phase 4 và 5); `docs/graphs/vision-exploration.md` (phase 3 và 6); `docs/graphs/observability-logs.md` (phase 3 tạo, phase 6 sync); `docs/graphs/README.md` (hgraph tự sinh); `benchmark/vision/codex/manifest.json` (phase 5 và 6, restamp sau khi sửa spec). Các phase chạy tuần tự và sửa các đoạn khác nhau.
 

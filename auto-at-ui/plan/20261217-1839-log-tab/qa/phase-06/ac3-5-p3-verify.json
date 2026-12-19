@@ -1,0 +1,254 @@
+[
+ {
+  "id": "T01",
+  "desc": "right tenant: 200, session_id echoed, no-store",
+  "ok": true,
+  "detail": "status=200 returned=596 cc=None"
+ },
+ {
+  "id": "T02",
+  "desc": "API items equal the independent SQL oracle (ts, event) on S1",
+  "ok": true,
+  "detail": "api=596 oracle=596"
+ },
+ {
+  "id": "T03",
+  "desc": "items sorted ascending by (timestamp, id)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "id": "T03b",
+  "desc": "window.from/to = created-30s / updated+120s",
+  "ok": true,
+  "detail": "{'from': '2026-12-12T17:45:31.985Z', 'to': '2026-12-12T17:48:02.499Z'}"
+ },
+ {
+  "id": "T03c",
+  "desc": "ids unique (two identical lines get distinct ids)",
+  "ok": true,
+  "detail": "settled=2"
+ },
+ {
+  "id": "T04",
+  "desc": "tenant khac / service principal / id la: 404, body giong nhau tung byte",
+  "ok": true,
+  "detail": "{'other tenant': 404, 'service principal': 404, 'unknown id': 404, 'unknown id + other tenant': 404} body=b'{\"detail\":\"Visual exploration not found.\"}' cache={'private, no-store'}"
+ },
+ {
+  "id": "T05",
+  "desc": "id khong phai UUID: 422",
+  "ok": true,
+  "detail": "[422, 422, 422, 422]"
+ },
+ {
+  "id": "T06",
+  "desc": "ClickHouse SelectQuery counter: 0 queries during 4x404 + 4x422 (delta 1 = the counter read itself)",
+  "ok": true,
+  "detail": "delta=1"
+ },
+ {
+  "id": "T06b",
+  "desc": "positive control: one 200 call adds exactly 1 SelectQuery (delta 2 = call + counter read)",
+  "ok": true,
+  "detail": "delta=2"
+ },
+ {
+  "id": "T07",
+  "desc": "AC4 scan of 596 lines: keys within allow-list (set), values scalar, event regex",
+  "ok": true,
+  "detail": "n=596 bad_keys=[] bad_vals=0 bad_evt=[]"
+ },
+ {
+  "id": "T08",
+  "desc": "no api.request.completed, no tenant_id/project_id/Bearer//api/v1//body/path/trace in any string, no noise lines",
+  "ok": true,
+  "detail": "leaks=[]"
+ },
+ {
+  "id": "T09",
+  "desc": ">=1 vision.operation.failure_stage and >=1 line with a bridge job_id",
+  "ok": true,
+  "detail": "failure_stage=1 bridge=5"
+ },
+ {
+  "id": "T09b",
+  "desc": "service prefix auto-at- removed",
+  "ok": true,
+  "detail": "['qa-p3-bridge', 'qa-p3-playwright', 'qa-p3-temporal']"
+ },
+ {
+  "id": "T10",
+  "desc": "default limit = 500 (response has at most 500; truncated iff oracle > 500)",
+  "ok": true,
+  "detail": "returned=500 truncated=True oracle=596"
+ },
+ {
+  "id": "T11-1",
+  "desc": "limit=1 -> 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "id": "T11-1000",
+  "desc": "limit=1000 -> 200",
+  "ok": true,
+  "detail": "200"
+ },
+ {
+  "id": "T11-0",
+  "desc": "limit=0 -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T11-1001",
+  "desc": "limit=1001 -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T11--1",
+  "desc": "limit=-1 -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T11-abc",
+  "desc": "limit='abc' -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T11-",
+  "desc": "limit='' -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T12",
+  "desc": "limit=1: 1 item = newest line, truncated true",
+  "ok": true,
+  "detail": "2026-12-12T17:47:55.000Z"
+ },
+ {
+  "id": "T13",
+  "desc": "limit == 596 lines available: truncated false, all lines",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "id": "T14",
+  "desc": "limit == 595: truncated true, the NEWEST 595 kept (oldest dropped), ascending",
+  "ok": true,
+  "detail": "returned=595"
+ },
+ {
+  "id": "T16",
+  "desc": "S4 has 1001 lines (the extra one, seq 1000, sits mid-window): limit=1000 -> truncated true, the oldest (seq 0) dropped, 1000 lines ascending by ts",
+  "ok": true,
+  "detail": "returned=1000 truncated=True first=[1, 2] last=[998, 999] ms=163"
+ },
+ {
+  "id": "T20",
+  "desc": "after (mid window) moves start later to after-5s; lines before it absent",
+  "ok": true,
+  "detail": "from=2026-12-12T17:47:11.985Z returned=207"
+ },
+ {
+  "id": "T21",
+  "desc": "after earlier than start never moves start back (window.from unchanged, same lines)",
+  "ok": true,
+  "detail": "{'from': '2026-12-12T17:45:31.985Z', 'to': '2026-12-12T17:48:02.499Z'}"
+ },
+ {
+  "id": "T22",
+  "desc": "after later than end: 200, items [], no ClickHouse call",
+  "ok": true,
+  "detail": "delta=1"
+ },
+ {
+  "id": "T23",
+  "desc": "after unparseable -> 422",
+  "ok": true,
+  "detail": "422"
+ },
+ {
+  "id": "T24",
+  "desc": "session older than 30 days (real, Sep 2026): 200, items [], retention_exceeded true",
+  "ok": true,
+  "detail": "status=200 {'items': [], 'returned': 0, 'truncated': False, 'window': {'from': '2026-09-01T11:27:38.767Z', 'to': '2026-09-01T11:27:38.767Z'}, 'retention_hours': 720, 'retention_exceeded': True}"
+ },
+ {
+  "id": "T25",
+  "desc": "retention boundary (real sessions Nov 17-18): retention_exceeded flips exactly where updated+120s < now-30d",
+  "ok": false,
+  "detail": "cutoff~2026-11-18 15:25 [('2026-11-17 04:22:25', True, 200), ('2026-11-17 04:41:50', True, 200), ('2026-11-17 04:42:52', True, 200), ('2026-11-17 04:58:26', True, 200), ('2026-11-17 05:27:06', True, 200), ('2026-11-17 14:46:54', True, 200), ('2026-11-17 15:29:54', True, 200), ('2026-11-17 23:47:03', True, 200), ('2026-11-18 10:21:59', True, 200)]"
+ },
+ {
+  "id": "T26",
+  "desc": "retention_hours = 720",
+  "ok": true,
+  "detail": "720"
+ },
+ {
+  "id": "T30",
+  "desc": "S3: owner-mismatch line (session_id of another session, op id of this one) dropped",
+  "ok": true,
+  "detail": "events=['vision.test.control', 'vision.test.hostile', 'vision.test.normal', 'vision.test.unicode']"
+ },
+ {
+  "id": "T31",
+  "desc": "S3 unicode message cut to 300 chars, Vietnamese intact",
+  "ok": true,
+  "detail": "300"
+ },
+ {
+  "id": "T32",
+  "desc": "S3 ANSI/newline/tab cleaned, string field cut to 200, nested field dropped",
+  "ok": true,
+  "detail": "msg='red line break tab' fields=['reason', 'state', 'stage']"
+ },
+ {
+  "id": "T33",
+  "desc": "OBSERVATION: free-text message with tenant_id/project_id/Bearer//api/v1/ is passed through (message is not scrubbed; only fields are allow-listed)",
+  "ok": false,
+  "detail": "message returned verbatim containing ['tenant_id', 'project_id', 'Bearer', '/api/v1/']: 'Request POST /api/v1/vision/explorations failed for tenant_id=abc project_id=xyz Authorization: Bearer [REDACTED]'"
+ },
+ {
+  "id": "T34",
+  "desc": "limit=4 on exactly 4 valid lines (+1 defensively dropped row): truncated must be false",
+  "ok": true,
+  "detail": "returned=4 truncated=False"
+ },
+ {
+  "id": "T40",
+  "desc": "min_level=warn: only warn/warning/error, count equals filtered full list",
+  "ok": true,
+  "detail": "levels=['error', 'warn', 'warning'] returned=32 expect=32"
+ },
+ {
+  "id": "T41-warn",
+  "desc": "min_level='warning' -> 422",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "id": "T41-INFO",
+  "desc": "min_level='INFO' -> 422",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "id": "T41-x' O",
+  "desc": "min_level=\"x' OR 1=1 --\" -> 422",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "id": "T50",
+  "desc": "response time ms, S1 default limit (10 calls)",
+  "ok": true,
+  "detail": "min=111 median=125 max=167 | S3 (5 calls) median=75 | first-call limit1000 S1 496"
+ }
+]

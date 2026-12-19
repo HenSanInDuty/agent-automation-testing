@@ -53,11 +53,17 @@ files:
     role: other
   - path: apps/control-plane/agents/vision/temporary_images.py
     role: other
+  - path: apps/control-plane/api/v1/dependencies/vision.py
+    role: other
+  - path: apps/control-plane/api/v1/router.py
+    role: entry
   - path: apps/control-plane/api/v1/routes/activities.py
     role: entry
   - path: apps/control-plane/api/v1/routes/generation.py
     role: entry
   - path: apps/control-plane/api/v1/routes/vision.py
+    role: entry
+  - path: apps/control-plane/api/v1/routes/vision_logs.py
     role: entry
   - path: apps/control-plane/application/agent_task_consistency.py
     role: other
@@ -66,6 +72,8 @@ files:
   - path: apps/control-plane/application/agent_task_renderer.py
     role: other
   - path: apps/control-plane/application/reporting_events.py
+    role: other
+  - path: apps/control-plane/application/session_logs.py
     role: other
   - path: apps/control-plane/application/vision.py
     role: other
@@ -99,6 +107,8 @@ files:
     role: service
   - path: apps/control-plane/domain/entities.py
     role: service
+  - path: apps/control-plane/domain/log_lines.py
+    role: service
   - path: apps/control-plane/domain/ports.py
     role: service
   - path: apps/control-plane/domain/vision_conclusion.py
@@ -106,6 +116,8 @@ files:
   - path: apps/control-plane/domain/vision_task_assessment.py
     role: service
   - path: apps/control-plane/infrastructure/artifacts/rustfs.py
+    role: other
+  - path: apps/control-plane/infrastructure/observability/clickhouse.py
     role: other
   - path: apps/control-plane/infrastructure/observability/logging.py
     role: other
@@ -139,6 +151,8 @@ files:
     role: other
   - path: tests/test_agent_loop_contracts.py
     role: test
+  - path: tests/test_clickhouse_log_reader.py
+    role: test
   - path: tests/test_codex_bridge_repository.py
     role: test
   - path: tests/test_generation_policy_audit.py
@@ -146,6 +160,8 @@ files:
   - path: tests/test_qa_p12_policy_audit.py
     role: test
   - path: tests/test_qa_phase01_edges.py
+    role: test
+  - path: tests/test_session_logs.py
     role: test
   - path: tests/test_temporal_worker_concurrency.py
     role: test
@@ -158,6 +174,8 @@ files:
   - path: tests/test_vision_handoff_repository.py
     role: test
   - path: tests/test_vision_live_persistence.py
+    role: test
+  - path: tests/test_vision_logs_routes.py
     role: test
   - path: tests/test_vision_model_batch.py
     role: test
@@ -173,7 +191,7 @@ files:
     role: test
   - path: tests/vision_trace_fixtures.py
     role: test
-updated: 2026-11-30
+updated: 2026-12-18
 generated_by: hgraph 1.0.0
 ---
 
@@ -219,13 +237,14 @@ bảng nào (graph `agent-task-draft`).
 - **Prompt**: đổi `agents/prompts/*` thì tăng `VISION_PROMPT_VERSION` hoặc `PROMPT_VERSION` và cập nhật `agents/prompts/README.md`.
 - **Dashboard**: đổi response ở `routes/vision.py:142-260` thì kiểm tra graph `vision-dashboard` (`apps/dashboard/app/generation-types.ts`).
 - **Log và timeline (ADR-051)**: năm stage `operation.prepared`, `operation.executing`, `edge.proposed`, `locator.verified`, `state.restore_started` không còn được ghi (bước 4 vẫn đi qua `commit_prepared` nhưng không phát dòng timeline); `origin.observed` là một sự kiện cho mỗi lần chụp với `metadata.origins`; `operation.*` kết thúc có `duration_ms`; `vision_unit_of_work.py` ghi hai dòng stdout `vision.session.started` / `vision.session.finished`. SSE (`routes/activities.py`, `routes/vision.py`) chỉ đọc dòng mới hơn con trỏ trừ `STREAM_CURSOR_LOOKBACK`; `VisionResults.read_frame` (`vision_results.py`) không nạp snapshot và không ghi audit (`vision.replay_frame_read` vẫn ghi). Thêm stage mới phải sửa `_VISION_PROGRESS` ở `domain/activity.py` và timeline của dashboard.
+- **Đọc log của phiên (ADR-052, phase 3 của plan log-tab)**: `api/v1/routes/vision_logs.py` (`GET /explorations/{session_id}/logs`) -> dependency `vision_logs` (`api/v1/dependencies/vision.py`) -> `application/session_logs.py` -> `infrastructure/observability/clickhouse.py`. Use case dùng `VisionReplay._session` (cùng quy tắc 404 như replay/screen: service principal và project khác bị từ chối), gọi `SqlAlchemyVisionRepository.log_scope_ids` (đọc `visual_operations.id` và `codex_bridge_jobs.job_id` của phiên, tối đa 2 000 mỗi loại) rồi đóng transaction trước khi hỏi ClickHouse. Cửa sổ thời gian lấy từ `created_at`/`updated_at`/`state` của phiên, nên đổi ý nghĩa của ba cột này (hay thêm trạng thái "đang chạy" mới ngoài `queued`/`running`) là đổi cửa sổ của tab Log (`LIVE_STATES` trong `session_logs.py`). Thêm event log có `session_id`/`operation_id`/`job_id` mới thì kiểm tra danh sách trường cho phép (`ALLOWED_FIELDS`); đổi tên/giá trị của `state` thì kiểm tra cả dashboard. Graph đầy đủ của đường ghi và đọc log: `observability-logs`.
 - **Test hồi quy**: `tests/test_vision_routes.py`, `test_vision_event_processor.py`, `test_vision_live_persistence.py`, `test_vision_model_batch.py`, `test_vision_operation_failure_stage.py`, `test_vision_provider_submission.py`, `test_vision_policy*.py`.
 
 <!-- hgraph:begin auto -->
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-11-30 · `hgraph sync vision-exploration --apply` để tạo lại.
+Cập nhật: 2026-12-18 · `hgraph sync vision-exploration --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
@@ -238,40 +257,46 @@ Cập nhật: 2026-11-30 · `hgraph sync vision-exploration --apply` để tạo
 | `apps/control-plane/agents/vision/debug_evidence.py` | other | — | `apps/control-plane/application/vision_debug_evidence.py`<br>`apps/control-plane/application/vision_events.py` |
 | `apps/control-plane/agents/vision/intent.py` | other | — | `apps/control-plane/application/vision.py`<br>`apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_reload.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`tests/test_vision_provider_integration.py` |
 | `apps/control-plane/agents/vision/temporary_images.py` | other | — | `apps/control-plane/infrastructure/vision/model_batch.py`<br>`tests/test_vision_model_batch.py` |
-| `apps/control-plane/api/v1/routes/activities.py` | entry | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | `apps/control-plane/api/v1/routes/vision.py` |
+| `apps/control-plane/api/v1/dependencies/vision.py` | other | `apps/control-plane/application/session_logs.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/application/vision_reload.py`<br>`apps/control-plane/application/vision_screen.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/observability/clickhouse.py`<br>`apps/control-plane/infrastructure/observability/telemetry.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | — |
+| `apps/control-plane/api/v1/router.py` | entry | `apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/vision_logs.py` | — |
+| `apps/control-plane/api/v1/routes/activities.py` | entry | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | `apps/control-plane/api/v1/router.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
 | `apps/control-plane/api/v1/routes/generation.py` | entry | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | — |
 | `apps/control-plane/api/v1/routes/vision.py` | entry | `apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_draft.py`<br>`apps/control-plane/application/vision_debug_evidence.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/application/vision_reload.py`<br>`apps/control-plane/application/vision_replay.py`<br>`apps/control-plane/application/vision_results.py`<br>`apps/control-plane/application/vision_screen.py`<br>`apps/control-plane/application/vision_trajectory.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py`<br>`apps/control-plane/api/v1/routes/activities.py` | — |
+| `apps/control-plane/api/v1/routes/vision_logs.py` | entry | `apps/control-plane/application/session_logs.py`<br>`apps/control-plane/application/vision_replay.py`<br>`apps/control-plane/domain/log_lines.py` | `apps/control-plane/api/v1/router.py` |
 | `apps/control-plane/application/agent_task_consistency.py` | other | `apps/control-plane/domain/vision_task_assessment.py`<br>`apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/agent_task_draft.py` |
 | `apps/control-plane/application/agent_task_draft.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_renderer.py`<br>`apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/routes/vision.py` |
 | `apps/control-plane/application/agent_task_renderer.py` | other | `packages/contracts/src/auto_at/contracts/execution.py` | `apps/control-plane/application/agent_task_draft.py` |
 | `apps/control-plane/application/reporting_events.py` | other | `apps/control-plane/agents/shared/openrouter.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py` |
+| `apps/control-plane/application/session_logs.py` | other | `apps/control-plane/domain/log_lines.py`<br>`apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/routes/vision_logs.py`<br>`tests/test_session_logs.py`<br>`apps/control-plane/api/v1/dependencies/vision.py` |
 | `apps/control-plane/application/vision.py` | other | `apps/control-plane/agents/prompts/codex_exploration.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/domain/activity.py` | — |
-| `apps/control-plane/application/vision_agent_loop.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/domain/vision_task_assessment.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/application/vision_operations.py` | `apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_agent_loop.py` |
+| `apps/control-plane/application/vision_agent_loop.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/domain/vision_task_assessment.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/application/vision_operations.py` | `tests/test_vision_logs_routes.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_agent_loop.py` |
 | `apps/control-plane/application/vision_debug_evidence.py` | other | `apps/control-plane/agents/vision/debug_evidence.py` | `apps/control-plane/api/v1/routes/vision.py` |
 | `apps/control-plane/application/vision_events.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/vision/debug_evidence.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/application/vision_operations.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_vision_event_processor.py`<br>`tests/test_vision_provider_integration.py` |
 | `apps/control-plane/application/vision_model_batch.py` | model | `apps/control-plane/agents/shared/runtime.py` | `apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py`<br>`tests/test_vision_model_batch.py` |
 | `apps/control-plane/application/vision_operations.py` | other | `apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | `apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_operation_failure_stage.py` |
-| `apps/control-plane/application/vision_policy.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/config.py` | `apps/control-plane/api/v1/routes/vision.py` |
-| `apps/control-plane/application/vision_reload.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/config.py` | `apps/control-plane/api/v1/routes/vision.py` |
-| `apps/control-plane/application/vision_replay.py` | other | — | `apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_draft.py`<br>`apps/control-plane/application/vision_results.py`<br>`apps/control-plane/application/vision_screen.py` |
+| `apps/control-plane/application/vision_policy.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/config.py` | `apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
+| `apps/control-plane/application/vision_reload.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/config.py` | `apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
+| `apps/control-plane/application/vision_replay.py` | other | — | `apps/control-plane/api/v1/routes/vision_logs.py`<br>`apps/control-plane/application/session_logs.py`<br>`tests/test_session_logs.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_draft.py`<br>`apps/control-plane/application/vision_results.py`<br>`apps/control-plane/application/vision_screen.py` |
 | `apps/control-plane/application/vision_results.py` | other | `apps/control-plane/domain/vision_conclusion.py`<br>`apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/routes/vision.py`<br>`tests/test_vision_agent_loop.py` |
-| `apps/control-plane/application/vision_screen.py` | other | `apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/routes/vision.py` |
+| `apps/control-plane/application/vision_screen.py` | other | `apps/control-plane/application/vision_replay.py` | `apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
 | `apps/control-plane/application/vision_trace_events.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/application/vision_operations.py` | `apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_provider_integration.py` |
 | `apps/control-plane/application/vision_trajectory.py` | other | — | `apps/control-plane/api/v1/routes/vision.py` |
-| `apps/control-plane/config.py` | other | — | `tests/test_temporal_worker_concurrency.py`<br>`apps/control-plane/agents/shared/openrouter.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/application/vision_reload.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/observability/logging.py`<br>`apps/control-plane/infrastructure/persistence/session.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_generation_policy_audit.py`<br>`tests/test_qa_p12_policy_audit.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_event_processor.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_model_batch.py`<br>`tests/test_vision_operation_transport.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py`<br>`tests/test_vision_tree_capacity.py` |
+| `apps/control-plane/config.py` | other | — | `tests/test_vision_logs_routes.py`<br>`apps/control-plane/agents/shared/openrouter.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/application/vision_reload.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/observability/logging.py`<br>`apps/control-plane/infrastructure/persistence/session.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_generation_policy_audit.py`<br>`tests/test_qa_p12_policy_audit.py`<br>`tests/test_temporal_worker_concurrency.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_event_processor.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_model_batch.py`<br>`tests/test_vision_operation_transport.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py`<br>`tests/test_vision_tree_capacity.py` |
 | `apps/control-plane/domain/activity.py` | service | — | `apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/domain/ports.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` |
 | `apps/control-plane/domain/entities.py` | service | `packages/contracts/src/auto_at/contracts/agent.py`<br>`packages/contracts/src/auto_at/contracts/execution.py` | `apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_operations.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`apps/control-plane/domain/ports.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`tests/vision_trace_fixtures.py` |
-| `apps/control-plane/domain/ports.py` | service | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py` | — |
+| `apps/control-plane/domain/log_lines.py` | service | — | `apps/control-plane/api/v1/routes/vision_logs.py`<br>`apps/control-plane/application/session_logs.py`<br>`apps/control-plane/infrastructure/observability/clickhouse.py`<br>`tests/test_clickhouse_log_reader.py`<br>`tests/test_session_logs.py`<br>`tests/test_vision_logs_routes.py`<br>`apps/control-plane/domain/ports.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py` |
+| `apps/control-plane/domain/ports.py` | service | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/domain/log_lines.py` | — |
 | `apps/control-plane/domain/vision_conclusion.py` | service | — | `apps/control-plane/application/vision_results.py` |
 | `apps/control-plane/domain/vision_task_assessment.py` | service | — | `apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/vision_agent_loop.py` |
 | `apps/control-plane/infrastructure/artifacts/rustfs.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_operation_transport.py` |
-| `apps/control-plane/infrastructure/observability/logging.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/observability/telemetry.py` | `apps/control-plane/agents/shared/gemini.py`<br>`apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_operations.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_operation_failure_stage.py` |
-| `apps/control-plane/infrastructure/observability/telemetry.py` | other | — | `apps/control-plane/infrastructure/observability/logging.py` |
+| `apps/control-plane/infrastructure/observability/clickhouse.py` | other | `apps/control-plane/domain/log_lines.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | `tests/test_clickhouse_log_reader.py`<br>`tests/test_session_logs.py`<br>`apps/control-plane/api/v1/dependencies/vision.py` |
+| `apps/control-plane/infrastructure/observability/logging.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/observability/telemetry.py` | `apps/control-plane/infrastructure/observability/clickhouse.py`<br>`tests/test_clickhouse_log_reader.py`<br>`apps/control-plane/agents/shared/gemini.py`<br>`apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_operations.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_operation_failure_stage.py` |
+| `apps/control-plane/infrastructure/observability/telemetry.py` | other | — | `apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/infrastructure/observability/logging.py` |
 | `apps/control-plane/infrastructure/persistence/codex_bridge_repository.py` | repository | `apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | `apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`tests/test_codex_bridge_repository.py` |
 | `apps/control-plane/infrastructure/persistence/models.py` | model | — | — |
-| `apps/control-plane/infrastructure/persistence/repositories.py` | repository | `packages/contracts/src/auto_at/contracts/agent.py`<br>`packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py` |
-| `apps/control-plane/infrastructure/persistence/session.py` | other | `apps/control-plane/config.py` | `apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py` |
-| `apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` | other | `apps/control-plane/agents/shared/redaction.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_operation_failure_stage.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py`<br>`tests/vision_trace_fixtures.py` |
+| `apps/control-plane/infrastructure/persistence/repositories.py` | repository | `packages/contracts/src/auto_at/contracts/agent.py`<br>`packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/domain/log_lines.py` | `tests/test_vision_logs_routes.py`<br>`apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py` |
+| `apps/control-plane/infrastructure/persistence/session.py` | other | `apps/control-plane/config.py` | `apps/control-plane/api/v1/dependencies/vision.py`<br>`apps/control-plane/api/v1/routes/activities.py`<br>`apps/control-plane/api/v1/routes/generation.py`<br>`apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py` |
+| `apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` | other | `apps/control-plane/agents/shared/redaction.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/domain/activity.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/observability/logging.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_operation_failure_stage.py`<br>`tests/test_vision_provider_integration.py`<br>`tests/test_vision_provider_submission.py`<br>`tests/vision_trace_fixtures.py` |
 | `apps/control-plane/infrastructure/vision/model_batch.py` | model | `apps/control-plane/agents/shared/openrouter.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/agents/vision/temporary_images.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/config.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`tests/test_vision_event_processor.py`<br>`tests/test_vision_model_batch.py`<br>`tests/test_vision_provider_integration.py` |
 | `apps/control-plane/infrastructure/workflows/temporal_worker.py` | other | `apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | — |
 | `apps/control-plane/infrastructure/workflows/vision_publisher.py` | other | `apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/session.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py` | `apps/control-plane/infrastructure/workflows/temporal_worker.py`<br>`tests/test_vision_live_persistence.py` |
@@ -281,28 +306,31 @@ Cập nhật: 2026-11-30 · `hgraph sync vision-exploration --apply` để tạo
 | `packages/contracts/src/auto_at/contracts/codex_bridge.py` | other | — | — |
 | `packages/contracts/src/auto_at/contracts/execution.py` | other | — | `apps/control-plane/application/agent_task_draft.py`<br>`apps/control-plane/application/agent_task_renderer.py`<br>`apps/control-plane/application/reporting_events.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/domain/ports.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py` |
 | `tests/test_agent_loop_contracts.py` | test | `apps/control-plane/agents/prompts/codex_exploration.py` | — |
+| `tests/test_clickhouse_log_reader.py` | test | `apps/control-plane/domain/log_lines.py`<br>`apps/control-plane/infrastructure/observability/clickhouse.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | — |
 | `tests/test_codex_bridge_repository.py` | test | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`tests/vision_trace_fixtures.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | — |
 | `tests/test_generation_policy_audit.py` | test | `apps/control-plane/config.py` | `tests/test_qa_p12_policy_audit.py` |
 | `tests/test_qa_p12_policy_audit.py` | test | `apps/control-plane/config.py`<br>`tests/test_generation_policy_audit.py` | — |
 | `tests/test_qa_phase01_edges.py` | test | `tests/test_vision_provider_submission.py`<br>`tests/vision_trace_fixtures.py` | — |
+| `tests/test_session_logs.py` | test | `apps/control-plane/application/session_logs.py`<br>`apps/control-plane/application/vision_replay.py`<br>`apps/control-plane/domain/log_lines.py`<br>`apps/control-plane/infrastructure/observability/clickhouse.py` | — |
 | `tests/test_temporal_worker_concurrency.py` | test | `apps/control-plane/config.py` | — |
 | `tests/test_vision_agent_engine_selection.py` | test | `apps/control-plane/config.py`<br>`tests/test_vision_provider_submission.py`<br>`tests/vision_trace_fixtures.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | — |
 | `tests/test_vision_agent_loop.py` | test | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/application/vision_agent_loop.py`<br>`apps/control-plane/application/vision_results.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`tests/vision_trace_fixtures.py` | — |
 | `tests/test_vision_event_processor.py` | test | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py` | — |
 | `tests/test_vision_handoff_repository.py` | test | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`tests/vision_trace_fixtures.py` | — |
 | `tests/test_vision_live_persistence.py` | test | `apps/control-plane/application/vision_operations.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`tests/vision_trace_fixtures.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/workflows/vision_publisher.py` | `tests/test_vision_provider_integration.py` |
+| `tests/test_vision_logs_routes.py` | test | `apps/control-plane/config.py`<br>`apps/control-plane/domain/log_lines.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`tests/vision_trace_fixtures.py`<br>`apps/control-plane/application/vision_agent_loop.py` | — |
 | `tests/test_vision_model_batch.py` | test | `apps/control-plane/agents/shared/openrouter.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/vision/temporary_images.py`<br>`apps/control-plane/application/vision_model_batch.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py` | — |
 | `tests/test_vision_operation_failure_stage.py` | test | `apps/control-plane/application/vision_operations.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`tests/vision_trace_fixtures.py`<br>`apps/control-plane/infrastructure/observability/logging.py` | — |
 | `tests/test_vision_operation_transport.py` | test | `apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`tests/vision_trace_fixtures.py` | — |
 | `tests/test_vision_provider_integration.py` | test | `apps/control-plane/agents/shared/gemini.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/vision/intent.py`<br>`apps/control-plane/application/vision_events.py`<br>`apps/control-plane/application/vision_trace_events.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`<br>`apps/control-plane/infrastructure/vision/model_batch.py`<br>`tests/test_vision_live_persistence.py` | — |
 | `tests/test_vision_provider_submission.py` | test | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` | `tests/test_qa_phase01_edges.py`<br>`tests/test_vision_agent_engine_selection.py` |
 | `tests/test_vision_tree_capacity.py` | test | `apps/control-plane/config.py` | — |
-| `tests/vision_trace_fixtures.py` | test | `apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` | `tests/test_codex_bridge_repository.py`<br>`tests/test_qa_phase01_edges.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_operation_failure_stage.py`<br>`tests/test_vision_operation_transport.py` |
+| `tests/vision_trace_fixtures.py` | test | `apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/vision_unit_of_work.py` | `tests/test_vision_logs_routes.py`<br>`tests/test_codex_bridge_repository.py`<br>`tests/test_qa_phase01_edges.py`<br>`tests/test_vision_agent_engine_selection.py`<br>`tests/test_vision_agent_loop.py`<br>`tests/test_vision_handoff_repository.py`<br>`tests/test_vision_live_persistence.py`<br>`tests/test_vision_operation_failure_stage.py`<br>`tests/test_vision_operation_transport.py` |
 
 ### Ranh giới (blast radius ra ngoài graph)
 
-- **File ngoài graph đang gọi vào** (196): `apps/control-plane/agents/checklist/analyzer.py`, `apps/control-plane/agents/healing/service.py`, `apps/control-plane/agents/prompts/agent_loop.py`, `apps/control-plane/agents/reporting/executor.py`, `apps/control-plane/agents/reporting/service.py`, `apps/control-plane/agents/shared/evidence.py`, `apps/control-plane/agents/triage/executor.py`, `apps/control-plane/agents/triage/service.py`, `apps/control-plane/agents/vision/codex_service.py`, `apps/control-plane/agents/vision/evidence.py`, `apps/control-plane/agents/vision/executor.py`, `apps/control-plane/api/v1/dependencies/authorization.py`, `apps/control-plane/api/v1/dependencies/checklists.py`, `apps/control-plane/api/v1/dependencies/generation_policy.py`, `apps/control-plane/api/v1/dependencies/vision.py`, `apps/control-plane/api/v1/router.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/checklist_export.py`, `apps/control-plane/api/v1/routes/checklist_runs.py`, `apps/control-plane/api/v1/routes/checklists.py`, `apps/control-plane/api/v1/routes/demo.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/proposals.py`, `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/checklist_agent_rows.py`, `apps/control-plane/application/checklist_analysis.py`, `apps/control-plane/application/checklist_analysis_events.py`, `apps/control-plane/application/checklist_execution.py`, `apps/control-plane/application/checklist_export.py`, `apps/control-plane/application/checklist_renderer.py`, `apps/control-plane/application/checklist_resolve.py`, `apps/control-plane/application/checklist_upload.py`, `apps/control-plane/application/checklist_xlsx.py`, `apps/control-plane/application/codex_bridge.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/generation_policy.py`, `apps/control-plane/application/proposals.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/runs.py`, `apps/control-plane/application/triage.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/benchmark/models.py`, `apps/control-plane/cli.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/knowledge.py`, `apps/control-plane/domain/proposals.py`, `apps/control-plane/domain/runs.py`, `apps/control-plane/infrastructure/codex_bridge/catalogue.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/codex_bridge/process.py`, `apps/control-plane/infrastructure/codex_bridge/spool.py`, `apps/control-plane/infrastructure/observability/__init__.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_batch.py`, `apps/control-plane/infrastructure/vision/codex_composition.py`, `apps/control-plane/infrastructure/vision_worker.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/main.py`, `apps/control-plane/runners/ports.py`, `benchmark/vision/codex/live_canary.py`, `benchmark/vision/codex/offline_suite.py`, `benchmark/vision/gehihi/run_offline.py`, `migrations/env.py`, `packages/contracts/src/auto_at/contracts/generation.py`, `plan/20261119-2212-browser-agent-loop/reports/phase-00/v4_identity.py`, `scripts/migrate_minio_to_rustfs.py`, `tests/fixtures/codex_bridge_mount_probe.py`, `tests/fixtures/codex_bridge_tool_probe.py`, `tests/test_activity.py`, `tests/test_agent_boundaries.py`, `tests/test_agent_loop_bridge.py`, `tests/test_agent_loop_prompt.py`, `tests/test_agent_runtime.py`, `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_agent_task_draft_inputs.py`, `tests/test_agent_task_draft_routes.py`, `tests/test_agent_task_renderer.py`, `tests/test_agent_task_review_guards.py`, `tests/test_agent_task_trace.py`, `tests/test_artifact_retention.py`, `tests/test_catalog_routes.py`, `tests/test_checklist_agent_rows.py`, `tests/test_checklist_analysis_routes.py`, `tests/test_checklist_bridge.py`, `tests/test_checklist_checks_dynamic.py`, `tests/test_checklist_export.py`, `tests/test_checklist_phase10_qa.py`, `tests/test_checklist_phase1_qa.py`, `tests/test_checklist_phase3_qa.py`, `tests/test_checklist_phase5_qa.py`, `tests/test_checklist_phase7_qa.py`, `tests/test_checklist_renderer.py`, `tests/test_checklist_routes.py`, `tests/test_checklist_runs_routes.py`, `tests/test_checklist_upload.py`, `tests/test_checklist_xlsx.py`, `tests/test_claude_bridge.py`, `tests/test_codex_bridge_benchmark.py`, `tests/test_codex_bridge_end_to_end.py`, `tests/test_codex_bridge_migrations.py`, `tests/test_codex_bridge_qualification.py`, `tests/test_codex_bridge_service.py`, `tests/test_codex_bridge_spool.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_exploration_integration.py`, `tests/test_codex_generation.py`, `tests/test_codex_generation_reservation.py`, `tests/test_codex_model_batch.py`, `tests/test_config.py`, `tests/test_execution_contract_fixtures.py`, `tests/test_gemini_vision_model.py`, `tests/test_generation_contracts.py`, `tests/test_generation_event_processor.py`, `tests/test_generation_planner.py`, `tests/test_generation_preflight.py`, `tests/test_generation_provider_routes.py`, `tests/test_google_drive_temporary_images.py`, `tests/test_healing_proposals.py`, `tests/test_knowledge_promotion.py`, `tests/test_playwright_worker_compose.py`, `tests/test_proposal_domain.py`, `tests/test_proposal_use_cases.py`, `tests/test_qa_debt_f4_nfc.py`, `tests/test_qa_p08_agent_task_trace.py`, `tests/test_qa_p09_agent_task_consistency.py`, `tests/test_qa_p10_verified_text.py`, `tests/test_qa_p11_agent_task_renderer.py`, `tests/test_qa_p13_review_guards.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_qa_p16_e2e.py`, `tests/test_qa_p17_typed_flag.py`, `tests/test_qa_p3_page_text_snapshot.py`, `tests/test_qa_phase14_agent_task_draft.py`, `tests/test_qa_r11_agent_loop_prompt.py`, `tests/test_qa_r8_agent_evidence.py`, `tests/test_reporting_event_processor.py`, `tests/test_reporting_executor.py`, `tests/test_reporting_routes.py`, `tests/test_run_domain.py`, `tests/test_run_report_contract.py`, `tests/test_run_report_repository.py`, `tests/test_run_repository.py`, `tests/test_run_routes.py`, `tests/test_run_use_cases.py`, `tests/test_runner_transport.py`, `tests/test_rustfs_artifacts.py`, `tests/test_rustfs_operation_storage.py`, `tests/test_rustfs_read_after_write.py`, `tests/test_telemetry.py`, `tests/test_temporal_cancellation.py`, `tests/test_tenant_selection.py`, `tests/test_transaction_boundary.py`, `tests/test_triage_event_processor.py`, `tests/test_triage_executor.py`, `tests/test_verified_artifacts.py`, `tests/test_vision_agent_evidence_flags.py`, `tests/test_vision_agent_loop_qa.py`, `tests/test_vision_agent_task_assessment.py`, `tests/test_vision_benchmark.py`, `tests/test_vision_conclusion.py`, `tests/test_vision_debug_access.py`, `tests/test_vision_debug_evidence.py`, `tests/test_vision_evidence.py`, `tests/test_vision_executor.py`, `tests/test_vision_handoff.py`, `tests/test_vision_intent.py`, `tests/test_vision_locator_pipeline.py`, `tests/test_vision_migration_compatibility.py`, `tests/test_vision_operation_repository.py`, `tests/test_vision_origins.py`, `tests/test_vision_page_batch.py`, `tests/test_vision_policy.py`, `tests/test_vision_policy_persistence.py`, `tests/test_vision_policy_routes.py`, `tests/test_vision_progress.py`, `tests/test_vision_reload.py`, `tests/test_vision_replay.py`, `tests/test_vision_results.py`, `tests/test_vision_routes.py`, `tests/test_vision_screen.py`, `tests/test_vision_source_renderer.py`, `tests/test_vision_target_preflight.py`, `tests/test_vision_trajectory_repository.py`, `tests/test_vision_verified_text.py`, `tests/test_vision_viewport_scan.py`, `tests/test_vision_worker_observability.py`, `tests/test_worker_progress.py`
-- **File ngoài graph bị graph này gọi** (31): `apps/control-plane/agents/prompts/agent_loop.py`, `apps/control-plane/agents/vision/codex_service.py`, `apps/control-plane/application/artifact_retention.py`, `apps/control-plane/application/checklist_analysis_events.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision_debug_retention.py`, `apps/control-plane/application/vision_handoff.py`, `apps/control-plane/application/vision_origins.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/domain/verified_text.py`, `apps/control-plane/domain/vision_agent_safety.py`, `apps/control-plane/domain/vision_restoration.py`, `apps/control-plane/domain/vision_scope.py`, `apps/control-plane/infrastructure/codex_bridge/checklist_model.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/persistence/checklist_repository.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_composition.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/main.py`, `apps/dashboard/lib/utils.ts`, `packages/contracts/src/auto_at/contracts/events.py`, `tests/test_codex_bridge_contracts.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_model_batch.py`, `workers/playwright/src/observability.ts`
+- **File ngoài graph đang gọi vào** (201): `apps/control-plane/agents/checklist/analyzer.py`, `apps/control-plane/agents/healing/service.py`, `apps/control-plane/agents/prompts/agent_loop.py`, `apps/control-plane/agents/reporting/executor.py`, `apps/control-plane/agents/reporting/service.py`, `apps/control-plane/agents/shared/evidence.py`, `apps/control-plane/agents/triage/executor.py`, `apps/control-plane/agents/triage/service.py`, `apps/control-plane/agents/vision/codex_service.py`, `apps/control-plane/agents/vision/evidence.py`, `apps/control-plane/agents/vision/executor.py`, `apps/control-plane/api/v1/dependencies/authorization.py`, `apps/control-plane/api/v1/dependencies/checklists.py`, `apps/control-plane/api/v1/dependencies/generation_policy.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/checklist_export.py`, `apps/control-plane/api/v1/routes/checklist_runs.py`, `apps/control-plane/api/v1/routes/checklists.py`, `apps/control-plane/api/v1/routes/demo.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/proposals.py`, `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/checklist_agent_rows.py`, `apps/control-plane/application/checklist_analysis.py`, `apps/control-plane/application/checklist_analysis_events.py`, `apps/control-plane/application/checklist_execution.py`, `apps/control-plane/application/checklist_export.py`, `apps/control-plane/application/checklist_renderer.py`, `apps/control-plane/application/checklist_resolve.py`, `apps/control-plane/application/checklist_upload.py`, `apps/control-plane/application/checklist_xlsx.py`, `apps/control-plane/application/codex_bridge.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/generation_policy.py`, `apps/control-plane/application/proposals.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/runs.py`, `apps/control-plane/application/triage.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/benchmark/models.py`, `apps/control-plane/cli.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/knowledge.py`, `apps/control-plane/domain/proposals.py`, `apps/control-plane/domain/runs.py`, `apps/control-plane/infrastructure/codex_bridge/catalogue.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/codex_bridge/process.py`, `apps/control-plane/infrastructure/codex_bridge/spool.py`, `apps/control-plane/infrastructure/observability/__init__.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_batch.py`, `apps/control-plane/infrastructure/vision/codex_composition.py`, `apps/control-plane/infrastructure/vision_worker.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/main.py`, `apps/control-plane/runners/ports.py`, `benchmark/vision/codex/live_canary.py`, `benchmark/vision/codex/offline_suite.py`, `benchmark/vision/gehihi/run_offline.py`, `migrations/env.py`, `packages/contracts/src/auto_at/contracts/generation.py`, `plan/20261119-2212-browser-agent-loop/reports/phase-00/v4_identity.py`, `plan/20261213-1039-log-redesign/qa/phase-06/s3ro-readonly-probe.py`, `plan/20261217-1839-log-tab/qa/phase-03/live_qa_log_tab_p3.py`, `scripts/migrate_minio_to_rustfs.py`, `tests/fixtures/codex_bridge_mount_probe.py`, `tests/fixtures/codex_bridge_tool_probe.py`, `tests/test_activity.py`, `tests/test_agent_boundaries.py`, `tests/test_agent_check_source.py`, `tests/test_agent_loop_bridge.py`, `tests/test_agent_loop_prompt.py`, `tests/test_agent_runtime.py`, `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_agent_task_draft_inputs.py`, `tests/test_agent_task_draft_routes.py`, `tests/test_agent_task_renderer.py`, `tests/test_agent_task_review_guards.py`, `tests/test_agent_task_trace.py`, `tests/test_artifact_retention.py`, `tests/test_catalog_routes.py`, `tests/test_checklist_agent_rows.py`, `tests/test_checklist_analysis_routes.py`, `tests/test_checklist_bridge.py`, `tests/test_checklist_checks_dynamic.py`, `tests/test_checklist_execution.py`, `tests/test_checklist_export.py`, `tests/test_checklist_phase10_qa.py`, `tests/test_checklist_phase1_qa.py`, `tests/test_checklist_phase3_qa.py`, `tests/test_checklist_phase5_qa.py`, `tests/test_checklist_phase7_qa.py`, `tests/test_checklist_renderer.py`, `tests/test_checklist_routes.py`, `tests/test_checklist_runs_routes.py`, `tests/test_checklist_upload.py`, `tests/test_checklist_xlsx.py`, `tests/test_claude_bridge.py`, `tests/test_codex_bridge_benchmark.py`, `tests/test_codex_bridge_end_to_end.py`, `tests/test_codex_bridge_migrations.py`, `tests/test_codex_bridge_process.py`, `tests/test_codex_bridge_qualification.py`, `tests/test_codex_bridge_service.py`, `tests/test_codex_bridge_spool.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_exploration_integration.py`, `tests/test_codex_generation.py`, `tests/test_codex_generation_reservation.py`, `tests/test_codex_model_batch.py`, `tests/test_config.py`, `tests/test_execution_contract_fixtures.py`, `tests/test_gemini_vision_model.py`, `tests/test_generation_contracts.py`, `tests/test_generation_event_processor.py`, `tests/test_generation_planner.py`, `tests/test_generation_preflight.py`, `tests/test_generation_provider_routes.py`, `tests/test_google_drive_temporary_images.py`, `tests/test_healing_proposals.py`, `tests/test_health.py`, `tests/test_knowledge_promotion.py`, `tests/test_playwright_worker_compose.py`, `tests/test_proposal_domain.py`, `tests/test_proposal_use_cases.py`, `tests/test_qa_debt_f4_nfc.py`, `tests/test_qa_p08_agent_task_trace.py`, `tests/test_qa_p09_agent_task_consistency.py`, `tests/test_qa_p10_verified_text.py`, `tests/test_qa_p11_agent_task_renderer.py`, `tests/test_qa_p13_review_guards.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_qa_p16_e2e.py`, `tests/test_qa_p17_typed_flag.py`, `tests/test_qa_p3_page_text_snapshot.py`, `tests/test_qa_phase14_agent_task_draft.py`, `tests/test_qa_r11_agent_loop_prompt.py`, `tests/test_qa_r8_agent_evidence.py`, `tests/test_qa_screen_stream.py`, `tests/test_reporting_event_processor.py`, `tests/test_reporting_executor.py`, `tests/test_reporting_routes.py`, `tests/test_run_domain.py`, `tests/test_run_report_contract.py`, `tests/test_run_report_repository.py`, `tests/test_run_repository.py`, `tests/test_run_routes.py`, `tests/test_run_use_cases.py`, `tests/test_runner_transport.py`, `tests/test_rustfs_artifacts.py`, `tests/test_rustfs_operation_storage.py`, `tests/test_rustfs_read_after_write.py`, `tests/test_telemetry.py`, `tests/test_temporal_cancellation.py`, `tests/test_tenant_selection.py`, `tests/test_transaction_boundary.py`, `tests/test_triage_event_processor.py`, `tests/test_triage_executor.py`, `tests/test_verified_artifacts.py`, `tests/test_vision_agent_evidence_flags.py`, `tests/test_vision_agent_loop_qa.py`, `tests/test_vision_agent_task_assessment.py`, `tests/test_vision_benchmark.py`, `tests/test_vision_conclusion.py`, `tests/test_vision_debug_access.py`, `tests/test_vision_debug_evidence.py`, `tests/test_vision_evidence.py`, `tests/test_vision_executor.py`, `tests/test_vision_handoff.py`, `tests/test_vision_intent.py`, `tests/test_vision_locator_pipeline.py`, `tests/test_vision_migration_compatibility.py`, `tests/test_vision_operation_repository.py`, `tests/test_vision_origins.py`, `tests/test_vision_page_batch.py`, `tests/test_vision_policy.py`, `tests/test_vision_policy_persistence.py`, `tests/test_vision_policy_routes.py`, `tests/test_vision_progress.py`, `tests/test_vision_reload.py`, `tests/test_vision_replay.py`, `tests/test_vision_results.py`, `tests/test_vision_routes.py`, `tests/test_vision_screen.py`, `tests/test_vision_source_renderer.py`, `tests/test_vision_target_preflight.py`, `tests/test_vision_trajectory_repository.py`, `tests/test_vision_verified_text.py`, `tests/test_vision_viewport_scan.py`, `tests/test_vision_worker_observability.py`, `tests/test_worker_progress.py`
+- **File ngoài graph bị graph này gọi** (37): `apps/control-plane/agents/prompts/agent_loop.py`, `apps/control-plane/agents/vision/codex_service.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/checklist_runs.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/platform.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/artifact_retention.py`, `apps/control-plane/application/checklist_analysis_events.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision_debug_retention.py`, `apps/control-plane/application/vision_handoff.py`, `apps/control-plane/application/vision_origins.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/domain/verified_text.py`, `apps/control-plane/domain/vision_agent_safety.py`, `apps/control-plane/domain/vision_restoration.py`, `apps/control-plane/domain/vision_scope.py`, `apps/control-plane/infrastructure/codex_bridge/checklist_model.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/persistence/checklist_repository.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_composition.py`, `apps/control-plane/infrastructure/workflows/temporal.py`, `apps/control-plane/main.py`, `apps/dashboard/lib/utils.ts`, `packages/contracts/src/auto_at/contracts/events.py`, `tests/test_codex_bridge_contracts.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_model_batch.py`, `workers/playwright/src/observability.ts`
 
 ```mermaid
 graph LR
@@ -312,69 +340,78 @@ graph LR
   n3["openrouter.py<br/><small>apps/control-plane/agents/shared</small>"]
   n4["config.py<br/><small>apps/control-plane</small>"]
   n5["runtime.py<br/><small>apps/control-plane/agents/shared</small>"]
-  n6["activities.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n7["repositories.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
-  n8["session.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
-  n9["generation.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n10["vision.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n11["agent_task_consistency.py<br/><small>apps/control-plane/application</small>"]
-  n12["agent_task_draft.py<br/><small>apps/control-plane/application</small>"]
-  n13["vision_debug_evidence.py<br/><small>apps/control-plane/application</small>"]
-  n14["vision_policy.py<br/><small>apps/control-plane/application</small>"]
-  n15["vision_reload.py<br/><small>apps/control-plane/application</small>"]
-  n16["vision_replay.py<br/><small>apps/control-plane/application</small>"]
-  n17["vision_results.py<br/><small>apps/control-plane/application</small>"]
-  n18["vision_screen.py<br/><small>apps/control-plane/application</small>"]
-  n19["vision_trajectory.py<br/><small>apps/control-plane/application</small>"]
-  n20["rustfs.py<br/><small>apps/control-plane/infrastructure/artifacts</small>"]
-  n21["vision_task_assessment.py<br/><small>apps/control-plane/domain</small>"]
-  n22["execution.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n23["agent_task_renderer.py<br/><small>apps/control-plane/application</small>"]
-  n24["reporting_events.py<br/><small>apps/control-plane/application</small>"]
-  n25["activity.py<br/><small>apps/control-plane/domain</small>"]
-  n26["entities.py<br/><small>apps/control-plane/domain</small>"]
-  n27["vision.py<br/><small>apps/control-plane/application</small>"]
-  n28["codex_exploration.py<br/><small>apps/control-plane/agents/prompts</small>"]
-  n29["intent.py<br/><small>apps/control-plane/agents/vision</small>"]
-  n30["vision_agent_loop.py<br/><small>apps/control-plane/application</small>"]
-  n31["vision_model_batch.py<br/><small>apps/control-plane/application</small>"]
-  n32["vision_operations.py<br/><small>apps/control-plane/application</small>"]
-  n33["debug_evidence.py<br/><small>apps/control-plane/agents/vision</small>"]
-  n34["vision_events.py<br/><small>apps/control-plane/application</small>"]
-  n35["vision_conclusion.py<br/><small>apps/control-plane/domain</small>"]
-  n36["vision_trace_events.py<br/><small>apps/control-plane/application</small>"]
-  n37["agent.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n38["ports.py<br/><small>apps/control-plane/domain</small>"]
-  n39["telemetry.py<br/><small>apps/control-plane/infrastructure/observability</small>"]
-  n40["codex_bridge_repository.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
-  n41["vision_unit_of_work.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
-  n42["redaction.py<br/><small>apps/control-plane/agents/shared</small>"]
-  n43["model_batch.py<br/><small>apps/control-plane/infrastructure/vision</small>"]
-  n44["temporary_images.py<br/><small>apps/control-plane/agents/vision</small>"]
-  n45["temporal_worker.py<br/><small>apps/control-plane/infrastructure/workflows</small>"]
-  n46["vision_publisher.py<br/><small>apps/control-plane/infrastructure/workflows</small>"]
-  n47["test_agent_loop_contracts.py<br/><small>tests</small>"]
-  n48["test_codex_bridge_repository.py<br/><small>tests</small>"]
-  n49["vision_trace_fixtures.py<br/><small>tests</small>"]
-  n50["test_generation_policy_audit.py<br/><small>tests</small>"]
-  n51["test_qa_p12_policy_audit.py<br/><small>tests</small>"]
-  n52["test_qa_phase01_edges.py<br/><small>tests</small>"]
-  n53["test_vision_provider_submission.py<br/><small>tests</small>"]
-  n54["test_temporal_worker_concurrency.py<br/><small>tests</small>"]
-  n55["test_vision_agent_engine_selection.py<br/><small>tests</small>"]
-  n56["test_vision_agent_loop.py<br/><small>tests</small>"]
-  n57["test_vision_event_processor.py<br/><small>tests</small>"]
-  n58["test_vision_handoff_repository.py<br/><small>tests</small>"]
-  n59["test_vision_live_persistence.py<br/><small>tests</small>"]
-  n60["test_vision_model_batch.py<br/><small>tests</small>"]
-  n61["test_vision_operation_failure_stage.py<br/><small>tests</small>"]
-  n62["test_vision_operation_transport.py<br/><small>tests</small>"]
-  n63["test_vision_provider_integration.py<br/><small>tests</small>"]
-  n64["test_vision_tree_capacity.py<br/><small>tests</small>"]
-  n65["models.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
-  n66["b7c9d1e3f5a7_add_agent_loop_engine.py<br/><small>migrations/versions</small>"]
-  n67["c8d0e2f4a6b8_agent_task_assessment.py<br/><small>migrations/versions</small>"]
-  n68["codex_bridge.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n6["vision.py<br/><small>apps/control-plane/api/v1/dependencies</small>"]
+  n7["session_logs.py<br/><small>apps/control-plane/application</small>"]
+  n8["vision_policy.py<br/><small>apps/control-plane/application</small>"]
+  n9["vision_reload.py<br/><small>apps/control-plane/application</small>"]
+  n10["vision_screen.py<br/><small>apps/control-plane/application</small>"]
+  n11["clickhouse.py<br/><small>apps/control-plane/infrastructure/observability</small>"]
+  n12["telemetry.py<br/><small>apps/control-plane/infrastructure/observability</small>"]
+  n13["repositories.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
+  n14["session.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
+  n15["router.py<br/><small>apps/control-plane/api/v1</small>"]
+  n16["activities.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n17["vision_logs.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n18["generation.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n19["vision.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n20["agent_task_consistency.py<br/><small>apps/control-plane/application</small>"]
+  n21["agent_task_draft.py<br/><small>apps/control-plane/application</small>"]
+  n22["vision_debug_evidence.py<br/><small>apps/control-plane/application</small>"]
+  n23["vision_replay.py<br/><small>apps/control-plane/application</small>"]
+  n24["vision_results.py<br/><small>apps/control-plane/application</small>"]
+  n25["vision_trajectory.py<br/><small>apps/control-plane/application</small>"]
+  n26["rustfs.py<br/><small>apps/control-plane/infrastructure/artifacts</small>"]
+  n27["log_lines.py<br/><small>apps/control-plane/domain</small>"]
+  n28["vision_task_assessment.py<br/><small>apps/control-plane/domain</small>"]
+  n29["execution.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n30["agent_task_renderer.py<br/><small>apps/control-plane/application</small>"]
+  n31["reporting_events.py<br/><small>apps/control-plane/application</small>"]
+  n32["activity.py<br/><small>apps/control-plane/domain</small>"]
+  n33["entities.py<br/><small>apps/control-plane/domain</small>"]
+  n34["vision.py<br/><small>apps/control-plane/application</small>"]
+  n35["codex_exploration.py<br/><small>apps/control-plane/agents/prompts</small>"]
+  n36["intent.py<br/><small>apps/control-plane/agents/vision</small>"]
+  n37["vision_agent_loop.py<br/><small>apps/control-plane/application</small>"]
+  n38["vision_model_batch.py<br/><small>apps/control-plane/application</small>"]
+  n39["vision_operations.py<br/><small>apps/control-plane/application</small>"]
+  n40["debug_evidence.py<br/><small>apps/control-plane/agents/vision</small>"]
+  n41["vision_events.py<br/><small>apps/control-plane/application</small>"]
+  n42["vision_conclusion.py<br/><small>apps/control-plane/domain</small>"]
+  n43["vision_trace_events.py<br/><small>apps/control-plane/application</small>"]
+  n44["agent.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n45["ports.py<br/><small>apps/control-plane/domain</small>"]
+  n46["codex_bridge_repository.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
+  n47["vision_unit_of_work.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
+  n48["redaction.py<br/><small>apps/control-plane/agents/shared</small>"]
+  n49["model_batch.py<br/><small>apps/control-plane/infrastructure/vision</small>"]
+  n50["temporary_images.py<br/><small>apps/control-plane/agents/vision</small>"]
+  n51["temporal_worker.py<br/><small>apps/control-plane/infrastructure/workflows</small>"]
+  n52["vision_publisher.py<br/><small>apps/control-plane/infrastructure/workflows</small>"]
+  n53["test_agent_loop_contracts.py<br/><small>tests</small>"]
+  n54["test_clickhouse_log_reader.py<br/><small>tests</small>"]
+  n55["test_codex_bridge_repository.py<br/><small>tests</small>"]
+  n56["vision_trace_fixtures.py<br/><small>tests</small>"]
+  n57["test_generation_policy_audit.py<br/><small>tests</small>"]
+  n58["test_qa_p12_policy_audit.py<br/><small>tests</small>"]
+  n59["test_qa_phase01_edges.py<br/><small>tests</small>"]
+  n60["test_vision_provider_submission.py<br/><small>tests</small>"]
+  n61["test_session_logs.py<br/><small>tests</small>"]
+  n62["test_temporal_worker_concurrency.py<br/><small>tests</small>"]
+  n63["test_vision_agent_engine_selection.py<br/><small>tests</small>"]
+  n64["test_vision_agent_loop.py<br/><small>tests</small>"]
+  n65["test_vision_event_processor.py<br/><small>tests</small>"]
+  n66["test_vision_handoff_repository.py<br/><small>tests</small>"]
+  n67["test_vision_live_persistence.py<br/><small>tests</small>"]
+  n68["test_vision_logs_routes.py<br/><small>tests</small>"]
+  n69["test_vision_model_batch.py<br/><small>tests</small>"]
+  n70["test_vision_operation_failure_stage.py<br/><small>tests</small>"]
+  n71["test_vision_operation_transport.py<br/><small>tests</small>"]
+  n72["test_vision_provider_integration.py<br/><small>tests</small>"]
+  n73["test_vision_tree_capacity.py<br/><small>tests</small>"]
+  n74["models.py<br/><small>apps/control-plane/infrastructure/persistence</small>"]
+  n75["b7c9d1e3f5a7_add_agent_loop_engine.py<br/><small>migrations/versions</small>"]
+  n76["c8d0e2f4a6b8_agent_task_assessment.py<br/><small>migrations/versions</small>"]
+  n77["codex_bridge.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
   n0 --> n1
   n0 --> n2
   n3 --> n4
@@ -383,195 +420,228 @@ graph LR
   n3 --> n1
   n5 --> n4
   n5 --> n1
-  n6 --> n4
   n6 --> n7
   n6 --> n8
-  n9 --> n4
-  n9 --> n7
-  n9 --> n8
-  n10 --> n1
-  n10 --> n11
-  n10 --> n12
-  n10 --> n13
-  n10 --> n14
-  n10 --> n15
-  n10 --> n16
-  n10 --> n17
-  n10 --> n18
-  n10 --> n19
-  n10 --> n4
-  n10 --> n20
-  n10 --> n7
-  n10 --> n8
-  n10 --> n6
-  n11 --> n21
-  n11 --> n16
-  n12 --> n22
-  n12 --> n11
-  n12 --> n23
-  n12 --> n16
-  n23 --> n22
-  n24 --> n3
-  n24 --> n5
-  n24 --> n22
-  n24 --> n4
-  n24 --> n25
-  n24 --> n26
-  n24 --> n2
-  n27 --> n28
-  n27 --> n5
-  n27 --> n1
-  n27 --> n29
-  n27 --> n25
-  n30 --> n5
-  n30 --> n1
+  n6 --> n9
+  n6 --> n10
+  n6 --> n4
+  n6 --> n11
+  n6 --> n12
+  n6 --> n13
+  n6 --> n14
+  n15 --> n16
+  n15 --> n17
+  n16 --> n4
+  n16 --> n13
+  n16 --> n14
+  n18 --> n4
+  n18 --> n13
+  n18 --> n14
+  n19 --> n1
+  n19 --> n20
+  n19 --> n21
+  n19 --> n22
+  n19 --> n8
+  n19 --> n9
+  n19 --> n23
+  n19 --> n24
+  n19 --> n10
+  n19 --> n25
+  n19 --> n4
+  n19 --> n26
+  n19 --> n13
+  n19 --> n14
+  n19 --> n16
+  n17 --> n7
+  n17 --> n23
+  n17 --> n27
+  n20 --> n28
+  n20 --> n23
+  n21 --> n29
+  n21 --> n20
+  n21 --> n30
+  n21 --> n23
   n30 --> n29
-  n30 --> n26
-  n30 --> n21
-  n30 --> n31
-  n30 --> n32
-  n13 --> n33
-  n34 --> n5
-  n34 --> n33
-  n34 --> n29
-  n34 --> n4
-  n34 --> n25
-  n34 --> n26
-  n34 --> n31
-  n34 --> n32
+  n31 --> n3
   n31 --> n5
-  n32 --> n26
-  n32 --> n2
-  n14 --> n5
-  n14 --> n1
-  n14 --> n4
-  n15 --> n5
-  n15 --> n1
-  n15 --> n29
-  n15 --> n4
-  n17 --> n35
-  n17 --> n16
-  n18 --> n16
-  n36 --> n5
-  n36 --> n1
-  n36 --> n29
-  n36 --> n26
-  n36 --> n31
-  n36 --> n32
-  n26 --> n37
-  n26 --> n22
-  n38 --> n22
-  n38 --> n25
-  n38 --> n26
-  n20 --> n4
-  n20 --> n26
-  n2 --> n4
-  n2 --> n39
-  n40 --> n25
-  n40 --> n26
-  n40 --> n7
-  n40 --> n8
-  n7 --> n37
-  n7 --> n22
-  n7 --> n25
-  n7 --> n26
-  n8 --> n4
-  n41 --> n42
-  n41 --> n1
-  n41 --> n25
-  n41 --> n26
+  n31 --> n29
+  n31 --> n4
+  n31 --> n32
+  n31 --> n33
+  n31 --> n2
+  n7 --> n27
+  n7 --> n23
+  n34 --> n35
+  n34 --> n5
+  n34 --> n1
+  n34 --> n36
+  n34 --> n32
+  n37 --> n5
+  n37 --> n1
+  n37 --> n36
+  n37 --> n33
+  n37 --> n28
+  n37 --> n38
+  n37 --> n39
+  n22 --> n40
+  n41 --> n5
   n41 --> n40
-  n41 --> n7
-  n41 --> n8
-  n43 --> n3
+  n41 --> n36
+  n41 --> n4
+  n41 --> n32
+  n41 --> n33
+  n41 --> n38
+  n41 --> n39
+  n38 --> n5
+  n39 --> n33
+  n39 --> n2
+  n8 --> n5
+  n8 --> n1
+  n8 --> n4
+  n9 --> n5
+  n9 --> n1
+  n9 --> n36
+  n9 --> n4
+  n24 --> n42
+  n24 --> n23
+  n10 --> n23
   n43 --> n5
   n43 --> n1
-  n43 --> n44
-  n43 --> n31
-  n43 --> n4
-  n45 --> n24
-  n45 --> n34
-  n45 --> n4
-  n45 --> n20
-  n45 --> n7
-  n45 --> n8
-  n45 --> n41
-  n45 --> n43
-  n45 --> n46
-  n45 --> n2
-  n46 --> n30
-  n46 --> n36
-  n46 --> n20
-  n46 --> n7
-  n46 --> n8
-  n46 --> n41
-  n46 --> n43
-  n47 --> n28
-  n48 --> n4
-  n48 --> n40
-  n48 --> n41
-  n48 --> n49
-  n48 --> n2
-  n50 --> n4
+  n43 --> n36
+  n43 --> n33
+  n43 --> n38
+  n43 --> n39
+  n33 --> n44
+  n33 --> n29
+  n45 --> n29
+  n45 --> n32
+  n45 --> n33
+  n45 --> n27
+  n26 --> n4
+  n26 --> n33
+  n11 --> n27
+  n11 --> n2
+  n2 --> n4
+  n2 --> n12
+  n46 --> n32
+  n46 --> n33
+  n46 --> n13
+  n46 --> n14
+  n13 --> n44
+  n13 --> n29
+  n13 --> n32
+  n13 --> n33
+  n13 --> n27
+  n14 --> n4
+  n47 --> n48
+  n47 --> n1
+  n47 --> n32
+  n47 --> n33
+  n47 --> n2
+  n47 --> n46
+  n47 --> n13
+  n47 --> n14
+  n49 --> n3
+  n49 --> n5
+  n49 --> n1
+  n49 --> n50
+  n49 --> n38
+  n49 --> n4
+  n51 --> n31
+  n51 --> n41
   n51 --> n4
-  n51 --> n50
-  n52 --> n53
+  n51 --> n26
+  n51 --> n13
+  n51 --> n14
+  n51 --> n47
+  n51 --> n49
+  n51 --> n52
+  n51 --> n2
+  n52 --> n37
+  n52 --> n43
+  n52 --> n26
+  n52 --> n13
+  n52 --> n14
+  n52 --> n47
   n52 --> n49
-  n54 --> n4
+  n53 --> n35
+  n54 --> n27
+  n54 --> n11
+  n54 --> n2
   n55 --> n4
-  n55 --> n53
-  n55 --> n49
+  n55 --> n46
+  n55 --> n47
+  n55 --> n56
   n55 --> n2
-  n56 --> n5
-  n56 --> n30
-  n56 --> n17
-  n56 --> n4
-  n56 --> n7
-  n56 --> n41
-  n56 --> n49
-  n57 --> n5
-  n57 --> n34
   n57 --> n4
-  n57 --> n43
   n58 --> n4
-  n58 --> n7
-  n58 --> n49
-  n59 --> n32
-  n59 --> n7
-  n59 --> n49
-  n59 --> n36
-  n59 --> n4
-  n59 --> n46
-  n60 --> n3
-  n60 --> n5
-  n60 --> n44
-  n60 --> n31
-  n60 --> n4
-  n60 --> n43
-  n61 --> n32
-  n61 --> n41
-  n61 --> n49
-  n61 --> n2
+  n58 --> n57
+  n59 --> n60
+  n59 --> n56
+  n61 --> n7
+  n61 --> n23
+  n61 --> n27
+  n61 --> n11
   n62 --> n4
-  n62 --> n20
-  n62 --> n49
-  n63 --> n0
-  n63 --> n5
-  n63 --> n29
-  n63 --> n34
-  n63 --> n36
   n63 --> n4
-  n63 --> n7
-  n63 --> n41
-  n63 --> n43
-  n63 --> n59
-  n53 --> n5
-  n53 --> n4
-  n53 --> n7
-  n53 --> n41
+  n63 --> n60
+  n63 --> n56
+  n63 --> n2
+  n64 --> n5
+  n64 --> n37
+  n64 --> n24
   n64 --> n4
-  n49 --> n26
-  n49 --> n41
+  n64 --> n13
+  n64 --> n47
+  n64 --> n56
+  n65 --> n5
+  n65 --> n41
+  n65 --> n4
+  n65 --> n49
+  n66 --> n4
+  n66 --> n13
+  n66 --> n56
+  n67 --> n39
+  n67 --> n13
+  n67 --> n56
+  n67 --> n43
+  n67 --> n4
+  n67 --> n52
+  n68 --> n4
+  n68 --> n27
+  n68 --> n13
+  n68 --> n56
+  n68 --> n37
+  n69 --> n3
+  n69 --> n5
+  n69 --> n50
+  n69 --> n38
+  n69 --> n4
+  n69 --> n49
+  n70 --> n39
+  n70 --> n47
+  n70 --> n56
+  n70 --> n2
+  n71 --> n4
+  n71 --> n26
+  n71 --> n56
+  n72 --> n0
+  n72 --> n5
+  n72 --> n36
+  n72 --> n41
+  n72 --> n43
+  n72 --> n4
+  n72 --> n13
+  n72 --> n47
+  n72 --> n49
+  n72 --> n67
+  n60 --> n5
+  n60 --> n4
+  n60 --> n13
+  n60 --> n47
+  n73 --> n4
+  n56 --> n33
+  n56 --> n47
 ```
 
 <!-- hgraph:end auto -->

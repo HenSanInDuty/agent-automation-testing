@@ -1,0 +1,41 @@
+state_changed_during_observation|20
+initial_capture_failed|18
+unsafe_replay|17
+bridge_model_unavailable|13
+visual_exploration_unavailable|13
+bridge_stale_result|11
+bridge_offline|9
+exploration_coverage_incomplete|9
+state_mismatch|9
+state_restore_failed|9
+bridge_io_error|4
+bridge_malformed_output|4
+operation_unavailable|4
+session_timeout|4
+worker_state_unavailable|4
+capture_or_action_failed|3
+model_output_invalid|3
+provider_timeout|3
+visual exploration is unavailable|3
+dom_observation_unavailable|2
+provider_unavailable|2
+settle_timeout|2
+vision model returned an invalid candidate batch|2
+agent_done|1
+agent_stopped|1
+bridge_policy_revoked|1
+bridge_provider_unavailable|1
+dom_snapshot_limit|1
+download_unsupported|1
+exploration_call_limit|1
+image_delivery_auth_required|1
+model_unavailable|1
+observed|1
+origin_blocked|1
+policy_disabled|1
+provider_billing_required|1
+state_changed_during_prepare|1
+step_timeout|1
+vision model is unavailable|1
+vision model returned an invalid action|1
+worker_result_mismatch|1

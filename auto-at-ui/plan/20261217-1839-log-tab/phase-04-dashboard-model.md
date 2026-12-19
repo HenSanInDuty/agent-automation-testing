@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Model, kiểu dữ liệu, API của dashboard"
-status: pending
+status: completed
 priority: P2
 owner: fe-developer
 qa: skip

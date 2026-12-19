@@ -137,6 +137,39 @@ export function visionFailureMessage(reason: string | null | undefined): string 
   return reason && Object.hasOwn(failureMessages, reason) ? failureMessages[reason] : undefined;
 }
 
+/**
+ * Copy for the reason a session stopped, written for the line under "Exploration stopped". Kept apart from
+ * `failureMessages`: that map also describes skipped actions, rejected operations and request errors, where
+ * these sentences would read wrong. `observed` is deliberately absent: it is an edge status, not a stop cause.
+ * The last four keys are free text that older backends stored as the reason; they match whole strings only.
+ */
+const sessionStopMessages: Record<string, string> = {
+  capture_or_action_failed: "Exploration stopped because a browser action or page capture did not finish and no more specific cause was recorded. Earlier evidence is saved; reload to start a new session.",
+  download_unsupported: "Exploration stopped because the page started a file download. Downloads are cancelled and never saved, so the session could not continue. Reload to start a new session.",
+  operation_unavailable: "Exploration stopped because a browser operation could not be completed or read back. A sent action is never repeated. Earlier evidence is saved; reload to start a new session.",
+  settle_timeout: "Exploration stopped because the page kept changing or loading and never became stable before the deadline. Earlier evidence is saved; reload to try again.",
+  state_changed_during_prepare: "Exploration stopped because the page changed while an action was being prepared, so the action was not run. Reload to try again.",
+  unsafe_replay: "Exploration ended with incomplete coverage because going back to an earlier page would have meant repeating an action that is not safe to repeat. Earlier evidence is saved.",
+  visual_exploration_unavailable: "Exploration stopped by an unexpected error, or because the session was interrupted while it was running. No more specific cause was recorded. Earlier evidence is saved; reload to start a new session.",
+  worker_result_mismatch: "Exploration stopped because the browser worker's result for an action did not match what had been requested or recorded, so it was discarded. Reload to start a new session.",
+  "vision model is unavailable": "Exploration stopped because the Vision model returned no usable action. This session was recorded by an older version.",
+  "vision model returned an invalid action": "Exploration stopped because the Vision model returned an invalid action. No action was taken from that response.",
+  "vision model returned an invalid candidate batch": "Exploration stopped because the Vision model request failed, or its response contained candidate actions that could not be used. No action was taken from that step.",
+  "visual exploration is unavailable": "Exploration stopped by an unexpected error. No more specific cause was recorded. This session was recorded by an older version.",
+};
+
+const stopCodeLimit = 80;
+
+/**
+ * Line for why a session stopped: the stop copy, else the general failure copy, else the code itself made
+ * readable (bounded, never a generic sentence). Nothing to show for a missing or blank reason.
+ */
+export function visionStopMessage(reason: string | null | undefined): string | undefined {
+  if (!reason?.trim()) return undefined;
+  if (Object.hasOwn(sessionStopMessages, reason)) return sessionStopMessages[reason];
+  return visionFailureMessage(reason) ?? Array.from(reason.trim().replaceAll("_", " ")).slice(0, stopCodeLimit).join("");
+}
+
 export type ExplorationEngine = "planner" | "agent_loop";
 
 /** Unknown or missing engine values behave exactly like the Planner. */

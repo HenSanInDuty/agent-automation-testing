@@ -1,0 +1,52 @@
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 35 tests using 1 worker
+
+[1A[2K[1/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [already translated] model_output_invalid (light)
+[1A[2K[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [already translated] worker_state_unavailable (light)
+[1A[2K[3/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [newly translated] unsafe_replay (light)
+[1A[2K[4/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [newly translated] visual_exploration_unavailable (light)
+[1A[2K[5/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [legacy free text] vision model is unavailable (light)
+[1A[2K[6/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [unknown code] future_mock_code_xyz (light)
+[1A[2K[7/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [already translated] model_output_invalid (dark)
+[1A[2K[8/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [already translated] worker_state_unavailable (dark)
+[1A[2K[9/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [newly translated] unsafe_replay (dark)
+[1A[2K[10/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [newly translated] visual_exploration_unavailable (dark)
+[1A[2K[11/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [legacy free text] vision model is unavailable (dark)
+[1A[2K[12/35] src\vision-stop-reasons.spec.ts:67:5 › stopped session [unknown code] future_mock_code_xyz (dark)
+[1A[2K[13/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for capture_or_action_failed
+[1A[2K[14/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for download_unsupported
+[1A[2K[15/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for operation_unavailable
+[1A[2K[16/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for settle_timeout
+[1A[2K[17/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for state_changed_during_prepare
+[1A[2K[18/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for unsafe_replay
+[1A[2K[19/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for visual_exploration_unavailable
+[1A[2K[20/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for worker_result_mismatch
+[1A[2K[21/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for vision model returned an invalid action
+[1A[2K[22/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for vision model returned an invalid candidate batch
+[1A[2K[23/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for visual exploration is unavailable
+[1A[2K[24/35] src\vision-stop-reasons.spec.ts:99:3 › stopped session shows copy for observed
+[1A[2K[25/35] src\vision-stop-reasons.spec.ts:109:1 › reason arriving through the result (completion_reason) is translated the same way
+[1A[2K[26/35] src\vision-stop-reasons.spec.ts:115:1 › whitespace-only reason keeps the short fallback and never the old report sentence
+[1A[2K[27/35] src\vision-stop-reasons.spec.ts:124:1 › very long unknown code is cut to 80 characters on screen
+[1A[2K[28/35] src\vision-stop-reasons.spec.ts:134:1 › Vietnamese unknown code with diacritics is shown as is
+[1A[2K[29/35] src\vision-stop-reasons.spec.ts:140:1 › a completed session without a reason is not shown as stopped
+[1A[2K[30/35] src\vision-stop-reasons.spec.ts:157:5 › run failed shows its cause line: failed-step (light)
+[1A[2K[31/35] src\vision-stop-reasons.spec.ts:157:5 › run failed shows its cause line: failed-playwright (light)
+[1A[2K[32/35] src\vision-stop-reasons.spec.ts:157:5 › run errored shows its cause line: errored-policy (light)
+[1A[2K[33/35] src\vision-stop-reasons.spec.ts:157:5 › run failed shows its cause line: failed-step (dark)
+[1A[2K[34/35] src\vision-stop-reasons.spec.ts:157:5 › run failed shows its cause line: failed-playwright (dark)
+[1A[2K[35/35] src\vision-stop-reasons.spec.ts:157:5 › run errored shows its cause line: errored-policy (dark)
+[1A[2K  Slow test file: src\vision-stop-reasons.spec.ts (51.9s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  35 passed (1.0m)

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated
 from uuid import UUID, uuid4
 
+from application.session_logs import SessionLogs
 from application.vision import RequestVisualExploration, SubmitVisualExploration
 from application.vision_policy import VisionPolicies
 from application.vision_reload import ReloadVisualExploration
@@ -13,6 +14,7 @@ from config import Settings, get_settings
 from fastapi import Depends
 from httpx import AsyncClient
 from infrastructure.codex_bridge.doctor import FileReadiness
+from infrastructure.observability.clickhouse import ClickHouseLogReader
 from infrastructure.observability.telemetry import current_trace_context
 from infrastructure.persistence.repositories import (
     SqlAlchemyActivityEventRepository,
@@ -105,6 +107,32 @@ def vision_screen_stream(
             )
 
     return VisionScreenStream(sessions, worker)
+
+
+async def vision_logs(
+    settings: Annotated[Settings, Depends(get_settings)],
+    tenant_id: Annotated[str, Depends(current_tenant)],
+) -> AsyncIterator[SessionLogs]:
+    # No database session is open here: the use case opens a short transaction for the
+    # authorization and closes it before the log store is asked (which may take seconds).
+    del tenant_id
+
+    @contextmanager
+    def sessions():
+        with transactional_session(create_session_factory(settings)) as session:
+            yield SqlAlchemyVisionRepository(session)
+
+    if not settings.clickhouse_url:
+        yield SessionLogs(sessions, None)
+        return
+    async with AsyncClient() as client:
+        yield SessionLogs(
+            sessions,
+            ClickHouseLogReader(
+                client, settings.clickhouse_url, settings.clickhouse_reader_user,
+                settings.clickhouse_reader_password or "",
+            ),
+        )
 
 
 def vision_reload(

@@ -1,6 +1,7 @@
 import { apiRequest, ControlPlaneError, idempotencyKey } from "./api-client.ts";
 import type { VisualTrace, VisualLocator, VisionResult, VisionProvider } from "./generation-types";
 import type { AgentTaskConsistency, AgentTaskDraftInputs, AgentTaskDraftCreated, Artifact, GeneratedDraft, GenerationRequest, Page, ProjectExecutionPolicy, Proposal, ProposalDecision, Run, VisualAction, VisualExploration, VisualReplayFrames, VisualTrajectory, VisionDebugEvidence, VisionDebugEvidencePayload, VisionPolicy, VisionProgressActivity } from "./generation-types";
+import type { LogLevel, LogPage } from "./generation-types";
 export { ControlPlaneError } from "./api-client.ts";
 
 export function submitGeneration(apiUrl: string, payload: { project_id: string; target_url: string; request: string }) {
@@ -124,5 +125,16 @@ export function openVisionScreenStream(apiUrl: string, sessionId: string, signal
 }
 export function deleteOperationFrames(apiUrl: string, sessionId: string, frameId?: string) {
   return apiRequest<void>(apiUrl, `/api/v1/vision/explorations/${encodeURIComponent(sessionId)}/operation-frames${frameId ? `/${encodeURIComponent(frameId)}` : ""}`, { method: "DELETE", body: JSON.stringify({ confirm: true }) });
+}
+/**
+ * Newest log lines of one session, ascending. `after` is an ISO time (the control plane includes it and looks back 5 s, so merge by `id`);
+ * `limit` is sent only when set (the route defaults to 500 and refuses values outside 1..1000). 404 = no access or no such session; 503/504 carry `code`.
+ */
+export function getVisionLog(apiUrl: string, sessionId: string, options: { limit?: number; after?: string; minLevel?: LogLevel; signal?: AbortSignal } = {}) {
+  const query = new URLSearchParams();
+  if (options.limit !== undefined) query.set("limit", String(options.limit));
+  if (options.after) query.set("after", options.after);
+  if (options.minLevel) query.set("min_level", options.minLevel);
+  return apiRequest<LogPage>(apiUrl, `/api/v1/vision/explorations/${encodeURIComponent(sessionId)}/logs${query.size ? `?${query}` : ""}`, { signal: options.signal, cache: "no-store" });
 }
 export function visionResultExportUrl(apiUrl: string, sessionId: string) { return `${apiUrl}/api/v1/vision/explorations/${encodeURIComponent(sessionId)}/result/export`; }

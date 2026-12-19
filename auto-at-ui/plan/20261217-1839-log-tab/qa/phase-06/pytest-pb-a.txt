@@ -1,0 +1,16 @@
+...........................                                              [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+tests/test_vision_page_batch.py: 27 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 3 durations =============================
+20.32s call     tests/test_vision_page_batch.py::test_popup_restore_uses_returned_page_scroll_and_never_replays_effects[history_scroll_reset_up]
+18.53s call     tests/test_vision_page_batch.py::test_popup_restore_uses_returned_page_scroll_and_never_replays_effects[stable]
+16.77s call     tests/test_vision_page_batch.py::test_page_batch_exhausts_siblings_saves_urls_and_never_repeats_home[post_model_revalidate]
+27 passed, 55 deselected, 28 warnings in 368.67s (0:06:08)

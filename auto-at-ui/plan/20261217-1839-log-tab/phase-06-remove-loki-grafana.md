@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Gỡ Loki và Grafana, tài liệu, hồi quy"
-status: pending
+status: completed
 priority: P1
 owner: be-developer
 qa: required

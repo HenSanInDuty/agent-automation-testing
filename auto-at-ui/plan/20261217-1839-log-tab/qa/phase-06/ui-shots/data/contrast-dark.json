@@ -1,0 +1,592 @@
+[
+  {
+    "part": "level label \"info\"",
+    "rawLevel": "vision.exploration.started",
+    "text": "info",
+    "fontSize": "12px",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 13.85
+  },
+  {
+    "part": "time (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (info row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"debug\"",
+    "rawLevel": "vision.step.prepare",
+    "text": "debug",
+    "fontSize": "12px",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 5.84
+  },
+  {
+    "part": "time (debug row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (debug row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (debug row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"info\"",
+    "rawLevel": "vision.operation.completed",
+    "text": "info",
+    "fontSize": "12px",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 13.85
+  },
+  {
+    "part": "time (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (info row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"warn\"",
+    "rawLevel": "vision.retry",
+    "text": "warn",
+    "fontSize": "12px",
+    "fg": [
+      235,
+      169,
+      65
+    ],
+    "bg": [
+      51,
+      44,
+      34
+    ],
+    "ratio": 6.76
+  },
+  {
+    "part": "time (warn row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (warn row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (warn row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"error\"",
+    "rawLevel": "vision.operation.failure_stage",
+    "text": "error",
+    "fontSize": "12px",
+    "fg": [
+      241,
+      77,
+      76
+    ],
+    "bg": [
+      42,
+      28,
+      34
+    ],
+    "ratio": 4.59
+  },
+  {
+    "part": "time (error row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (error row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (error row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"info\"",
+    "rawLevel": "codex.job.started",
+    "text": "info",
+    "fontSize": "12px",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 13.85
+  },
+  {
+    "part": "time (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (info row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"error\"",
+    "rawLevel": "vision.fatal",
+    "text": "error",
+    "fontSize": "12px",
+    "fg": [
+      241,
+      77,
+      76
+    ],
+    "bg": [
+      42,
+      28,
+      34
+    ],
+    "ratio": 4.59
+  },
+  {
+    "part": "time (error row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (error row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (error row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"info\"",
+    "rawLevel": "vision.operation.completed",
+    "text": "info",
+    "fontSize": "12px",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 13.85
+  },
+  {
+    "part": "time (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (info row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (info row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"debug\"",
+    "rawLevel": "codex.poll",
+    "text": "debug",
+    "fontSize": "12px",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      33,
+      36,
+      43
+    ],
+    "ratio": 5.84
+  },
+  {
+    "part": "time (debug row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (debug row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (debug row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  },
+  {
+    "part": "level label \"warn\"",
+    "rawLevel": "vision.slow",
+    "text": "warn",
+    "fontSize": "12px",
+    "fg": [
+      235,
+      169,
+      65
+    ],
+    "bg": [
+      51,
+      44,
+      34
+    ],
+    "ratio": 6.76
+  },
+  {
+    "part": "time (warn row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "service (warn row)",
+    "fg": [
+      154,
+      159,
+      168
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 6.81
+  },
+  {
+    "part": "message (warn row)",
+    "fg": [
+      240,
+      242,
+      245
+    ],
+    "bg": [
+      19,
+      22,
+      29
+    ],
+    "ratio": 16.14
+  }
+]

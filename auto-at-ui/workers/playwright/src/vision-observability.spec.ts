@@ -9,7 +9,7 @@ import { logVisionEvent, visionErrorDetails, visionLogScope } from "./vision-obs
 import { inspectState, logStateMismatch, setInteractionScope } from "./vision-checkpoints.js";
 import { observeDom } from "./vision-dom.js";
 
-test("HTTP rejections carry Loki envelope, scope and trace without request data", async () => {
+test("HTTP rejections carry the log envelope, scope and trace without request data", async () => {
   const lines: string[] = [];
   const original = console.warn;
   console.warn = (line: string) => lines.push(line);

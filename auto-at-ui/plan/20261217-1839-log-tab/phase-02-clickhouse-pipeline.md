@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Ống ghi, bảng ClickHouse, compose"
-status: pending
+status: completed
 priority: P1
 owner: be-developer
 qa: required

@@ -1,0 +1,3 @@
+C:/Program Files/Git/healthz 200/nC:/Program Files/Git/api/v1/platform 200/ndashboard /agent 200
+dashboard /runs 200
+dashboard /projects 200

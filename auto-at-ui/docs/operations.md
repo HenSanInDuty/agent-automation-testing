@@ -1,10 +1,10 @@
 # Local observability
 
-Fluent Bit reads first-party container stdout, parses JSON records, redacts sensitive-shaped fields again, and forwards to Loki. Grafana is local-only at `http://localhost:3001`; product users have no Grafana or Loki authorization path.
+Fluent Bit reads first-party container stdout, parses JSON records, redacts sensitive-shaped fields again, and forwards to ClickHouse (table `logs.app_logs`, ADR-052). ClickHouse has no published port; product users read it only through the Log tab of a Vision session, which calls `GET /api/v1/vision/explorations/{id}/logs` after a Postgres permission check.
 
-Use the **Auto-AT / Run Investigation** dashboard and enter a correlation or run ID in its single search field. The dashboard searches the redacted JSON log record without turning either ID into a Loki label. Loki keeps local data for 30 days. Fluent Bit has a finite filesystem buffer and bounded retries: a collector or Loki failure is observable but cannot alter a deterministic run verdict.
+An operator reads the table by hand with `docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE correlation_id = '<id>' ORDER BY ts"` (use `session_id` or `run_id` the same way). The store keeps 30 days (TTL on `ts`). Fluent Bit has a finite filesystem buffer and bounded retries (about 10 minutes): a collector or ClickHouse failure is observable but cannot alter a deterministic run verdict, and `docker logs <container>` still holds every line while ClickHouse is down.
 
-For production, choose Grafana authentication/RBAC, alert routing, TLS, and a durable Loki topology before exposing any endpoint.
+For production, choose ClickHouse authentication and network policy, alert routing, TLS, and a durable (replicated) ClickHouse topology before exposing any endpoint.
 
 ## Artifact retention and legacy migration
 
@@ -16,7 +16,7 @@ The Temporal worker deletes expired RustFS evidence in small retryable batches. 
 
 The `vision_debug_evidence` migration must be applied before capture is enabled.
 Configure the separate deployment-secret variables `VISION_DEBUG_EVIDENCE_ENCRYPTION_KEY`
-and `VISION_DEBUG_EVIDENCE_KEY_ID`; do not add their values to Compose, Grafana, or
+and `VISION_DEBUG_EVIDENCE_KEY_ID`; do not add their values to Compose, the log store, or
 application configuration records. During a bounded key rotation only, configure
 `VISION_DEBUG_EVIDENCE_PREVIOUS_ENCRYPTION_KEY` and
 `VISION_DEBUG_EVIDENCE_PREVIOUS_KEY_ID` to read records under the retired key. Capture
@@ -24,9 +24,9 @@ and administration access remain disabled or unavailable if the current key or I
 absent. The cleanup worker reports only safe deleted, failed, and overdue counts and
 deletes records at the fixed seven-day deadline without decrypting.
 
-Grafana/Loki must retain only safe aggregate diagnostic codes and operational counts.
+The log store must retain only safe aggregate diagnostic codes and operational counts.
 Never build a log query, label, dashboard panel, or alert annotation from encrypted
-payloads, plaintext diagnostics, prompts, screenshots, URLs, tenant content, or IDs.
+payloads, plaintext diagnostics, prompts, screenshots, URLs, or tenant content. A session ID is queried only through the authorised log route (the Log tab), not by a hand-built query put in a ticket, label, or alert.
 See `docs/vision-agent-operations.md` for rotation, incident, canary, and smoke-test
 procedures.
 

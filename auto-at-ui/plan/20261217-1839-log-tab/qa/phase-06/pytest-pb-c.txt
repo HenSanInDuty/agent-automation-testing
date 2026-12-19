@@ -1,0 +1,16 @@
+......................                                                   [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+tests/test_vision_page_batch.py: 22 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 3 durations =============================
+10.10s call     tests/test_vision_page_batch.py::test_undispatched_popup_close_observes_same_child_before_new_close[hydrate]
+9.95s call     tests/test_vision_page_batch.py::test_undispatched_popup_close_observes_same_child_before_new_close[refresh_dispatch_once]
+8.61s call     tests/test_vision_page_batch.py::test_undispatched_popup_close_observes_same_child_before_new_close[prepare_once]
+22 passed, 60 deselected, 23 warnings in 201.27s (0:03:21)

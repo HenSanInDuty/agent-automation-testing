@@ -1,0 +1,71 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 4 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  ok 1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:431:5 › [kbd] Tab reaches the tab list, arrows switch tabs, the scroll area takes focus and scrolls, no aria-live on the list (8.2s)
+  x  2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (light) (2.8s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (dark) (3.0s)
+  x  4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:537:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count (9.5s)
+
+
+  1) ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (light) 
+
+    Error: level label "error" light
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m4.5[39m
+    Received:    [31m4.13[39m
+
+      521 |   const labels = rows.filter((row) => String(row.part).startsWith("level label"));
+      522 |   expect(new Set(labels.map((row) => row.text)).size).toBeGreaterThanOrEqual(4);
+    > 523 |   for (const row of labels) expect.soft(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+          |                                                                                      ^
+      524 |   for (const row of rows.filter((r) => !String(r.part).startsWith("level label"))) expect.soft(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+      525 | });
+      526 |
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:523:86
+
+    Error: level label "error" light
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m4.5[39m
+    Received:    [31m4.13[39m
+
+      521 |   const labels = rows.filter((row) => String(row.part).startsWith("level label"));
+      522 |   expect(new Set(labels.map((row) => row.text)).size).toBeGreaterThanOrEqual(4);
+    > 523 |   for (const row of labels) expect.soft(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+          |                                                                                      ^
+      524 |   for (const row of rows.filter((r) => !String(r.part).startsWith("level label"))) expect.soft(row.ratio as number, `${row.part} ${theme}`).toBeGreaterThanOrEqual(4.5);
+      525 | });
+      526 |
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:523:86
+
+  2) ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:537:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count 
+
+    Error: search "đăng nhạp" (Showing 0 of 7 loaded lines)
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m2[39m
+    Received: [31m0[39m
+
+      568 |     results[`search ${JSON.stringify(query)}`] = rows;
+      569 |     results[`status ${JSON.stringify(query)}`] = shownText as unknown as number;
+    > 570 |     expect.soft(rows, `search ${JSON.stringify(query)} (${shownText})`).toBe(expected);
+          |                                                                         ^
+      571 |     if (expected === 0) await expect.soft(panel.getByText("No log line matches the current filters.")).toBeVisible();
+      572 |   }
+      573 |   await search.fill("");
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:570:73
+
+  2 failed
+    ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (light) 
+    ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:537:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count 
+  2 passed (39.2s)

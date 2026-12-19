@@ -1,0 +1,12 @@
+batch=out30-1797516855 rc_before=0
+stop at 21:14:25
+start at 21:14:58
+ch health=healthy at 21:15:04
+poll 1: 237	237	237
+poll 2: 237	237	237
+poll 3: 237	237	237
+poll 4: 237	237	237
+poll 5: 237	237	237
+poll 6: 237	237	237
+rc_after=0
+done

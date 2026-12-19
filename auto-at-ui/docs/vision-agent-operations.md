@@ -269,7 +269,7 @@ result. Do not delete artifacts to enact a kill switch.
 
 ## Guardrails and incident response
 
-## Investigate worker failures in Grafana
+## Investigate worker failures in the Log tab
 
 Readiness uses the `interaction-v1` policy: passive text/image animation and
 framework render counters do not block an otherwise stable interaction state.
@@ -295,14 +295,15 @@ Migration `a4c6e8f01234` expands the Codex job constraint. Deploy compatible API
 Temporal worker and Codex bridge before saving a policy above 10. Existing session
 budgets stay immutable; model/provider, rate, cost, state and hop limits are unchanged.
 
-Open Grafana's **Auto-AT Run Investigation** dashboard and enter a session,
-operation, correlation, trace or run ID. The top failure panel shows Vision warnings
-and errors, including browser operations rejected inside an HTTP 200 response.
-Lines show operation status, stage, outcome code and elapsed time directly, including
-for historical `vision.request_completed` records. ACK/result reads are excluded
-from this panel because they repeat an already recorded result.
-Expand a row to inspect `stage`, `status_code`, `code`, `operation_status`,
-`outcome_code`, and `duration_ms`. IDs remain JSON fields, not Loki labels.
+Open the session in the dashboard (`/agent?vision=<session_id>`) and choose the **Log** tab.
+It shows the log lines of that session in every service (control-plane, temporal-worker,
+playwright-worker and the Codex/Claude bridge jobs of the session), newest 500 by default,
+with Vision warnings and errors, including browser operations rejected inside an HTTP 200
+response (`vision.operation.failure_stage`). The tab hides `api.request.completed` lines and
+refreshes every 15 seconds while the session runs. Expand a row to inspect `stage`,
+`status_code`, `code`, `operation_status`, `outcome_code`, and `duration_ms`. The tab returns
+only an allow-list of fields, never the raw record. IDs are columns of ClickHouse
+(`logs.app_logs`), not labels.
 
 The API forwards its current `X-Correlation-Id` and W3C `traceparent` on private
 Vision worker requests. Request correlation IDs can differ from the exploration's
@@ -314,10 +315,10 @@ beginning, and persists read offsets in the existing buffer volume. This capture
 startup failures and avoids replaying entire files on ordinary collector restarts.
 The first deployment of the offsets database can ingest retained historical lines.
 
-For a failed preview, search Loki with:
+For a failed preview, open the Log tab of the session, or, as an operator, query ClickHouse:
 
-```logql
-{service=~"auto-at-.+"} | json | session_id="<session UUID>"
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE session_id = '<session UUID>' ORDER BY ts"
 ```
 
 `vision.worker.rejected` records the safe worker rejection code at the API;
@@ -359,7 +360,7 @@ credentials, raw exception messages, or stacks. More detailed capture categories
 are operational diagnostics only and do not change response contracts, retries,
 approval boundaries or execution verdicts. Existing historical log lines cannot
 be enriched retroactively. Deploy API, Temporal worker and Playwright worker with
-these changes, plus Fluent Bit and the provisioned Grafana dashboard; let active explorations
+these changes, plus Fluent Bit and ClickHouse; let active explorations
 finish before replacing workers. No provider call is needed to check ingestion:
 an authenticated screen read for a nonexistent synthetic session produces a safe
 `session_unavailable` diagnostic without opening a browser or submitting a job.
@@ -417,7 +418,7 @@ Only an authenticated, non-service `tenant_admin` may request diagnostic metadat
 payload through the no-store endpoint. Every allowed, denied, unavailable, capture,
 and cleanup outcome is audited using IDs and safe event codes only. Never paste a
 payload, ciphertext, prompt, screenshot, URL, or secret-shaped value into logs,
-Grafana, tickets, or activity events.
+tickets, or activity events.
 
 For rotation, deploy readers with the retired values in
 `VISION_DEBUG_EVIDENCE_PREVIOUS_ENCRYPTION_KEY` and
@@ -430,7 +431,7 @@ blindly rotate or delete evidence during the incident.
 
 Before enabling a canary tenant: apply Alembic migrations, verify the two injected
 variables, exercise a synthetic secret-redaction and unauthorized-read smoke test,
-confirm cleanup metrics, and verify no payload appears in logs or Grafana. Monitor
+confirm cleanup metrics, and verify no payload appears in logs (the Log tab or `logs.app_logs`). Monitor
 capture counts by diagnostic code, encryption/redaction failures, allowed/denied
 reads, and expiry deleted/failed/overdue counts. Alert when cleanup lag exceeds 24
 hours, any key/decryption mismatch occurs, cleanup failures persist, or plaintext
@@ -443,7 +444,7 @@ The worker image runs `tsx`, which Playwright's test transform does not reproduc
 session: `cd workers/playwright && npm test -- vision-tsx-runtime.spec.ts`, then rebuild/recreate `playwright-worker` and open +
 close one session with no click and no bridge call (`docker exec -i auto-at-ui-playwright-worker-1 node -e ...` posting
 to `127.0.0.1:7100`, see `.pytest-artifacts/r17-container-open.cjs`). Expect 200 on open; a 422 `visual_request_rejected`
-now logs `error_name`/`error_origin`/`error_digest` in Loki (`event="vision.request_rejected"`).
+now logs `error_name`/`error_origin`/`error_digest` in the log store (`event="vision.request_rejected"`).
 
 ## Locator trace sessions (v4)
 
@@ -720,13 +721,11 @@ Open `/agent?vision=<session_id>` for saved progress, partial trace, replay and
 metadata export. Use correlation IDs and safe audit codes when investigating.
 Never log provider request bodies, image data, key values or raw error bodies.
 
-For an exploration that returns HTTP 200 but stops or omits controls, query Loki:
+For an exploration that returns HTTP 200 but stops or omits controls, open the Log tab of the
+session, or, as an operator, query ClickHouse:
 
-```logql
-{service="auto-at-playwright-worker"}
-| json
-| session_id="REPLACE_WITH_SESSION_UUID"
-| event=~"vision.operation.failed|vision.state.mismatch|vision.dom.coverage_limited"
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, event, message FROM logs.app_logs WHERE service = 'auto-at-playwright-worker' AND session_id = 'REPLACE_WITH_SESSION_UUID' AND event IN ('vision.operation.failed', 'vision.state.mismatch', 'vision.dom.coverage_limited') ORDER BY ts"
 ```
 
 `vision.dom.coverage_limited` includes `interaction_scope`, `observed_count`,

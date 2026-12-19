@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import type { AgentTaskConsistency, VisionPolicy, VisionProgressActivity, VisionProvider } from "../../../apps/dashboard/app/generation-types.js";
+import type { AgentTaskConsistency, LogLine, LogPage, VisionPolicy, VisionProgressActivity, VisionProvider } from "../../../apps/dashboard/app/generation-types.js";
 
 const dashboard = process.env.VISION_DASHBOARD_URL;
 test.skip(!dashboard, "Set VISION_DASHBOARD_URL to the local dashboard fixture server.");
@@ -1337,6 +1337,366 @@ test("the review screen stays readable at phone width", async ({ page }) => {
   await expect(review).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await review.screenshot({ path: test.info().outputPath("agent-draft-review-390.png") });
+});
+
+// ---- Session Log tab (plan log-tab, phase 5): the `/logs` route is faked; every other route comes from `fixture`. ----
+const logCors = { "access-control-allow-origin": dashboard!, "access-control-allow-credentials": "true" };
+const logLine = (n: number, over: Partial<LogLine> = {}): LogLine => ({ id: `line-${n}`, timestamp: `2026-09-08T12:00:${String(n).padStart(2, "0")}.000Z`, level: "info", service: "control-plane", event: `vision.step_${n}`, message: `Log message ${n}`, fields: {}, ...over });
+const logPage = (items: LogLine[], over: Partial<LogPage> = {}): LogPage => ({ session_id: sessionA, items, returned: items.length, truncated: false, window: { from: "2026-09-08T11:59:30.000Z", to: "2026-09-08T12:02:00.000Z" }, retention_hours: 720, retention_exceeded: false, ...over });
+const mixedLines = [logLine(1), logLine(2, { level: "warning", service: "worker", event: "vision.retry", message: "Retrying the step", fields: { attempt: 2, reason: "timeout" } }),
+  logLine(3, { level: "error", service: "worker", event: "vision.operation.failure_stage", message: "The step failed" }), logLine(4, { level: "debug", message: "Quiet detail" }), logLine(5)];
+type LogReply = { status?: number; json: unknown };
+async function logApi(page: Page, reply: (url: URL, count: number) => LogReply | Promise<LogReply>) {
+  const requests: URL[] = [];
+  await page.route("**/api/v1/vision/explorations/*/logs*", async (route) => {
+    const url = new URL(route.request().url()); requests.push(url);
+    const { status = 200, json } = await reply(url, requests.length);
+    await route.fulfill({ status, json, headers: logCors });
+  });
+  return requests;
+}
+const logPanel = (page: Page) => page.getByTestId("session-log");
+const technicalDetails = (page: Page) => page.locator("summary").filter({ hasText: /^Technical details$/ });
+async function openLogTab(page: Page, id = sessionA) {
+  await page.goto(`${dashboard}/agent?vision=${id}`);
+  await technicalDetails(page).click();
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+}
+/** Stops the page clock a second ahead so the laps below are exact (the app's own timers are the clock's too). */
+async function freezeClock(page: Page) { await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000)); }
+/** Lets a response that arrived after the last clock step be handled (the clock does not move real time). */
+const settle = (page: Page) => page.waitForTimeout(400);
+async function lap(page: Page, requests: URL[], ms = 15_000) {
+  const before = requests.length;
+  await page.clock.runFor(ms);
+  await expect.poll(() => requests.length).toBe(before + 1);
+  await settle(page);
+}
+const setVisibility = (page: Page, value: "hidden" | "visible") => page.evaluate((state) => { Object.defineProperty(document, "visibilityState", { value: state, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, value);
+
+test("Log tab: Progress stays the default tab, the Log tab opens by keyboard, a legacy session has neither tab nor link", async ({ page }) => {
+  await fixture(page);
+  await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await page.goto(`${dashboard}/agent?vision=${sessionA}`);
+  await expect(page.getByRole("link", { name: "View session log", exact: true })).toBeVisible();
+  await technicalDetails(page).click();
+  await expect(page.getByRole("tablist", { name: "Technical detail views" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Progress", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Advisory session progress" })).toBeVisible();
+  await page.getByRole("tab", { name: "Progress", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Log", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Advisory session progress" })).toBeHidden();
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await expect(page.getByRole("region", { name: "Session log lines" })).toHaveAttribute("tabindex", "0");
+  const legacy = await page.context().newPage();
+  await fixture(legacy, true);
+  await legacy.goto(`${dashboard}/agent?vision=${sessionA}`);
+  await technicalDetails(legacy).click();
+  await expect(legacy.getByLabel("Saved Vision session").getByText("Correlation:")).toBeVisible();
+  await expect(legacy.getByRole("tab", { name: "Log", exact: true })).toHaveCount(0);
+  await expect(legacy.getByRole("tablist", { name: "Technical detail views" })).toHaveCount(0);
+  await expect(legacy.getByRole("link", { name: "View session log" })).toHaveCount(0);
+});
+
+test("Log tab: no request until the tab is selected, even with Technical details open; the first request asks for the newest 1000 lines", async ({ page }) => {
+  await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await page.goto(`${dashboard}/agent?vision=${sessionA}`);
+  await technicalDetails(page).click();
+  await expect(page.getByRole("region", { name: "Advisory session progress" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(requests).toHaveLength(0);
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0].pathname).toBe(`/api/v1/vision/explorations/${sessionA}/logs`);
+  expect(requests[0].searchParams.get("limit")).toBe("1000");
+  expect(requests[0].searchParams.has("after")).toBe(false);
+  expect(requests[0].searchParams.has("min_level")).toBe(false);
+  await expect(logPanel(page).getByText("Showing 5 of 5 loaded lines")).toBeVisible();
+});
+
+test("Log tab: a running session reloads at most every 15 s (5 requests in 60 s with the first), asks after the last line and not earlier", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  await page.clock.runFor(13_000);
+  await settle(page);
+  expect(requests).toHaveLength(1);
+  await lap(page, requests, 3_000);
+  for (let n = 0; n < 3; n++) await lap(page, requests);
+  expect(requests).toHaveLength(5);
+  expect(requests[1].searchParams.get("after")).toBe("2026-09-08T12:00:05.000Z");
+  await page.clock.runFor(10_000);
+  await settle(page);
+  expect(requests).toHaveLength(5);
+});
+
+test("Log tab: nothing is requested while the page is hidden, it catches up on return, and leaving the tab stops it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  await setVisibility(page, "hidden");
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(1);
+  await setVisibility(page, "visible");
+  await page.clock.runFor(100);
+  await expect.poll(() => requests.length).toBe(2);
+  await settle(page);
+  await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(2);
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+  await page.clock.runFor(100);
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2].searchParams.has("after")).toBe(false);
+});
+
+test("Log tab: closing Technical details pauses the log while the tab stays selected, reopening catches up", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  await technicalDetails(page).click();
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(1);
+  await technicalDetails(page).click();
+  await page.clock.runFor(100);
+  await expect.poll(() => requests.length).toBe(2);
+});
+
+test("Log tab: shows loading, and a slow response is never overlapped by another request", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const requests = await logApi(page, async () => { await gate; return { json: logPage(mixedLines) }; });
+  await openLogTab(page);
+  await expect(logPanel(page).getByText("Loading log lines…")).toBeVisible();
+  await expect.poll(() => requests.length).toBe(1);
+  await freezeClock(page);
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(1);
+  release();
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await expect(logPanel(page).getByText("Loading log lines…")).toHaveCount(0);
+  // The answer came after the gap was over, so the next load is due at once (starts are still 15 s or more apart), then the gap applies again.
+  await page.clock.runFor(100);
+  await expect.poll(() => requests.length).toBe(2);
+  await settle(page);
+  await page.clock.runFor(10_000);
+  await settle(page);
+  expect(requests).toHaveLength(2);
+  await lap(page, requests, 6_000);
+});
+
+test("Log tab: one last load about 8 s after the session ends, then no more", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  const state = await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  state.exploration = "completed";
+  const stopped = page.getByRole("region", { name: "Vision browser screen" }).getByText("Session stopped · last saved screen");
+  for (let step = 0; step < 8 && !(await stopped.isVisible()); step++) { await page.clock.runFor(5_000); await settle(page); }
+  await expect(stopped).toBeVisible();
+  const before = requests.length;
+  await page.clock.runFor(7_000);
+  await settle(page);
+  expect(requests).toHaveLength(before);
+  await page.clock.runFor(2_000);
+  await expect.poll(() => requests.length).toBe(before + 1);
+  await settle(page);
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(before + 1);
+});
+
+test("Log tab: level, service and search filters narrow the loaded lines and Clear filters restores them", async ({ page }) => {
+  await fixture(page);
+  await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  const panel = logPanel(page);
+  await expect(panel.getByText("Showing 5 of 5 loaded lines")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
+  await panel.getByRole("combobox", { name: "Minimum level" }).selectOption({ label: "Warnings and errors" });
+  await expect(panel.getByText("Showing 2 of 5 loaded lines")).toBeVisible();
+  await panel.getByRole("combobox", { name: "Minimum level" }).selectOption({ label: "Errors only" });
+  await expect(panel.getByText("Showing 1 of 5 loaded lines")).toBeVisible();
+  await expect(panel.getByRole("listitem")).toContainText("The step failed");
+  await panel.getByRole("combobox", { name: "Minimum level" }).selectOption({ label: "All levels" });
+  await panel.getByRole("combobox", { name: "Service" }).selectOption("worker");
+  await expect(panel.getByText("Showing 2 of 5 loaded lines")).toBeVisible();
+  await panel.getByRole("searchbox", { name: "Search log lines" }).fill("TIMEOUT");
+  await expect(panel.getByText("Showing 1 of 5 loaded lines")).toBeVisible();
+  await expect(panel.getByRole("listitem")).toContainText("Retrying the step");
+  await expect(panel.getByRole("listitem")).toContainText("warn");
+  await panel.getByRole("searchbox", { name: "Search log lines" }).fill("zzz-nothing");
+  await expect(panel.getByText("No log line matches the current filters.")).toBeVisible();
+  await panel.getByRole("button", { name: "Clear filters" }).click();
+  await expect(panel.getByText("Showing 5 of 5 loaded lines")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
+  const fields = panel.locator("summary").filter({ hasText: /^Fields$/ });
+  await expect(fields).toHaveCount(1);
+  await fields.click();
+  await expect(panel.getByLabel("Log line fields")).toContainText('"attempt": 2');
+});
+
+for (const scenario of [
+  { name: "still arriving", exploration: "running", page: logPage([]), text: "No log lines yet. Logs arrive a few seconds after the events they describe." },
+  { name: "nothing stored", exploration: "completed", page: logPage([]), text: "No log lines were stored for this session." },
+  { name: "older than the retention", exploration: "completed", page: logPage([], { retention_exceeded: true }), text: "Logs are kept for 30 days, and this session is older than that." },
+]) test(`Log tab: empty list, ${scenario.name}`, async ({ page }) => {
+  const state = await fixture(page);
+  state.exploration = scenario.exploration;
+  await logApi(page, () => ({ json: scenario.page }));
+  await openLogTab(page);
+  await expect(logPanel(page).getByText(scenario.text)).toBeVisible();
+  await expect(logPanel(page).getByText("Showing 0 of 0 loaded lines")).toBeVisible();
+  await expect(logPanel(page).getByRole("button", { name: "Copy NDJSON" })).toBeDisabled();
+});
+
+test("Log tab: a 503 says the log store is unavailable without touching the session, and Retry loads the lines", async ({ page }) => {
+  await fixture(page);
+  let down = true;
+  const requests = await logApi(page, () => down ? { status: 503, json: { detail: { code: "log_store_unavailable" } } } : { json: logPage(mixedLines) });
+  await openLogTab(page);
+  const alert = logPanel(page).getByRole("alert");
+  await expect(alert).toContainText("The log store is unavailable. The session itself is not affected.");
+  await expect(page.getByRole("link", { name: "View exploration report" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Progress", exact: true })).toBeEnabled();
+  down = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await expect(logPanel(page).getByRole("alert")).toHaveCount(0);
+  expect(requests).toHaveLength(2);
+});
+
+test("Log tab: losing access clears the lines already shown, says so and stops asking", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  const requests = await logApi(page, (_url, count) => count === 1 ? { json: logPage(mixedLines) } : { status: 404, json: { detail: "Visual exploration not found." } });
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  await lap(page, requests);
+  await expect(logPanel(page).getByRole("alert")).toContainText("You do not have access to this session's log.");
+  await expect(logPanel(page)).not.toContainText("Log message 1");
+  await expect(logPanel(page).getByText("Showing 0 of 0 loaded lines")).toBeVisible();
+  await expect(logPanel(page).getByRole("button", { name: "Retry" })).toHaveCount(0);
+  await page.clock.runFor(60_000);
+  await settle(page);
+  expect(requests).toHaveLength(2);
+});
+
+test("Log tab: a failed refresh keeps the earlier lines with a warning, and the next good load clears it", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date("2026-09-08T12:00:00Z") });
+  await fixture(page);
+  const requests = await logApi(page, (_url, count) => count === 2 ? { status: 503, json: { detail: { code: "log_store_unavailable" } } } : { json: logPage(count === 1 ? mixedLines : [logLine(6)]) });
+  await openLogTab(page);
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await freezeClock(page);
+  await lap(page, requests);
+  const warning = logPanel(page).getByText("The log could not be refreshed. Showing the lines loaded earlier.");
+  await expect(warning).toBeVisible();
+  await expect(logPanel(page)).toContainText("The log store is unavailable. The session itself is not affected.");
+  await expect(logPanel(page)).toContainText("Log message 1");
+  await expect(logPanel(page).getByText("Showing 5 of 5 loaded lines")).toBeVisible();
+  await lap(page, requests);
+  await expect(warning).toHaveCount(0);
+  await expect(logPanel(page).getByText("Showing 6 of 6 loaded lines")).toBeVisible();
+});
+
+test("Log tab: a truncated page offers Warnings and errors only, which asks the server for min_level=warn and can be undone", async ({ page }) => {
+  await fixture(page);
+  const requests = await logApi(page, (url) => url.searchParams.get("min_level") === "warn"
+    ? { json: logPage([]) }
+    : { json: logPage(mixedLines, { truncated: true }) });
+  await openLogTab(page);
+  const panel = logPanel(page);
+  await expect(panel.getByText("Showing the latest 5 lines. Older lines of this session are not shown.")).toBeVisible();
+  await panel.getByRole("button", { name: "Warnings and errors only" }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1].searchParams.get("min_level")).toBe("warn");
+  expect(requests[1].searchParams.has("after")).toBe(false);
+  await expect(panel.getByText("Only warnings and errors were loaded.")).toBeVisible();
+  await expect(panel.getByText("No log line matches the current filters.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Warnings and errors only" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Load all levels" }).click();
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2].searchParams.has("min_level")).toBe(false);
+  await expect(panel.getByText("Showing 5 of 5 loaded lines")).toBeVisible();
+});
+
+test("Log tab: Copy NDJSON copies exactly the lines on screen", async ({ page }) => {
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.defineProperty(window, "__copied", { value: copied });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { copied.push(text); } } });
+  });
+  await fixture(page);
+  await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  const panel = logPanel(page);
+  await panel.getByRole("combobox", { name: "Minimum level" }).selectOption({ label: "Warnings and errors" });
+  await expect(panel.getByText("Showing 2 of 5 loaded lines")).toBeVisible();
+  await panel.getByRole("button", { name: "Copy NDJSON" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
+  const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
+  expect(copied).toHaveLength(1);
+  const rows = copied[0].split("\n").map((row) => JSON.parse(row) as LogLine);
+  expect(rows.map((row) => row.id)).toEqual(["line-2", "line-3"]);
+  expect(rows[0].fields).toEqual({ attempt: 2, reason: "timeout" });
+});
+
+test("Log tab: the View session log link opens Technical details on the Log tab", async ({ page }) => {
+  await fixture(page);
+  const requests = await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await page.goto(`${dashboard}/agent?vision=${sessionA}`);
+  await expect(technicalDetails(page).locator("xpath=ancestor::details")).not.toHaveAttribute("open", /.*/);
+  expect(requests).toHaveLength(0);
+  await page.getByRole("link", { name: "View session log", exact: true }).click();
+  await expect(technicalDetails(page).locator("xpath=ancestor::details")).toHaveAttribute("open", /.*/);
+  await expect(page.getByRole("tab", { name: "Log", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(logPanel(page)).toContainText("Log message 1");
+  expect(requests).toHaveLength(1);
+});
+
+test("Log tab: the progress timeline keeps updating while the Log tab is selected, and a stopped session still shows as stopped", async ({ page }) => {
+  test.setTimeout(60_000);
+  const state = await fixture(page);
+  state.progressEvents = [codexProgress("queued", "codex.queued", 5)];
+  await logApi(page, () => ({ json: logPage(mixedLines) }));
+  await openLogTab(page);
+  const timeline = page.getByRole("region", { name: "Advisory session progress", includeHidden: true });
+  await expect(page.getByRole("region", { name: "Advisory session progress" })).toBeHidden();
+  await expect(timeline).toContainText("polling fallback active");
+  state.progressEvents = [...state.progressEvents, codexProgress("image-needed", "codex.image_requested", 7)];
+  await expect(page.getByRole("log", { includeHidden: true })).toContainText("Image needed", { timeout: 12_000 });
+  await expect(logPanel(page)).toBeVisible();
+  state.progressEvents = [...state.progressEvents, codexProgress("terminal", "unavailable", 10, { reason_code: "bridge_login_required" })];
+  await expect(page.getByRole("region", { name: "Vision browser screen" })).toContainText("The Codex login is unavailable or expired", { timeout: 12_000 });
+  await expect(logPanel(page)).toBeVisible();
 });
 
 const qaShots = "D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/plan/20261125-2140-agent-loop-task-testing/qa/phase-15";
