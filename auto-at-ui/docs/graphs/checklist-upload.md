@@ -91,8 +91,6 @@ files:
     role: repository
   - path: apps/control-plane/infrastructure/persistence/repositories.py
     role: repository
-  - path: apps/control-plane/infrastructure/workflows/temporal.py
-    role: other
   - path: benchmarks/targets/task-ui/server.mjs
     role: other
   - path: migrations/versions/d1f3a5c7e9b2_add_checklist_tables.py
@@ -281,7 +279,7 @@ files:
     role: test
   - path: tests/test_run_use_cases.py
     role: test
-updated: 2026-11-30
+updated: 2026-12-19
 generated_by: hgraph 1.0.0
 ---
 
@@ -316,8 +314,8 @@ index hgraph vì là JSON) là bằng chứng chấm kết quả.
 - DB: sáu bảng `checklists`, `checklist_uploads`, `checklist_rows`, `checklist_analyses`, `checklist_approvals`
   (cột `plan_snapshot`), `checklist_results`; migration `d1f3a5c7e9b2` và `e2a4c6d8f0b1` (có rollback).
 - Ngoài graph: dashboard (`apps/dashboard/app/checklists/**`, graph `checklist-dashboard`), worker Playwright
-  (`execute.ts`, `assertAllowedGeneratedSource`, cổng đồng thời `WORKER_MAX_CONCURRENT_RUNS`), `temporal.py` /
-  `temporal_worker.py` (`TEMPORAL_MAX_CONCURRENT_RUNS`), outbox xử lý sự kiện, bridge Claude (graph `codex-bridge`).
+  (`execute.ts`, `assertAllowedGeneratedSource`, cổng đồng thời `WORKER_MAX_CONCURRENT_RUNS`), `run_dispatch.py` /
+  `job_worker.py` (`RUN_DISPATCH_MAX_CONCURRENT_RUNS`), outbox xử lý sự kiện, bridge Claude (graph `codex-bridge`).
 - Bảo mật: chỉ năm cột văn bản đi tới model, trong khối untrusted; mọi giá trị từ file vào spec phải qua `literal`.
 - Test liên quan: `tests/test_checklist_*.py`; `test_checklist_bridge.py` cần tiến trình claude thật cho một ca.
 
@@ -325,15 +323,15 @@ index hgraph vì là JSON) là bằng chứng chấm kết quả.
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-11-30 · `hgraph sync checklist-upload --apply` để tạo lại.
+Cập nhật: 2026-12-19 · `hgraph sync checklist-upload --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
 | `apps/control-plane/agents/checklist/__init__.py` | other | — | — |
 | `apps/control-plane/agents/checklist/analyzer.py` | other | — | `apps/control-plane/application/checklist_analysis_events.py`<br>`tests/test_checklist_analyzer.py`<br>`tests/test_checklist_bridge.py` |
 | `apps/control-plane/agents/prompts/checklist_analysis.py` | other | — | — |
-| `apps/control-plane/agents/shared/runtime.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/agents/shared/vision_providers.py` | `apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_analysis.py`<br>`apps/control-plane/application/checklist_analysis_events.py`<br>`tests/test_checklist_analysis_routes.py`<br>`apps/control-plane/application/vision_policy.py` |
-| `apps/control-plane/agents/shared/vision_providers.py` | other | — | `apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/application/vision_policy.py` |
+| `apps/control-plane/agents/shared/runtime.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/agents/shared/vision_providers.py` | `apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_analysis.py`<br>`apps/control-plane/application/checklist_analysis_events.py`<br>`apps/control-plane/application/vision_policy.py`<br>`tests/test_checklist_analysis_routes.py` |
+| `apps/control-plane/agents/shared/vision_providers.py` | other | — | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/vision_policy.py` |
 | `apps/control-plane/api/v1/dependencies/checklists.py` | other | `apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py` | — |
 | `apps/control-plane/api/v1/router.py` | entry | `apps/control-plane/api/v1/routes/checklist_runs.py` | — |
 | `apps/control-plane/api/v1/routes/checklist_analysis.py` | entry | — | — |
@@ -346,25 +344,24 @@ Cập nhật: 2026-11-30 · `hgraph sync checklist-upload --apply` để tạo l
 | `apps/control-plane/application/checklist_analysis_events.py` | other | `apps/control-plane/agents/checklist/analyzer.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | `tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_phase3_qa.py` |
 | `apps/control-plane/application/checklist_bridge.py` | other | — | `tests/test_checklist_bridge.py`<br>`tests/test_checklist_phase3_qa.py` |
 | `apps/control-plane/application/checklist_checks_dynamic.py` | other | `apps/control-plane/application/checklist_renderer.py` | `apps/control-plane/application/checklist_renderer.py`<br>`tests/test_checklist_checks_dynamic.py`<br>`tests/test_checklist_phase10_qa.py` |
-| `apps/control-plane/application/checklist_execution.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_renderer.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_runs.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_phase6_qa.py` |
+| `apps/control-plane/application/checklist_execution.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_renderer.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_runs.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_phase6_qa.py` |
 | `apps/control-plane/application/checklist_export.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`apps/control-plane/application/checklist_xlsx.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | — |
 | `apps/control-plane/application/checklist_renderer.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/application/checklist_checks_dynamic.py` | `apps/control-plane/application/checklist_checks_dynamic.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`tests/test_checklist_checks_dynamic.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_fixture.py`<br>`tests/test_checklist_phase10_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_phase6_qa.py`<br>`tests/test_checklist_renderer.py`<br>`tests/test_checklist_resolve.py`<br>`tests/test_checklist_runs_routes.py` |
 | `apps/control-plane/application/checklist_resolve.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_renderer.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | — |
-| `apps/control-plane/application/checklist_upload.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_xlsx.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`apps/control-plane/application/checklist_export.py`<br>`tests/test_checklist_upload.py` |
+| `apps/control-plane/application/checklist_upload.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/application/checklist_xlsx.py`<br>`apps/control-plane/infrastructure/persistence/checklist_repository.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_export.py`<br>`tests/test_checklist_upload.py` |
 | `apps/control-plane/application/checklist_xlsx.py` | other | `apps/control-plane/config.py` | `apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`tests/test_checklist_export.py`<br>`tests/test_checklist_phase1_qa.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_xlsx.py` |
 | `apps/control-plane/application/runs.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/entities.py` | — |
 | `apps/control-plane/application/vision_policy.py` | other | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/agents/shared/vision_providers.py`<br>`apps/control-plane/config.py` | `apps/control-plane/application/checklist_agent_rows.py` |
-| `apps/control-plane/config.py` | other | — | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_runs.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_analysis.py`<br>`apps/control-plane/application/checklist_analysis_events.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`apps/control-plane/application/checklist_xlsx.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_bridge.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_export.py`<br>`tests/test_checklist_phase1_qa.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_routes.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py`<br>`tests/test_checklist_xlsx.py`<br>`apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/workflows/temporal.py` |
+| `apps/control-plane/config.py` | other | — | `apps/control-plane/agents/shared/runtime.py`<br>`apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_runs.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_analysis.py`<br>`apps/control-plane/application/checklist_analysis_events.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`apps/control-plane/application/checklist_xlsx.py`<br>`apps/control-plane/application/vision_policy.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_bridge.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_export.py`<br>`tests/test_checklist_phase1_qa.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_routes.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py`<br>`tests/test_checklist_xlsx.py` |
 | `apps/control-plane/domain/checklist.py` | service | — | — |
 | `apps/control-plane/domain/entities.py` | service | `packages/contracts/src/auto_at/contracts/execution.py` | `apps/control-plane/application/runs.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`tests/test_run_use_cases.py` |
 | `apps/control-plane/domain/vision_task_assessment.py` | service | — | `apps/control-plane/application/checklist_agent_rows.py` |
-| `apps/control-plane/infrastructure/artifacts/rustfs.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_export.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_upload.py`<br>`apps/control-plane/infrastructure/workflows/temporal.py` |
+| `apps/control-plane/infrastructure/artifacts/rustfs.py` | other | `apps/control-plane/config.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/api/v1/routes/checklist_export.py`<br>`apps/control-plane/api/v1/routes/checklists.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_upload.py` |
 | `apps/control-plane/infrastructure/codex_bridge/checklist_model.py` | model | `apps/control-plane/infrastructure/codex_bridge/checklist_spool.py` | `tests/test_checklist_bridge.py`<br>`tests/test_checklist_phase3_qa.py` |
 | `apps/control-plane/infrastructure/codex_bridge/checklist_process.py` | other | — | `tests/test_checklist_bridge.py` |
 | `apps/control-plane/infrastructure/codex_bridge/checklist_spool.py` | other | — | `apps/control-plane/infrastructure/codex_bridge/checklist_model.py`<br>`tests/test_checklist_bridge.py`<br>`tests/test_checklist_phase3_qa.py` |
 | `apps/control-plane/infrastructure/persistence/checklist_repository.py` | repository | — | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`apps/control-plane/application/checklist_analysis.py`<br>`apps/control-plane/application/checklist_analysis_events.py`<br>`apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_export.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`apps/control-plane/application/checklist_upload.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_execution.py`<br>`tests/test_checklist_phase3_qa.py`<br>`tests/test_checklist_phase6_qa.py`<br>`tests/test_checklist_resolve.py`<br>`tests/test_checklist_upload.py` |
-| `apps/control-plane/infrastructure/persistence/repositories.py` | repository | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_phase3_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py`<br>`apps/control-plane/infrastructure/workflows/temporal.py` |
-| `apps/control-plane/infrastructure/workflows/temporal.py` | other | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/config.py`<br>`apps/control-plane/infrastructure/artifacts/rustfs.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py` | — |
+| `apps/control-plane/infrastructure/persistence/repositories.py` | repository | `packages/contracts/src/auto_at/contracts/execution.py`<br>`apps/control-plane/domain/entities.py` | `apps/control-plane/api/v1/dependencies/checklists.py`<br>`apps/control-plane/application/checklist_agent_rows.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_phase3_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py` |
 | `benchmarks/targets/task-ui/server.mjs` | other | — | — |
 | `migrations/versions/d1f3a5c7e9b2_add_checklist_tables.py` | migration | — | — |
 | `migrations/versions/e2a4c6d8f0b1_add_checklist_plan_snapshot.py` | migration | — | — |
@@ -434,7 +431,7 @@ Cập nhật: 2026-11-30 · `hgraph sync checklist-upload --apply` để tạo l
 | `packages/contracts/fixtures/checklist-specs/score-viewport_visible-mobile.spec.ts` | test | — | — |
 | `packages/contracts/src/auto_at/contracts/checklist.py` | other | — | — |
 | `packages/contracts/src/auto_at/contracts/checklist_analysis.py` | other | — | — |
-| `packages/contracts/src/auto_at/contracts/execution.py` | other | — | `apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_renderer.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`tests/test_checklist_checks_dynamic.py`<br>`tests/test_checklist_phase10_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_renderer.py`<br>`tests/test_checklist_runs_routes.py`<br>`apps/control-plane/application/runs.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`apps/control-plane/infrastructure/workflows/temporal.py`<br>`tests/test_run_use_cases.py` |
+| `packages/contracts/src/auto_at/contracts/execution.py` | other | — | `apps/control-plane/application/checklist_execution.py`<br>`apps/control-plane/application/checklist_renderer.py`<br>`apps/control-plane/application/checklist_resolve.py`<br>`apps/control-plane/application/runs.py`<br>`apps/control-plane/domain/entities.py`<br>`apps/control-plane/infrastructure/persistence/repositories.py`<br>`tests/test_checklist_checks_dynamic.py`<br>`tests/test_checklist_phase10_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_renderer.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_run_use_cases.py` |
 | `tests/checklist_workbook.py` | test | — | `tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_export.py`<br>`tests/test_checklist_phase1_qa.py`<br>`tests/test_checklist_phase3_qa.py`<br>`tests/test_checklist_phase5_qa.py`<br>`tests/test_checklist_phase7_qa.py`<br>`tests/test_checklist_routes.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py`<br>`tests/test_checklist_xlsx.py` |
 | `tests/test_checklist_agent_rows.py` | test | `apps/control-plane/application/checklist_agent_rows.py`<br>`tests/test_checklist_analysis_routes.py`<br>`tests/test_checklist_runs_routes.py`<br>`tests/test_checklist_upload.py` | `tests/test_checklist_phase9_qa.py` |
 | `tests/test_checklist_analysis_contract.py` | test | — | — |
@@ -462,8 +459,8 @@ Cập nhật: 2026-11-30 · `hgraph sync checklist-upload --apply` để tạo l
 
 ### Ranh giới (blast radius ra ngoài graph)
 
-- **File ngoài graph đang gọi vào** (162): `apps/control-plane/agents/reporting/executor.py`, `apps/control-plane/agents/reporting/service.py`, `apps/control-plane/agents/shared/evidence.py`, `apps/control-plane/agents/shared/gemini.py`, `apps/control-plane/agents/shared/openrouter.py`, `apps/control-plane/agents/triage/executor.py`, `apps/control-plane/agents/triage/service.py`, `apps/control-plane/agents/vision/evidence.py`, `apps/control-plane/agents/vision/executor.py`, `apps/control-plane/api/v1/dependencies/authorization.py`, `apps/control-plane/api/v1/dependencies/generation_policy.py`, `apps/control-plane/api/v1/dependencies/vision.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/demo.py`, `apps/control-plane/api/v1/routes/generation.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/proposals.py`, `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/api/v1/routes/vision.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/agent_task_consistency.py`, `apps/control-plane/application/agent_task_draft.py`, `apps/control-plane/application/agent_task_renderer.py`, `apps/control-plane/application/codex_bridge.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/generation_policy.py`, `apps/control-plane/application/proposals.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/reporting_events.py`, `apps/control-plane/application/triage.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision.py`, `apps/control-plane/application/vision_agent_loop.py`, `apps/control-plane/application/vision_events.py`, `apps/control-plane/application/vision_model_batch.py`, `apps/control-plane/application/vision_operations.py`, `apps/control-plane/application/vision_reload.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/application/vision_trace_events.py`, `apps/control-plane/cli.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/knowledge.py`, `apps/control-plane/domain/ports.py`, `apps/control-plane/domain/runs.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_batch.py`, `apps/control-plane/infrastructure/vision/model_batch.py`, `apps/control-plane/infrastructure/workflows/temporal_worker.py`, `apps/control-plane/infrastructure/workflows/vision_publisher.py`, `apps/control-plane/main.py`, `apps/control-plane/runners/ports.py`, `benchmark/vision/codex/live_canary.py`, `benchmark/vision/codex/offline_suite.py`, `benchmark/vision/gehihi/run_offline.py`, `migrations/env.py`, `packages/contracts/src/auto_at/contracts/generation.py`, `scripts/migrate_minio_to_rustfs.py`, `tests/fixtures/codex_bridge_mount_probe.py`, `tests/test_agent_boundaries.py`, `tests/test_agent_runtime.py`, `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_agent_task_draft_inputs.py`, `tests/test_agent_task_draft_routes.py`, `tests/test_agent_task_renderer.py`, `tests/test_agent_task_review_guards.py`, `tests/test_agent_task_trace.py`, `tests/test_artifact_retention.py`, `tests/test_catalog_routes.py`, `tests/test_claude_bridge.py`, `tests/test_codex_bridge_benchmark.py`, `tests/test_codex_bridge_end_to_end.py`, `tests/test_codex_bridge_migrations.py`, `tests/test_codex_bridge_qualification.py`, `tests/test_codex_bridge_repository.py`, `tests/test_codex_bridge_service.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_exploration_integration.py`, `tests/test_codex_generation.py`, `tests/test_config.py`, `tests/test_execution_contract_fixtures.py`, `tests/test_gemini_vision_model.py`, `tests/test_generation_contracts.py`, `tests/test_generation_event_processor.py`, `tests/test_generation_planner.py`, `tests/test_generation_policy_audit.py`, `tests/test_generation_preflight.py`, `tests/test_generation_provider_routes.py`, `tests/test_knowledge_promotion.py`, `tests/test_playwright_worker_compose.py`, `tests/test_proposal_domain.py`, `tests/test_proposal_use_cases.py`, `tests/test_qa_p08_agent_task_trace.py`, `tests/test_qa_p09_agent_task_consistency.py`, `tests/test_qa_p10_verified_text.py`, `tests/test_qa_p11_agent_task_renderer.py`, `tests/test_qa_p12_policy_audit.py`, `tests/test_qa_p13_review_guards.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_qa_p3_page_text_snapshot.py`, `tests/test_qa_phase14_agent_task_draft.py`, `tests/test_qa_r8_agent_evidence.py`, `tests/test_reporting_event_processor.py`, `tests/test_reporting_executor.py`, `tests/test_reporting_routes.py`, `tests/test_run_domain.py`, `tests/test_run_report_contract.py`, `tests/test_run_report_repository.py`, `tests/test_run_repository.py`, `tests/test_run_routes.py`, `tests/test_runner_transport.py`, `tests/test_rustfs_artifacts.py`, `tests/test_rustfs_operation_storage.py`, `tests/test_rustfs_read_after_write.py`, `tests/test_temporal_cancellation.py`, `tests/test_temporal_worker_concurrency.py`, `tests/test_tenant_selection.py`, `tests/test_triage_event_processor.py`, `tests/test_triage_executor.py`, `tests/test_verified_artifacts.py`, `tests/test_vision_agent_engine_selection.py`, `tests/test_vision_agent_evidence_flags.py`, `tests/test_vision_agent_loop.py`, `tests/test_vision_agent_task_assessment.py`, `tests/test_vision_benchmark.py`, `tests/test_vision_event_processor.py`, `tests/test_vision_evidence.py`, `tests/test_vision_executor.py`, `tests/test_vision_handoff_repository.py`, `tests/test_vision_live_persistence.py`, `tests/test_vision_locator_pipeline.py`, `tests/test_vision_migration_compatibility.py`, `tests/test_vision_model_batch.py`, `tests/test_vision_operation_repository.py`, `tests/test_vision_operation_transport.py`, `tests/test_vision_page_batch.py`, `tests/test_vision_policy.py`, `tests/test_vision_policy_persistence.py`, `tests/test_vision_policy_routes.py`, `tests/test_vision_progress.py`, `tests/test_vision_provider_integration.py`, `tests/test_vision_provider_submission.py`, `tests/test_vision_reload.py`, `tests/test_vision_replay.py`, `tests/test_vision_results.py`, `tests/test_vision_target_preflight.py`, `tests/test_vision_trajectory_repository.py`, `tests/test_vision_tree_capacity.py`, `tests/test_vision_viewport_scan.py`, `tests/test_worker_progress.py`, `tests/vision_trace_fixtures.py`
-- **File ngoài graph bị graph này gọi** (25): `apps/control-plane/agents/shared/redaction.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/platform.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/activity.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_spool.py`, `apps/control-plane/infrastructure/codex_bridge/spool.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/observability/telemetry.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/workflows/definitions.py`, `apps/control-plane/infrastructure/workflows/vision_publisher.py`, `apps/control-plane/main.py`, `packages/contracts/src/auto_at/contracts/agent.py`, `packages/contracts/src/auto_at/contracts/events.py`, `tests/test_outbox_publishing.py`, `workers/playwright/src/observability.ts`
+- **File ngoài graph đang gọi vào** (171): `apps/control-plane/agents/reporting/executor.py`, `apps/control-plane/agents/reporting/service.py`, `apps/control-plane/agents/shared/evidence.py`, `apps/control-plane/agents/shared/gemini.py`, `apps/control-plane/agents/shared/openrouter.py`, `apps/control-plane/agents/triage/executor.py`, `apps/control-plane/agents/triage/service.py`, `apps/control-plane/agents/vision/evidence.py`, `apps/control-plane/agents/vision/executor.py`, `apps/control-plane/api/v1/dependencies/authorization.py`, `apps/control-plane/api/v1/dependencies/generation_policy.py`, `apps/control-plane/api/v1/dependencies/vision.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/demo.py`, `apps/control-plane/api/v1/routes/generation.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/proposals.py`, `apps/control-plane/api/v1/routes/runs.py`, `apps/control-plane/api/v1/routes/vision.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/agent_task_consistency.py`, `apps/control-plane/application/agent_task_draft.py`, `apps/control-plane/application/agent_task_renderer.py`, `apps/control-plane/application/codex_bridge.py`, `apps/control-plane/application/codex_candidates.py`, `apps/control-plane/application/generation.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/generation_policy.py`, `apps/control-plane/application/proposals.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/reporting_events.py`, `apps/control-plane/application/triage.py`, `apps/control-plane/application/triage_events.py`, `apps/control-plane/application/vision.py`, `apps/control-plane/application/vision_agent_loop.py`, `apps/control-plane/application/vision_events.py`, `apps/control-plane/application/vision_model_batch.py`, `apps/control-plane/application/vision_operations.py`, `apps/control-plane/application/vision_reload.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/application/vision_trace_events.py`, `apps/control-plane/cli.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/knowledge.py`, `apps/control-plane/domain/ports.py`, `apps/control-plane/domain/runs.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_model.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/persistence/codex_bridge_repository.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/persistence/vision_unit_of_work.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/infrastructure/vision/codex_batch.py`, `apps/control-plane/infrastructure/vision/model_batch.py`, `apps/control-plane/infrastructure/workflows/job_worker.py`, `apps/control-plane/infrastructure/workflows/run_dispatch.py`, `apps/control-plane/infrastructure/workflows/vision_publisher.py`, `apps/control-plane/main.py`, `apps/control-plane/runners/ports.py`, `benchmark/vision/codex/live_canary.py`, `benchmark/vision/codex/offline_suite.py`, `benchmark/vision/gehihi/run_offline.py`, `migrations/env.py`, `packages/contracts/src/auto_at/contracts/generation.py`, `plan/20261213-1039-log-redesign/qa/phase-06/s3ro-readonly-probe.py`, `scripts/migrate_minio_to_rustfs.py`, `tests/fixtures/codex_bridge_mount_probe.py`, `tests/test_agent_boundaries.py`, `tests/test_agent_check_source.py`, `tests/test_agent_runtime.py`, `tests/test_agent_task_consistency.py`, `tests/test_agent_task_draft.py`, `tests/test_agent_task_draft_e2e.py`, `tests/test_agent_task_draft_inputs.py`, `tests/test_agent_task_draft_routes.py`, `tests/test_agent_task_renderer.py`, `tests/test_agent_task_review_guards.py`, `tests/test_agent_task_trace.py`, `tests/test_artifact_retention.py`, `tests/test_catalog_routes.py`, `tests/test_claude_bridge.py`, `tests/test_codex_bridge_benchmark.py`, `tests/test_codex_bridge_end_to_end.py`, `tests/test_codex_bridge_migrations.py`, `tests/test_codex_bridge_qualification.py`, `tests/test_codex_bridge_repository.py`, `tests/test_codex_bridge_service.py`, `tests/test_codex_candidate_service.py`, `tests/test_codex_exploration_integration.py`, `tests/test_codex_generation.py`, `tests/test_config.py`, `tests/test_execution_contract_fixtures.py`, `tests/test_gemini_vision_model.py`, `tests/test_generation_contracts.py`, `tests/test_generation_event_processor.py`, `tests/test_generation_planner.py`, `tests/test_generation_policy_audit.py`, `tests/test_generation_preflight.py`, `tests/test_generation_provider_routes.py`, `tests/test_job_worker_concurrency.py`, `tests/test_knowledge_promotion.py`, `tests/test_outbox_claim.py`, `tests/test_outbox_publishing.py`, `tests/test_playwright_worker_compose.py`, `tests/test_proposal_domain.py`, `tests/test_proposal_use_cases.py`, `tests/test_qa_p01_outbox_claim.py`, `tests/test_qa_p08_agent_task_trace.py`, `tests/test_qa_p09_agent_task_consistency.py`, `tests/test_qa_p10_verified_text.py`, `tests/test_qa_p11_agent_task_renderer.py`, `tests/test_qa_p12_policy_audit.py`, `tests/test_qa_p13_review_guards.py`, `tests/test_qa_p15c_fixes.py`, `tests/test_qa_p3_page_text_snapshot.py`, `tests/test_qa_phase14_agent_task_draft.py`, `tests/test_qa_r8_agent_evidence.py`, `tests/test_reporting_event_processor.py`, `tests/test_reporting_executor.py`, `tests/test_reporting_routes.py`, `tests/test_run_dispatch.py`, `tests/test_run_dispatch_cancel.py`, `tests/test_run_domain.py`, `tests/test_run_report_contract.py`, `tests/test_run_report_repository.py`, `tests/test_run_repository.py`, `tests/test_run_routes.py`, `tests/test_runner_transport.py`, `tests/test_rustfs_artifacts.py`, `tests/test_rustfs_operation_storage.py`, `tests/test_rustfs_read_after_write.py`, `tests/test_telemetry.py`, `tests/test_tenant_selection.py`, `tests/test_triage_event_processor.py`, `tests/test_triage_executor.py`, `tests/test_verified_artifacts.py`, `tests/test_vision_agent_engine_selection.py`, `tests/test_vision_agent_evidence_flags.py`, `tests/test_vision_agent_loop.py`, `tests/test_vision_agent_task_assessment.py`, `tests/test_vision_benchmark.py`, `tests/test_vision_event_processor.py`, `tests/test_vision_evidence.py`, `tests/test_vision_executor.py`, `tests/test_vision_handoff_repository.py`, `tests/test_vision_live_persistence.py`, `tests/test_vision_locator_pipeline.py`, `tests/test_vision_logs_routes.py`, `tests/test_vision_migration_compatibility.py`, `tests/test_vision_model_batch.py`, `tests/test_vision_operation_repository.py`, `tests/test_vision_operation_transport.py`, `tests/test_vision_page_batch.py`, `tests/test_vision_policy.py`, `tests/test_vision_policy_persistence.py`, `tests/test_vision_policy_routes.py`, `tests/test_vision_progress.py`, `tests/test_vision_provider_integration.py`, `tests/test_vision_provider_submission.py`, `tests/test_vision_reload.py`, `tests/test_vision_replay.py`, `tests/test_vision_results.py`, `tests/test_vision_target_preflight.py`, `tests/test_vision_trajectory_repository.py`, `tests/test_vision_tree_capacity.py`, `tests/test_vision_viewport_scan.py`, `tests/test_worker_progress.py`, `tests/vision_trace_fixtures.py`
+- **File ngoài graph bị graph này gọi** (24): `apps/control-plane/agents/shared/redaction.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/api/v1/routes/auth.py`, `apps/control-plane/api/v1/routes/catalog.py`, `apps/control-plane/api/v1/routes/operations.py`, `apps/control-plane/api/v1/routes/platform.py`, `apps/control-plane/api/v1/routes/vision_logs.py`, `apps/control-plane/api/v1/routes/worker_progress.py`, `apps/control-plane/application/vision_source_renderer.py`, `apps/control-plane/codex_bridge_cli.py`, `apps/control-plane/domain/activity.py`, `apps/control-plane/domain/log_lines.py`, `apps/control-plane/infrastructure/codex_bridge/claude_process.py`, `apps/control-plane/infrastructure/codex_bridge/doctor.py`, `apps/control-plane/infrastructure/codex_bridge/generation_spool.py`, `apps/control-plane/infrastructure/codex_bridge/spool.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/observability/telemetry.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/workflows/vision_publisher.py`, `apps/control-plane/main.py`, `packages/contracts/src/auto_at/contracts/agent.py`, `packages/contracts/src/auto_at/contracts/events.py`, `tests/test_outbox_publishing.py`
 
 ```mermaid
 graph LR
@@ -496,107 +493,106 @@ graph LR
   n26["entities.py<br/><small>apps/control-plane/domain</small>"]
   n27["checklist_model.py<br/><small>apps/control-plane/infrastructure/codex_bridge</small>"]
   n28["checklist_spool.py<br/><small>apps/control-plane/infrastructure/codex_bridge</small>"]
-  n29["temporal.py<br/><small>apps/control-plane/infrastructure/workflows</small>"]
-  n30["test_checklist_agent_rows.py<br/><small>tests</small>"]
-  n31["test_checklist_analysis_routes.py<br/><small>tests</small>"]
-  n32["test_checklist_runs_routes.py<br/><small>tests</small>"]
-  n33["test_checklist_upload.py<br/><small>tests</small>"]
-  n34["checklist_workbook.py<br/><small>tests</small>"]
-  n35["test_checklist_routes.py<br/><small>tests</small>"]
-  n36["test_checklist_analyzer.py<br/><small>tests</small>"]
-  n37["test_checklist_bridge.py<br/><small>tests</small>"]
-  n38["checklist_bridge.py<br/><small>apps/control-plane/application</small>"]
-  n39["checklist_process.py<br/><small>apps/control-plane/infrastructure/codex_bridge</small>"]
-  n40["test_checklist_checks_dynamic.py<br/><small>tests</small>"]
-  n41["test_checklist_execution.py<br/><small>tests</small>"]
-  n42["test_checklist_export.py<br/><small>tests</small>"]
-  n43["test_checklist_fixture.py<br/><small>tests</small>"]
-  n44["test_checklist_phase10_qa.py<br/><small>tests</small>"]
-  n45["test_checklist_phase1_qa.py<br/><small>tests</small>"]
-  n46["test_checklist_phase3_qa.py<br/><small>tests</small>"]
-  n47["test_checklist_phase5_qa.py<br/><small>tests</small>"]
-  n48["test_checklist_phase6_qa.py<br/><small>tests</small>"]
-  n49["test_checklist_resolve.py<br/><small>tests</small>"]
-  n50["test_checklist_phase7_qa.py<br/><small>tests</small>"]
-  n51["test_checklist_phase9_qa.py<br/><small>tests</small>"]
-  n52["test_checklist_renderer.py<br/><small>tests</small>"]
-  n53["test_checklist_xlsx.py<br/><small>tests</small>"]
-  n54["test_run_use_cases.py<br/><small>tests</small>"]
-  n55["__init__.py<br/><small>apps/control-plane/agents/checklist</small>"]
-  n56["checklist_analysis.py<br/><small>apps/control-plane/agents/prompts</small>"]
-  n57["checklist_analysis.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n58["checklist_resolve.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n59["checklist.py<br/><small>apps/control-plane/domain</small>"]
-  n60["server.mjs<br/><small>benchmarks/targets/task-ui</small>"]
-  n61["d1f3a5c7e9b2_add_checklist_tables.py<br/><small>migrations/versions</small>"]
-  n62["e2a4c6d8f0b1_add_checklist_plan_snapshot.py<br/><small>migrations/versions</small>"]
-  n63["resolve-all-kinds-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n64["resolve-all-kinds-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n65["resolve-attribute_literal-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n66["resolve-attribute_literal-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n67["resolve-attribute_literal_by_id-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n68["resolve-attribute_literal_by_id-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n69["resolve-carousel_autoplay-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n70["resolve-carousel_autoplay-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n71["resolve-carousel_autoplay_plain-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n72["resolve-carousel_autoplay_plain-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n73["resolve-cursor_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n74["resolve-escaped-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n75["resolve-escaped-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n76["resolve-link_target_blank-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n77["resolve-link_target_blank-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n78["resolve-network_state-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n79["resolve-network_state-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n80["resolve-network_state_error-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n81["resolve-network_state_error-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n82["resolve-network_state_loading-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n83["resolve-network_state_loading-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n84["resolve-network_state_no_pattern-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n85["resolve-network_state_no_pattern-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n86["resolve-seo_meta-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n87["resolve-seo_meta-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n88["resolve-style_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n89["resolve-text_present-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n90["resolve-text_present-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n91["resolve-url_slug-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n92["resolve-url_slug-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n93["resolve-viewport_visible-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n94["resolve-viewport_visible-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n95["score-all-kinds-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n96["score-all-kinds-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n97["score-attribute_literal-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n98["score-attribute_literal-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n99["score-attribute_literal_by_id-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n100["score-attribute_literal_by_id-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n101["score-carousel_autoplay-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n102["score-carousel_autoplay-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n103["score-carousel_autoplay_plain-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n104["score-carousel_autoplay_plain-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n105["score-cursor_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n106["score-escaped-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n107["score-escaped-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n108["score-link_target_blank-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n109["score-link_target_blank-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n110["score-network_state-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n111["score-network_state-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n112["score-network_state_error-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n113["score-network_state_error-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n114["score-network_state_loading-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n115["score-network_state_loading-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n116["score-network_state_no_pattern-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n117["score-network_state_no_pattern-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n118["score-seo_meta-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n119["score-seo_meta-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n120["score-style_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n121["score-text_present-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n122["score-text_present-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n123["score-url_slug-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n124["score-url_slug-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n125["score-viewport_visible-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n126["score-viewport_visible-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
-  n127["checklist.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n128["checklist_analysis.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n129["test_checklist_analysis_contract.py<br/><small>tests</small>"]
+  n29["test_checklist_agent_rows.py<br/><small>tests</small>"]
+  n30["test_checklist_analysis_routes.py<br/><small>tests</small>"]
+  n31["test_checklist_runs_routes.py<br/><small>tests</small>"]
+  n32["test_checklist_upload.py<br/><small>tests</small>"]
+  n33["checklist_workbook.py<br/><small>tests</small>"]
+  n34["test_checklist_routes.py<br/><small>tests</small>"]
+  n35["test_checklist_analyzer.py<br/><small>tests</small>"]
+  n36["test_checklist_bridge.py<br/><small>tests</small>"]
+  n37["checklist_bridge.py<br/><small>apps/control-plane/application</small>"]
+  n38["checklist_process.py<br/><small>apps/control-plane/infrastructure/codex_bridge</small>"]
+  n39["test_checklist_checks_dynamic.py<br/><small>tests</small>"]
+  n40["test_checklist_execution.py<br/><small>tests</small>"]
+  n41["test_checklist_export.py<br/><small>tests</small>"]
+  n42["test_checklist_fixture.py<br/><small>tests</small>"]
+  n43["test_checklist_phase10_qa.py<br/><small>tests</small>"]
+  n44["test_checklist_phase1_qa.py<br/><small>tests</small>"]
+  n45["test_checklist_phase3_qa.py<br/><small>tests</small>"]
+  n46["test_checklist_phase5_qa.py<br/><small>tests</small>"]
+  n47["test_checklist_phase6_qa.py<br/><small>tests</small>"]
+  n48["test_checklist_resolve.py<br/><small>tests</small>"]
+  n49["test_checklist_phase7_qa.py<br/><small>tests</small>"]
+  n50["test_checklist_phase9_qa.py<br/><small>tests</small>"]
+  n51["test_checklist_renderer.py<br/><small>tests</small>"]
+  n52["test_checklist_xlsx.py<br/><small>tests</small>"]
+  n53["test_run_use_cases.py<br/><small>tests</small>"]
+  n54["__init__.py<br/><small>apps/control-plane/agents/checklist</small>"]
+  n55["checklist_analysis.py<br/><small>apps/control-plane/agents/prompts</small>"]
+  n56["checklist_analysis.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n57["checklist_resolve.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n58["checklist.py<br/><small>apps/control-plane/domain</small>"]
+  n59["server.mjs<br/><small>benchmarks/targets/task-ui</small>"]
+  n60["d1f3a5c7e9b2_add_checklist_tables.py<br/><small>migrations/versions</small>"]
+  n61["e2a4c6d8f0b1_add_checklist_plan_snapshot.py<br/><small>migrations/versions</small>"]
+  n62["resolve-all-kinds-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n63["resolve-all-kinds-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n64["resolve-attribute_literal-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n65["resolve-attribute_literal-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n66["resolve-attribute_literal_by_id-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n67["resolve-attribute_literal_by_id-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n68["resolve-carousel_autoplay-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n69["resolve-carousel_autoplay-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n70["resolve-carousel_autoplay_plain-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n71["resolve-carousel_autoplay_plain-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n72["resolve-cursor_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n73["resolve-escaped-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n74["resolve-escaped-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n75["resolve-link_target_blank-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n76["resolve-link_target_blank-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n77["resolve-network_state-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n78["resolve-network_state-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n79["resolve-network_state_error-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n80["resolve-network_state_error-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n81["resolve-network_state_loading-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n82["resolve-network_state_loading-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n83["resolve-network_state_no_pattern-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n84["resolve-network_state_no_pattern-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n85["resolve-seo_meta-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n86["resolve-seo_meta-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n87["resolve-style_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n88["resolve-text_present-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n89["resolve-text_present-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n90["resolve-url_slug-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n91["resolve-url_slug-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n92["resolve-viewport_visible-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n93["resolve-viewport_visible-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n94["score-all-kinds-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n95["score-all-kinds-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n96["score-attribute_literal-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n97["score-attribute_literal-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n98["score-attribute_literal_by_id-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n99["score-attribute_literal_by_id-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n100["score-carousel_autoplay-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n101["score-carousel_autoplay-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n102["score-carousel_autoplay_plain-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n103["score-carousel_autoplay_plain-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n104["score-cursor_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n105["score-escaped-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n106["score-escaped-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n107["score-link_target_blank-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n108["score-link_target_blank-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n109["score-network_state-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n110["score-network_state-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n111["score-network_state_error-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n112["score-network_state_error-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n113["score-network_state_loading-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n114["score-network_state_loading-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n115["score-network_state_no_pattern-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n116["score-network_state_no_pattern-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n117["score-seo_meta-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n118["score-seo_meta-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n119["score-style_on_hover-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n120["score-text_present-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n121["score-text_present-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n122["score-url_slug-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n123["score-url_slug-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n124["score-viewport_visible-desktop.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n125["score-viewport_visible-mobile.spec.ts<br/><small>packages/contracts/fixtures/checklist-specs</small>"]
+  n126["checklist.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n127["checklist_analysis.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n128["test_checklist_analysis_contract.py<br/><small>tests</small>"]
   n0 --> n1
   n0 --> n2
   n3 --> n4
@@ -632,6 +628,7 @@ graph LR
   n4 --> n21
   n4 --> n1
   n4 --> n20
+  n4 --> n5
   n4 --> n7
   n22 --> n1
   n22 --> n4
@@ -660,113 +657,109 @@ graph LR
   n27 --> n28
   n8 --> n21
   n8 --> n26
-  n29 --> n21
-  n29 --> n1
-  n29 --> n6
-  n29 --> n8
-  n30 --> n12
-  n30 --> n31
-  n30 --> n32
+  n29 --> n12
+  n29 --> n30
+  n29 --> n31
+  n29 --> n32
+  n30 --> n0
+  n30 --> n17
   n30 --> n33
-  n31 --> n0
-  n31 --> n17
-  n31 --> n34
-  n31 --> n1
-  n31 --> n7
-  n31 --> n8
-  n31 --> n35
-  n31 --> n33
+  n30 --> n1
+  n30 --> n7
+  n30 --> n8
+  n30 --> n34
+  n30 --> n32
+  n35 --> n18
   n36 --> n18
-  n37 --> n18
-  n37 --> n38
-  n37 --> n1
-  n37 --> n27
-  n37 --> n39
-  n37 --> n28
-  n40 --> n19
+  n36 --> n37
+  n36 --> n1
+  n36 --> n27
+  n36 --> n38
+  n36 --> n28
+  n39 --> n19
+  n39 --> n20
+  n39 --> n21
+  n39 --> n30
+  n40 --> n4
   n40 --> n20
-  n40 --> n21
-  n40 --> n31
-  n41 --> n4
-  n41 --> n20
-  n41 --> n7
+  n40 --> n7
+  n40 --> n1
+  n41 --> n23
+  n41 --> n33
   n41 --> n1
-  n42 --> n23
-  n42 --> n34
-  n42 --> n1
-  n42 --> n31
-  n42 --> n32
+  n41 --> n30
+  n41 --> n31
+  n42 --> n20
+  n43 --> n19
   n43 --> n20
-  n44 --> n19
-  n44 --> n20
-  n44 --> n21
-  n45 --> n23
-  n45 --> n34
-  n45 --> n1
-  n45 --> n35
-  n46 --> n17
-  n46 --> n38
-  n46 --> n34
-  n46 --> n27
-  n46 --> n28
-  n46 --> n7
+  n43 --> n21
+  n44 --> n23
+  n44 --> n33
+  n44 --> n1
+  n44 --> n34
+  n45 --> n17
+  n45 --> n37
+  n45 --> n33
+  n45 --> n27
+  n45 --> n28
+  n45 --> n7
+  n45 --> n8
+  n45 --> n30
+  n46 --> n20
+  n46 --> n21
+  n46 --> n33
   n46 --> n8
-  n46 --> n31
+  n46 --> n30
+  n47 --> n4
   n47 --> n20
-  n47 --> n21
+  n47 --> n7
+  n47 --> n30
+  n47 --> n48
   n47 --> n34
-  n47 --> n8
   n47 --> n31
-  n48 --> n4
+  n47 --> n32
+  n49 --> n23
+  n49 --> n33
+  n49 --> n1
+  n49 --> n6
+  n49 --> n30
+  n49 --> n41
+  n49 --> n34
+  n49 --> n31
+  n50 --> n12
+  n50 --> n29
+  n50 --> n30
+  n50 --> n31
+  n50 --> n32
+  n51 --> n20
+  n51 --> n21
   n48 --> n20
   n48 --> n7
-  n48 --> n31
-  n48 --> n49
-  n48 --> n35
-  n48 --> n32
-  n48 --> n33
-  n50 --> n23
-  n50 --> n34
-  n50 --> n1
-  n50 --> n6
-  n50 --> n31
-  n50 --> n42
-  n50 --> n35
-  n50 --> n32
-  n51 --> n12
-  n51 --> n30
-  n51 --> n31
-  n51 --> n32
-  n51 --> n33
-  n52 --> n20
-  n52 --> n21
-  n49 --> n20
-  n49 --> n7
-  n49 --> n31
-  n49 --> n35
-  n35 --> n34
-  n35 --> n1
-  n35 --> n33
-  n32 --> n20
-  n32 --> n21
-  n32 --> n34
-  n32 --> n8
-  n32 --> n31
-  n32 --> n49
-  n32 --> n35
-  n32 --> n33
+  n48 --> n30
+  n48 --> n34
+  n34 --> n33
+  n34 --> n1
+  n34 --> n32
+  n31 --> n20
+  n31 --> n21
+  n31 --> n33
+  n31 --> n8
+  n31 --> n30
+  n31 --> n48
+  n31 --> n34
+  n31 --> n32
+  n31 --> n1
   n32 --> n1
-  n33 --> n1
-  n33 --> n5
-  n33 --> n34
-  n33 --> n6
-  n33 --> n7
-  n33 --> n8
-  n53 --> n23
-  n53 --> n34
-  n53 --> n1
-  n54 --> n21
-  n54 --> n26
+  n32 --> n5
+  n32 --> n33
+  n32 --> n6
+  n32 --> n7
+  n32 --> n8
+  n52 --> n23
+  n52 --> n33
+  n52 --> n1
+  n53 --> n21
+  n53 --> n26
 ```
 
 <!-- hgraph:end auto -->

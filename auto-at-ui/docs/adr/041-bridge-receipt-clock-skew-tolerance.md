@@ -1,5 +1,7 @@
 # ADR 041: Bridge authorization receipt clock-skew tolerance
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; `temporal-worker` below is now `job-worker`.
+
 Status: accepted (offline fix, round r9; not yet verified live)
 
 ## Context

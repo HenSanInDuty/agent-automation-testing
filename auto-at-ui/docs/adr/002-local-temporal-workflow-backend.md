@@ -1,6 +1,7 @@
 # ADR-002: Local Temporal backend behind a workflow port
 
-- Status: Accepted
+- Status: Superseded by [ADR-053](053-postgres-run-dispatch.md) (2026-12-19). Temporal was removed; run dispatch is a
+  claim/lease queue in Postgres. The text below is kept unchanged as the record of the original decision.
 - Date: 2026-07-23
 
 ## Context

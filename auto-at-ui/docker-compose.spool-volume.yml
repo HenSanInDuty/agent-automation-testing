@@ -38,7 +38,7 @@ services:
     volumes:
       - *spool
 
-  temporal-worker:
+  job-worker:
     depends_on:
       spool-init:
         condition: service_completed_successfully

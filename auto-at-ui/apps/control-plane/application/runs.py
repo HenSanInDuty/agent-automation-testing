@@ -20,10 +20,10 @@ from domain.ports import (
     ArtifactRepository,
     AuditEventRepository,
     OutboxEventRepository,
+    RunCanceller,
     RunnerTransport,
     RunRepository,
     TriageEventHandler,
-    WorkflowStarter,
 )
 from domain.runs import TERMINAL_STATUSES, AuditEvent, OutboxEvent, TestRun
 from pydantic import HttpUrl
@@ -420,12 +420,13 @@ class DispatchRun:
 
 
 class PublishOutbox:
-    """Publish committed run events. The backend supplies at-least-once delivery."""
+    """Publish committed events other than run dispatch (`test.run.requested.v1` belongs to the
+    dispatch lane and never comes out of `list_unpublished`). At-least-once delivery."""
 
     def __init__(
         self,
         outbox: OutboxEventRepository,
-        workflows: WorkflowStarter,
+        canceller: RunCanceller,
         triage: TriageEventHandler | None = None,
         generation: TriageEventHandler | None = None,
         reporting: TriageEventHandler | None = None,
@@ -433,7 +434,7 @@ class PublishOutbox:
         checklist_analysis: TriageEventHandler | None = None,
     ) -> None:
         self._outbox = outbox
-        self._workflows = workflows
+        self._canceller = canceller
         self._triage = triage
         self._generation = generation
         self._reporting = reporting
@@ -442,19 +443,9 @@ class PublishOutbox:
 
     async def execute(self, limit: int = 100) -> int:
         published = 0
-        event_order = {
-            EventType.TEST_RUN_REQUESTED.value: 0,
-            EventType.TEST_RUN_CANCELLED.value: 1,
-        }
-        events = sorted(
-            self._outbox.list_unpublished(limit),
-            key=lambda event: event_order.get(event.event_type, 2),
-        )
-        for event in events:
-            if event.event_type == EventType.TEST_RUN_REQUESTED.value:
-                await self._workflows.start_run(event)
-            elif event.event_type == EventType.TEST_RUN_CANCELLED.value:
-                await self._workflows.cancel_run(event)
+        for event in self._outbox.list_unpublished(limit):
+            if event.event_type == EventType.TEST_RUN_CANCELLED.value:
+                await self._canceller.cancel_run(event)
             elif (
                 event.event_type == EventType.AGENT_TRIAGE_REQUESTED.value
                 and self._triage is not None

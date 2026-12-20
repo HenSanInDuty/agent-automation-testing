@@ -73,10 +73,10 @@ Keep the control plane under `apps/control-plane/` with one-way dependencies:
 
 ## Boundaries requiring user direction
 
-Ask before selecting a cloud provider, LLM provider/model, authentication provider, managed-vs-self-hosted Temporal deployment, production data retention period, or any action that can incur material cost or touch external production systems.
+Ask before selecting a cloud provider, LLM provider/model, authentication provider, production data retention period, or any action that can incur material cost or touch external production systems.
 
 ## Current scaffold status
 
 - FastAPI control-plane exposes `/healthz` and `/api/v1/platform`.
 - Local backing services are PostgreSQL, Redis, and RustFS via `docker-compose.yml`.
-- Temporal, database migrations, authentication, agent services, runner transport, and actual dashboard pages are not yet implemented.
+- Database migrations (Alembic) exist and run dispatch is a PostgreSQL claim/lease queue (ADR-053); no separate workflow engine is used. Authentication, agent services, runner transport, and dashboard pages have moved past this scaffold: README.md and docs/adr/ describe what exists.

@@ -13,7 +13,7 @@ services:
     environment:
       VISION_AGENT_LOOP_ENABLED: "true"
 
-  temporal-worker:
+  job-worker:
     environment:
       VISION_AGENT_LOOP_ENABLED: "true"
 

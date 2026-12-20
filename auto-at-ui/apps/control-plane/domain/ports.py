@@ -51,7 +51,7 @@ from domain.entities import (
     VisualTrajectoryEdgeRecord,
 )
 from domain.log_lines import LogPage
-from domain.runs import AuditEvent, OutboxEvent, TestRun
+from domain.runs import AuditEvent, ClaimedRunEvent, OutboxEvent, TestRun
 from domain.vision import VisualSessionLease, VisualSessionScope
 
 
@@ -139,6 +139,8 @@ class RunRepository(Protocol):
     def save_result(self, run: TestRun, result: TestExecutionResult) -> None: ...
 
     def cancel(self, run: TestRun) -> None: ...
+
+    def fail_dispatch(self, run: TestRun, reason_code: str, now: datetime) -> None: ...
 
 
 class ArtifactRepository(Protocol):
@@ -354,11 +356,23 @@ class OutboxEventRepository(Protocol):
 
     def mark_published(self, event_id: UUID, published_at: datetime) -> None: ...
 
+    def claim_next_run_event(
+        self, worker_id: str, lease_seconds: int, now: datetime
+    ) -> ClaimedRunEvent | None: ...
 
-class WorkflowStarter(Protocol):
-    """Starts durable orchestration without exposing a vendor SDK to application code."""
+    def renew_lease(
+        self, event_id: UUID, worker_id: str, lease_seconds: int, now: datetime
+    ) -> bool: ...
 
-    async def start_run(self, event: OutboxEvent) -> None: ...
+    def complete(self, event_id: UUID, worker_id: str, now: datetime) -> bool: ...
+
+    def release_for_retry(
+        self, event_id: UUID, worker_id: str, next_attempt_at: datetime, error_type: str
+    ) -> bool: ...
+
+
+class RunCanceller(Protocol):
+    """Tells the runner to stop a cancelled run. Sending runs is the dispatch lane's job."""
 
     async def cancel_run(self, event: OutboxEvent) -> None: ...
 

@@ -1,5 +1,7 @@
 # ADR 029: Bounded reads during heartbeat replacement
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; the "Temporal worker" below is now `job-worker`.
+
 Status: implemented; isolated validation passed, 2026-11-09.
 
 Live iteration 09 completed 25 clicks and 69 operations without browser failure.

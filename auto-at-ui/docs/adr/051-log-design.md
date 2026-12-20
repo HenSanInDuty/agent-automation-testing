@@ -1,5 +1,7 @@
 # ADR 051: Log design: four layers, each with one job, one reader and one bound
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; `temporal-worker` and `temporal_worker.py` below are now `job-worker` and `job_worker.py`, and the `temporal` container no longer exists.
+
 Superseded in part by ADR-052 (the parts that name Loki and Grafana as the reader of layer 1; ClickHouse and the dashboard log tab replace them).
 
 Status: accepted (decided with the user on 2026-12-13; built in plan `plan/20261213-1039-log-redesign`,

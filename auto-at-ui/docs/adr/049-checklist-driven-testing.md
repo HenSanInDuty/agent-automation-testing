@@ -1,5 +1,7 @@
 # ADR 049: Kiểm thử theo checklist tải lên (check xác định, resolve chỉ đọc, người duyệt)
 
+> Ghi chú (ADR-053): Temporal đã bị thay bằng hàng đợi Postgres; `temporal-worker` dưới đây nay là `job-worker`, `temporal.py` nay là `run_dispatch.py`.
+
 Status: accepted (user chốt 2026-11-29; các quyết định mục 1 và 2 ghi theo plan `plan/20261129-0856-checklist-upload`);
 offline xanh ở phase 5; chạy trên stack và mongchiton.vn chờ phase 5 lượt sau và phase 12
 

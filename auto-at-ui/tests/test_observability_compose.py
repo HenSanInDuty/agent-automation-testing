@@ -139,9 +139,24 @@ def test_every_service_bounds_its_container_log_file() -> None:
             assert logging["options"] == {"max-size": "10m", "max-file": "3"}, f"{name}: {service}"
 
 
-def test_infrastructure_services_do_not_log_at_info() -> None:
-    # The retention (ADR-006, 30 days) is asserted against init.sql below.
-    assert _services("docker-compose.yml")["temporal"]["environment"]["LOG_LEVEL"] == "warn"
+def test_no_temporal_service_or_volume_is_left_in_compose() -> None:
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
+    left = {
+        name
+        for name in (*compose["services"], *(compose.get("volumes") or {}))
+        if name.startswith("temporal")
+    }
+
+    assert not left
+
+
+def test_the_worker_service_is_job_worker_in_every_compose_file() -> None:
+    """A half-done rename would leave an overlay creating a stray `temporal-worker` service."""
+    for name in COMPOSE_FILES:
+        services = _services(name)
+        assert "temporal-worker" not in services, name
+        # Every overlay tunes the worker (env, volume or dependency), so each must name it.
+        assert "job-worker" in services, name
 
 
 def test_fluent_bit_sends_every_record_to_clickhouse_and_nowhere_else() -> None:

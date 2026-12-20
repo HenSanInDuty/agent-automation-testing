@@ -232,11 +232,12 @@ def test_the_approval_exemption_names_a_kind_the_renderer_has():
 def test_the_deadline_grows_with_the_runs_queued_behind_the_worker_slots():
     from config import Settings
 
-    settings = Settings(temporal_max_concurrent_runs=2)
+    settings = Settings(run_dispatch_max_concurrent_runs=2)
     assert settings.checklist_deadline_seconds(0) == 600
     assert settings.checklist_deadline_seconds(20) == 600 + 10 * 30
     assert settings.checklist_deadline_seconds(21) == 600 + 11 * 30  # a started round counts
-    assert Settings(temporal_max_concurrent_runs=4).checklist_deadline_seconds(20) == 600 + 5 * 30
+    wider = Settings(run_dispatch_max_concurrent_runs=4)
+    assert wider.checklist_deadline_seconds(20) == 600 + 5 * 30
 
 
 def test_a_196_row_checklist_does_not_time_out_the_runs_still_queued_after_600_seconds():

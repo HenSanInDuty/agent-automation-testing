@@ -85,3 +85,27 @@ def test_codex_settings_default_disabled_and_accept_explicit_local_configuration
     assert settings.codex_bridge_stale_seconds == 10
     with pytest.raises(ValueError):
         Settings.model_validate(settings.model_dump() | {"environment": "production"})
+
+
+def test_settings_has_no_temporal_keys_and_ignores_a_leftover_env_value(monkeypatch):
+    monkeypatch.setenv("TEMPORAL_MAX_CONCURRENT_RUNS", "9")
+    settings = Settings(_env_file=None)
+
+    assert not [name for name in Settings.model_fields if name.startswith("temporal")]
+    assert not hasattr(settings, "temporal_enabled")
+    assert settings.run_dispatch_max_concurrent_runs == 2
+    # The cleanup interval sat in the middle of the removed keys and is still read by the worker.
+    assert settings.artifact_retention_cleanup_interval_seconds == 3_600
+
+
+def test_env_example_run_dispatch_values_are_the_settings_defaults():
+    from pathlib import Path
+
+    lines = (Path(__file__).resolve().parents[1] / ".env.example").read_text().splitlines()
+    example = dict(line.split("=", 1) for line in lines if line.startswith("RUN_DISPATCH_"))
+    defaults = Settings(_env_file=None)
+
+    assert example
+    for key, value in example.items():
+        assert str(getattr(defaults, key.lower())) in (value, f"{float(value)}"), key
+    assert len(example) == len([n for n in Settings.model_fields if n.startswith("run_dispatch_")])

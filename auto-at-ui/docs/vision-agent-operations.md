@@ -180,7 +180,7 @@ are unchanged. Frame authorization, private no-store fetches, consent and explic
 deletion remain as before.
 
 For the additive click-evidence rollout, drain active local sessions and deploy
-the updated control-plane/Temporal readers before the updated Playwright writer;
+the updated control-plane/job-worker readers before the updated Playwright writer;
 deploy the dashboard alongside them. No SQL migration is needed. New readers
 accept historical payloads without the field. After new metadata has been stored,
 keep compatible readers: older strict readers reject the added field. Rolling back
@@ -292,11 +292,11 @@ Vision policies support up to 20 model calls per new session, including image
 escalation and retry calls. The local `demo-tenant` policy was raised to 20 at the
 user's request on 2026-11-01; the default for unconfigured tenants remains 3.
 Migration `a4c6e8f01234` expands the Codex job constraint. Deploy compatible API,
-Temporal worker and Codex bridge before saving a policy above 10. Existing session
+job-worker and Codex bridge before saving a policy above 10. Existing session
 budgets stay immutable; model/provider, rate, cost, state and hop limits are unchanged.
 
 Open the session in the dashboard (`/agent?vision=<session_id>`) and choose the **Log** tab.
-It shows the log lines of that session in every service (control-plane, temporal-worker,
+It shows the log lines of that session in every service (control-plane, job-worker,
 playwright-worker and the Codex/Claude bridge jobs of the session), newest 500 by default,
 with Vision warnings and errors, including browser operations rejected inside an HTTP 200
 response (`vision.operation.failure_stage`). The tab hides `api.request.completed` lines and
@@ -359,7 +359,7 @@ Logs never include screenshot bytes, page content, locator text, request bodies,
 credentials, raw exception messages, or stacks. More detailed capture categories
 are operational diagnostics only and do not change response contracts, retries,
 approval boundaries or execution verdicts. Existing historical log lines cannot
-be enriched retroactively. Deploy API, Temporal worker and Playwright worker with
+be enriched retroactively. Deploy API, job-worker and Playwright worker with
 these changes, plus Fluent Bit and ClickHouse; let active explorations
 finish before replacing workers. No provider call is needed to check ingestion:
 an authenticated screen read for a nonexistent synthetic session produces a safe
@@ -579,7 +579,7 @@ Decision record: [ADR-038](adr/038-vision-agent-loop-engine.md). Graph: `docs/gr
 
 **Enable.** The engine is off unless `VISION_AGENT_LOOP_ENABLED=true` reaches **both**
 `control-plane` (submit gate; the policy read response reports `agent_loop_enabled`) and
-`temporal-worker` (processor). `docker-compose.yml` does not forward this variable, so a
+`job-worker` (processor). `docker-compose.yml` does not forward this variable, so a
 local run needs it in `.env` or in an extra compose override file passed with `-f`
 (for example `environment: VISION_AGENT_LOOP_ENABLED: "true"` for both services); recreate
 both containers afterwards. `VISION_AGENT_SNAPSHOT_CHARS` (default 24000, 4000-24000) caps the snapshot
@@ -631,7 +631,7 @@ event `vision.request_rejected` (`code`). Example from the first live attempt: `
 numbers are not comparable with v4 (no full-page inventory).
 
 **Accuracy evidence flags (ADR-040, all default `false`).** Three independent opt-ins give the benchmark
-facts the agent engine did not export. They are read only by `temporal-worker` (set them in an extra
+facts the agent engine did not export. They are read only by `job-worker` (set them in an extra
 compose override like `VISION_AGENT_LOOP_ENABLED`, then recreate that service); with all three off,
 worker requests, `/trace`, `/result` and harness output are unchanged.
 
@@ -652,7 +652,7 @@ scoring of a session that already has it; A2 cannot be toggled after the fact (c
 
 **Roll back.** Set `VISION_AGENT_LOOP_ENABLED=false` and recreate the two services; existing
 `agent_loop` sessions stay readable; new ones are refused. No schema rollback is needed. To drop only the
-evidence flags set them to `false` and recreate `temporal-worker`; stored optional data stays valid.
+evidence flags set them to `false` and recreate `job-worker`; stored optional data stays valid.
 
 ## Gehihi (Google Gemini) local setup
 
@@ -663,7 +663,7 @@ account quota remain unvalidated until an explicitly requested canary.
 1. Obtain an evaluation key through the operator's secret workflow and set
    `GEMINI_API_KEY` server-side. Never paste it into chat, dashboard, logs or reports.
    `.env.example` contains only an empty placeholder. Both `control-plane` and
-   `temporal-worker` receive the existing Compose `env_file`. Drain active work
+   `job-worker` receive the existing Compose `env_file`. Drain active work
    and deploy both updated services before enabling Gemini. If Compose environment
    values change, recreate those consuming services; a plain container restart
    does not reload them. No application migration is added by this provider.

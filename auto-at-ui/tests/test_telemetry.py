@@ -21,7 +21,7 @@ from infrastructure.observability import (
     reset_trace_context,
     trace_context,
 )
-from infrastructure.workflows import temporal, temporal_worker
+from infrastructure.workflows import job_worker, run_dispatch
 
 
 def test_trace_context_preserves_correlation_id_and_w3c_shape() -> None:
@@ -174,16 +174,16 @@ def _retention_loop(monkeypatch, execute) -> None:
     async def stop_after_one_round(_seconds):
         raise _StopLoop
 
-    monkeypatch.setattr(temporal_worker, "create_session_factory", MagicMock())
-    monkeypatch.setattr(temporal_worker, "transactional_session", session)
-    monkeypatch.setattr(temporal_worker, "SqlAlchemyArtifactRepository", MagicMock())
-    monkeypatch.setattr(temporal_worker, "RustFSArtifactStore", MagicMock())
+    monkeypatch.setattr(job_worker, "create_session_factory", MagicMock())
+    monkeypatch.setattr(job_worker, "transactional_session", session)
+    monkeypatch.setattr(job_worker, "SqlAlchemyArtifactRepository", MagicMock())
+    monkeypatch.setattr(job_worker, "RustFSArtifactStore", MagicMock())
     monkeypatch.setattr(
-        temporal_worker, "ExpireArtifacts", lambda *_: SimpleNamespace(execute=execute)
+        job_worker, "ExpireArtifacts", lambda *_: SimpleNamespace(execute=execute)
     )
-    monkeypatch.setattr(temporal_worker.asyncio, "sleep", stop_after_one_round)
+    monkeypatch.setattr(job_worker.asyncio, "sleep", stop_after_one_round)
     with pytest.raises(_StopLoop):
-        asyncio.run(temporal_worker.expire_artifacts_forever(Settings()))
+        asyncio.run(job_worker.expire_artifacts_forever(Settings()))
 
 
 def test_a_retention_round_that_raises_logs_the_error_class_only(monkeypatch, caplog) -> None:
@@ -234,25 +234,67 @@ def test_a_failed_outbox_round_and_a_failed_debug_evidence_round_log_the_error_c
     async def stop_after_one_round(_seconds):
         raise _StopLoop
 
-    monkeypatch.setattr(temporal_worker.asyncio, "sleep", stop_after_one_round)
+    monkeypatch.setattr(job_worker.asyncio, "sleep", stop_after_one_round)
 
     @contextmanager
     def failing_session(_factory):
         raise TimeoutError("private-host")
         yield
 
-    monkeypatch.setattr(temporal_worker, "create_session_factory", MagicMock())
-    monkeypatch.setattr(temporal_worker, "transactional_session", failing_session)
+    monkeypatch.setattr(job_worker, "create_session_factory", MagicMock())
+    monkeypatch.setattr(job_worker, "transactional_session", failing_session)
     with pytest.raises(_StopLoop):
-        asyncio.run(temporal_worker.publish_forever(MagicMock(), Settings()))
+        asyncio.run(job_worker.publish_forever(Settings()))
     with pytest.raises(_StopLoop):
-        asyncio.run(temporal_worker.expire_vision_debug_evidence_forever(Settings()))
+        asyncio.run(job_worker.expire_vision_debug_evidence_forever(Settings()))
 
     for event in ("workflow.outbox.publish_failed", "vision.debug_evidence.expiry_failed"):
         record = _first(caplog, event)
         assert record.levelno == logging.ERROR
         assert record.error_type == "TimeoutError"
         assert "private-host" not in repr(record.__dict__)
+
+
+def test_a_failed_outbox_round_does_not_stop_the_next_round(monkeypatch, caplog) -> None:
+    caplog.set_level(logging.INFO)
+    sessions: list[str] = []
+    sleeps: list[float] = []
+
+    @contextmanager
+    def flaky_session(_factory):
+        sessions.append("open")
+        if len(sessions) == 1:
+            raise TimeoutError("private-host")
+        yield MagicMock()
+
+    class Publisher:
+        def __init__(self, *_args, **_kwargs) -> None:
+            pass
+
+        async def execute(self) -> int:
+            return 3
+
+    async def publish_vision_once(*_args) -> int:
+        return 0
+
+    async def sleep(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) == 2:
+            raise _StopLoop
+
+    monkeypatch.setattr(job_worker.asyncio, "sleep", sleep)
+    monkeypatch.setattr(job_worker, "create_session_factory", MagicMock())
+    monkeypatch.setattr(job_worker, "transactional_session", flaky_session)
+    monkeypatch.setattr(job_worker, "PublishOutbox", Publisher)
+    monkeypatch.setattr(job_worker, "publish_vision_once", publish_vision_once)
+    with pytest.raises(_StopLoop):
+        asyncio.run(job_worker.publish_forever(Settings()))
+
+    assert len(sessions) == 2
+    assert len(_events(caplog, "workflow.outbox.publish_failed")) == 1
+    (record,) = _events(caplog, "workflow.outbox.published")
+    assert record.published_count == 3
+    assert sleeps == [Settings().run_dispatch_poll_interval_seconds] * 2
 
 
 def test_a_failed_artifact_promotion_logs_the_error_class(monkeypatch, caplog) -> None:
@@ -274,26 +316,30 @@ def test_a_failed_artifact_promotion_logs_the_error_class(monkeypatch, caplog) -
             raise ArtifactStorageError("bucket private-bucket is missing")
 
     for name in (
-        "create_session_factory", "SqlAlchemyRunRepository", "SqlAlchemyActivityEventRepository",
+        "SqlAlchemyRunRepository", "SqlAlchemyActivityEventRepository",
         "SqlAlchemyArtifactRepository", "SqlAlchemyAuditEventRepository",
         "SqlAlchemyCatalogRepository", "SqlAlchemyOutboxEventRepository", "ActivityEvent",
         "HttpPlaywrightTransport", "RustFSArtifactStore", "RequestFailureTriage",
-        "RequestRunReport", "RecordDeterministicResult",
+        "RequestRunReport", "RecordDeterministicResult", "GetRun",
     ):
-        monkeypatch.setattr(temporal, name, MagicMock())
-    monkeypatch.setattr(temporal, "transactional_session", session)
-    monkeypatch.setattr(temporal, "VerifiedArtifactPromotion", Promotion)
+        monkeypatch.setattr(run_dispatch, name, MagicMock())
+    monkeypatch.setattr(run_dispatch, "transactional_session", session)
+    monkeypatch.setattr(run_dispatch, "VerifiedArtifactPromotion", Promotion)
     monkeypatch.setattr(
-        temporal, "DispatchRun",
+        run_dispatch, "DispatchRun",
         lambda *_: SimpleNamespace(execute=lambda *_a: (MagicMock(), result)),
     )
     monkeypatch.setattr(
-        temporal, "TestExecutionRequest",
+        run_dispatch, "TestExecutionRequest",
         SimpleNamespace(model_validate=lambda _payload: request),
     )
-    monkeypatch.setattr(temporal.activity, "info", lambda: SimpleNamespace(attempt=1))
 
-    outcome = temporal.dispatch_test_run(SimpleNamespace(request={}, tenant_id="tenant-a"))
+    outcome = run_dispatch.dispatch_one_attempt(
+        Settings(),
+        MagicMock(),
+        SimpleNamespace(tenant_id="tenant-a", payload={"request": {}, "run_id": "run-1"}),
+        1,
+    )
 
     assert outcome["status"] == "passed"
     record = _first(caplog, "artifact.promotion_failed")

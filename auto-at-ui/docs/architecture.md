@@ -9,7 +9,7 @@ Provide a production platform that plans, dispatches, executes, and audits autom
 | Layer | Responsibility | Technology |
 |---|---|---|
 | Control plane | API, tenancy, RBAC, test catalog, scheduling, audit | Python, FastAPI, PostgreSQL |
-| Workflow plane | Durable dispatch, retries, timeouts, approvals | Temporal |
+| Workflow plane | Durable dispatch, retries, timeouts, approvals | PostgreSQL claim/lease queue in `job-worker` (ADR-053); a workflow engine is a separate production decision |
 | Intelligence plane | Plan, generate, triage, evaluate, propose changes | Python agent services |
 | Execution plane | Isolated, version-pinned test runs | Kubernetes workers and runner adapters |
 | Evidence plane | Traces, video, screenshots, reports, telemetry | S3-compatible storage, OpenTelemetry |
@@ -27,7 +27,7 @@ Initial adapters:
 ## Production safeguards
 
 - Version-pin test revision, runner image, browser/build, environment and dataset per run.
-- Treat PostgreSQL as application source of truth; Temporal owns workflow execution history.
+- Treat PostgreSQL as application source of truth, including run dispatch state (claim, lease, attempts; ADR-053).
 - Redact secrets and PII from logs, requests, responses and LLM prompts.
 - Store failure artifacts by default and apply lifecycle policies.
 - Require human approval for generated or healed test changes.

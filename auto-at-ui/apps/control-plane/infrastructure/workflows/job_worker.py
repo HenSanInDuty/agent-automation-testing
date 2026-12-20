@@ -1,8 +1,7 @@
-"""Run the local outbox publisher and Temporal worker in one development process."""
+"""Run the outbox publisher, the run dispatch lane and the retention jobs in one process."""
 
 import asyncio
 import logging
-from concurrent.futures import ThreadPoolExecutor
 
 from application.artifact_retention import ExpireArtifacts
 from application.checklist_analysis import read_vision_policy
@@ -14,8 +13,6 @@ from application.triage_events import TriageEventProcessor
 from application.vision_debug_retention import ExpireVisionDebugEvidence
 from application.vision_events import VisionEventProcessor
 from config import Settings
-from temporalio.client import Client
-from temporalio.worker import Worker
 
 from infrastructure.artifacts.rustfs import RustFSArtifactStore
 from infrastructure.codex_bridge.checklist_model import ChecklistModelClient
@@ -40,11 +37,7 @@ from infrastructure.persistence.session import create_session_factory, transacti
 from infrastructure.persistence.vision_unit_of_work import SqlAlchemyVisionPolicyReader
 from infrastructure.runners import VerifiedLocalArtifactPort
 from infrastructure.vision.model_batch import VisionModelBatch
-from infrastructure.workflows.temporal import (
-    TemporalWorkflowStarter,
-    TestRunWorkflow,
-    dispatch_test_run,
-)
+from infrastructure.workflows.run_dispatch import DispatchLane, HttpRunCanceller
 from infrastructure.workflows.vision_publisher import publish_vision_once
 
 logger = logging.getLogger(__name__)
@@ -84,15 +77,15 @@ def checklist_analysis_processor(session, session_factory, settings: Settings):
     )
 
 
-async def publish_forever(client: Client, settings: Settings) -> None:
-    starter = TemporalWorkflowStarter(client, settings)
+async def publish_forever(settings: Settings) -> None:
+    canceller = HttpRunCanceller(settings)
     session_factory = create_session_factory(settings)
     while True:
         try:
             with transactional_session(session_factory) as session:
                 published = await PublishOutbox(
                     SqlAlchemyOutboxEventRepository(session),
-                    starter,
+                    canceller,
                     TriageEventProcessor(
                         SqlAlchemyRunRepository(session),
                         SqlAlchemyConfigurationRepository(session),
@@ -140,7 +133,7 @@ async def publish_forever(client: Client, settings: Settings) -> None:
                     logger,
                     logging.INFO,
                     "workflow.outbox.published",
-                    "Outbox events published to Temporal.",
+                    "Outbox events published.",
                     published_count=published,
                 )
         except Exception as error:
@@ -151,7 +144,7 @@ async def publish_forever(client: Client, settings: Settings) -> None:
                 "Outbox publication failed; events remain unpublished.",
                 error_type=type(error).__name__,
             )
-        await asyncio.sleep(settings.temporal_outbox_poll_interval_seconds)
+        await asyncio.sleep(settings.run_dispatch_poll_interval_seconds)
 
 
 async def expire_artifacts_forever(settings: Settings) -> None:
@@ -219,34 +212,25 @@ async def expire_vision_debug_evidence_forever(settings: Settings) -> None:
         await asyncio.sleep(settings.vision_debug_evidence_cleanup_interval_seconds)
 
 
-def build_worker(client: Client, settings: Settings) -> Worker:
-    """One number caps the threads and the activities Temporal hands out, so a queued run waits
-    on the server and its `start_to_close` clock starts only when it really runs."""
-    runs = settings.temporal_max_concurrent_runs
-    return Worker(
-        client,
-        task_queue=settings.temporal_task_queue,
-        workflows=[TestRunWorkflow],
-        activities=[dispatch_test_run],
-        activity_executor=ThreadPoolExecutor(max_workers=runs),
-        max_concurrent_activities=runs,
-    )
-
-
 async def main() -> None:
     settings = Settings()
-    configure_logging(settings, service="auto-at-temporal-worker")
-    client = await Client.connect(settings.temporal_address, namespace=settings.temporal_namespace)
-    publisher = asyncio.create_task(publish_forever(client, settings))
-    retention = asyncio.create_task(expire_artifacts_forever(settings))
-    vision_debug_retention = asyncio.create_task(expire_vision_debug_evidence_forever(settings))
+    configure_logging(settings, service="auto-at-job-worker")
+    stop = asyncio.Event()
+    lane = DispatchLane(settings, create_session_factory(settings))
+    tasks = [
+        asyncio.create_task(lane.run_forever(stop)),
+        asyncio.create_task(publish_forever(settings)),
+        asyncio.create_task(expire_artifacts_forever(settings)),
+        asyncio.create_task(expire_vision_debug_evidence_forever(settings)),
+    ]
     try:
-        await build_worker(client, settings).run()
+        # Every task loops forever; a crash in one is raised here and ends the process.
+        await asyncio.gather(*tasks)
     finally:
-        publisher.cancel()
-        retention.cancel()
-        vision_debug_retention.cancel()
-        await asyncio.gather(publisher, retention, vision_debug_retention, return_exceptions=True)
+        stop.set()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ See [architecture.md](docs/architecture.md) and [ADR-001](docs/adr/001-platform-
 | Cache / queue support | Redis 7 | Cache, coordination, and future background-job support. |
 | Artifact storage | RustFS (S3-compatible) | Stores screenshots, videos, reports, and other execution artifacts in the `auto-at-artifacts` bucket. |
 | Containers | Docker Compose | Runs the control plane and local backing services together. |
-| Workflow engine | Temporal | Local self-hosted development backend for durable run dispatch; production deployment remains undecided. |
+| Run dispatch | PostgreSQL claim/lease queue (`outbox_events`), `job-worker` | Sends each run to the Playwright worker with retry, deadline and recovery after a worker crash; no separate workflow engine (ADR-053). |
 
 ## Local development
 
@@ -54,10 +54,13 @@ and the RustFS console at `http://localhost:9001`. The control plane creates the
 `auto-at-artifacts` bucket before starting the control plane. Copy `.env.example` to
 `.env` to override local credentials, ports, or the Ollama endpoint.
 
-Docker Compose also starts a local Temporal Server and UI at `http://localhost:8080`.
-Temporal is behind a dedicated workflow adapter; production may use Temporal Cloud,
-self-hosted Temporal, or another implementation without changing the HTTP or runner
-contracts.
+Docker Compose also starts `job-worker`, which sends queued runs to the Playwright worker, publishes the
+other outbox events and runs the retention sweeps. The queue lives in PostgreSQL (table `outbox_events`,
+ADR-053); there is no separate workflow server or UI. To see where a run is:
+`docker compose exec -T postgres psql -U auto_at -d auto_at -c "SELECT attempts, claimed_by, lease_expires_at, next_attempt_at, last_error FROM outbox_events WHERE event_type = 'test.run.requested.v1' AND published_at IS NULL"`
+(a finished run has `published_at` set). A run the system could not dispatch ends `errored`, with its reason
+code (`runner_unavailable`, `dispatch_rejected` or `dispatch_deadline_exceeded`) on the run's
+`dispatch/errored` activity event.
 
 ## Rebuild and restart the local application
 
@@ -65,7 +68,7 @@ From this directory, with Docker Desktop running Linux containers:
 
 ```powershell
 docker compose config --quiet
-docker compose build control-plane temporal-worker playwright-worker dashboard benchmark-target
+docker compose build control-plane job-worker playwright-worker dashboard benchmark-target
 docker compose up -d --wait --wait-timeout 180
 docker compose ps
 curl.exe --noproxy "*" --fail http://127.0.0.1:7000/healthz
@@ -140,7 +143,7 @@ On the destination machine, first clone the same repository revision and run
 the Compose file, then restore it while the application services are stopped:
 
 ```bash
-docker compose stop control-plane dashboard temporal-worker
+docker compose stop control-plane dashboard job-worker
 
 docker run --rm \
   -v auto-at-ui_postgres-data:/target \
@@ -157,8 +160,8 @@ docker compose exec -T control-plane uv run --no-sync alembic upgrade head
 ```
 
 These two volumes are needed for the dashboard's run history and linked artifacts.
-Export the Temporal or Redis volumes separately only when their own operational
-history must also be retained.
+Export the Redis volume separately only when its own operational history must also be
+retained (run dispatch state is in PostgreSQL, which is already in the backup).
 
 ## Create a demo admin account
 
@@ -301,7 +304,7 @@ for the test verdict.
 For live local diagnostics, follow the generation worker log:
 
 ```bash
-docker compose logs -f temporal-worker
+docker compose logs -f job-worker
 ```
 
 Project logs go to ClickHouse (table `logs.app_logs`, kept 30 days; ADR-052). A Vision session shows its own
@@ -314,14 +317,14 @@ Kiri, so there set `CONTAINER_LOG_DIR`, `CONTAINER_LOG_GLOB` and `CONTAINER_LOG_
 `X-Correlation-Id` and query it in ClickHouse:
 `docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE correlation_id = '<id>' ORDER BY ts"`.
 The same query on `session_id` finds a Vision session in every service (control-plane
-`path`, temporal-worker `vision.session.started` / `vision.session.finished`, playwright-worker
+`path`, job-worker `vision.session.started` / `vision.session.finished`, playwright-worker
 `session_id`). If ClickHouse is down, `docker logs <container>` still has every line.
 
 What the container logs hold (ADR-051): one `api.request.completed` line per API request, with
 `method`, `route` (the path pattern), `path` (the real path), `status_code`, `duration_ms` and
 `correlation_id`; `GET /healthz` is not logged unless it fails. For a streaming endpoint
 `duration_ms` is the time until the response headers. Errors carry `error_type`, never the
-exception text. Quiet is normal: an idle control-plane writes almost nothing, and the temporal-worker writes
+exception text. Quiet is normal: an idle control-plane writes almost nothing, and the job-worker writes
 one `artifact.retention.completed` line an hour. The old `uvicorn.access` and `httpx` info lines are gone.
 
 Run evidence follows the run: a passing run keeps the final screenshot but no trace and no
@@ -362,7 +365,7 @@ API lives under `/api/v1/checklists` (ADR-049, `docs/graphs/checklist-upload.md`
 
 Concurrency is bounded: the Playwright worker accepts `WORKER_MAX_CONCURRENT_RUNS`
 runs at once (default 2, a run waits 20 s then fails as `worker_busy`) and the
-Temporal worker starts at most `TEMPORAL_MAX_CONCURRENT_RUNS` (default 2, see
+job-worker sends at most `RUN_DISPATCH_MAX_CONCURRENT_RUNS` runs at once (default 2, see
 `.env.example`). Keep the two aligned with the worker's memory limit.
 
 ## Repository layout

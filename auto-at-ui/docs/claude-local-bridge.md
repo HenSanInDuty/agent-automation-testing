@@ -110,9 +110,9 @@ bytes and argv do not change. The Codex engine never starts this service.
 Requirements for the feature (the engine setting is read by the producers too):
 
 - `claude-bridge` is running, and the image is rebuilt after this change
-  (`docker compose ... --profile claude build claude-bridge`); `temporal-worker` is rebuilt too, it
+  (`docker compose ... --profile claude build claude-bridge`); `job-worker` is rebuilt too, it
   hosts the event consumer.
-- `control-plane` and `temporal-worker` run with `CODEX_BRIDGE_ENGINE=claude` and
+- `control-plane` and `job-worker` run with `CODEX_BRIDGE_ENGINE=claude` and
   `CODEX_BRIDGE_EXECUTABLE=/usr/local/bin/claude` (otherwise `bridge_engine_not_claude`).
 - The tenant's Vision policy is enabled with provider `claude_cli` and page-element (DOM) transfer to
   `claude_cli` accepted: that consent is reused for checklist text. Each request must also send

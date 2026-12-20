@@ -85,7 +85,7 @@ files:
     role: test
   - path: tests/test_vision_verified_text.py
     role: test
-updated: 2026-12-12
+updated: 2026-12-19
 generated_by: hgraph 1.0.0
 ---
 
@@ -129,7 +129,7 @@ khi duyệt: `decided_by != provenance.requested_by` (thiếu `requested_by` th�
 Sau duyệt `test_cases.specification` có thêm `contains_test_values: true`. Guard `credentials_in_source`: preflight lỗi của draft loại này
 không tạo `generation_requests` sửa tự do (409), và `POST /runs/{id}/revised-draft` trả 409 `credentials_in_source` cho test case có khoá đó
 (`routes/runs.py`). `agents/shared/evidence.py::build_run_report_evidence_bundle(..., contains_test_values=True)` bỏ mọi excerpt
-(`playwright-output`, `worker-result`) và `review_context` (bản sao source). Nơi gọi hàm đó là `application/reporting_events.py` (graph `vision-exploration`): `ReportingEventProcessor` đọc test case của run và truyền `contains_test_values` từ `specification` (dựng ở `infrastructure/workflows/temporal_worker.py`).
+(`playwright-output`, `worker-result`) và `review_context` (bản sao source). Nơi gọi hàm đó là `application/reporting_events.py` (graph `vision-exploration`): `ReportingEventProcessor` đọc test case của run và truyền `contains_test_values` từ `specification` (dựng ở `infrastructure/workflows/job_worker.py`).
 
 ## Tạo draft (phase 14)
 
@@ -208,7 +208,7 @@ xem ADR-047 mục Rủi ro.
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-12-12 · `hgraph sync agent-task-draft --apply` để tạo lại.
+Cập nhật: 2026-12-19 · `hgraph sync agent-task-draft --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|

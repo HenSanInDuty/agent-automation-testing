@@ -112,8 +112,8 @@ Build compatible images before replacing services:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex config --quiet
-docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex build control-plane temporal-worker playwright-worker dashboard benchmark-target codex-bridge
-docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait postgres redis temporal-postgres rustfs
+docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex build control-plane job-worker playwright-worker dashboard benchmark-target codex-bridge
+docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait postgres redis rustfs
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex run --rm --no-deps --entrypoint uv control-plane run --no-sync alembic upgrade head
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait --wait-timeout 180
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex ps
@@ -224,7 +224,7 @@ For a failed bridge handoff, open the Log tab of the exploration session, or, as
 query ClickHouse by the exploration session ID:
 
 ```bash
-docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, event, message FROM logs.app_logs WHERE service = 'auto-at-temporal-worker' AND session_id = '<session-id>' AND event = 'codex.handoff.failed' ORDER BY ts"
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, event, message FROM logs.app_logs WHERE service = 'auto-at-job-worker' AND session_id = '<session-id>' AND event = 'codex.handoff.failed' ORDER BY ts"
 ```
 
 The event includes job/session/correlation IDs, request sequence, `phase`,
@@ -234,8 +234,8 @@ receipts to PostgreSQL. The registered/published/finished flags show how far the
 handoff got. Exception messages, absolute paths and payloads are excluded.
 Use its job ID to correlate lower-level file diagnostics:
 
-```logql
-{service=~"auto-at-temporal-worker|auto-at-codex-bridge"} |= "<job-id>" | json
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE service IN ('auto-at-job-worker', 'auto-at-codex-bridge') AND job_id = '<job-id>' ORDER BY ts"
 ```
 
 `codex.spool.read_failed` identifies the allowlisted file name, byte limit and

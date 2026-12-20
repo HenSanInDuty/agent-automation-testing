@@ -33,10 +33,6 @@ services:
       WORKER_PROGRESS_CALLBACK_SECRET: ${WORKER_PROGRESS_CALLBACK_SECRET:-}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
       ARTIFACT_ROOT: /artifacts
-      TEMPORAL_ENABLED: "true"
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      TEMPORAL_TASK_QUEUE: ${TEMPORAL_TASK_QUEUE:-auto-at-run-dispatch-v1}
       WATCHFILES_FORCE_POLLING: "true"
       # Read side of the log store (the log tab, phase 3); it fails with 503, not at startup, when ClickHouse is down.
       CLICKHOUSE_URL: http://clickhouse:8123
@@ -53,8 +49,6 @@ services:
         condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
-      temporal:
-        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -139,7 +133,7 @@ services:
       - "7200"
     restart: unless-stopped
 
-  temporal-worker:
+  job-worker:
     logging: *default-logging
     build:
       context: .
@@ -156,17 +150,11 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-local-rustfs-development-only}
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-auto-at-artifacts}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
-      TEMPORAL_ENABLED: "true"
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      TEMPORAL_TASK_QUEUE: ${TEMPORAL_TASK_QUEUE:-auto-at-run-dispatch-v1}
     depends_on:
       artifact-init:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-      temporal:
-        condition: service_started
       playwright-worker:
         condition: service_started
       rustfs-init:
@@ -174,7 +162,7 @@ services:
     volumes:
       - execution-artifacts:/artifacts
     entrypoint: []
-    command: uv run --no-sync python -m infrastructure.workflows.temporal_worker
+    command: uv run --no-sync python -m infrastructure.workflows.job_worker
     restart: unless-stopped
 
   postgres:
@@ -193,55 +181,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    restart: unless-stopped
-
-  temporal-postgres:
-    logging: *default-logging
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: temporal
-      POSTGRES_USER: temporal
-      POSTGRES_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD:-temporal-local-development-only}
-    volumes:
-      - temporal-postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
-  temporal:
-    logging: *default-logging
-    image: temporalio/auto-setup:1.29.7
-    environment:
-      DB: postgres12
-      DB_PORT: 5432
-      POSTGRES_USER: temporal
-      POSTGRES_PWD: ${TEMPORAL_POSTGRES_PASSWORD:-temporal-local-development-only}
-      POSTGRES_SEEDS: temporal-postgres
-      DEFAULT_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      DEFAULT_NAMESPACE_RETENTION: 1d
-      # The auto-setup image's default is info, which wrote ~25k lines in 9 hours.
-      LOG_LEVEL: warn
-    depends_on:
-      temporal-postgres:
-        condition: service_healthy
-    ports:
-      - "${TEMPORAL_PORT:-7233}:7233"
-    restart: unless-stopped
-
-  temporal-ui:
-    logging: *default-logging
-    image: temporalio/ui:2.40.0
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_UI_PORT: 8080
-    depends_on:
-      temporal:
-        condition: service_started
-    ports:
-      - "${TEMPORAL_UI_PORT:-8080}:8080"
     restart: unless-stopped
 
   redis:
@@ -330,7 +269,6 @@ services:
 
 volumes:
   postgres-data:
-  temporal-postgres-data:
   redis-data:
   rustfs-data:
   execution-artifacts:

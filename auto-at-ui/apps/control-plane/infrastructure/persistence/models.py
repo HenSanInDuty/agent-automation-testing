@@ -670,8 +670,21 @@ class ActivityEventModel(TenantRecord, Base):
 
 
 class OutboxEventModel(TenantRecord, Base):
+    """For `test.run.requested.v1` the claim columns form the dispatch queue (ADR-053):
+    `published_at` there means "dispatch finished", and `claimed_by`/`lease_expires_at`
+    mark the worker currently holding the event."""
+
     __tablename__ = "outbox_events"
-    __table_args__ = (Index("ix_outbox_events_unpublished", "published_at"),)
+    __table_args__ = (
+        Index("ix_outbox_events_unpublished", "published_at"),
+        Index(
+            "ix_outbox_events_dispatchable",
+            "created_at",
+            postgresql_where=text(
+                "published_at IS NULL AND event_type = 'test.run.requested.v1'"
+            ),
+        ),
+    )
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     event_type: Mapped[str] = mapped_column(String(200))
     schema_version: Mapped[str] = mapped_column(String(20))
@@ -680,6 +693,15 @@ class OutboxEventModel(TenantRecord, Base):
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
     payload: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    claimed_by: Mapped[str | None] = mapped_column(String(100))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Exception class name only (ADR-051); never a message.
+    last_error: Mapped[str | None] = mapped_column(String(200))
 
 
 class ChecklistUploadModel(TenantRecord, Base):

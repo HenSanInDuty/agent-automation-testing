@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     vision_agent_loop_enabled: bool = False
     vision_agent_snapshot_chars: int = Field(default=24_000, ge=4_000, le=24_000)
     # Opt-in agent evidence for the accuracy benchmark (ADR-040); each is independent and read only
-    # by the processor (`temporal-worker`). Off keeps worker requests, traces and results unchanged.
+    # by the processor (`job-worker`). Off keeps worker requests, traces and results unchanged.
     # A1: scroll offset and URL fingerprint on every confirmed click in `/trace`.
     vision_agent_click_context_enabled: bool = False
     # A2: `dom_path` locators for controls without an accessible name.
@@ -156,7 +156,7 @@ class Settings(BaseSettings):
     checklist_min_confidence: float = Field(default=0.6, ge=0, le=1)
     checklist_analysis_batch_rows: int = Field(default=35, ge=1, le=200)
     # A checklist run waits behind the worker slots, so its deadline is this base plus
-    # `checklist_run_seconds_each` for every round of `temporal_max_concurrent_runs` runs.
+    # `checklist_run_seconds_each` for every round of `run_dispatch_max_concurrent_runs` runs.
     checklist_run_deadline_seconds: int = Field(default=600, ge=1, le=7_200)
     checklist_run_seconds_each: int = Field(default=30, ge=1, le=600)
     # Decision D16: false lets one person approve their own plan; true refuses an author
@@ -173,24 +173,31 @@ class Settings(BaseSettings):
     clickhouse_reader_password: str | None = None
     # Staging-only shared volume used between the worker and workflow promoter.
     artifact_root: str = "/tmp/auto-at-artifacts"
-    temporal_enabled: bool = False
-    temporal_address: str = "127.0.0.1:7233"
-    temporal_namespace: str = "auto-at-local"
-    temporal_task_queue: str = "auto-at-run-dispatch-v1"
-    temporal_outbox_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60.0)
     artifact_retention_cleanup_interval_seconds: int = Field(default=3_600, ge=60, le=86_400)
-    # Runs executed at once by one worker: sizes the thread pool and the activity slots together.
-    temporal_max_concurrent_runs: int = Field(default=2, ge=1, le=10)
-    temporal_activity_timeout_seconds: int = Field(default=600, ge=1, le=3_600)
-    temporal_run_deadline_seconds: int = Field(default=1_200, ge=1, le=7_200)
-    temporal_retry_initial_interval_seconds: int = Field(default=1, ge=1, le=300)
-    temporal_retry_maximum_interval_seconds: int = Field(default=30, ge=1, le=600)
-    temporal_retry_maximum_attempts: int = Field(default=3, ge=1, le=10)
+    # Run dispatch lane (ADR-053): a claim/lease queue on `outbox_events`.
+    # Runs sent to the runner at once by one worker (one claim loop each).
+    run_dispatch_max_concurrent_runs: int = Field(default=2, ge=1, le=10)
+    # A claimed event is lost to its worker when the lease runs out; the owner renews it every
+    # `run_dispatch_lease_renew_seconds`, which must stay under half the lease.
+    run_dispatch_lease_seconds: int = Field(default=60, ge=10, le=600)
+    run_dispatch_lease_renew_seconds: int = Field(default=20, ge=1, le=300)
+    run_dispatch_poll_interval_seconds: float = Field(default=1.0, ge=0.1, le=60.0)
+    # From `requested_at`, so it counts the wait for a free slot and every retry.
+    run_dispatch_deadline_seconds: int = Field(default=1_200, ge=1, le=7_200)
+    run_dispatch_retry_initial_seconds: int = Field(default=1, ge=1, le=300)
+    run_dispatch_retry_maximum_seconds: int = Field(default=30, ge=1, le=600)
+    run_dispatch_retry_maximum_attempts: int = Field(default=3, ge=1, le=10)
 
     def checklist_deadline_seconds(self, runs: int) -> int:
         """Seconds a checklist waits for each of `runs` runs created together (queue included)."""
-        rounds = -(-max(runs, 0) // self.temporal_max_concurrent_runs)
+        rounds = -(-max(runs, 0) // self.run_dispatch_max_concurrent_runs)
         return self.checklist_run_deadline_seconds + rounds * self.checklist_run_seconds_each
+
+    @model_validator(mode="after")
+    def validate_run_dispatch(self) -> "Settings":
+        if self.run_dispatch_lease_renew_seconds * 2 >= self.run_dispatch_lease_seconds:
+            raise ValueError("run dispatch lease renewal must be under half the lease")
+        return self
 
     @model_validator(mode="after")
     def validate_codex_bridge(self) -> "Settings":

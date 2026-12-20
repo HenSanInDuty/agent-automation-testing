@@ -24,8 +24,8 @@ from auto_at.contracts.codex_bridge import CodexUsage
 from domain.runs import OutboxEvent
 from test_outbox_publishing import (
     InMemoryOutbox,
+    RecordingCanceller,
     RecordingTriageHandler,
-    RecordingWorkflowStarter,
     requested_event,
 )
 
@@ -217,7 +217,7 @@ def analysis_event(**changes):
 def test_the_publisher_hands_an_analysis_event_to_its_handler():
     event = analysis_event()
     outbox, handler = InMemoryOutbox([event]), RecordingTriageHandler()
-    publisher = PublishOutbox(outbox, RecordingWorkflowStarter(), checklist_analysis=handler)
+    publisher = PublishOutbox(outbox, RecordingCanceller(), checklist_analysis=handler)
     assert asyncio.run(publisher.execute()) == 1
     assert handler.events == [event] and event.id in outbox.published
 
@@ -225,25 +225,25 @@ def test_the_publisher_hands_an_analysis_event_to_its_handler():
 def test_without_a_handler_the_event_stays_in_the_queue():
     event = analysis_event()
     outbox = InMemoryOutbox([event])
-    assert asyncio.run(PublishOutbox(outbox, RecordingWorkflowStarter()).execute()) == 0
+    assert asyncio.run(PublishOutbox(outbox, RecordingCanceller()).execute()) == 0
     assert event.id not in outbox.published
 
 
-def test_a_run_is_still_published_when_an_analysis_event_is_waiting():
+def test_an_analysis_event_is_handled_and_a_waiting_run_request_is_left_to_the_dispatch_lane():
     run_event, analysis = requested_event(), analysis_event()
-    outbox, workflows = InMemoryOutbox([analysis, run_event]), RecordingWorkflowStarter()
+    outbox, canceller = InMemoryOutbox([analysis, run_event]), RecordingCanceller()
     handler = RecordingTriageHandler()
-    publisher = PublishOutbox(outbox, workflows, checklist_analysis=handler)
-    assert asyncio.run(publisher.execute()) == 2
-    assert workflows.started == [run_event] and handler.events == [analysis]
+    publisher = PublishOutbox(outbox, canceller, checklist_analysis=handler)
+    assert asyncio.run(publisher.execute()) == 1
+    assert handler.events == [analysis] and run_event.id not in outbox.published
+    assert canceller.cancelled == []
 
 
 def test_the_older_event_kinds_still_take_their_own_branches():
     triage_event = analysis_event(event_type="agent.triage.requested.v1")
     triage, checklist = RecordingTriageHandler(), RecordingTriageHandler()
     outbox = InMemoryOutbox([triage_event])
-    publisher = PublishOutbox(
-        outbox, RecordingWorkflowStarter(), triage, checklist_analysis=checklist)
+    publisher = PublishOutbox(outbox, RecordingCanceller(), triage, checklist_analysis=checklist)
     assert asyncio.run(publisher.execute()) == 1
     assert triage.events == [triage_event] and checklist.events == []
 

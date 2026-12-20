@@ -157,7 +157,7 @@ def test_a_normal_answer_becomes_ascending_lines_with_a_short_field_list():
                  stage="dom_observation", method="POST", page_text_items=2,
                  page_text_truncated=False,
                  snapshot_id=OP, message="Page text was read for an agent observation.")
-    newer = body("vision.session.finished", service="auto-at-temporal-worker", session_id=SID,
+    newer = body("vision.session.finished", service="auto-at-job-worker", session_id=SID,
                  state="completed", operation_count=5, reason_code=None, duration_ms=2.5,
                  message="Vision session finished.")
     page = read(ok(row(newer, ts="2026-12-17 14:00:09.500"),
@@ -166,7 +166,7 @@ def test_a_normal_answer_becomes_ascending_lines_with_a_short_field_list():
     assert events == ["vision.dom.page_text", "vision.session.finished"]
     first, second = page.lines
     assert first.timestamp == datetime(2026, 12, 17, 14, 0, 1, tzinfo=UTC)
-    assert first.service == "playwright-worker" and second.service == "temporal-worker"
+    assert first.service == "playwright-worker" and second.service == "job-worker"
     assert first.level == "info" and first.message == "Page text was read for an agent observation."
     assert first.fields == {"stage": "dom_observation", "method": "POST", "page_text_items": 2,
                             "page_text_truncated": False, "snapshot_id": OP}

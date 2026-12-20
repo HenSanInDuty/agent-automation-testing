@@ -1,5 +1,7 @@
 # ADR 044: Skip a branch whose restoration needs an unsafe replay
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; `temporal-worker` below is now `job-worker`.
+
 Status: accepted (approved by the user 2026-11-22, sprint phase 06; offline red/green; live pending)
 
 ## Context

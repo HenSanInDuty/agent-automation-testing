@@ -7,7 +7,7 @@ from domain.entities import ArtifactRecord
 from infrastructure.persistence.models import ArtifactModel
 from infrastructure.persistence.repositories import SqlAlchemyArtifactRepository
 from infrastructure.runners import VerifiedLocalArtifactPort
-from infrastructure.workflows.temporal_worker import ArtifactExpiryStore
+from infrastructure.workflows.job_worker import ArtifactExpiryStore
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 

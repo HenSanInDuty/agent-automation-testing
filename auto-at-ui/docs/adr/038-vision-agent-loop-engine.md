@@ -1,5 +1,7 @@
 # ADR-038: Closed-loop browser agent engine for Vision (`engine=agent_loop`)
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; `temporal-worker` below is now `job-worker`.
+
 Status: accepted for implementation (user approval of plan scope and decisions K1-K5, 2026-11-19/20);
 live validation **not yet achieved** (see Consequences). Date: 2026-11-20.
 
