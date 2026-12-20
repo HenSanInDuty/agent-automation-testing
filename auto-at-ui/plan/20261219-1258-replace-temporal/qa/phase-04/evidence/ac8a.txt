@@ -1,0 +1,80 @@
+=== ac8a  host 2026-12-19T14:40:01Z  db now 2026-12-19 14:40:02.25628+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 10 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 25 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up 4 minutes
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 10 seconds ago
+spool-init          exited    Exited (0) 10 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up About a minute
+### kill the worker process in the middle of a 24 s run
+run: 8a238c21-ff34-4e7f-a44c-769bcf7c651d
+KILL MARK (db now, taken right before the command): 2026-12-19 14:40:08.71808+00
+docker kill c5c03e1bb4e78ccf0a4573523eba902eced5793a42781db8538dc5e1c6c7592a  (the temporal-worker container of this compose project)
+c5c03e1bb4e78ccf0a4573523eba902eced5793a42781db8538dc5e1c6c7592a
+state 3 s after the kill:  (the restart policy may already have started it)
+ Container auto-at-ui-temporal-worker-1 Starting 
+ Container auto-at-ui-temporal-worker-1 Started 
+
+--- test_runs row of 8a238c21-ff34-4e7f-a44c-769bcf7c651d
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 14:40:02.811463+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of 8a238c21-ff34-4e7f-a44c-769bcf7c651d
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 14:40:02.820 | control_plane | run.created    | queued      | {}
+ 14:40:02.828 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 14:40:02.831 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 14:40:02.834 | control_plane | browser.todo.3 | queued      | {"step_index": 3}
+ 14:40:02.836 | control_plane | browser.todo.4 | queued      | {"step_index": 4}
+ 14:40:02.838 | control_plane | browser.todo.5 | queued      | {"step_index": 5}
+ 14:40:02.840 | control_plane | browser.todo.6 | queued      | {"step_index": 6}
+ 14:40:02.842 | control_plane | browser.todo.7 | queued      | {"step_index": 7}
+ 14:40:02.844 | control_plane | browser.todo.8 | queued      | {"step_index": 8}
+ 14:40:03.235 | workflow      | dispatch       | running     | {"attempt": 1}
+ 14:41:03.373 | workflow      | dispatch       | running     | {"attempt": 2}
+ 14:41:29.998 | workflow      | completed      | passed      | {}
+ 14:41:30.014 | reporting     | requested      | queued      | {}
+ 14:41:30.365 | reporting     | requested      | running     | {}
+ 14:41:30.831 | reporting     | unavailable    | unavailable | {}
+(15 rows)
+
+
+--- outbox rows of 8a238c21-ff34-4e7f-a44c-769bcf7c651d
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        2 |            |                  |                 |            | 2026-12-19 14:41:30.019003+00 | 2026-12-19 14:40:02.802843+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-19 14:41:30.83394+00  | 2026-12-19 14:41:03.386192+00
+(2 rows)
+
+
+--- docker compose logs temporal-worker | grep 8a238c21-ff34-4e7f-a44c-769bcf7c651d | grep -E 'run.retry|run.dispatch'
+{"timestamp":"2026-12-19T14:41:03.365424+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.retry","message":"Retrying the run dispatch after an infrastructure failure.","correlation_id":"4d2a26bc-7333-4501-8783-c4e9a4acedbb","run_id":"8a238c21-ff34-4e7f-a44c-769bcf7c651d","attempt":2}
+
+--- docker compose logs playwright-worker | grep 8a238c21-ff34-4e7f-a44c-769bcf7c651d | grep -E 'runner.request.accepted|runner.execution.completed'
+{"timestamp":"2026-12-19T14:40:03.250Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.accepted","message":"Execution request accepted.","run_id":"8a238c21-ff34-4e7f-a44c-769bcf7c651d","correlation_id":"4d2a26bc-7333-4501-8783-c4e9a4acedbb","trace_id":"4810f41c878a48f1a0dd5f63657c8684","span_id":"ef4032b15e1b4d27"}
+{"timestamp":"2026-12-19T14:40:29.742Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.execution.completed","message":"Browser execution completed.","run_id":"8a238c21-ff34-4e7f-a44c-769bcf7c651d","correlation_id":"4d2a26bc-7333-4501-8783-c4e9a4acedbb","trace_id":"4810f41c878a48f1a0dd5f63657c8684","span_id":"ef4032b15e1b4d27","status":"passed","duration_ms":26493}
+{"timestamp":"2026-12-19T14:41:03.405Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.accepted","message":"Execution request accepted.","run_id":"8a238c21-ff34-4e7f-a44c-769bcf7c651d","correlation_id":"4d2a26bc-7333-4501-8783-c4e9a4acedbb","trace_id":"4810f41c878a48f1a0dd5f63657c8684","span_id":"ef4032b15e1b4d27"}
+{"timestamp":"2026-12-19T14:41:29.839Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.execution.completed","message":"Browser execution completed.","run_id":"8a238c21-ff34-4e7f-a44c-769bcf7c651d","correlation_id":"4d2a26bc-7333-4501-8783-c4e9a4acedbb","trace_id":"4810f41c878a48f1a0dd5f63657c8684","span_id":"ef4032b15e1b4d27","status":"passed","duration_ms":26435}
+INFO        published_at - kill mark: 81.3 s
+INFO        duration of the second attempt (dispatch attempt 2 -> completed): 26.6 s
+INFO        bound = 60 (lease) + 30 + duration: 116.6 s
+CHECK PASS  AC8a run reached a terminal state  [expected: t | actual: t]
+CHECK PASS  AC8a exactly one completed event  [expected: 1 | actual: 1]
+CHECK PASS  AC8a exactly one result written (result present, version 2)  [expected: true|2 | actual: true|2]
+CHECK PASS  AC8a outbox attempts = 2, published, no lease left  [expected: 2|true| | actual: 2|true|]
+CHECK PASS  AC8a dispatch/running events carry attempt 1 then 2  [expected: 1,2 | actual: 1,2]
+CHECK PASS  AC8a published_at - kill mark within 60 + 30 + run duration  [expected: t | actual: t]
+INFO        Playwright /execute accepted lines for this run (2 = the known duplicate-execution debt, not changed here): 2

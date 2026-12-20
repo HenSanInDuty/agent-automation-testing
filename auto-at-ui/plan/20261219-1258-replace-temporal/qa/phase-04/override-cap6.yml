@@ -1,0 +1,8 @@
+# QA phase 4, AC3 control run only: raises the dispatch cap of the `temporal-worker` service to 6.
+# Used as a fifth `-f` by run-live.sh (`up -d --no-deps --force-recreate temporal-worker`); the script
+# recreates the service without this file straight afterwards, so the default cap (2) is restored.
+# It touches no other service, volume or file.
+services:
+  temporal-worker:
+    environment:
+      RUN_DISPATCH_MAX_CONCURRENT_RUNS: "6"

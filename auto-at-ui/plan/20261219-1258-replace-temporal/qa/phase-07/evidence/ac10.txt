@@ -1,0 +1,99 @@
+=== ac10  host 2026-12-19T17:57:45Z  db now 2026-12-19 17:57:46.165215+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 1 second ago
+benchmark-target    running   Up 2 hours
+claude-bridge       running   Up 2 hours
+clickhouse          running   Up 2 hours (healthy)
+control-plane       running   Up 7 minutes (healthy)
+dashboard           running   Up 2 hours
+fluent-bit          running   Up 2 hours
+job-worker          running   Up 41 seconds
+playwright-worker   running   Up 3 minutes
+postgres            running   Up 2 hours (healthy)
+redis               running   Up 2 hours (healthy)
+rustfs              running   Up 2 hours
+rustfs-init         exited    Exited (0) 1 second ago
+spool-init          exited    Exited (0) 1 second ago
+task-target         running   Up 2 hours
+### a failing run produces triage + report events; PublishOutbox must finish both
+
+--- test_runs row of 9c1593c3-95a5-41d8-ad3c-e0f1ae59cf13
+ status | version |          created_at           | result_status |              summary              
+--------+---------+-------------------------------+---------------+-----------------------------------
+ failed |       2 | 2026-12-19 17:57:46.722193+00 | failed        | Browser step failed: expect_text.
+(1 row)
+
+
+--- activity events of 9c1593c3-95a5-41d8-ad3c-e0f1ae59cf13
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 17:57:46.730 | control_plane | run.created    | queued      | {}
+ 17:57:46.738 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 17:57:46.742 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 17:57:47.332 | workflow      | dispatch       | running     | {"attempt": 1}
+ 17:57:51.802 | workflow      | completed      | failed      | {}
+ 17:57:51.815 | triage        | requested      | queued      | {}
+ 17:57:51.825 | reporting     | requested      | queued      | {}
+ 17:57:52.153 | triage        | requested      | running     | {}
+ 17:57:52.635 | triage        | unavailable    | unavailable | {}
+ 17:57:52.643 | reporting     | requested      | running     | {}
+ 17:57:53.103 | reporting     | unavailable    | unavailable | {}
+(11 rows)
+
+
+--- outbox rows of 9c1593c3-95a5-41d8-ad3c-e0f1ae59cf13
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  |                 |            | 2026-12-19 17:57:51.83153+00  | 2026-12-19 17:57:46.715766+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-19 17:57:53.105802+00 | 2026-12-19 17:57:47.340504+00
+ agent.triage.requested.v1     |        0 |            |                  |                 |            | 2026-12-19 17:57:52.637871+00 | 2026-12-19 17:57:47.340504+00
+(3 rows)
+
+CHECK PASS  AC10 triage and run-report events both published by PublishOutbox  [expected: 2|2 | actual: 2|2]
+CHECK PASS  AC10 triage and reporting activity events exist  [expected: t | actual: t]
+CHECK PASS  AC10 these events are not claimed through the dispatch columns  [expected: 0 | actual: 0]
+
+### worker logs reach ClickHouse (logs.app_logs), service auto-at-job-worker (renamed in phase 5)
+waiting 20 s for fluent-bit to flush...
+--- services seen in the last 6 h
+   ┌─service───────────────────┬─lines─┬───────────────────first─┬────────────────────last─┐
+1. │ auto-at-playwright-worker │   223 │ 2026-12-19 14:12:16.641 │ 2026-12-19 17:57:50.973 │
+2. │ auto-at-control-plane     │   170 │ 2026-12-19 14:12:22.527 │ 2026-12-19 17:57:46.753 │
+3. │ auto-at-temporal-worker   │   125 │ 2026-12-19 12:55:24.368 │ 2026-12-19 17:23:16.466 │
+4. │ auto-at-job-worker        │    64 │ 2026-12-19 17:50:39.090 │ 2026-12-19 17:57:53.105 │
+   └───────────────────────────┴───────┴─────────────────────────┴─────────────────────────┘
+--- events of the worker in the last 30 minutes
+   ┌─event────────────────────────┬─level───┬─lines─┬────────────────────last─┐
+1. │ application.reporting_events │ info    │    22 │ 2026-12-19 17:57:53.105 │
+2. │ workflow.outbox.published    │ info    │    17 │ 2026-12-19 17:57:36.489 │
+3. │ artifact.retention.completed │ info    │     8 │ 2026-12-19 17:57:07.330 │
+4. │ run.retry                    │ warning │     6 │ 2026-12-19 17:57:38.208 │
+5. │ run.dispatch.errored         │ warning │     4 │ 2026-12-19 17:54:42.299 │
+6. │ run.dispatch.rejected        │ warning │     4 │ 2026-12-19 17:57:38.214 │
+7. │ run.cancellation.requested   │ info    │     2 │ 2026-12-19 17:55:13.290 │
+8. │ run.dispatch.gave_up         │ warning │     1 │ 2026-12-19 17:53:48.330 │
+   └──────────────────────────────┴─────────┴───────┴─────────────────────────┘
+CHECK PASS  AC10 worker log lines of the last 10 minutes are in ClickHouse (> 0)  [expected: t | actual: t]
+INFO        worker lines in the last 10 min: 64
+--- the AC4 retry run in ClickHouse: 6269322b-ab41-49cc-b7ef-f4dcbf22a094
+   ┌──────────────────────ts─┬─level───┬─event────────────────┬─message────────────────────────────────────────────────────┐
+1. │ 2026-12-19 17:53:31.269 │ warning │ run.retry            │ Retrying the run dispatch after an infrastructure failure. │
+2. │ 2026-12-19 17:53:38.314 │ warning │ run.retry            │ Retrying the run dispatch after an infrastructure failure. │
+3. │ 2026-12-19 17:53:48.330 │ warning │ run.dispatch.gave_up │ The run dispatch ran out of attempts or time.              │
+4. │ 2026-12-19 17:53:48.345 │ warning │ run.dispatch.errored │ The run ended errored before any runner verdict.           │
+   └─────────────────────────┴─────────┴──────────────────────┴────────────────────────────────────────────────────────────┘
+CHECK PASS  AC10 run.retry lines of the AC4 run (attempts 2 and 3) are in ClickHouse  [expected: 2 | actual: 2]
+
+### live vision v4 session: preconditions only (this script does not drive an interactive session)
+INFO        claude-bridge / task-target / playwright-worker: running / running / running
+INFO        VISION_TRACE_V4_ENABLED / VISION_AGENT_LOOP_ENABLED in the worker: true / true
+
+--- vision events seen by the lane since the rebuild (informational)
+              event_type               | total | unpublished 
+---------------------------------------+-------+-------------
+ agent.checklist_analysis.requested.v1 |    40 |           0
+ agent.test_generation.requested.v1    |    16 |           0
+ agent.visual_exploration.requested.v1 |   701 |           0
+(3 rows)
+
+INFO        VISION v4: PRECONDITIONS MET - drive one session by hand (dashboard Vision) and send the session id; the ClickHouse query for it: SELECT ts,event FROM logs.app_logs WHERE session_id='<id>' ORDER BY ts

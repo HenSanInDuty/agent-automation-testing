@@ -1,0 +1,116 @@
+=== ac4  host 2026-12-19T14:35:26Z  db now 2026-12-19 14:35:26.460508+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 23 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 20 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up 47 seconds
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 24 seconds ago
+spool-init          exited    Exited (0) 24 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up 31 seconds
+### stop playwright-worker, create a run: 3 attempts, backoff 1 s then 2 s
+ Container auto-at-ui-playwright-worker-1 Stopping 
+ Container auto-at-ui-playwright-worker-1 Stopped 
+run: 4bea0db6-39f1-40a8-9bd2-73c0f393d5ac (created at db now 2026-12-19 14:35:27.674884+00)
+
+--- test_runs row of 4bea0db6-39f1-40a8-9bd2-73c0f393d5ac
+ status  | version |          created_at          | result_status | summary 
+---------+---------+------------------------------+---------------+---------
+ errored |       2 | 2026-12-19 14:35:27.30405+00 |               | 
+(1 row)
+
+
+--- activity events of 4bea0db6-39f1-40a8-9bd2-73c0f393d5ac
+      t       |    source     |     stage      | status  |               metadata                
+--------------+---------------+----------------+---------+---------------------------------------
+ 14:35:27.312 | control_plane | run.created    | queued  | {}
+ 14:35:27.318 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:35:27.320 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:35:27.765 | workflow      | dispatch       | running | {"attempt": 1}
+ 14:35:33.816 | workflow      | dispatch       | running | {"attempt": 2}
+ 14:35:40.854 | workflow      | dispatch       | running | {"attempt": 3}
+ 14:35:45.864 | workflow      | dispatch       | errored | {"reason_code": "runner_unavailable"}
+(7 rows)
+
+
+--- outbox rows of 4bea0db6-39f1-40a8-9bd2-73c0f393d5ac
+      event_type       | attempts | claimed_by | lease_expires_at |        next_attempt_at        |       last_error       |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-------------------------------+------------------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        3 |            |                  | 2026-12-19 14:35:40.824406+00 | RunnerUnavailableError | 2026-12-19 14:35:45.864817+00 | 2026-12-19 14:35:27.298343+00
+(1 row)
+
+
+--- gaps between the dispatch/running events (seconds)
+ attempt |      at      | gap  
+---------+--------------+------
+ 1       | 14:35:27.765 |     
+ 2       | 14:35:33.816 | 6.05
+ 3       | 14:35:40.854 | 7.04
+(3 rows)
+
+
+--- docker compose logs temporal-worker | grep 4bea0db6-39f1-40a8-9bd2-73c0f393d5ac | grep -E 'run.retry|run.dispatch'
+{"timestamp":"2026-12-19T14:35:33.813781+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.retry","message":"Retrying the run dispatch after an infrastructure failure.","correlation_id":"e085a70e-b45b-45fe-82f8-13498aa84b0b","run_id":"4bea0db6-39f1-40a8-9bd2-73c0f393d5ac","attempt":2}
+{"timestamp":"2026-12-19T14:35:40.852084+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.retry","message":"Retrying the run dispatch after an infrastructure failure.","correlation_id":"e085a70e-b45b-45fe-82f8-13498aa84b0b","run_id":"4bea0db6-39f1-40a8-9bd2-73c0f393d5ac","attempt":3}
+{"timestamp":"2026-12-19T14:35:45.864356+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.dispatch.gave_up","message":"The run dispatch ran out of attempts or time.","run_id":"4bea0db6-39f1-40a8-9bd2-73c0f393d5ac","attempt":3,"error_type":"RunnerUnavailableError"}
+{"timestamp":"2026-12-19T14:35:45.876634+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.dispatch.errored","message":"The run ended errored before any runner verdict.","run_id":"4bea0db6-39f1-40a8-9bd2-73c0f393d5ac","reason_code":"runner_unavailable"}
+CHECK PASS  AC4 exactly 3 dispatch/running events  [expected: 3 | actual: 3]
+CHECK PASS  AC4 each carries metadata.attempt 1,2,3 (each committed on its own, kept after the failure)  [expected: 1,2,3 | actual: 1,2,3]
+INFO        gap attempt1 -> attempt2 (backoff 1 s + poll up to 1 s + attempt time): 6.05 s
+INFO        gap attempt2 -> attempt3 (backoff 2 s + poll up to 1 s + attempt time): 7.04 s
+INFO        attempt time T of a stopped runner (attempt 3 start -> gave up): 5.01 s
+CHECK PASS  AC4 gap 1 >= T + backoff 1 s - 0.5 s (no early retry)  [expected: t | actual: t]
+CHECK PASS  AC4 gap 2 >= T + backoff 2 s - 0.5 s (no early retry)  [expected: t | actual: t]
+INFO        attempt 3 start minus next_attempt_at (poll lag): 0.03 s
+CHECK PASS  AC4 attempt 3 claimed within 1.5 s after next_attempt_at  [expected: t | actual: t]
+CHECK PASS  AC4 outbox attempts = 3  [expected: 3 | actual: 3]
+CHECK PASS  AC4 outbox last_error = RunnerUnavailableError  [expected: RunnerUnavailableError | actual: RunnerUnavailableError]
+CHECK PASS  AC4 outbox published_at set, no lease left  [expected: true|| | actual: true||]
+CHECK PASS  AC4 run errored, no invented result  [expected: errored|true | actual: errored|true]
+CHECK PASS  AC4 dispatch/errored event with reason runner_unavailable (exactly one)  [expected: 1|runner_unavailable | actual: 1|runner_unavailable]
+CHECK PASS  AC4 no completed event  [expected: 0 | actual: 0]
+
+### start playwright-worker again and prove a runner verdict of 'failed' is never retried
+ Container auto-at-ui-playwright-worker-1 Starting 
+ Container auto-at-ui-playwright-worker-1 Started 
+CHECK PASS  playwright-worker reachable again  [expected: ok | actual: ok]
+
+--- test_runs row of e16c9cec-88ff-4ae3-a24f-64d47da0dbd2
+ status | version |          created_at           | result_status |              summary              
+--------+---------+-------------------------------+---------------+-----------------------------------
+ failed |       2 | 2026-12-19 14:35:56.873492+00 | failed        | Browser step failed: expect_text.
+(1 row)
+
+
+--- activity events of e16c9cec-88ff-4ae3-a24f-64d47da0dbd2
+      t       |    source     |     stage      | status  |     metadata      
+--------------+---------------+----------------+---------+-------------------
+ 14:35:56.882 | control_plane | run.created    | queued  | {}
+ 14:35:56.886 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:35:56.888 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:35:56.965 | workflow      | dispatch       | running | {"attempt": 1}
+ 14:36:01.109 | workflow      | completed      | failed  | {}
+ 14:36:01.127 | triage        | requested      | queued  | {}
+ 14:36:01.137 | reporting     | requested      | queued  | {}
+(7 rows)
+
+
+--- outbox rows of e16c9cec-88ff-4ae3-a24f-64d47da0dbd2
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  |                 |            | 2026-12-19 14:36:01.142262+00 | 2026-12-19 14:35:56.867066+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            |                               | 2026-12-19 14:35:56.972208+00
+ agent.triage.requested.v1     |        0 |            |                  |                 |            |                               | 2026-12-19 14:35:56.972208+00
+(3 rows)
+
+CHECK PASS  AC4 runner failed verdict: run status failed  [expected: failed | actual: failed]
+CHECK PASS  AC4 runner failed verdict: attempts = 1, no last_error  [expected: 1| | actual: 1|]
+CHECK PASS  AC4 runner failed verdict: one dispatch/running event  [expected: 1 | actual: 1]
+CHECK PASS  playwright-worker left running  [expected: running | actual: running]

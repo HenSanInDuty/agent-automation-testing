@@ -1,0 +1,163 @@
+=== ac6  host 2026-12-19T17:54:21Z  db now 2026-12-19 17:54:21.499357+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 1 second ago
+benchmark-target    running   Up 2 hours
+claude-bridge       running   Up 2 hours
+clickhouse          running   Up 2 hours (healthy)
+control-plane       running   Up 3 minutes (healthy)
+dashboard           running   Up 2 hours
+fluent-bit          running   Up 2 hours
+job-worker          running   Up 8 seconds
+playwright-worker   running   Up 26 seconds
+postgres            running   Up 2 hours (healthy)
+redis               running   Up 2 hours (healthy)
+rustfs              running   Up 2 hours
+rustfs-init         exited    Exited (0) 1 second ago
+spool-init          exited    Exited (0) 1 second ago
+task-target         running   Up 2 hours
+### four runs created with the worker stopped; two with an old requested_at, two without one
+ Container auto-at-ui-job-worker-1 Stopping 
+ Container auto-at-ui-job-worker-1 Stopped 
+A (requested_at 1201 s old at claim) = 2aecfc4d-d936-4f4f-92ca-a9f54fa31c74
+B (requested_at 1198 s old at claim)  = 5a62b80e-1a09-4842-9409-14a1cebfc4f5
+C (no requested_at, created_at 1201 s old) = 328763d2-33c9-499f-b413-9893e36c6e69
+D (no requested_at, created_at 1198 s old)  = f5b6a3f7-bc08-4845-b536-9efc69ebaf1d
+hold all four far in the future so the worker cannot take them before they are aged
+ Container auto-at-ui-job-worker-1 Starting 
+ Container auto-at-ui-job-worker-1 Started 
+waiting for the worker to be polling...
+CHECK PASS  worker running  [expected: running | actual: running]
+age them relative to the moment they become due (now + 4 s), in one transaction
+
+--- test_runs row of 2aecfc4d-d936-4f4f-92ca-a9f54fa31c74
+ status  | version |          created_at           | result_status | summary 
+---------+---------+-------------------------------+---------------+---------
+ errored |       2 | 2026-12-19 17:54:22.344698+00 |               | 
+(1 row)
+
+
+--- activity events of 2aecfc4d-d936-4f4f-92ca-a9f54fa31c74
+      t       |    source     |     stage      | status  |                   metadata                    
+--------------+---------------+----------------+---------+-----------------------------------------------
+ 17:54:22.352 | control_plane | run.created    | queued  | {}
+ 17:54:22.358 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 17:54:22.360 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 17:54:42.291 | workflow      | dispatch       | errored | {"reason_code": "dispatch_deadline_exceeded"}
+(4 rows)
+
+
+--- outbox rows of 2aecfc4d-d936-4f4f-92ca-a9f54fa31c74
+      event_type       | attempts | claimed_by | lease_expires_at |        next_attempt_at        | last_error |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-------------------------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        1 |            |                  | 2026-12-19 17:54:41.448486+00 |            | 2026-12-19 17:54:42.291347+00 | 2026-12-19 17:54:22.334949+00
+(1 row)
+
+
+--- test_runs row of 5a62b80e-1a09-4842-9409-14a1cebfc4f5
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 17:54:22.687045+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of 5a62b80e-1a09-4842-9409-14a1cebfc4f5
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 17:54:22.695 | control_plane | run.created    | queued      | {}
+ 17:54:22.699 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 17:54:22.700 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 17:54:42.312 | workflow      | dispatch       | running     | {"attempt": 1}
+ 17:54:44.089 | workflow      | completed      | passed      | {}
+ 17:54:44.100 | reporting     | requested      | queued      | {}
+ 17:54:44.773 | reporting     | requested      | running     | {}
+ 17:54:45.162 | reporting     | unavailable    | unavailable | {}
+(8 rows)
+
+
+--- outbox rows of 5a62b80e-1a09-4842-9409-14a1cebfc4f5
+          event_type           | attempts | claimed_by | lease_expires_at |        next_attempt_at        | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-------------------------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  | 2026-12-19 17:54:41.448486+00 |            | 2026-12-19 17:54:44.104568+00 | 2026-12-19 17:54:22.680887+00
+ agent.run_report.requested.v1 |        0 |            |                  |                               |            | 2026-12-19 17:54:45.164444+00 | 2026-12-19 17:54:42.318231+00
+(2 rows)
+
+
+--- test_runs row of 328763d2-33c9-499f-b413-9893e36c6e69
+ status  | version |          created_at          | result_status | summary 
+---------+---------+------------------------------+---------------+---------
+ errored |       2 | 2026-12-19 17:54:23.06857+00 |               | 
+(1 row)
+
+
+--- activity events of 328763d2-33c9-499f-b413-9893e36c6e69
+      t       |    source     |     stage      | status  |                   metadata                    
+--------------+---------------+----------------+---------+-----------------------------------------------
+ 17:54:23.076 | control_plane | run.created    | queued  | {}
+ 17:54:23.083 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 17:54:23.085 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 17:54:42.260 | workflow      | dispatch       | errored | {"reason_code": "dispatch_deadline_exceeded"}
+(4 rows)
+
+
+--- outbox rows of 328763d2-33c9-499f-b413-9893e36c6e69
+      event_type       | attempts | claimed_by | lease_expires_at |        next_attempt_at        | last_error |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-------------------------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        1 |            |                  | 2026-12-19 17:54:41.448486+00 |            | 2026-12-19 17:54:42.260591+00 | 2026-12-19 17:34:40.448486+00
+(1 row)
+
+
+--- test_runs row of f5b6a3f7-bc08-4845-b536-9efc69ebaf1d
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 17:54:23.445007+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of f5b6a3f7-bc08-4845-b536-9efc69ebaf1d
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 17:54:23.451 | control_plane | run.created    | queued      | {}
+ 17:54:23.457 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 17:54:23.459 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 17:54:42.270 | workflow      | dispatch       | running     | {"attempt": 1}
+ 17:54:44.053 | workflow      | completed      | passed      | {}
+ 17:54:44.074 | reporting     | requested      | queued      | {}
+ 17:54:44.332 | reporting     | requested      | running     | {}
+ 17:54:44.764 | reporting     | unavailable    | unavailable | {}
+(8 rows)
+
+
+--- outbox rows of f5b6a3f7-bc08-4845-b536-9efc69ebaf1d
+          event_type           | attempts | claimed_by | lease_expires_at |        next_attempt_at        | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-------------------------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  | 2026-12-19 17:54:41.448486+00 |            | 2026-12-19 17:54:44.078745+00 | 2026-12-19 17:34:43.448486+00
+ agent.run_report.requested.v1 |        0 |            |                  |                               |            | 2026-12-19 17:54:44.766684+00 | 2026-12-19 17:54:42.280107+00
+(2 rows)
+
+
+--- age of the run at the moment it was taken (outbox published_at - mark) and at dispatch
+                 run                  | has_requested_at | age_at_publish | age_at_dispatch 
+--------------------------------------+------------------+----------------+-----------------
+ 2aecfc4d-d936-4f4f-92ca-a9f54fa31c74 | t                |         1201.8 |                
+ 328763d2-33c9-499f-b413-9893e36c6e69 | f                |         1201.8 |                
+ 5a62b80e-1a09-4842-9409-14a1cebfc4f5 | t                |         1200.7 |          1198.9
+ f5b6a3f7-bc08-4845-b536-9efc69ebaf1d | f                |         1200.6 |          1198.8
+(4 rows)
+
+CHECK PASS  AC6 past deadline (2aecfc4d-d936-4f4f-92ca-a9f54fa31c74): run errored, no result  [expected: errored|true | actual: errored|true]
+CHECK PASS  AC6 past deadline (2aecfc4d-d936-4f4f-92ca-a9f54fa31c74): reason dispatch_deadline_exceeded (one event)  [expected: 1|dispatch_deadline_exceeded | actual: 1|dispatch_deadline_exceeded]
+CHECK PASS  AC6 past deadline (2aecfc4d-d936-4f4f-92ca-a9f54fa31c74): never sent (no dispatch/running, no completed)  [expected: 0|0 | actual: 0|0]
+CHECK PASS  AC6 past deadline (2aecfc4d-d936-4f4f-92ca-a9f54fa31c74): outbox finished (published_at set, attempts 1)  [expected: true|1 | actual: true|1]
+CHECK PASS  AC6 past deadline (2aecfc4d-d936-4f4f-92ca-a9f54fa31c74): Playwright never saw it  [expected: 0 | actual: 0]
+CHECK PASS  AC6 past deadline (328763d2-33c9-499f-b413-9893e36c6e69): run errored, no result  [expected: errored|true | actual: errored|true]
+CHECK PASS  AC6 past deadline (328763d2-33c9-499f-b413-9893e36c6e69): reason dispatch_deadline_exceeded (one event)  [expected: 1|dispatch_deadline_exceeded | actual: 1|dispatch_deadline_exceeded]
+CHECK PASS  AC6 past deadline (328763d2-33c9-499f-b413-9893e36c6e69): never sent (no dispatch/running, no completed)  [expected: 0|0 | actual: 0|0]
+CHECK PASS  AC6 past deadline (328763d2-33c9-499f-b413-9893e36c6e69): outbox finished (published_at set, attempts 1)  [expected: true|1 | actual: true|1]
+CHECK PASS  AC6 past deadline (328763d2-33c9-499f-b413-9893e36c6e69): Playwright never saw it  [expected: 0 | actual: 0]
+CHECK PASS  AC6 just inside the deadline (5a62b80e-1a09-4842-9409-14a1cebfc4f5): still sent and finished  [expected: passed | actual: passed]
+CHECK PASS  AC6 just inside the deadline (5a62b80e-1a09-4842-9409-14a1cebfc4f5): dispatch/running + completed present  [expected: 1|1 | actual: 1|1]
+CHECK PASS  AC6 just inside the deadline (5a62b80e-1a09-4842-9409-14a1cebfc4f5): age at dispatch under 1200 s  [expected: t | actual: t]
+CHECK PASS  AC6 just inside the deadline (f5b6a3f7-bc08-4845-b536-9efc69ebaf1d): still sent and finished  [expected: passed | actual: passed]
+CHECK PASS  AC6 just inside the deadline (f5b6a3f7-bc08-4845-b536-9efc69ebaf1d): dispatch/running + completed present  [expected: 1|1 | actual: 1|1]
+CHECK PASS  AC6 just inside the deadline (f5b6a3f7-bc08-4845-b536-9efc69ebaf1d): age at dispatch under 1200 s  [expected: t | actual: t]
+INFO        boundary: AC says 1199 s still sent and 1201 s not; the inside run is aged to 1198 s at the moment it becomes due so the 1 s poll cannot push it over 1200 s (override with INSIDE_AGE=1199 and read age_at_dispatch)

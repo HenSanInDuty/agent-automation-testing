@@ -1,0 +1,52 @@
+........................................................................ [  8%]
+...s.....ss............ssssssssssssssss................................. [ 17%]
+.....................................s.....................s............ [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 43%]
+........................................................................ [ 52%]
+........................................................................ [ 61%]
+........................................x............................... [ 70%]
+........................................................................ [ 78%]
+....................................x................................... [ 87%]
+........................................................................ [ 96%]
+..............................                                           [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+packages\contracts\src\auto_at\contracts\generation.py:167
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\generation.py:167: PytestCollectionWarning: cannot collect test class 'TestGenerationPlanningRequest' because it has a __init__ constructor (from: tests/test_generation_planner.py)
+    class TestGenerationPlanningRequest(BaseModel):
+
+tests/test_codex_bridge_end_to_end.py: 2 warnings
+tests/test_codex_bridge_migrations.py: 2 warnings
+tests/test_codex_bridge_repository.py: 13 warnings
+tests/test_codex_exploration_integration.py: 9 warnings
+tests/test_codex_generation_reservation.py: 1 warning
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+tests/test_qa_p08_agent_task_trace.py::test_p08_hash_changes_on_each_single_field_and_tamper_is_detected
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\pydantic\main.py:475: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='project_id', input_value='ce859336-4f6b-419c-b516-27bac97f8c83', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `uuid` - serialized value may not be as expected [field_name='session_id', input_value='e8cbf755-686f-46a0-bb9d-97718293d8fb', input_type=str])
+    PydanticSerializationUnexpectedValue(Expected `AgentTaskAssessmentCopy` - serialized value may not be as expected [field_name='task_assessment', input_value={'schema_version': 'v1', ..., 'verified_text': None}, input_type=dict])
+    PydanticSerializationUnexpectedValue(Expected `tuple[AgentTaskTraceStep, ...]` - serialized value may not be as expected [field_name='steps', input_value=[{'step_index': 1, 'opera...al_change': 'changed'}}], input_type=list])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_codex_bridge_benchmark.py:59: run in offline harness image
+SKIPPED [2] tests\test_codex_bridge_benchmark.py:145: run in offline harness image
+SKIPPED [13] tests\test_codex_bridge_process.py:76: bridge process runs in the Linux container
+SKIPPED [2] tests\test_codex_bridge_process.py:129: bridge process runs in the Linux container
+SKIPPED [1] tests\test_codex_bridge_process.py:154: bridge process runs in the Linux container
+SKIPPED [1] tests\test_codex_bridge_service.py:210: Linux Compose producer flock contention
+SKIPPED [1] tests\test_codex_bridge_spool.py:240: symlink adversary checked in Linux image
+799 passed, 21 skipped, 2 xfailed, 31 warnings in 378.00s (0:06:18)
+exit=0

@@ -1,0 +1,28 @@
+$ docker compose config -q
+exit=0
+--- services
+artifact-init
+benchmark-target
+claude-bridge
+clickhouse
+control-plane
+dashboard
+fluent-bit
+job-worker
+playwright-worker
+postgres
+redis
+rustfs
+rustfs-init
+spool-init
+task-target
+--- volumes
+clickhouse-data
+codex-jobs
+execution-artifacts
+fluent-bit-buffer
+postgres-data
+redis-data
+rustfs-data
+--- containers/volumes named temporal*
+auto-at-ui-temporal-worker

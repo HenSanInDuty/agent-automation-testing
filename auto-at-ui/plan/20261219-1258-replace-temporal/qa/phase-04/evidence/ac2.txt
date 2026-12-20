@@ -1,0 +1,131 @@
+=== ac2  host 2026-12-19T14:29:37Z  db now 2026-12-19 14:29:37.775596+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 5 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 14 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up 9 hours
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 5 seconds ago
+spool-init          exited    Exited (0) 5 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up 14 minutes
+fast run: 1d0fcd67-4a61-40c4-a859-8dadab01a600
+baseline-pass run: fd5e1fb9-681d-4265-aaa7-5cdafee71b69  baseline-fail run: 5c51083d-45df-4bd6-ad18-f1b5046c1245
+
+--- test_runs row of 1d0fcd67-4a61-40c4-a859-8dadab01a600
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 14:29:38.293425+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of 1d0fcd67-4a61-40c4-a859-8dadab01a600
+      t       |    source     |     stage      | status  |     metadata      
+--------------+---------------+----------------+---------+-------------------
+ 14:29:38.319 | control_plane | run.created    | queued  | {}
+ 14:29:38.328 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:29:38.331 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:29:38.544 | workflow      | dispatch       | running | {"attempt": 1}
+ 14:29:40.064 | workflow      | completed      | passed  | {}
+ 14:29:40.072 | reporting     | requested      | queued  | {}
+(6 rows)
+
+
+--- outbox rows of 1d0fcd67-4a61-40c4-a859-8dadab01a600
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  |                 |            | 2026-12-19 14:29:40.078609+00 | 2026-12-19 14:29:38.28585+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            |                               | 2026-12-19 14:29:38.548366+00
+(2 rows)
+
+
+--- test_runs row of fd5e1fb9-681d-4265-aaa7-5cdafee71b69
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 14:29:40.338885+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of fd5e1fb9-681d-4265-aaa7-5cdafee71b69
+      t       |    source     |     stage      | status  |     metadata      
+--------------+---------------+----------------+---------+-------------------
+ 14:29:40.350 | control_plane | run.created    | queued  | {}
+ 14:29:40.357 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:29:40.360 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:29:40.619 | workflow      | dispatch       | running | {"attempt": 1}
+ 14:29:41.921 | workflow      | completed      | passed  | {}
+ 14:29:41.932 | reporting     | requested      | queued  | {}
+(6 rows)
+
+
+--- outbox rows of fd5e1fb9-681d-4265-aaa7-5cdafee71b69
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  |                 |            | 2026-12-19 14:29:41.936806+00 | 2026-12-19 14:29:40.333877+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            |                               | 2026-12-19 14:29:40.624268+00
+(2 rows)
+
+
+--- test_runs row of 5c51083d-45df-4bd6-ad18-f1b5046c1245
+ status | version |          created_at           | result_status |              summary              
+--------+---------+-------------------------------+---------------+-----------------------------------
+ failed |       2 | 2026-12-19 14:29:40.657942+00 | failed        | Browser step failed: expect_text.
+(1 row)
+
+
+--- activity events of 5c51083d-45df-4bd6-ad18-f1b5046c1245
+      t       |    source     |     stage      | status  |     metadata      
+--------------+---------------+----------------+---------+-------------------
+ 14:29:40.669 | control_plane | run.created    | queued  | {}
+ 14:29:40.675 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:29:40.678 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:29:41.096 | workflow      | dispatch       | running | {"attempt": 1}
+ 14:29:45.698 | workflow      | completed      | failed  | {}
+ 14:29:45.707 | triage        | requested      | queued  | {}
+ 14:29:45.716 | reporting     | requested      | queued  | {}
+(7 rows)
+
+
+--- outbox rows of 5c51083d-45df-4bd6-ad18-f1b5046c1245
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at         |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+------------------------------+-------------------------------
+ test.run.requested.v1         |        1 |            |                  |                 |            | 2026-12-19 14:29:45.72092+00 | 2026-12-19 14:29:40.652198+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            |                              | 2026-12-19 14:29:41.100589+00
+ agent.triage.requested.v1     |        0 |            |                  |                 |            |                              | 2026-12-19 14:29:41.100589+00
+(3 rows)
+
+
+--- elapsed seconds, run created -> completed event
+                  id                  | secs 
+--------------------------------------+------
+ fd5e1fb9-681d-4265-aaa7-5cdafee71b69 | 1.58
+ 5c51083d-45df-4bd6-ad18-f1b5046c1245 | 5.04
+ 1d0fcd67-4a61-40c4-a859-8dadab01a600 | 1.77
+(3 rows)
+
+
+### fast run (threshold: terminal in under 10 s)
+CHECK PASS  AC2 fast run status  [expected: passed | actual: passed]
+CHECK PASS  AC2 fast run created -> completed under 10 s  [expected: t | actual: t]
+CHECK PASS  AC2 fast run outbox attempts  [expected: 1 | actual: 1]
+CHECK PASS  AC2 fast run published_at set  [expected: t | actual: t]
+CHECK PASS  AC2 fast run no lease left  [expected: | | actual: |]
+CHECK PASS  AC2 fast run one dispatch/running event with attempt 1  [expected: 1|1 | actual: 1|1]
+CHECK PASS  AC2 fast run one completed event (source workflow)  [expected: 1|workflow | actual: 1|workflow]
+
+### same verdict and workflow event sequence as the Temporal baseline (reports/phase-01/verdict-baseline.md)
+CHECK PASS  AC2 baseline-pass status  [expected: passed | actual: passed]
+CHECK PASS  AC2 baseline-pass summary  [expected: All configured browser steps passed. | actual: All configured browser steps passed.]
+CHECK PASS  AC2 baseline-pass workflow events  [expected: workflow:dispatch:running,workflow:completed:passed | actual: workflow:dispatch:running,workflow:completed:passed]
+CHECK PASS  AC2 baseline-fail status  [expected: failed | actual: failed]
+CHECK PASS  AC2 baseline-fail summary  [expected: Browser step failed: expect_text. | actual: Browser step failed: expect_text.]
+CHECK PASS  AC2 baseline-fail workflow events  [expected: workflow:dispatch:running,workflow:completed:failed | actual: workflow:dispatch:running,workflow:completed:failed]
+CHECK PASS  AC2 baseline runs outbox attempts  [expected: 1,1 | actual: 1,1]
+INFO        baseline runtimes: pass 06:36:55 -> 06:37:08 (~13.4 s runner, cold start), fail ~5.1 s; the new stack numbers are in the elapsed table above
+INFO        summary text of the dispatch event changed on purpose: baseline: 'Durable workflow dispatched the browser run.'; now: 'The run dispatcher sent the browser run.' (source/stage/status are what must match)

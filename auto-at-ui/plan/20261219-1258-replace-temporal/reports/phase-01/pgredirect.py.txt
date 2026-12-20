@@ -1,0 +1,9 @@
+"""pytest plugin (outside the repo): Windows excludes host port 55437, so rewrite it to 55800 where pgproxy.py listens."""
+import sqlalchemy, sqlalchemy.engine
+_orig = sqlalchemy.create_engine
+def _create_engine(url, *a, **kw):
+    if isinstance(url, str):
+        url = url.replace(":55437/", ":55800/")
+    return _orig(url, *a, **kw)
+sqlalchemy.create_engine = _create_engine
+sqlalchemy.engine.create_engine = _create_engine

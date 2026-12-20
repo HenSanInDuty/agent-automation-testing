@@ -1,0 +1,1098 @@
+.FF............F....F..F................................................ [ 87%]
+..........                                                               [100%]
+================================== FAILURES ===================================
+_ test_undispatched_popup_close_observes_same_child_before_new_close[persistent] _
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_dcff1add8cc94c22905848f78b086be8)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-e6TOkc', 'target': 'http://127.0.0.1:53485', 'worker': 'http://127.0.0.1:53486'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019E293ADF70>
+variant = 'persistent'
+
+    @pytest.mark.parametrize("variant", [
+        "hydrate", "persistent", "legacy", "unknown", "page_changed", "state_limit", "hop_limit",
+        "refresh_dispatch_once", "refresh_dispatch_persistent", "refresh_dispatch_legacy",
+        "refresh_dispatch_unknown", "refresh_dispatch_page_changed", "refresh_dispatch_missing_frame",
+        "refresh_dispatch_state_limit", "refresh_dispatch_hop_limit",
+        "prepare_once", "prepare_persistent", "prepare_legacy", "prepare_unknown",
+        "prepare_page_changed", "prepare_state_limit", "prepare_hop_limit",
+    ])
+    def test_undispatched_popup_close_observes_same_child_before_new_close(
+        codex_database, live_browser_worker, monkeypatch, variant,
+    ):
+        target = live_browser_worker["target"] + "/close-race"
+        policy = codex_policy(max_requests_per_minute=10_000, max_steps=5)
+        factory, scope, uow, _, _ = database_tests.seed(codex_database, target=target, policy=policy)
+        with factory.begin() as db:
+            row = db.get(VisualExplorationSessionModel, scope.session_id)
+            row.max_states, row.max_hops, row.step_timeout_seconds = 20, 10, 60
+            db.add(ProjectExecutionPolicyModel(
+                project_id=scope.project_id, tenant_id=scope.tenant_id,
+                allowed_origins=[live_browser_worker["target"]],
+                vision_max_states=20, vision_max_hops=10,
+            ))
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id, AGENT_RUNTIME_CONFIG_KEY, {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr("application.vision_trace_events.decrypt_visual_intent",
+                            lambda *_: "Check all buttons")
+    
+        class Planner:
+            async def propose(self, **kwargs):
+                await kwargs["budget"].reserve(evidence_bytes=100)
+                bound = kwargs["bound"]
+                output = parse_codex_output(json.dumps({"outcome": "candidates", "candidates": [
+                    {"kind": "click", "element_id": element.element_id, "confidence": .9,
+                     "expected_outcome": "Check synthetic button"}
+                    for element in bound.observation.elements
+                ]}).encode())
+                return validate_candidates(output, bound, stage="dom", max_candidates=10)
+    
+        injected, refresh_injected, requests = [], [], []
+    
+        class Worker(HttpVisualWorker):
+            async def prepare(self, request):
+                requests.append(request)
+                prepare_race = (variant.startswith("prepare_")
+                                and request.action.kind == "close_popup"
+                                and (not injected or variant == "prepare_persistent"))
+                if prepare_race:
+                    async with httpx.AsyncClient() as probe:
+                        armed = await probe.get(
+                            live_browser_worker["worker"] + "/fixture-arm-close-prepare",
+                        )
+                        armed.raise_for_status()
+                result = await super().prepare(request)
+                if prepare_race:
+                    injected.append(request.operation_id)
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_changed_during_prepare"
+                    assert result.dispatch_started is False and result.failure_stage == "prepare"
+                    assert result.operation.actual_before_frame_id
+                    assert result.operation.actual_after_frame_id is None
+                    assert result.operation.after_unavailable_reason == "action_not_executed"
+                    if variant in {"prepare_state_limit", "prepare_hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "prepare_state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "prepare_legacy":
+                        result = result.model_copy(update={"dispatch_started": None,
+                                                           "failure_stage": None})
+                    if variant == "prepare_unknown":
+                        result = result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "prepare_page_changed":
+                        result = result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"before_page_id": uuid4()},
+                        )})
+                    return result
+                if (request.action.kind == "close_popup" and result.operation.status == "prepared"
+                        and (not injected or variant == "persistent")):
+                    injected.append(request.operation_id)
+                    mutate = True
+                elif (request.refresh_observation and result.operation.status == "prepared"
+                      and variant.startswith("refresh_dispatch_")
+                      and (not refresh_injected or variant == "refresh_dispatch_persistent")):
+                    refresh_injected.append(request.operation_id)
+                    mutate = True
+                else:
+                    mutate = False
+                if mutate:
+                    async with httpx.AsyncClient() as probe:
+                        await probe.get(live_browser_worker["target"] + "/close-race-release")
+                        for _ in range(100):
+                            visits = (await probe.get(
+                                live_browser_worker["worker"] + "/fixture-visits",
+                            )).json()
+                            if visits.get("/close-race-applied/" + str(
+                                len(injected) + len(refresh_injected),
+                            )):
+                                break
+                            await asyncio.sleep(.03)
+                        else:
+                            pytest.fail("popup close barrier not reached")
+                return result
+    
+            async def execute(self, request):
+                result = await super().execute(request)
+                if request.operation_id in refresh_injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    assert result.operation.actual_after_frame_id
+                    if variant.endswith("_state_limit") or variant.endswith("_hop_limit"):
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant.endswith("_state_limit"):
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "refresh_dispatch_legacy":
+                        return result.model_copy(update={
+                            "dispatch_started": None, "failure_stage": None,
+                        })
+                    if variant == "refresh_dispatch_unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "refresh_dispatch_page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                    if variant == "refresh_dispatch_missing_frame":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"actual_after_frame_id": None},
+                        )})
+                if request.operation_id in injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    if variant in {"state_limit", "hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "legacy":
+                        return result.model_copy(update={"dispatch_started": None,
+                                                         "failure_stage": None})
+                    if variant == "unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "failure_stage": None, "operation": result.operation.model_copy(update={
+                                "status": "unknown", "outcome_code": "worker_response_lost",
+                            })})
+                    if variant == "page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                return result
+    
+        async def scenario():
+            settings = Settings(_env_file=None, vision_worker_secret="integration-fixture-only")
+            async with httpx.AsyncClient(timeout=20) as client:
+                async def forbidden(**_):
+                    pytest.fail("No live model calls")
+                processor = VisionTraceEventProcessor(
+                    uow, Worker(client, live_browser_worker["worker"], settings.vision_worker_secret),
+                    settings, forbidden, codex_candidates=lambda _: Planner(),
+                )
+                return await processor.execute(OutboxEvent(
+                    id=uuid4(), tenant_id=scope.tenant_id,
+                    event_type="agent.visual_exploration.requested.v1", schema_version="v1",
+                    correlation_id=uuid4(), causation_id=None, idempotency_key="popup-close-race",
+                    payload={"session_id": str(scope.session_id)},
+                ))
+    
+        state = asyncio.run(scenario())
+        operations = uow.read_snapshot(scope)["operations"]
+        details = [(op.sequence, op.action_kind, op.status, op.outcome_code) for op in operations]
+        recovered = variant in {"hydrate", "refresh_dispatch_once", "prepare_once"}
+        assert state == ("completed" if recovered else "unavailable"), details
+>       assert len(injected) == (3 if variant in {"persistent", "prepare_persistent"} else 1), details
+E       AssertionError: [(1, 'navigate', 'rejected', 'invalid_step_deadline')]
+E       assert 0 == 3
+E        +  where 0 = len([])
+
+tests\test_vision_page_batch.py:219: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+_ test_undispatched_popup_close_observes_same_child_before_new_close[legacy] __
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_30be7d70fff34bdea2766f4c9543f453)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-sI94aq', 'target': 'http://127.0.0.1:53496', 'worker': 'http://127.0.0.1:53497'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019E2C16ACC0>
+variant = 'legacy'
+
+    @pytest.mark.parametrize("variant", [
+        "hydrate", "persistent", "legacy", "unknown", "page_changed", "state_limit", "hop_limit",
+        "refresh_dispatch_once", "refresh_dispatch_persistent", "refresh_dispatch_legacy",
+        "refresh_dispatch_unknown", "refresh_dispatch_page_changed", "refresh_dispatch_missing_frame",
+        "refresh_dispatch_state_limit", "refresh_dispatch_hop_limit",
+        "prepare_once", "prepare_persistent", "prepare_legacy", "prepare_unknown",
+        "prepare_page_changed", "prepare_state_limit", "prepare_hop_limit",
+    ])
+    def test_undispatched_popup_close_observes_same_child_before_new_close(
+        codex_database, live_browser_worker, monkeypatch, variant,
+    ):
+        target = live_browser_worker["target"] + "/close-race"
+        policy = codex_policy(max_requests_per_minute=10_000, max_steps=5)
+        factory, scope, uow, _, _ = database_tests.seed(codex_database, target=target, policy=policy)
+        with factory.begin() as db:
+            row = db.get(VisualExplorationSessionModel, scope.session_id)
+            row.max_states, row.max_hops, row.step_timeout_seconds = 20, 10, 60
+            db.add(ProjectExecutionPolicyModel(
+                project_id=scope.project_id, tenant_id=scope.tenant_id,
+                allowed_origins=[live_browser_worker["target"]],
+                vision_max_states=20, vision_max_hops=10,
+            ))
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id, AGENT_RUNTIME_CONFIG_KEY, {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr("application.vision_trace_events.decrypt_visual_intent",
+                            lambda *_: "Check all buttons")
+    
+        class Planner:
+            async def propose(self, **kwargs):
+                await kwargs["budget"].reserve(evidence_bytes=100)
+                bound = kwargs["bound"]
+                output = parse_codex_output(json.dumps({"outcome": "candidates", "candidates": [
+                    {"kind": "click", "element_id": element.element_id, "confidence": .9,
+                     "expected_outcome": "Check synthetic button"}
+                    for element in bound.observation.elements
+                ]}).encode())
+                return validate_candidates(output, bound, stage="dom", max_candidates=10)
+    
+        injected, refresh_injected, requests = [], [], []
+    
+        class Worker(HttpVisualWorker):
+            async def prepare(self, request):
+                requests.append(request)
+                prepare_race = (variant.startswith("prepare_")
+                                and request.action.kind == "close_popup"
+                                and (not injected or variant == "prepare_persistent"))
+                if prepare_race:
+                    async with httpx.AsyncClient() as probe:
+                        armed = await probe.get(
+                            live_browser_worker["worker"] + "/fixture-arm-close-prepare",
+                        )
+                        armed.raise_for_status()
+                result = await super().prepare(request)
+                if prepare_race:
+                    injected.append(request.operation_id)
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_changed_during_prepare"
+                    assert result.dispatch_started is False and result.failure_stage == "prepare"
+                    assert result.operation.actual_before_frame_id
+                    assert result.operation.actual_after_frame_id is None
+                    assert result.operation.after_unavailable_reason == "action_not_executed"
+                    if variant in {"prepare_state_limit", "prepare_hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "prepare_state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "prepare_legacy":
+                        result = result.model_copy(update={"dispatch_started": None,
+                                                           "failure_stage": None})
+                    if variant == "prepare_unknown":
+                        result = result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "prepare_page_changed":
+                        result = result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"before_page_id": uuid4()},
+                        )})
+                    return result
+                if (request.action.kind == "close_popup" and result.operation.status == "prepared"
+                        and (not injected or variant == "persistent")):
+                    injected.append(request.operation_id)
+                    mutate = True
+                elif (request.refresh_observation and result.operation.status == "prepared"
+                      and variant.startswith("refresh_dispatch_")
+                      and (not refresh_injected or variant == "refresh_dispatch_persistent")):
+                    refresh_injected.append(request.operation_id)
+                    mutate = True
+                else:
+                    mutate = False
+                if mutate:
+                    async with httpx.AsyncClient() as probe:
+                        await probe.get(live_browser_worker["target"] + "/close-race-release")
+                        for _ in range(100):
+                            visits = (await probe.get(
+                                live_browser_worker["worker"] + "/fixture-visits",
+                            )).json()
+                            if visits.get("/close-race-applied/" + str(
+                                len(injected) + len(refresh_injected),
+                            )):
+                                break
+                            await asyncio.sleep(.03)
+                        else:
+                            pytest.fail("popup close barrier not reached")
+                return result
+    
+            async def execute(self, request):
+                result = await super().execute(request)
+                if request.operation_id in refresh_injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    assert result.operation.actual_after_frame_id
+                    if variant.endswith("_state_limit") or variant.endswith("_hop_limit"):
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant.endswith("_state_limit"):
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "refresh_dispatch_legacy":
+                        return result.model_copy(update={
+                            "dispatch_started": None, "failure_stage": None,
+                        })
+                    if variant == "refresh_dispatch_unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "refresh_dispatch_page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                    if variant == "refresh_dispatch_missing_frame":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"actual_after_frame_id": None},
+                        )})
+                if request.operation_id in injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    if variant in {"state_limit", "hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "legacy":
+                        return result.model_copy(update={"dispatch_started": None,
+                                                         "failure_stage": None})
+                    if variant == "unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "failure_stage": None, "operation": result.operation.model_copy(update={
+                                "status": "unknown", "outcome_code": "worker_response_lost",
+                            })})
+                    if variant == "page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                return result
+    
+        async def scenario():
+            settings = Settings(_env_file=None, vision_worker_secret="integration-fixture-only")
+            async with httpx.AsyncClient(timeout=20) as client:
+                async def forbidden(**_):
+                    pytest.fail("No live model calls")
+                processor = VisionTraceEventProcessor(
+                    uow, Worker(client, live_browser_worker["worker"], settings.vision_worker_secret),
+                    settings, forbidden, codex_candidates=lambda _: Planner(),
+                )
+                return await processor.execute(OutboxEvent(
+                    id=uuid4(), tenant_id=scope.tenant_id,
+                    event_type="agent.visual_exploration.requested.v1", schema_version="v1",
+                    correlation_id=uuid4(), causation_id=None, idempotency_key="popup-close-race",
+                    payload={"session_id": str(scope.session_id)},
+                ))
+    
+        state = asyncio.run(scenario())
+        operations = uow.read_snapshot(scope)["operations"]
+        details = [(op.sequence, op.action_kind, op.status, op.outcome_code) for op in operations]
+        recovered = variant in {"hydrate", "refresh_dispatch_once", "prepare_once"}
+        assert state == ("completed" if recovered else "unavailable"), details
+>       assert len(injected) == (3 if variant in {"persistent", "prepare_persistent"} else 1), details
+E       AssertionError: [(1, 'navigate', 'rejected', 'invalid_step_deadline')]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\test_vision_page_batch.py:219: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+_ test_undispatched_popup_close_observes_same_child_before_new_close[prepare_once] _
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_61754452fe76407dad269643d09ba7fb)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-gstdOs', 'target': 'http://127.0.0.1:53811', 'worker': 'http://127.0.0.1:53812'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019E2BBC00B0>
+variant = 'prepare_once'
+
+    @pytest.mark.parametrize("variant", [
+        "hydrate", "persistent", "legacy", "unknown", "page_changed", "state_limit", "hop_limit",
+        "refresh_dispatch_once", "refresh_dispatch_persistent", "refresh_dispatch_legacy",
+        "refresh_dispatch_unknown", "refresh_dispatch_page_changed", "refresh_dispatch_missing_frame",
+        "refresh_dispatch_state_limit", "refresh_dispatch_hop_limit",
+        "prepare_once", "prepare_persistent", "prepare_legacy", "prepare_unknown",
+        "prepare_page_changed", "prepare_state_limit", "prepare_hop_limit",
+    ])
+    def test_undispatched_popup_close_observes_same_child_before_new_close(
+        codex_database, live_browser_worker, monkeypatch, variant,
+    ):
+        target = live_browser_worker["target"] + "/close-race"
+        policy = codex_policy(max_requests_per_minute=10_000, max_steps=5)
+        factory, scope, uow, _, _ = database_tests.seed(codex_database, target=target, policy=policy)
+        with factory.begin() as db:
+            row = db.get(VisualExplorationSessionModel, scope.session_id)
+            row.max_states, row.max_hops, row.step_timeout_seconds = 20, 10, 60
+            db.add(ProjectExecutionPolicyModel(
+                project_id=scope.project_id, tenant_id=scope.tenant_id,
+                allowed_origins=[live_browser_worker["target"]],
+                vision_max_states=20, vision_max_hops=10,
+            ))
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id, AGENT_RUNTIME_CONFIG_KEY, {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr("application.vision_trace_events.decrypt_visual_intent",
+                            lambda *_: "Check all buttons")
+    
+        class Planner:
+            async def propose(self, **kwargs):
+                await kwargs["budget"].reserve(evidence_bytes=100)
+                bound = kwargs["bound"]
+                output = parse_codex_output(json.dumps({"outcome": "candidates", "candidates": [
+                    {"kind": "click", "element_id": element.element_id, "confidence": .9,
+                     "expected_outcome": "Check synthetic button"}
+                    for element in bound.observation.elements
+                ]}).encode())
+                return validate_candidates(output, bound, stage="dom", max_candidates=10)
+    
+        injected, refresh_injected, requests = [], [], []
+    
+        class Worker(HttpVisualWorker):
+            async def prepare(self, request):
+                requests.append(request)
+                prepare_race = (variant.startswith("prepare_")
+                                and request.action.kind == "close_popup"
+                                and (not injected or variant == "prepare_persistent"))
+                if prepare_race:
+                    async with httpx.AsyncClient() as probe:
+                        armed = await probe.get(
+                            live_browser_worker["worker"] + "/fixture-arm-close-prepare",
+                        )
+                        armed.raise_for_status()
+                result = await super().prepare(request)
+                if prepare_race:
+                    injected.append(request.operation_id)
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_changed_during_prepare"
+                    assert result.dispatch_started is False and result.failure_stage == "prepare"
+                    assert result.operation.actual_before_frame_id
+                    assert result.operation.actual_after_frame_id is None
+                    assert result.operation.after_unavailable_reason == "action_not_executed"
+                    if variant in {"prepare_state_limit", "prepare_hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "prepare_state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "prepare_legacy":
+                        result = result.model_copy(update={"dispatch_started": None,
+                                                           "failure_stage": None})
+                    if variant == "prepare_unknown":
+                        result = result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "prepare_page_changed":
+                        result = result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"before_page_id": uuid4()},
+                        )})
+                    return result
+                if (request.action.kind == "close_popup" and result.operation.status == "prepared"
+                        and (not injected or variant == "persistent")):
+                    injected.append(request.operation_id)
+                    mutate = True
+                elif (request.refresh_observation and result.operation.status == "prepared"
+                      and variant.startswith("refresh_dispatch_")
+                      and (not refresh_injected or variant == "refresh_dispatch_persistent")):
+                    refresh_injected.append(request.operation_id)
+                    mutate = True
+                else:
+                    mutate = False
+                if mutate:
+                    async with httpx.AsyncClient() as probe:
+                        await probe.get(live_browser_worker["target"] + "/close-race-release")
+                        for _ in range(100):
+                            visits = (await probe.get(
+                                live_browser_worker["worker"] + "/fixture-visits",
+                            )).json()
+                            if visits.get("/close-race-applied/" + str(
+                                len(injected) + len(refresh_injected),
+                            )):
+                                break
+                            await asyncio.sleep(.03)
+                        else:
+                            pytest.fail("popup close barrier not reached")
+                return result
+    
+            async def execute(self, request):
+                result = await super().execute(request)
+                if request.operation_id in refresh_injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    assert result.operation.actual_after_frame_id
+                    if variant.endswith("_state_limit") or variant.endswith("_hop_limit"):
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant.endswith("_state_limit"):
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "refresh_dispatch_legacy":
+                        return result.model_copy(update={
+                            "dispatch_started": None, "failure_stage": None,
+                        })
+                    if variant == "refresh_dispatch_unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "refresh_dispatch_page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                    if variant == "refresh_dispatch_missing_frame":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"actual_after_frame_id": None},
+                        )})
+                if request.operation_id in injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    if variant in {"state_limit", "hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "legacy":
+                        return result.model_copy(update={"dispatch_started": None,
+                                                         "failure_stage": None})
+                    if variant == "unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "failure_stage": None, "operation": result.operation.model_copy(update={
+                                "status": "unknown", "outcome_code": "worker_response_lost",
+                            })})
+                    if variant == "page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                return result
+    
+        async def scenario():
+            settings = Settings(_env_file=None, vision_worker_secret="integration-fixture-only")
+            async with httpx.AsyncClient(timeout=20) as client:
+                async def forbidden(**_):
+                    pytest.fail("No live model calls")
+                processor = VisionTraceEventProcessor(
+                    uow, Worker(client, live_browser_worker["worker"], settings.vision_worker_secret),
+                    settings, forbidden, codex_candidates=lambda _: Planner(),
+                )
+                return await processor.execute(OutboxEvent(
+                    id=uuid4(), tenant_id=scope.tenant_id,
+                    event_type="agent.visual_exploration.requested.v1", schema_version="v1",
+                    correlation_id=uuid4(), causation_id=None, idempotency_key="popup-close-race",
+                    payload={"session_id": str(scope.session_id)},
+                ))
+    
+        state = asyncio.run(scenario())
+        operations = uow.read_snapshot(scope)["operations"]
+        details = [(op.sequence, op.action_kind, op.status, op.outcome_code) for op in operations]
+        recovered = variant in {"hydrate", "refresh_dispatch_once", "prepare_once"}
+>       assert state == ("completed" if recovered else "unavailable"), details
+E       AssertionError: [(1, 'navigate', 'rejected', 'invalid_step_deadline')]
+E       assert 'unavailable' == 'completed'
+E         
+E         - completed
+E         + unavailable
+
+tests\test_vision_page_batch.py:218: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+_ test_undispatched_popup_close_observes_same_child_before_new_close[prepare_state_limit] _
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_56d3592c80994cc2822296293fb666a6)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-4obIhH', 'target': 'http://127.0.0.1:53897', 'worker': 'http://127.0.0.1:53898'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019E2C9F18B0>
+variant = 'prepare_state_limit'
+
+    @pytest.mark.parametrize("variant", [
+        "hydrate", "persistent", "legacy", "unknown", "page_changed", "state_limit", "hop_limit",
+        "refresh_dispatch_once", "refresh_dispatch_persistent", "refresh_dispatch_legacy",
+        "refresh_dispatch_unknown", "refresh_dispatch_page_changed", "refresh_dispatch_missing_frame",
+        "refresh_dispatch_state_limit", "refresh_dispatch_hop_limit",
+        "prepare_once", "prepare_persistent", "prepare_legacy", "prepare_unknown",
+        "prepare_page_changed", "prepare_state_limit", "prepare_hop_limit",
+    ])
+    def test_undispatched_popup_close_observes_same_child_before_new_close(
+        codex_database, live_browser_worker, monkeypatch, variant,
+    ):
+        target = live_browser_worker["target"] + "/close-race"
+        policy = codex_policy(max_requests_per_minute=10_000, max_steps=5)
+        factory, scope, uow, _, _ = database_tests.seed(codex_database, target=target, policy=policy)
+        with factory.begin() as db:
+            row = db.get(VisualExplorationSessionModel, scope.session_id)
+            row.max_states, row.max_hops, row.step_timeout_seconds = 20, 10, 60
+            db.add(ProjectExecutionPolicyModel(
+                project_id=scope.project_id, tenant_id=scope.tenant_id,
+                allowed_origins=[live_browser_worker["target"]],
+                vision_max_states=20, vision_max_hops=10,
+            ))
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id, AGENT_RUNTIME_CONFIG_KEY, {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr("application.vision_trace_events.decrypt_visual_intent",
+                            lambda *_: "Check all buttons")
+    
+        class Planner:
+            async def propose(self, **kwargs):
+                await kwargs["budget"].reserve(evidence_bytes=100)
+                bound = kwargs["bound"]
+                output = parse_codex_output(json.dumps({"outcome": "candidates", "candidates": [
+                    {"kind": "click", "element_id": element.element_id, "confidence": .9,
+                     "expected_outcome": "Check synthetic button"}
+                    for element in bound.observation.elements
+                ]}).encode())
+                return validate_candidates(output, bound, stage="dom", max_candidates=10)
+    
+        injected, refresh_injected, requests = [], [], []
+    
+        class Worker(HttpVisualWorker):
+            async def prepare(self, request):
+                requests.append(request)
+                prepare_race = (variant.startswith("prepare_")
+                                and request.action.kind == "close_popup"
+                                and (not injected or variant == "prepare_persistent"))
+                if prepare_race:
+                    async with httpx.AsyncClient() as probe:
+                        armed = await probe.get(
+                            live_browser_worker["worker"] + "/fixture-arm-close-prepare",
+                        )
+                        armed.raise_for_status()
+                result = await super().prepare(request)
+                if prepare_race:
+                    injected.append(request.operation_id)
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_changed_during_prepare"
+                    assert result.dispatch_started is False and result.failure_stage == "prepare"
+                    assert result.operation.actual_before_frame_id
+                    assert result.operation.actual_after_frame_id is None
+                    assert result.operation.after_unavailable_reason == "action_not_executed"
+                    if variant in {"prepare_state_limit", "prepare_hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "prepare_state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "prepare_legacy":
+                        result = result.model_copy(update={"dispatch_started": None,
+                                                           "failure_stage": None})
+                    if variant == "prepare_unknown":
+                        result = result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "prepare_page_changed":
+                        result = result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"before_page_id": uuid4()},
+                        )})
+                    return result
+                if (request.action.kind == "close_popup" and result.operation.status == "prepared"
+                        and (not injected or variant == "persistent")):
+                    injected.append(request.operation_id)
+                    mutate = True
+                elif (request.refresh_observation and result.operation.status == "prepared"
+                      and variant.startswith("refresh_dispatch_")
+                      and (not refresh_injected or variant == "refresh_dispatch_persistent")):
+                    refresh_injected.append(request.operation_id)
+                    mutate = True
+                else:
+                    mutate = False
+                if mutate:
+                    async with httpx.AsyncClient() as probe:
+                        await probe.get(live_browser_worker["target"] + "/close-race-release")
+                        for _ in range(100):
+                            visits = (await probe.get(
+                                live_browser_worker["worker"] + "/fixture-visits",
+                            )).json()
+                            if visits.get("/close-race-applied/" + str(
+                                len(injected) + len(refresh_injected),
+                            )):
+                                break
+                            await asyncio.sleep(.03)
+                        else:
+                            pytest.fail("popup close barrier not reached")
+                return result
+    
+            async def execute(self, request):
+                result = await super().execute(request)
+                if request.operation_id in refresh_injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    assert result.operation.actual_after_frame_id
+                    if variant.endswith("_state_limit") or variant.endswith("_hop_limit"):
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant.endswith("_state_limit"):
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "refresh_dispatch_legacy":
+                        return result.model_copy(update={
+                            "dispatch_started": None, "failure_stage": None,
+                        })
+                    if variant == "refresh_dispatch_unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "operation": result.operation.model_copy(update={"status": "unknown"})})
+                    if variant == "refresh_dispatch_page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                    if variant == "refresh_dispatch_missing_frame":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"actual_after_frame_id": None},
+                        )})
+                if request.operation_id in injected:
+                    assert result.operation.status == "rejected"
+                    assert result.dispatch_started is False
+                    assert result.failure_stage == "before_dispatch"
+                    if variant in {"state_limit", "hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "legacy":
+                        return result.model_copy(update={"dispatch_started": None,
+                                                         "failure_stage": None})
+                    if variant == "unknown":
+                        return result.model_copy(update={"dispatch_started": None,
+                            "failure_stage": None, "operation": result.operation.model_copy(update={
+                                "status": "unknown", "outcome_code": "worker_response_lost",
+                            })})
+                    if variant == "page_changed":
+                        return result.model_copy(update={"operation": result.operation.model_copy(
+                            update={"after_page_id": uuid4()},
+                        )})
+                return result
+    
+        async def scenario():
+            settings = Settings(_env_file=None, vision_worker_secret="integration-fixture-only")
+            async with httpx.AsyncClient(timeout=20) as client:
+                async def forbidden(**_):
+                    pytest.fail("No live model calls")
+                processor = VisionTraceEventProcessor(
+                    uow, Worker(client, live_browser_worker["worker"], settings.vision_worker_secret),
+                    settings, forbidden, codex_candidates=lambda _: Planner(),
+                )
+                return await processor.execute(OutboxEvent(
+                    id=uuid4(), tenant_id=scope.tenant_id,
+                    event_type="agent.visual_exploration.requested.v1", schema_version="v1",
+                    correlation_id=uuid4(), causation_id=None, idempotency_key="popup-close-race",
+                    payload={"session_id": str(scope.session_id)},
+                ))
+    
+        state = asyncio.run(scenario())
+        operations = uow.read_snapshot(scope)["operations"]
+        details = [(op.sequence, op.action_kind, op.status, op.outcome_code) for op in operations]
+        recovered = variant in {"hydrate", "refresh_dispatch_once", "prepare_once"}
+        assert state == ("completed" if recovered else "unavailable"), details
+>       assert len(injected) == (3 if variant in {"persistent", "prepare_persistent"} else 1), details
+E       AssertionError: [(1, 'navigate', 'completed', 'observed'), (2, 'click', 'rejected', 'invalid_step_deadline'), (3, 'click', 'completed', 'observed')]
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\test_vision_page_batch.py:219: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+_ test_restore_wait_dispatch_race_recovers_only_with_original_checkpoint[before_dispatch-permanent] _
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_91bc7755c01b464191e433178de7832b)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-TLqFpI', 'target': 'http://127.0.0.1:53953', 'worker': 'http://127.0.0.1:53954'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019E2CC3F950>
+variant = 'permanent', stage = 'before_dispatch'
+
+    @pytest.mark.parametrize("variant", [
+        "temporary", "permanent", "form", "state_limit", "hop_limit", "legacy",
+    ])
+    @pytest.mark.parametrize("stage", ["before_dispatch", "prepare"])
+    def test_restore_wait_dispatch_race_recovers_only_with_original_checkpoint(
+        codex_database, live_browser_worker, monkeypatch, variant, stage,
+    ):
+        target = live_browser_worker["target"] + "/restore-race"
+        policy = codex_policy(max_requests_per_minute=10_000, max_steps=5)
+        factory, scope, uow, _, _ = database_tests.seed(codex_database, target=target, policy=policy)
+        with factory.begin() as db:
+            row = db.get(VisualExplorationSessionModel, scope.session_id)
+            row.max_states, row.max_hops, row.step_timeout_seconds = 20, 10, 60
+            db.add(ProjectExecutionPolicyModel(
+                project_id=scope.project_id, tenant_id=scope.tenant_id,
+                allowed_origins=[live_browser_worker["target"]],
+                vision_max_states=20, vision_max_hops=10,
+            ))
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id, AGENT_RUNTIME_CONFIG_KEY, {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr("application.vision_trace_events.decrypt_visual_intent",
+                            lambda *_: "Check all buttons")
+    
+        class Planner:
+            async def propose(self, **kwargs):
+                await kwargs["budget"].reserve(evidence_bytes=100)
+                bound = kwargs["bound"]
+                output = parse_codex_output(json.dumps({"outcome": "candidates", "candidates": [
+                    {"kind": "click", "element_id": element.element_id, "confidence": .9,
+                     "expected_outcome": "Check synthetic button"}
+                    for element in bound.observation.elements
+                ]}).encode())
+                return validate_candidates(output, bound, stage="dom", max_candidates=10)
+    
+        injected = []
+        requests = []
+    
+        async def barrier(action, expected):
+            async with httpx.AsyncClient() as probe:
+                await probe.get(live_browser_worker["target"] + "/restore-race-" + action)
+                for _ in range(100):
+                    visits = (await probe.get(live_browser_worker["worker"] + "/fixture-visits")).json()
+                    if visits.get("/restore-race-applied/" + expected):
+                        return
+                    await asyncio.sleep(.03)
+                pytest.fail("restore race barrier not reached")
+    
+        class Worker(HttpVisualWorker):
+            async def prepare(self, request):
+                requests.append(request)
+                preparing = (stage == "prepare" and not injected
+                             and request.action.kind == "wait" and request.purpose == "restore")
+                if preparing:
+                    async with httpx.AsyncClient() as probe:
+                        armed = await probe.get(live_browser_worker["worker"]
+                            + "/fixture-arm-restore-prepare/"
+                            + ("form" if variant == "form" else "changed"))
+                        armed.raise_for_status()
+                result = await super().prepare(request)
+                if preparing:
+                    injected.append(request.operation_id)
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_changed_during_prepare"
+                    assert result.dispatch_started is False and result.failure_stage == "prepare"
+                    if variant in {"temporary", "state_limit", "hop_limit", "legacy"}:
+                        await barrier("reset", "stable")
+                    if variant in {"state_limit", "hop_limit"}:
+                        with factory.begin() as db:
+                            p = db.get(ProjectExecutionPolicyModel, scope.project_id)
+                            if variant == "state_limit":
+                                p.vision_max_states = 1
+                            else:
+                                p.vision_max_hops = 1
+                    if variant == "legacy":
+                        result = result.model_copy(update={"dispatch_started": None,
+                                                           "failure_stage": None})
+                    return result
+                if (not injected and request.action.kind == "wait" and request.purpose == "restore"
+                        and result.operation.status == "prepared"):
+                    injected.append(request.operation_id)
+                    await barrier("form" if variant == "form" else "release",
+                                  "form" if variant == "form" else "changed")
+                return result
+    
+            async def execute(self, request):
+                result = await super().execute(request)
+                if stage == "before_dispatch" and injected and request.operation_id == injected[0]:
+                    assert result.operation.status == "rejected"
+                    assert result.operation.outcome_code == "state_mismatch"
+                    if variant in {"temporary", "state_limit", "hop_limit", "legacy"}:
+                        await barrier("reset", "stable")
+                    if variant == "state_limit":
+                        with factory.begin() as db:
+                            db.get(ProjectExecutionPolicyModel, scope.project_id).vision_max_states = 1
+                    if variant == "hop_limit":
+                        with factory.begin() as db:
+                            db.get(ProjectExecutionPolicyModel, scope.project_id).vision_max_hops = 1
+                    if variant == "legacy":
+                        return result.model_copy(update={"dispatch_started": None,
+                                                         "failure_stage": None})
+                return result
+    
+        async def scenario():
+            settings = Settings(_env_file=None, vision_worker_secret="integration-fixture-only")
+            async with httpx.AsyncClient(timeout=20) as client:
+                async def forbidden(**_):
+                    pytest.fail("No live model calls")
+                processor = VisionTraceEventProcessor(
+                    uow, Worker(client, live_browser_worker["worker"], settings.vision_worker_secret),
+                    settings, forbidden, codex_candidates=lambda _: Planner(),
+                )
+                return await processor.execute(OutboxEvent(
+                    id=uuid4(), tenant_id=scope.tenant_id,
+                    event_type="agent.visual_exploration.requested.v1", schema_version="v1",
+                    correlation_id=uuid4(), causation_id=None, idempotency_key="restore-race",
+                    payload={"session_id": str(scope.session_id)},
+                ))
+    
+        state = asyncio.run(scenario())
+        record = uow.get_session(scope.tenant_id, scope.session_id)
+        operations = uow.read_snapshot(scope)["operations"]
+        details = (record.safe_failure_reason,
+                   [(op.sequence, op.action_kind, op.status, op.outcome_code) for op in operations])
+>       assert len(injected) == 1, details
+E       AssertionError: ('exploration_coverage_incomplete', [(1, 'navigate', 'completed', 'observed'), (2, 'click', 'rejected', 'invalid_step_deadline'), (3, 'click', 'rejected', 'invalid_step_deadline')])
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\test_vision_page_batch.py:368: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+============================== warnings summary ===============================
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+tests/test_vision_page_batch.py: 82 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 failed, 77 passed, 83 warnings in 1374.88s (0:22:54)
+exit=1

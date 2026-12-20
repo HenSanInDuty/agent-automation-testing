@@ -1,0 +1,16 @@
+....                                                                     [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+tests/test_vision_target_preflight.py::test_changed_video_copy_retires_proposal_and_requires_new_approval[swap]
+tests/test_vision_target_preflight.py::test_changed_video_copy_retires_proposal_and_requires_new_approval[replacement]
+tests/test_vision_target_preflight.py::test_changed_video_copy_retires_proposal_and_requires_new_approval[form]
+tests/test_vision_target_preflight.py::test_changed_video_copy_retires_proposal_and_requires_new_approval[limit]
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 5 warnings in 43.16s
+exit=0

@@ -1,0 +1,30 @@
+"""Host TCP proxy 127.0.0.1:55800 -> docker exec nc into the fixture postgres (Kiri does not publish new ports)."""
+import asyncio, sys
+CONTAINER = "agent-task-fixture-postgres"
+async def pump_r(reader, writer):
+    try:
+        while data := await reader.read(65536):
+            writer.write(data); await writer.drain()
+    except Exception: pass
+    finally:
+        try: writer.close()
+        except Exception: pass
+async def pump_w(reader, proc_stdin):
+    try:
+        while data := await reader.read(65536):
+            proc_stdin.write(data); await proc_stdin.drain()
+    except Exception: pass
+    finally:
+        try: proc_stdin.close()
+        except Exception: pass
+async def handle(reader, writer):
+    proc = await asyncio.create_subprocess_exec("docker","exec","-i",CONTAINER,"nc","127.0.0.1","5432",
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    await asyncio.gather(pump_w(reader, proc.stdin), pump_r(proc.stdout, writer))
+    try: proc.kill()
+    except Exception: pass
+async def main():
+    srv = await asyncio.start_server(handle, "127.0.0.1", 55800)
+    print("listening", flush=True)
+    async with srv: await srv.serve_forever()
+asyncio.run(main())

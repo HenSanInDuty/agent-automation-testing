@@ -1,0 +1,60 @@
+=== ac8c  host 2026-12-19T14:37:17Z  db now 2026-12-19 14:37:17.480739+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 22 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up About a minute
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up 29 seconds
+### a run that already passed but whose outbox event is unpublished (death between the result and complete)
+INFO        before seeding: passed version=2; completed events=1; playwright accepted=1
+seed: simulate the worker dying after the result commit and before complete
+  UPDATE outbox_events SET published_at=NULL, claimed_by=NULL, lease_expires_at=NULL, next_attempt_at=NULL WHERE event_type='test.run.requested.v1' AND payload->>'run_id'='d23602ed-456f-42df-98be-108f01754196';
+
+--- test_runs row of d23602ed-456f-42df-98be-108f01754196
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 14:37:17.955261+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of d23602ed-456f-42df-98be-108f01754196
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 14:37:17.972 | control_plane | run.created    | queued      | {}
+ 14:37:17.978 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 14:37:17.979 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 14:37:18.632 | workflow      | dispatch       | running     | {"attempt": 1}
+ 14:37:19.402 | workflow      | completed      | passed      | {}
+ 14:37:19.412 | reporting     | requested      | queued      | {}
+ 14:37:19.556 | reporting     | requested      | running     | {}
+ 14:37:19.978 | reporting     | unavailable    | unavailable | {}
+(8 rows)
+
+
+--- outbox rows of d23602ed-456f-42df-98be-108f01754196
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        2 |            |                  |                 |            | 2026-12-19 14:37:21.448185+00 | 2026-12-19 14:37:17.950342+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-19 14:37:19.982172+00 | 2026-12-19 14:37:18.637358+00
+(2 rows)
+
+
+--- docker compose logs temporal-worker | grep d23602ed-456f-42df-98be-108f01754196 | grep -E 'run.dispatch|run.retry'
+{"timestamp":"2026-12-19T14:37:21.442132+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.retry","message":"Retrying the run dispatch after an infrastructure failure.","correlation_id":"fb8d1864-68fa-4204-be92-ee2598f9cef2","run_id":"d23602ed-456f-42df-98be-108f01754196","attempt":2}
+{"timestamp":"2026-12-19T14:37:21.447838+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.dispatch.rejected","message":"The run dispatch failed with an error another attempt cannot fix.","run_id":"d23602ed-456f-42df-98be-108f01754196","error_type":"ValueError"}
+CHECK PASS  AC8c event published again  [expected: t | actual: t]
+CHECK PASS  AC8c re-claim counted (attempts = 2)  [expected: 2 | actual: 2]
+CHECK PASS  AC8c run still passed, result untouched (version unchanged)  [expected: passed|2 | actual: passed|2]
+CHECK PASS  AC8c still exactly one completed event  [expected: 1 | actual: 1]
+CHECK PASS  AC8c no second dispatch event and no dispatch/errored event  [expected: 1|0 | actual: 1|0]
+CHECK PASS  AC8c the runner was not called again (accepted lines = 1)  [expected: 1 | actual: 1]
