@@ -1,0 +1,1353 @@
+<title>Tiến độ checklist-upload</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: một cột đọc, bảng trạng thái ở trên, mỗi phase một section; bảng rộng cuộn ngang trong khung riêng */
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --fg:#1d2420; --muted:#5b665f; --line:#d9dfd9;
+  --accent:#1f6f5c; --accent-soft:#dff0ea;
+  --ok:#17794a; --ok-soft:#dcf2e4; --warn:#9a6200; --warn-soft:#fbeccb; --bad:#b3261e; --bad-soft:#f9dcd9; --idle:#6b746e; --idle-soft:#e8ebe8;
+  --code-bg:#eef1ee;
+  --f-head:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121715; --surface:#1a211e; --fg:#e6ebe7; --muted:#9aa59e; --line:#2d3732;
+  --accent:#5fc3a8; --accent-soft:#1e3a31;
+  --ok:#59cf90; --ok-soft:#1b3326; --warn:#e8b04a; --warn-soft:#3a2d12; --bad:#f08a82; --bad-soft:#401d1a; --idle:#9aa59e; --idle-soft:#262e2a;
+  --code-bg:#222b27; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1a211e; --fg:#e6ebe7; --muted:#9aa59e; --line:#2d3732;
+  --accent:#5fc3a8; --accent-soft:#1e3a31;
+  --ok:#59cf90; --ok-soft:#1b3326; --warn:#e8b04a; --warn-soft:#3a2d12; --bad:#f08a82; --bad-soft:#401d1a; --idle:#9aa59e; --idle-soft:#262e2a;
+  --code-bg:#222b27; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-body);padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-head);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:2rem}
+h2{font-size:1.35rem;padding-top:4px}
+h3{font-size:1.02rem;margin-bottom:8px}
+p{margin:0 0 8px;max-width:72ch}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:4px}
+code{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{font-family:var(--f-mono);font-size:.82rem;background:var(--code-bg);padding:12px 14px;border-radius:6px;overflow-x:auto;margin:6px 0 10px;line-height:1.5}
+a{color:var(--accent)}
+.lede{color:var(--muted);max-width:70ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.85rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.76rem;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-idle{background:var(--idle-soft);color:var(--idle)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}.p-warn{background:var(--warn-soft);color:var(--warn)}
+.add{color:var(--ok)}.del{color:var(--bad)}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.tl{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.tl>div{padding:0 0 12px 16px;position:relative}
+.tl>div::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--idle);border:2px solid var(--bg)}
+.tl>.ok::before{background:var(--ok)}.tl>.bad::before{background:var(--bad)}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:0 6px 6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+
+<div class="wrap">
+<header>
+  <h1>Tải checklist lên, phân tích và chạy theo</h1>
+  <p class="lede">Plan <code>checklist-upload</code> (tạo 2026-11-29, user duyệt phạm vi cùng ngày). Người dùng tải file checklist xlsx hoặc csv lên một project, map cột, nhập URL đích. Model phân loại từng dòng thành <code>check</code>, <code>agent</code> hoặc <code>manual</code>. Người duyệt xem, sửa, duyệt. Sau duyệt hệ thống chạy trên desktop 1280×720 và mobile 390×844, hiện kết quả theo dòng × viewport và cho tải xlsx đã điền. Verdict chỉ đến từ run xác định; model chỉ đề xuất.</p>
+  <div class="meta"><span>Nhánh <code>develop</code>, HEAD <code>63f3a13</code></span><span>Trạng thái plan: 11/12 phase xong</span><span>Chưa commit: toàn bộ thay đổi phase 1 đến 11 còn ở working tree</span></div>
+</header>
+
+<section>
+  <h2>Trạng thái 12 phase</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="num">#</th><th>Tên</th><th>Trạng thái</th><th>Phụ thuộc</th><th>Owner</th><th>QA</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td><a href="#phase-1">Tải lên, đọc file, sáu bảng</a></td><td><span class="pill p-ok">completed</span></td><td>—</td><td>be-developer</td><td>PASS (r2)</td></tr>
+      <tr><td class="num">2</td><td><a href="#phase-2">Worker trả kết quả từng test</a></td><td><span class="pill p-ok">completed</span></td><td>—</td><td>fe-developer</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">3</td><td><a href="#phase-3">Phân tích bằng Claude, sửa bảng</a></td><td><span class="pill p-ok">completed</span></td><td>1</td><td>be-developer</td><td>PASS (r2)</td></tr>
+      <tr><td class="num">4</td><td><a href="#phase-4">Dashboard: danh sách, tải lên, map cột</a></td><td><span class="pill p-ok">completed</span></td><td>1</td><td>fe-developer</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">5</td><td><a href="#phase-5">Renderer, resolve, fixture, ADR-049</a></td><td><span class="pill p-ok">completed</span></td><td>2, 3</td><td>both</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">6</td><td><a href="#phase-6">Duyệt, chạy lô, gom kết quả</a></td><td><span class="pill p-ok">completed</span></td><td>5</td><td>be-developer</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">7</td><td><a href="#phase-7">Xuất xlsx đã điền</a></td><td><span class="pill p-ok">completed</span></td><td>6</td><td>be-developer</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">8</td><td><a href="#phase-8">Dashboard: xem bảng, duyệt, kết quả</a></td><td><span class="pill p-ok">completed</span></td><td>3, 5, 6, 7</td><td>fe-developer</td><td>PASS (r2)</td></tr>
+      <tr><td class="num">9</td><td><a href="#phase-9">Dòng agent</a></td><td><span class="pill p-ok">completed</span></td><td>6</td><td>be-developer</td><td>PASS (r1)</td></tr>
+      <tr><td class="num">10</td><td><a href="#phase-10">Check động: carousel, giả lập mạng</a></td><td><span class="pill p-ok">completed</span></td><td>5, 6</td><td>be-developer</td><td>PASS (r2)</td></tr>
+      <tr><td class="num">11</td><td><a href="#phase-11">Kiểm offline toàn bộ, graph, tài liệu</a></td><td><span class="pill p-ok">completed</span></td><td>1–10</td><td>both</td><td>PASS (r2)</td></tr>
+      <tr><td class="num">12</td><td>Chạy thật trên mongchiton.vn</td><td><span class="pill p-idle">pending</span></td><td>11 + user đồng ý</td><td>both</td><td>required</td></tr>
+    </tbody></table></div>
+  <p class="lede">Phase 1 đến 11 đã xong (lỗi worker F-W1 đã sửa trước phase 11; bốn lỗi F-1 đến F-4 của QA r1 đã sửa trong lượt riêng, QA r2 PASS). Còn phase 12, chạy thật trên mongchiton.vn: chưa được user đồng ý chạy production, phải hỏi trước khi chạy (xem "Phase kế tiếp").</p>
+</section>
+
+<section id="phase-1">
+  <h2>Phase 1 — Tải lên, đọc file, sáu bảng</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Nhận xlsx/csv qua API, kiểm an toàn, lưu file gốc vào RustFS, đọc sheet thành dòng kiểm có vai trò cột, lưu DB. Không gọi model. Phủ acceptance 1 (đọc file). Tạo cả sáu bảng ở phase này để các phase sau không cần migration.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: toàn bộ code, migration, test (<code>reports/phase-01/be-developer-r1.md</code>)</li>
+        <li><b>be-developer-junior</b> r2: sửa test ghim cứng alembic head</li>
+        <li><b>leader</b> r1: review, PASS</li>
+        <li><b>qa</b> r1: FAIL; r2: PASS. Viết thêm 23 ca</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --stat</code> và <code>wc -l</code> trong <code>auto-at-ui/</code>. Đã loại <code>benchmark/vision/accuracy/run.py</code> (+16, thay đổi có sẵn của user), <code>benchmark/vision/visual-buttons/offline-result.json</code>, <code>plan/...</code> và <code>.pytest-artifacts/</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>packages/contracts/src/auto_at/contracts/checklist.py</code></td><td>tạo</td><td class="num add">100</td><td class="num">0</td><td>ColumnRole, ColumnMap, ChecklistRow, ChecklistState, ResultStatus, Viewport</td></tr>
+      <tr><td><code>apps/control-plane/domain/checklist.py</code></td><td>tạo</td><td class="num add">164</td><td class="num">0</td><td>Điền ô gộp, giữ dòng kiểm, bảng chuyển trạng thái, <code>plan_hash</code>, các lỗi nghiệp vụ</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_xlsx.py</code></td><td>tạo</td><td class="num add">344</td><td class="num">0</td><td>Chỉ phần đọc: kiểm zip, liệt kê sheet, đọc sheet, đọc csv (stdlib)</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_upload.py</code></td><td>tạo</td><td class="num add">260</td><td class="num">0</td><td>Use case <code>ChecklistUploads</code>: tải lên, xoá, tạo checklist, liệt kê, chi tiết, dòng</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>tạo</td><td class="num add">224</td><td class="num">0</td><td>Repository cho uploads, checklists, rows, đếm theo lớp và trạng thái</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/dependencies/checklists.py</code></td><td>tạo</td><td class="num add">43</td><td class="num">0</td><td>Provider dựng use case, mở session DB ở đây thay vì trong route</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklists.py</code></td><td>tạo</td><td class="num add">282</td><td class="num">0</td><td>Sáu route, chặn body multipart quá cỡ trước khi ghi đĩa</td></tr>
+      <tr><td><code>migrations/versions/d1f3a5c7e9b2_add_checklist_tables.py</code></td><td>tạo</td><td class="num add">195</td><td class="num">0</td><td>Tạo sáu bảng, index từng phần, downgrade theo thứ tự ngược</td></tr>
+      <tr><td><code>tests/checklist_workbook.py</code></td><td>tạo</td><td class="num add">290</td><td class="num">0</td><td>Dựng workbook xlsx bằng stdlib, dùng chung cho phase 1, 3, 7</td></tr>
+      <tr><td><code>tests/test_checklist_xlsx.py</code></td><td>tạo</td><td class="num add">447</td><td class="num">0</td><td>Oracle 196 dòng, ô gộp, các ca từ chối, ca file thật (bị bỏ qua)</td></tr>
+      <tr><td><code>tests/test_checklist_upload.py</code></td><td>tạo</td><td class="num add">548</td><td class="num">0</td><td>Use case có DB: tải lên, từ chối, column_map, tạo lại, xoá</td></tr>
+      <tr><td><code>tests/test_checklist_routes.py</code></td><td>tạo</td><td class="num add">337</td><td class="num">0</td><td>Route: quyền, tenant, CSRF, 409, 413, 422</td></tr>
+      <tr><td><code>tests/test_checklist_phase1_qa.py</code></td><td>tạo (QA)</td><td class="num add">235</td><td class="num">0</td><td>23 ca QA thêm: 12 loại file bị từ chối qua HTTP, biên cap, đồng thời, csv</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/models.py</code></td><td>sửa</td><td class="num add">131</td><td class="num">0</td><td>Sáu model mới ở cuối file</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/artifacts/rustfs.py</code></td><td>sửa</td><td class="num add">61</td><td class="num">0</td><td><code>put_/read_/delete_checklist_source</code>, key <code>tenants/{tenant}/checklists/{upload_id}/source.bin</code></td></tr>
+      <tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="num add">12</td><td class="num">0</td><td>Tám khoá <code>checklist_*</code> (5 MiB, 500 entry, 50 MiB, tỉ lệ 100, 500 dòng, 0,6, 35, 600)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa</td><td class="num add">2</td><td class="num">0</td><td>Đăng ký <code>checklists_router</code></td></tr>
+      <tr><td><code>tests/test_vision_handoff_repository.py</code></td><td>sửa (r2)</td><td class="num add">3</td><td class="num del">1</td><td>Assert alembic head lấy từ <code>ScriptDirectory.get_current_head()</code> thay vì ghim chuỗi</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 18 file (13 tạo, 5 sửa)</b></td><td></td><td class="num add"><b>3.678</b></td><td class="num del"><b>1</b></td><td>13 file tạo 3.469 dòng; file sửa 206 + 3 dòng thêm</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Hai chữ số cuối là số học của các dòng trên, không phải đầu ra riêng của git. Không đổi <code>pyproject.toml</code> hay <code>uv.lock</code>; không thêm dependency.</p>
+
+  <h3>Database</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Bảng</th><th>Cột chính và ràng buộc</th></tr></thead>
+    <tbody>
+      <tr><td><code>checklist_uploads</code></td><td>project_id, filename, size, sha256, storage_key, state (<code>stored</code>/<code>parsed</code>/<code>deleted</code>), created_by. Unique từng phần <code>uq_checklist_uploads_live_sha256</code> (tenant, project, sha256) <code>WHERE state &lt;&gt; 'deleted'</code></td></tr>
+      <tr><td><code>checklists</code></td><td>upload_id, sheet_name, column_map JSONB, target_url, state (7 trạng thái), plan_hash, resolved_plan_hash, failure_reason. Unique (upload_id, sheet_name)</td></tr>
+      <tr><td><code>checklist_rows</code></td><td>row_no, page, area, item, content, label, orig_desktop, orig_mobile, plan JSONB, plan_source, edited_by, resolve JSONB. Unique (checklist_id, row_no)</td></tr>
+      <tr><td><code>checklist_analyses</code></td><td>batch_no, provider, model, prompt_version, input_hash, output JSONB, state. Unique (checklist_id, input_hash, batch_no)</td></tr>
+      <tr><td><code>checklist_approvals</code></td><td>plan_hash, approved, decided_by, reason. Unique từng phần (checklist_id, plan_hash) <code>WHERE approved</code></td></tr>
+      <tr><td><code>checklist_results</code></td><td>approval_id, row_id, viewport, status, run_id, test_name, session_id, detail JSONB. Unique (approval_id, row_id, viewport)</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Migration <code>d1f3a5c7e9b2</code>, <code>down_revision = "c8d0e2f4a6b8"</code>; <code>alembic heads</code> ra một head <code>d1f3a5c7e9b2</code>.</li>
+    <li>Rollback: <code>uv run alembic downgrade c8d0e2f4a6b8</code> (drop theo thứ tự results, approvals, analyses, rows, checklists, uploads). File RustFS dưới <code>tenants/*/checklists/</code> xoá riêng.</li>
+    <li>Không backfill, không lock, chỉ bảng mới. Đã chạy upgrade, downgrade, upgrade lại trên PostgreSQL dùng một lần; <code>compare_metadata</code> không lệch. Không đụng DB thật.</li>
+    <li>Lệch nhỏ so với phase file: hash dùng <code>String(64)</code> theo convention repo thay vì <code>char(64)</code>; <code>content_type</code> NOT NULL.</li>
+  </ul>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1 (có DB)</td><td><code>tests/test_checklist_{xlsx,upload,routes}.py</code></td><td><code>104 passed, 1 skipped</code> (44,12 s). Không có DB: <code>55 passed, 50 skipped</code></td></tr>
+      <tr><td>QA r1 (có DB)</td><td>phase + <code>test_checklist_phase1_qa.py</code></td><td><span class="pill p-warn">127 passed, 1 skipped</span>; 23 ca QA thêm chạy 2 lần đều xanh</td></tr>
+      <tr><td>QA r1 hồi quy</td><td>toàn repo chia chunk</td><td><span class="pill p-bad">FAIL</span> 2 test ghim alembic head đỏ</td></tr>
+      <tr><td>QA r2 (có DB)</td><td>checklist + 2 file vision</td><td><span class="pill p-ok">134 passed, 1 skipped</span> (73,38 s)</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Ca file thật <code>CHECKLIST_SAMPLE_XLSX</code>: bỏ qua</b> (<code>SKIPPED tests\test_checklist_xlsx.py:430</code>, biến không đặt, không có file trên máy). Quy tắc "dòng kiểm", vai trò cột và ngưỡng nén 100:1 chưa được kiểm trên workbook thật.</li>
+    <li>Oracle tổng hợp (196 dòng, 35 ô gộp, 1000 hàng trống) đạt; tỉ lệ nén cao nhất đo được 13,7:1.</li>
+    <li>Hồi quy: hai test <code>test_vision_handoff_repository.py:214</code> và <code>test_vision_migration_compatibility.py::test_upgraded_legacy_session_is_readable_without_invented_operations</code> ghim head <code>c8d0e2f4a6b8</code>. User duyệt sửa test; junior r2 chỉ sửa một file, r2 xanh.</li>
+    <li>Sáu test đỏ (<code>test_qa_p3_page_text_snapshot.py</code> ×4, <code>test_qa_r8_agent_evidence.py:370</code>, <code>test_gehihi_manifest_provenance_and_mocked_response_gates</code>) và <code>test_vision_page_batch.py</code> (chậm trên 500 s, flaky, ca đỏ khác nhau giữa các lần) được đối chiếu ở HEAD <code>63f3a13</code> bằng worktree tạm: cùng đỏ ở HEAD, là sẵn có.</li>
+    <li>ruff toàn repo: 11 lỗi, đều có sẵn (<code>benchmark/vision/accuracy/run.py:292</code> và 10 lỗi ở <code>dump_xlsx.py</code> của khảo sát); 0 lỗi mới. Leader chạy riêng <code>apps packages tests migrations</code>: sạch.</li>
+    <li>Chưa chạy được: biên đúng 100:1; toàn bộ <code>test_vision_page_batch.py</code>; không chạy pnpm/dashboard (phase không đụng).</li>
+    <li>Tài liệu QA: <a href="qa/phase-01/test-cases.md">test-cases.md</a>, <a href="qa/phase-01/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (Code organization rules, Required checks) và <code>docs/code-standards.md</code> (trỏ về AGENTS.md; repo không có <code>docs/api-conventions.md</code>). Route chỉ gọi use case, session mở ở <code>dependencies/checklists.py</code>; <code>config.py</code> là nơi duy nhất đọc env; contract ở <code>packages/contracts</code>; chỉ dùng <code>uv</code>. Developer và leader đều ghi <b>không có CONVENTION_ISSUE</b>. Hai chỗ khác với mẫu cũ của repo đã được chấp nhận: use case khai kiểu repository qua <code>TYPE_CHECKING</code> và kho file qua <code>Protocol</code>; hash <code>String(64)</code>.</p>
+
+  <h3>Graph</h3>
+  <p>Chưa có graph phủ các file checklist. <code>hgraph check</code> exit 0 (8 graph, 577 file, không drift). <code>hgraph check --changed</code> exit 1 chỉ vì <code>uncovered-changed</code> cho file mới, cộng false positive đã biết với file đã track chưa commit. Không có <code>drift</code> hay <code>stale-file</code>. User chốt giữ việc lập graph <code>checklist-upload</code> ở phase 11.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong các file phase: grep không thấy dòng nào. Dòng <code>net:</code> trong báo cáo: không có. Leader ghi không có over-engineering (không delete/yagni/stdlib/native, không dependency mới).</li>
+    <li>Hai ghi chú <code>shrink</code> của leader (không chặn):
+      <ul>
+        <li><code>api/v1/dependencies/checklists.py:22</code>: <code>checklist_correlation_id</code> lặp <code>vision_policy_correlation_id</code> (<code>dependencies/vision.py:66</code>); dùng lại nếu cùng ngữ nghĩa.</li>
+        <li><code>api/v1/routes/checklists.py:_read_form</code>: khoảng 20 dòng bọc <code>receive</code>; nên giữ vì bỏ thì Starlette ghi cả body ra đĩa, chỉ cần ghi chú.</li>
+      </ul></li>
+    <li>Gợi ý ngoài phạm vi:
+      <ul>
+        <li>CORS ở <code>apps/control-plane/main.py</code> chỉ cho <code>GET, POST, PUT, OPTIONS</code>; <code>DELETE /uploads/{id}</code> gọi chéo origin sẽ bị chặn preflight. Không ảnh hưởng nếu đi qua proxy Next cùng origin. Việc cho phase 4.</li>
+        <li>Phase 3 phải đặt tên trường <code>row_class</code> trong <code>RowPlan</code> thì <code>class_counts</code> của <code>GET /{id}</code> mới khớp.</li>
+        <li><code>ColumnMap</code> địa chỉ cột 0-based vào mảng <code>header</code> của preview, bắt buộc có <code>header_row</code> (1-based); không có vai trò <code>note</code> (bảng không có cột ghi chú). Phase 4 phải dùng đúng dạng này; test marker "ghi chú" của phase 3/4 nên đặt ở cột không map.</li>
+        <li>Chưa có <code>docs/api-examples.md</code> cho nhóm route mới; phase 11 bổ sung.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS.</b> Không có mục chặn. Acceptance 1 đạt, migration đúng, an toàn file đủ, chỉ chạm file trong phạm vi.</div>
+    <div class="bad"><b>QA r1: FAIL.</b> Hai test ghim alembic head đỏ do migration mới; graph còn <code>uncovered-changed</code>.</div>
+    <div class="ok"><b>QA r2: PASS.</b> Hai test hết đỏ sau khi sửa; đỏ còn lại đều sẵn có ở HEAD. Graph vẫn phải xử lý trước khi đóng phase 11.</div>
+  </div>
+  <div class="note"><b>Sự cố <code>git stash</code>.</b> Developer r1 lỡ gắn <code>git stash -q</code> vào một lệnh kiểm kiểu, cất cả thay đổi chưa commit của user (gồm <code>benchmark/vision/accuracy/run.py</code>). Phát hiện ngay và <code>git stash pop</code> ở lượt kế: stash đã Dropped, <code>git stash list</code> rỗng, <code>git diff --stat</code> trước và sau giống hệt (5 file, 222 dòng thêm). Đã phục hồi, diff y nguyên, không có commit nào được tạo.</div>
+</section>
+
+<section id="phase-2">
+  <h2>Phase 2 — Worker trả kết quả từng test</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Một spec nhiều <code>test()</code> chạy ở mode <code>playwright_test_source</code> trả kết quả từng test (kèm annotation) và bằng chứng gắn được về từng test, không đổi contract v1 và không đổi hành vi run một-test. Nền cho acceptance 5.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>fe-developer</b> r1: code, spike, test (<code>reports/phase-02/fe-developer-r1.md</code>)</li>
+        <li><b>leader</b> r1: review, PASS</li>
+        <li><b>qa</b> r1: PASS. Viết thêm 11 ca (<code>execute-results.qa.spec.ts</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --stat -- workers/</code> và <code>wc -l</code> trong <code>auto-at-ui/</code>, chỉ tính file phase 2.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>workers/playwright/src/execute.ts</code></td><td>sửa</td><td class="num add">92</td><td class="num del">2</td><td>Hàm thuần <code>parseJsonReport</code>; spawn thêm <code>--reporter=line,json</code> và <code>PLAYWRIGHT_JSON_OUTPUT_NAME</code>; kind artifact theo test; thêm <code>tests</code>, <code>tests_truncated</code> vào <code>runner_metadata</code></td></tr>
+      <tr><td><code>workers/playwright/src/contract.spec.ts</code></td><td>sửa</td><td class="num add">28</td><td class="num">0</td><td>Ca "accepts the generated-source shapes a checklist renderer emits" (viewport, hover, toHaveCSS, route, clock, popup, attach, annotations)</td></tr>
+      <tr><td><code>workers/playwright/src/execute-results.spec.ts</code></td><td>tạo</td><td class="num add">185</td><td class="num">0</td><td>9 ca của developer: 7 ca thuần, 2 ca chạy thật trong container</td></tr>
+      <tr><td><code>workers/playwright/src/execute-results.qa.spec.ts</code></td><td>tạo (QA)</td><td class="num add">184</td><td class="num">0</td><td>11 ca QA: 6 thuần, 5 chạy thật (skipped, trùng title, unicode, flaky, kill ở 65 s, attach inline)</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 4 file (2 tạo, 2 sửa)</b></td><td></td><td class="num add"><b>489</b></td><td class="num del"><b>2</b></td><td>Số học của các dòng trên. <code>git diff --stat</code>: 2 file, 120 thêm, 2 xoá</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không đổi <code>contract.ts</code>, <code>execution.py</code>, <code>packages/contracts</code>, trần <code>65_000</code>, <code>timeout: 60000</code>; không thêm dependency.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng. <code>runner_metadata</code> là JSONB sẵn có trong <code>test_runs</code>; không migration.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1 (container worker)</td><td>3 spec import <code>execute.js</code>, <code>--reporter=list</code></td><td><code>31 passed (11.7s)</code>, 0 skipped</td></tr>
+      <tr><td>QA r1 (container)</td><td>4 spec chạm <code>execute.js</code> + spec QA</td><td><span class="pill p-ok">42 passed (1.3m)</span>, 0 skipped. QA-R03 (kill ở 65 s): 65 063 ms, <code>status: errored</code>, không có khoá <code>tests</code></td></tr>
+      <tr><td>QA r1 suite worker đầy đủ</td><td><code>npx playwright test --workers=4</code></td><td><span class="pill p-warn">436 passed, 1 failed, 93 skipped</span> (7,5 phút). Fail duy nhất <code>vision-visual-buttons.spec.ts:27</code>: EROFS vì QA mount read-only file của user; không liên quan phase. 93 skipped là spec vision khác có guard môi trường</td></tr>
+      <tr><td>Typecheck</td><td><code>npm run typecheck</code></td><td>Sạch</td></tr>
+      <tr><td>Lint</td><td><code>npm run lint</code></td><td>23 lỗi <code>no-explicit-any</code>, đều ở file có sẵn; 0 lỗi ở 4 file phase 2</td></tr>
+      <tr><td>Python contract</td><td><code>tests/test_execution_contract_fixtures.py tests/test_run_report_contract.py</code></td><td><code>6 passed</code>; <code>git diff</code> của <code>contract.ts</code> và <code>packages/contracts</code> rỗng</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Chưa test được</b> (theo QA): pytest <code>-k "execution or contract"</code> toàn tập (host bật Codex bridge làm 33 lỗi collection, thay bằng hai file contract); <code>vision-visual-buttons.spec.ts:27</code> (cần ghi file của user); <code>results.json</code> hỏng trên đường chạy thật (chỉ phủ ở hàm thuần và đọc code <code>.catch(() => undefined)</code>).</li>
+    <li>Tài liệu QA: <a href="qa/phase-02/test-cases.md">test-cases.md</a>, <a href="qa/phase-02/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Spike</h3>
+  <ul>
+    <li>Image <code>auto-at-ui-playwright-worker:latest</code> (Playwright 1.50.1). JSON reporter có đủ trường cần: <code>status</code>, <code>annotations[]</code>, <code>results[]</code> (<code>duration</code>, <code>errors[].message</code>, <code>attachments[]</code>); stdout vẫn là reporter <code>line</code> nên <code>playwright-output</code> không đổi.</li>
+    <li>Bị kill thì không có <code>results.json</code>: <code>SIGKILL</code> sau 15 s và <code>SIGTERM</code> đều không ghi file. Ở trần 65 s, run vào đường lỗi hiện có (<code>errored</code>, không có khoá <code>tests</code>; QA đo 65 063 ms). Lô vượt 65 s mất toàn bộ kết quả, nên <b>phase 5 phải đo cỡ lô</b>. Không sửa trần.</li>
+  </ul>
+
+  <h3>Contract</h3>
+  <p>Contract v1 giữ nguyên. Chỉ thêm hai khoá <code>tests</code> và <code>tests_truncated</code> trong <code>runner_metadata</code> (tối đa 200 test; <code>error_message</code> bỏ ANSI, cắt 500 ký tự).</p>
+
+  <h3>Quyết định <code>kind</code></h3>
+  <p>Mục tiêu yêu cầu run một-test giữ nguyên kind, nhưng bước 4 yêu cầu kind theo title. Cách giải: chỉ đặt kind theo title khi báo cáo có từ 2 test trở lên; một test giữ <code>playwright-N</code> và <code>tests[0].attachments[].kind</code> ghi đúng kind thật. Phase 5/6 phải map bằng chứng qua <code>runner_metadata.tests[].attachments[].kind</code>, không suy từ tên kind. Đổi điều kiện <code>perTest</code> là việc một dòng nếu phase 6 muốn kind theo title cả với một test. Leader xác nhận không phải lựa chọn nghiệp vụ cần user quyết.</p>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (Required checks 4: giữ contract v1) và <code>docs/code-standards.md</code>. Developer và leader đều ghi không lệch.</p>
+
+  <h3>Graph</h3>
+  <p><code>hgraph check --changed</code> chỉ báo <code>uncovered-changed</code> cho 4 file worker (<code>execute.ts</code>, <code>contract.spec.ts</code>, hai spec mới); không <code>drift</code>, không <code>stale-file</code>. Plan hẹn đưa <code>execute.ts</code> vào graph ở phase 11.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong file phase: grep không thấy dòng nào. Leader ghi không có over-engineering (không delete/yagni/stdlib/native, không dependency mới).</li>
+    <li>Ghi chú shrink/optional của leader (không chặn): slug cắt 60 ký tự mỗi phần, <code>tests_truncated</code> luôn có (nhỏ, giữ được); va chạm kind <code>playwright-2</code> (title "playwright" + attachment "2" trùng kind kiểu cũ của file ngoài test) cực hiếm, thêm tiền tố riêng nếu muốn chắc.</li>
+  </ul>
+
+  <h3>Phát hiện không chặn của QA</h3>
+  <ul>
+    <li><b>F1 (có sẵn từ trước, không nằm trong diff phase 2):</b> ở <code>execute.ts</code>, dòng <code>file.split(".").pop()</code> trả cả đường dẫn làm đuôi khi <code>testInfo.attach(name, {path})</code> (Playwright chép file không đuôi) → <code>addEvidence</code> ENOENT → cả run <code>errored</code>. Tái hiện bằng QA-R02 (<code>test.fail()</code>). Lưu ý cho renderer phase 5: dùng attach <code>body</code> (QA-R05 pass), tránh <code>attach({path})</code> cho tới khi sửa.</li>
+    <li><b>F2 (nhỏ):</b> <code>Đ/đ</code> không phân rã NFKD nên rơi khỏi slug (<code>Đăng nhập</code> → <code>ang-nhap</code>). Kind vẫn an toàn và duy nhất, chỉ kém đẹp.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS.</b> Không có mục chặn. Đọc JSON an toàn, env whitelist chỉ thêm một biến, phạm vi file đúng.</div>
+    <div class="ok"><b>QA r1: PASS.</b> 22/24 ca đạt, 1 ghi nhận F1 có sẵn, 1 N/A. Không lỗi chặn.</div>
+  </div>
+</section>
+
+<section id="phase-3">
+  <h2>Phase 3 — Phân tích bằng Claude, sửa bảng</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Model Claude (qua bridge <code>claude -p</code>) phân loại từng dòng checklist thành <code>check</code>, <code>agent</code> hoặc <code>manual</code> và đề xuất <code>RowPlan</code>; hậu kiểm tất định chỉ hạ xuống <code>manual</code>. Người sửa bảng qua <code>PUT /rows</code>, <code>plan_hash</code> tính lại. Phủ acceptance 2. Model chỉ đề xuất, không có đường nào ghi kết quả hay tạo run.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: toàn bộ code và test; r2: đo thật trên stack và phép thử publish (không sửa code); r3: sửa sau FAIL</li>
+        <li><b>be-developer-junior</b> r1: gỡ điều kiện <code>bridge_engine_not_claude</code> theo quyết định của user</li>
+        <li><b>leader</b> r1: FAIL (bốn mục <code>delete:</code>, một <code>NEEDS_USER_INPUT</code>); r2: PASS</li>
+        <li><b>qa</b> r1: FAIL (khoá song song, <code>accept_text_transfer</code>, hash manifest); r2: PASS. Viết thêm 49 ca</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --numstat</code> (file đã track) và <code>wc -l</code> (file chưa track) trong <code>auto-at-ui/</code>. Đã loại <code>benchmark/vision/accuracy/run.py</code>, <code>benchmark/vision/visual-buttons/offline-result.json</code> (của user), <code>plan/</code>, <code>.pytest-artifacts/</code> và các file phase 1, 2. Số liệu của file chung không tách được từ git (đều chưa track) được ghi là hiệu số so với bảng phase 1.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>packages/contracts/src/auto_at/contracts/checklist_analysis.py</code></td><td>tạo</td><td class="num add">268</td><td class="num">0</td><td>Catalog đóng mười <code>CheckKind</code>, <code>PARAM_RULES</code>, <code>RowPlan</code>, <code>ChecklistAnalysis</code>, hậu kiểm <code>plan_problem</code>/<code>harden</code>/<code>manual_plan</code>, <code>MUTATING_KEYWORDS</code></td></tr>
+      <tr><td><code>apps/control-plane/agents/checklist/__init__.py</code>, <code>analyzer.py</code></td><td>tạo</td><td class="num add">143</td><td class="num">0</td><td>Cổng <code>AnalysisModel</code>, <code>build_payload</code> (chỉ năm cột, có redaction), <code>analyze_batch</code> thử lại một lần</td></tr>
+      <tr><td><code>apps/control-plane/agents/prompts/checklist_analysis.py</code></td><td>tạo</td><td class="num add">64</td><td class="num">0</td><td><code>PROMPT_VERSION = "checklist-analysis-v1"</code>, system prompt riêng, khối dữ liệu không tin cậy</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_analysis.py</code></td><td>tạo</td><td class="num add">367</td><td class="num">0</td><td>Use case <code>ChecklistAnalyses</code>: <code>request_analysis</code>, <code>status</code>, <code>edit_rows</code>, <code>consent_failure</code></td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_analysis_events.py</code></td><td>tạo</td><td class="num add">197</td><td class="num">0</td><td>Bộ xử lý event <code>agent.checklist_analysis.requested.v1</code>, một lô một event</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_bridge.py</code></td><td>tạo</td><td class="num add">44</td><td class="num">0</td><td>Phía bridge: <code>ChecklistBridgeService.run_once</code></td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/codex_bridge/checklist_{spool,process,model}.py</code></td><td>tạo</td><td class="num add">226</td><td class="num">0</td><td>Spool <code>.checklist</code> kế thừa <code>GenerationSpool</code> (74), process <code>claude -p</code> (49), model adapter (103)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklist_analysis.py</code></td><td>tạo</td><td class="num add">165</td><td class="num">0</td><td>Ba route: <code>POST /analysis</code>, <code>GET /analysis</code>, <code>PUT /rows</code></td></tr>
+      <tr><td><code>tests/test_checklist_analysis_contract.py</code></td><td>tạo</td><td class="num add">283</td><td class="num">0</td><td>Contract, hậu kiểm, từ khoá đổi dữ liệu</td></tr>
+      <tr><td><code>tests/test_checklist_analyzer.py</code></td><td>tạo</td><td class="num add">252</td><td class="num">0</td><td>Thử lại, thiếu/trùng dòng, bytes gửi đi</td></tr>
+      <tr><td><code>tests/test_checklist_bridge.py</code></td><td>tạo</td><td class="num add">365</td><td class="num">0</td><td>Spool, dịch vụ bridge, engine codex không tạo dịch vụ checklist</td></tr>
+      <tr><td><code>tests/test_checklist_analysis_routes.py</code></td><td>tạo</td><td class="num add">690</td><td class="num">0</td><td>Route có DB: consent, idempotency, lô, <code>PUT /rows</code>, 0 outbox khi bị từ chối</td></tr>
+      <tr><td><code>tests/test_checklist_phase3_qa.py</code></td><td>tạo (QA)</td><td class="num add">457</td><td class="num">0</td><td>49 ca QA: song song, cờ đồng ý, khoá hàng, từ khoá không dấu (2 xfail)</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>sửa (chung)</td><td class="num add">115</td><td class="num">0</td><td>Hiệu số 339 − 224 của phase 1 (r3 xoá <code>get_analysis</code>, <code>keep_hash</code>): thêm <code>lock_checklist</code>, <code>add_analysis</code>, <code>claim_analysis</code>, <code>set_row_plan</code>…</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/dependencies/checklists.py</code></td><td>sửa (chung)</td><td class="num add">25</td><td class="num">0</td><td>Hiệu số 68 − 43 của phase 1: provider <code>checklist_analyses</code>, <code>checklist_readiness</code></td></tr>
+      <tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Đăng ký <code>checklist_analysis_router</code> (tổng file +4, gồm cả phase 1)</td></tr>
+      <tr><td><code>apps/control-plane/application/runs.py</code></td><td>sửa</td><td class="num add">7</td><td class="num">0</td><td>Một nhánh <code>elif</code> cho loại event mới trong <code>PublishOutbox</code>; sáu loại cũ không đổi</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code></td><td>sửa</td><td class="num add">30</td><td class="num">0</td><td><code>checklist_analysis_processor</code> truyền vào <code>publish_forever</code></td></tr>
+      <tr><td><code>apps/control-plane/application/codex_bridge.py</code></td><td>sửa</td><td class="num add">6</td><td class="num del">3</td><td>Tham số <code>checklist=None</code>, vòng phục vụ gọi <code>generation</code> rồi <code>checklist</code></td></tr>
+      <tr><td><code>apps/control-plane/codex_bridge_cli.py</code></td><td>sửa</td><td class="num add">35</td><td class="num del">18</td><td>Tách <code>build_engine</code> khỏi <code>run</code>; engine <code>claude</code> dựng thêm dịch vụ checklist, engine <code>codex</code> giữ nguyên</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/codex_bridge/claude_process.py</code></td><td>sửa</td><td class="num add">2</td><td class="num del">1</td><td>Dòng log dùng <code>getattr(output, "outcome", None)</code>; argv, prompt Vision không đổi</td></tr>
+      <tr><td><code>apps/control-plane/agents/prompts/README.md</code></td><td>sửa</td><td class="num add">1</td><td class="num">0</td><td>Một hàng cho prompt checklist</td></tr>
+      <tr><td><code>docs/claude-local-bridge.md</code></td><td>sửa</td><td class="num add">21</td><td class="num">0</td><td>Mục "Checklist analysis jobs"</td></tr>
+      <tr><td><code>docs/graphs/codex-bridge.md</code>, <code>docs/graphs/README.md</code></td><td>sửa (hgraph sinh)</td><td class="num add">121</td><td class="num del">80</td><td>Thêm 5 file vào graph <code>codex-bridge</code>, sync lại</td></tr>
+      <tr><td><code>benchmark/vision/codex/manifest.json</code></td><td>sửa (user duyệt)</td><td class="num add">1</td><td class="num del">1</td><td>Chỉ hash sha256 của mục <code>application/codex_bridge.py</code> (<code>e07c769b…</code> → <code>66452ba7…</code>)</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 29 file (16 tạo, 13 sửa)</b></td><td></td><td class="num add"><b>≈3.887</b></td><td class="num del"><b>≈103</b></td><td>Số học của các dòng trên (file chung tính theo hiệu số, nên số xoá của r3 trong repository không đếm được)</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Chưa tính <code>git diff --stat</code> toàn cây (18 file, 571 thêm, 106 xoá) vì gồm cả phase 1, 2 và file của user. Không đổi <code>pyproject.toml</code>, <code>uv.lock</code>; không thêm dependency, không thêm env var hay khoá config; hash <code>codex-dom-v11</code>, <code>generation-v1</code>, <code>agent-loop-v4</code> không đổi.</p>
+
+  <h3>Database</h3>
+  <ul>
+    <li><b>Không migration mới</b>, không đổi schema: dùng sáu bảng của phase 1 (<code>checklist_analyses</code>, <code>checklist_rows.plan/plan_source/edited_by</code>, <code>checklists.state/plan_hash/failure_reason</code>, <code>outbox_events</code>, <code>audit_events</code>). Một hàng <code>checklist_analyses</code> mỗi lô 35 dòng; <code>output</code> chỉ lưu số đếm, không có chữ của dòng.</li>
+    <li>Rollback dữ liệu theo r1: đặt lại <code>checklist_rows.plan/plan_source/edited_by = NULL</code>, <code>checklists.state = 'parsed'</code>, xoá hàng <code>checklist_analyses</code> của checklist (không cần ở vận hành thường).</li>
+    <li>Lock: <code>SELECT ... FOR UPDATE</code> trên một hàng <code>checklists</code> khi yêu cầu, khi sửa, và khi bộ xử lý chạy một lô. Không backfill.</li>
+    <li><b>Stack local:</b> phiên chính đã sao lưu DB stack local rồi rebuild ba image (<code>control-plane</code>, <code>temporal-worker</code>, <code>claude-bridge</code>) hai lần (lần sau r1, lần sau r3); migration <code>d1f3a5c7e9b2</code> (phase 1) đã áp lên DB stack local.</li>
+  </ul>
+
+  <h3>Đo thật trên stack</h3>
+  <p>Workbook tổng hợp 35 dòng (user đã chốt: file thật không có trên máy), một lô, qua bridge <code>claude_cli</code> / <code>claude-opus-5-5</code>, prompt <code>checklist-analysis-v1</code>. Nguồn: <code>reports/phase-03/measure-r2.json</code>. Lần đầu thất bại <code>bridge_model_unavailable</code> vì token Claude hết hạn; xuất token lại rồi chạy lần hai.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Chỉ số</th><th>Giá trị</th></tr></thead>
+    <tbody>
+      <tr><td>Thời gian một lô 35 dòng</td><td>16,5 giây (trần 120 giây); sáu lô liên tiếp ước ~1,7 phút</td></tr>
+      <tr><td>Token vào / ra</td><td class="num">5 296 / 1 829 (1 lần thử)</td></tr>
+      <tr><td>Phân bố lớp</td><td>check 7 (20%), agent 8 (23%), manual 20 (57%); <code>skewed</code> = false</td></tr>
+      <tr><td><code>check_kind</code></td><td>link_target_blank 2, style_on_hover 1, cursor_on_hover 1, viewport_visible 1, text_present 1, url_slug 1</td></tr>
+      <tr><td>Lý do manual</td><td>other 7, design_comparison 5, low_confidence 4, needs_account 2, target_missing 2</td></tr>
+      <tr><td>Phép thử publish</td><td><span class="pill p-ok">đạt</span> run thường được publish ~1 giây sau khi lô đang chạy xong (<code>queue_delay_ms=3495</code>), không đợi thêm lô nào; chờ tối đa một lô (~17 giây ở đây). Nguồn: <code>publish-check-r2.json</code></td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Model <b>không chọn</b> <code>carousel_autoplay</code>, <code>network_state</code>, <code>attribute_literal</code>, <code>seo_meta</code> dù mẫu có ca tương ứng (slide, API rỗng/lỗi, title/description). Chưa phải lỗi vì phân bố không lệch; <b>xem lại prompt ở phase 5</b> khi có oracle thật.</li>
+    <li>Run của phép thử publish vẫn <code>queued</code> vì worker Playwright từ chối test case cũ (<code>runner.request.validation_failed</code>); không liên quan tới publish hay phân tích.</li>
+  </ul>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1 (có DB)</td><td>bảy file checklist (phase 1 và 3)</td><td><code>209 passed, 1 skipped</code> (105 s)</td></tr>
+      <tr><td>Junior r1 (có DB)</td><td>nhóm phase 3 sau khi gỡ điều kiện engine</td><td><code>129 passed, 1 skipped</code></td></tr>
+      <tr><td>QA r1 (có DB)</td><td><code>test_checklist_phase3_qa.py</code></td><td><span class="pill p-bad">7 failed</span> 39 passed, 2 xfailed. Hồi quy bridge: <code>1 failed, 571 passed, 33 skipped</code> (hash manifest)</td></tr>
+      <tr><td>Developer r3 (có DB)</td><td><code>tests/test_checklist_*.py</code></td><td><code>309 passed, 2 skipped, 2 xfailed</code> (210 s)</td></tr>
+      <tr><td>QA r2 (có DB)</td><td><code>tests/test_checklist_*.py</code> + <code>test_codex_bridge_benchmark.py</code></td><td><span class="pill p-ok">316 passed, 5 skipped, 2 xfailed</span> (157 s)</td></tr>
+      <tr><td>QA r2 (không DB)</td><td><code>tests/test_checklist_*.py</code></td><td><code>166 passed, 146 skipped, 2 xfailed</code></td></tr>
+      <tr><td>QA r2 hồi quy nhóm bridge (có DB)</td><td><code>-k "bridge or generation or outbox or claude or codex"</code></td><td><span class="pill p-ok">572 passed, 33 skipped</span></td></tr>
+      <tr><td>Ruff toàn repo</td><td><code>uv run ruff check .</code></td><td>11 lỗi, đều có sẵn (<code>benchmark/vision/accuracy/run.py:292</code> và 10 lỗi ở <code>dump_xlsx.py</code> của khảo sát); 0 lỗi mới. Leader r2 chạy <code>apps packages tests benchmark</code>: chỉ còn lỗi <code>run.py:292</code></td></tr>
+      <tr><td>Stack, QA r2</td><td>POST <code>/analysis</code> với <code>accept_text_transfer</code> khác JSON <code>true</code> (7 giá trị)</td><td>Cả 7 đều 422 <code>transfer_not_acknowledged</code>; checklist vẫn <code>parsed</code>; không gửi lô nào tới model</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Không chạy được:</b> test <code>claude -p</code> thật trong repo (Linux-only, bỏ qua trên Windows; developer đã chạy một ca tương đương trong container Linux tạm); ca file thật <code>CHECKLIST_SAMPLE_XLSX</code> (phase 1); sáu mã consent còn lại trên stack thật (cần đổi policy/env; phủ bằng test DB); <code>PUT /rows</code> ở state <code>resolved/approved/done/running</code> trên stack (chưa có đường tới); không có DB thì 146 test tự bỏ qua, một lượt xanh phải có DB.</li>
+    <li>Tài liệu QA: <a href="qa/phase-03/test-cases.md">test-cases.md</a>, <a href="qa/phase-03/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Quyết định của user</h3>
+  <ul>
+    <li><b>Bỏ điều kiện <code>bridge_engine_not_claude</code></b> (2026-11-29, dòng "Điều kiện engine" trong <code>plan.md</code>): <code>control-plane</code> và <code>temporal-worker</code> giữ <code>CODEX_BRIDGE_ENGINE=codex</code>; bridge Claude được nhận ra qua <code>readiness.provider == "claude_cli"</code>, sai thì <code>bridge_offline</code> (409). Còn sáu điều kiện consent, mỗi điều kiện một mã riêng.</li>
+    <li><b><code>confidence</code> không áp cho dòng người sửa</b> (dòng "Confidence với dòng người sửa"): người sửa được đặt <code>confidence</code> thấp và được nâng <code>manual</code> lên <code>check</code>; vẫn qua mọi luật khác (từ khoá đổi dữ liệu, whitelist params, <code>literal_id</code>, target) và vi phạm thì 422 <code>plan_rejected</code>, không áp một phần. Cổng thật là người duyệt khác người sửa (phase 6).</li>
+    <li><b>Cập nhật hash trong <code>benchmark/vision/codex/manifest.json</code></b>: một dòng, mục <code>application/codex_bridge.py</code>, vì phase 3 buộc phải sửa file đó. Hành vi Vision không đổi.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (Code organization rules, Required checks 5 với tám điểm đã ghi trong báo cáo r1) và <code>docs/code-standards.md</code>. Developer và leader đều ghi <b>không có CONVENTION_ISSUE</b>: <code>config.py</code> là nơi duy nhất đọc env, route chỉ gọi use case, prompt chỉ ở <code>agents/prompts/checklist_analysis.py</code> kèm README và <code>PROMPT_VERSION</code>.</p>
+
+  <h3>Graph</h3>
+  <p>5 file được đưa vào graph <code>codex-bridge</code> (<code>checklist_bridge.py</code>, <code>checklist_spool.py</code>, <code>checklist_process.py</code>, <code>checklist_model.py</code>, <code>prompts/checklist_analysis.py</code>), cùng <code>tests/test_checklist_bridge.py</code> do <code>sync</code> tự thêm; <code>hgraph sync codex-bridge --apply</code> chạy lại ở r3. <code>hgraph check</code> sạch (8 graph, 596 file). <code>hgraph check --changed</code> chỉ còn <code>uncovered-changed</code> (file checklist còn lại chờ graph <code>checklist-upload</code> ở phase 11, cộng false positive đã biết với file đã track chưa commit). Gợi ý của developer: thêm <code>application/runs.py</code> vào graph phase 11 kèm ghi chú nhánh <code>PublishOutbox</code>.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong file phase 3: grep không thấy dòng nào.</li>
+    <li><b>Bốn mục <code>delete:</code> của leader r1 (đã xoá ở r3):</b> <code>_Text</code> và <code>ANALYSIS_STAGE</code> ở <code>contracts/checklist_analysis.py</code>; <code>get_analysis</code> và tham số <code>keep_hash</code> (cùng nhánh <code>if not keep_hash</code>) ở <code>checklist_repository.py</code>. Leader r2 grep lại: không còn định nghĩa nào.</li>
+    <li>Ghi chú <code>shrink</code> của leader (không chặn): <code>analysis_by_hash(..., batch_no)</code> thừa tham số <code>batch_no</code> vì <code>input_hash</code> đã mã hoá lô; <code>attempts</code>/token/<code>classes</code> theo lô trong <code>GET /analysis</code> phục vụ bước đo, bỏ nếu phase 4 không dùng.</li>
+    <li>Lý do có file/helper mới (ladder của developer): <code>ChecklistSpool</code> kế thừa <code>GenerationSpool</code> thay vì viết lại ~150 dòng; <code>ChecklistBridgeService</code> viết riêng 44 dòng vì <code>GenerationBridgeService</code> gắn cứng kiểu response và file có test ghim; <code>build_engine</code> tách để test mà không chạy vòng vô hạn.</li>
+  </ul>
+
+  <h3>Nợ ghi nhận</h3>
+  <ul>
+    <li><b>Từ khoá đổi dữ liệu không dấu</b> ("Dang nhap", "Gui form") lọt hậu kiểm; 2 test QA đánh dấu xfail. Prompt đã yêu cầu tác vụ chỉ đọc nhưng không có chặn thứ hai, mà agent chạy sau duyệt của người.</li>
+    <li><b>Không có trần chi phí theo ngày</b> cho <code>claude_cli</code>. Chi phí chỉ bị chặn gián tiếp (cần <code>SUBMIT_GENERATION</code> và <code>accept_text_transfer</code>, chỉ từ state <code>parsed</code>, tối đa 15 lô, một job một lúc). Trần số lô/giờ/tenant là quyết định riêng (<code>AGENTS.md</code>, Boundaries).</li>
+    <li><b>Lô rollback có thể gọi model lần hai:</b> cả vòng <code>PublishOutbox</code> nằm trong một transaction; nếu event khác cùng lượt lỗi thì lô đã xong bị rollback, lần sau spool còn thì thành <code>bridge_interrupted</code> (<code>manual</code>), hết hạn (&gt;120 giây) thì có thể tốn thêm một lần gọi. Kết quả vẫn đúng; cân nhắc commit từng event ở phase sau.</li>
+    <li><b>Lock giữ suốt vòng publish (UX):</b> <code>lock_checklist</code> giữ <code>FOR UPDATE</code> tới khi vòng commit (vài phút), nên <code>PUT /rows</code> hoặc replay <code>POST /analysis</code> lúc đang phân tích bị treo rồi mới nhận 409.</li>
+    <li><b>OpenAPI của <code>accept_text_transfer</code> thành <code>{}</code></b> (khai <code>object</code> để giữ mã <code>transfer_not_acknowledged</code> thay vì 422 mặc định của <code>StrictBool</code>): phase 4 sinh client phải tự khai <code>boolean</code>.</li>
+    <li>Không có đường phân tích lại sau <code>analyzed</code> (mọi state khác <code>parsed</code> → 409): lô thất bại một phần chỉ sửa tay được. Báo để quyết định ở phase sau.</li>
+    <li><b>Dữ liệu đo còn trong DB stack local:</b> hai checklist đo (<code>495f6456-…</code> và checklist của phép thử publish) và run <code>135d4f86-…</code>; dọn tay.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="bad"><b>Leader r1: FAIL.</b> Bốn mục <code>delete:</code> (mã chết, không sai kết quả) và một <code>NEEDS_USER_INPUT</code> về <code>confidence</code> của dòng người sửa (user đã chốt giữ lựa chọn của developer).</div>
+    <div class="bad"><b>QA r1: FAIL.</b> F-1 khoá hàng không đọc lại (bốn POST song song tạo 6 hàng thay vì 2), F-2 <code>accept_text_transfer</code> nhận <code>"true"</code>, <code>1</code>, <code>"on"</code> → 202, F-3 hash <code>codex_bridge.py</code> trong manifest lệch.</div>
+    <div class="ok"><b>Leader r2: PASS.</b> Bốn mục đã xoá; <code>populate_existing=True</code> không ghi đè thay đổi chưa flush (autoflush bật); không mục chặn.</div>
+    <div class="ok"><b>QA r2: PASS.</b> Ba lỗi r1 hết; thêm ca đua giữa sửa dòng và run bắt đầu → 409 <code>checklist_running</code>; chỉ còn nợ từ khoá không dấu.</div>
+  </div>
+</section>
+
+<section id="phase-4">
+  <h2>Phase 4 — Dashboard: danh sách, tải lên, map cột</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Trang <code>/checklists</code> trên dashboard: liệt kê checklist theo project, hộp thoại tải file xlsx/csv, xem sheet, map cột (gợi ý từ tiêu đề), nhập URL đích và tạo checklist. Dashboard không đọc xlsx và không tự suy quyền; server là nơi quyết định. Phủ phần giao diện của acceptance 1.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>fe-developer</b> r1: toàn bộ code và spec (<code>reports/phase-04/fe-developer-r1.md</code>); r2: thử thật qua :3000, chạy spec, chụp ảnh (không sửa code)</li>
+        <li><b>fe-developer-junior</b> r1: chặn file lớn hơn 5 MiB ngay ở trình duyệt, theo quyết định của user 2026-11-29</li>
+        <li><b>leader</b> r1: PASS, không mục chặn</li>
+        <li><b>qa</b> r1: PASS. Viết thêm 26 ca (<code>checklist-upload-qa.spec.ts</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --numstat --ignore-cr-at-eol</code> (file đã track) và <code>wc -l</code> (file chưa track) trong <code>auto-at-ui/</code>. Đã loại <code>execute.ts</code>, <code>contract.spec.ts</code>, <code>execute-results*.spec.ts</code> (phase 2). File đã có trong working tree là CRLF nên phải dùng <code>--ignore-cr-at-eol</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/dashboard/app/checklist-api.ts</code></td><td>tạo</td><td class="num add">26</td><td class="num">0</td><td>Client cho 14 endpoint của bảng API trong plan (uploads, create, list, get, rows, analysis, resolve, decision, runs, results, export); Idempotency-Key ở analysis/resolve/runs</td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-types.ts</code></td><td>tạo</td><td class="num add">38</td><td class="num">0</td><td>Kiểu dữ liệu; kiểu phase 5–7 là phỏng đoán theo plan</td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-model.ts</code></td><td>tạo</td><td class="num add">139</td><td class="num">0</td><td>Vai trò cột, gợi ý map từ tiêu đề, kiểm map, <code>toColumnMap</code>, <code>uploadForm</code>, <code>describeError</code>, ngưỡng 5 MiB (<code>isTooLarge</code>, <code>tooLargeView</code>)</td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-model.test.ts</code></td><td>tạo</td><td class="num add">122</td><td class="num">0</td><td>12 test (11 của r1, 1 của junior); gồm cả test <code>Content-Type</code> của <code>api-client</code></td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/page.tsx</code></td><td>tạo</td><td class="num add">83</td><td class="num">0</td><td>Trang danh sách: chọn project, bảng, trạng thái loading/rỗng/lỗi</td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/_components/upload-dialog.tsx</code></td><td>tạo</td><td class="num add">152</td><td class="num">0</td><td>Chọn file là tải lên ngay; đổi file hoặc đóng hộp thoại thì <code>DELETE /uploads/{id}</code>; chặn &gt; 5 MiB trước khi gọi API</td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/_components/map-columns.tsx</code></td><td>tạo</td><td class="num add">32</td><td class="num">0</td><td>Lưới chọn cột, một cột ở mobile, hai cột từ <code>sm</code></td></tr>
+      <tr><td><code>workers/playwright/src/checklist-upload.spec.ts</code></td><td>tạo</td><td class="num add">184</td><td class="num">0</td><td>24 test: 11 ca × 2 viewport, ca sidebar, ca chặn &gt; 5 MB</td></tr>
+      <tr><td><code>workers/playwright/src/checklist-upload-qa.spec.ts</code></td><td>tạo (QA)</td><td class="num add">195</td><td class="num">0</td><td>26 ca QA: 409, 403, 5xx, mất mạng, thay file, trả lời muộn, biên 5 MiB, tên Việt dài, focus</td></tr>
+      <tr><td><code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>tạo</td><td class="num add">101</td><td class="num">0</td><td>API giả dùng chung; phase 8 sẽ thêm</td></tr>
+      <tr><td><code>apps/dashboard/app/api-client.ts</code></td><td>sửa</td><td class="num add">6</td><td class="num del">3</td><td>Bỏ <code>Content-Type: application/json</code> khi body là <code>FormData</code>; <code>ControlPlaneError</code> thêm <code>detail</code></td></tr>
+      <tr><td><code>apps/dashboard/app/components/app-shell-state.ts</code></td><td>sửa</td><td class="num add">1</td><td class="num">0</td><td>Mục "Checklists" trong nhóm Workspace</td></tr>
+      <tr><td><code>apps/dashboard/app/components/app-shell.tsx</code></td><td>sửa</td><td class="num add">3</td><td class="num del">2</td><td>Icon <code>ListChecks</code></td></tr>
+      <tr><td><code>apps/dashboard/app/components/app-shell.test.ts</code></td><td>sửa</td><td class="num add">4</td><td class="num del">1</td><td>Thêm assert cho mục sidebar mới</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 14 file (10 tạo, 4 sửa)</b></td><td></td><td class="num add"><b>1.086</b></td><td class="num del"><b>6</b></td><td>10 file tạo 1.072 dòng (dashboard 592, worker 480); 4 file sửa +14 −6 theo <code>git diff --numstat --ignore-cr-at-eol</code></td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không đổi backend, <code>pyproject.toml</code>, <code>package.json</code> hay lockfile; không thêm dependency.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không migration, không sửa schema, không chạy SQL. Chỉ tạo dữ liệu tổng hợp qua API trên stack local:</p>
+  <ul>
+    <li>fe-developer r2: checklist <code>62de0b43-3664-4bf3-86be-e78c2ef2c970</code> (upload <code>df530f5e-1965-46ed-b2a5-20cfe9a4aade</code>, <code>sample-with-results.xlsx</code>, sheet Home, 40 dòng, target <code>https://mongchiton.vn/</code>, state <code>parsed</code>). Hai upload mồ côi <code>29f47d08-…</code> và <code>6db20165-…</code> đã xoá bằng <code>DELETE</code> (204).</li>
+    <li>QA r1: checklist <code>57603401-eae5-4fb4-b0f5-d360fd567cc9</code> (upload <code>da75929e-c52b-4ce6-99de-bbd187a1d942</code>) và <code>ae8cd8ae-fe38-4e84-b2ea-1b109cb5bc4e</code> (upload <code>2fde98ec-5914-4930-a61e-5ce62c2493bf</code>); upload mồ côi <code>a4a5d835-…</code> đã xoá (204).</li>
+    <li>Ba checklist còn trong DB stack local, dọn tay khi cần. Luật cần biết: dòng kiểm phải có ít nhất một ô kết quả không trống, nếu không server trả 422 <code>no_check_rows</code> (<code>domain/checklist.py:83-90</code>).</li>
+  </ul>
+
+  <h3>Stack</h3>
+  <p>Phiên chính rebuild image <code>dashboard</code> hai lần để r2 và QA chạy trên :3000 (lần đầu có trang <code>/checklists</code>, lần sau có chặn &gt; 5 MiB). Không rebuild image backend, không sửa <code>.env</code>.</p>
+
+  <h3>Thử thật qua :3000</h3>
+  <p>fe-developer r2, curl qua rewrite của Next, header auth local, project Project-MCT. Nguồn: <code>reports/phase-04/fe-developer-r2.md</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Phép thử</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>File 0,5 MB (515.775 B)</td><td><span class="pill p-ok">201</span> sheet Home, 40 dòng</td></tr>
+      <tr><td>File 4,9 MB (4.903.773 B, dưới trần 5 MiB)</td><td><span class="pill p-ok">201</span> không bị cắt, rewrite Next không chặn</td></tr>
+      <tr><td>File sai định dạng (văn bản đặt tên .xlsx)</td><td><span class="pill p-ok">422</span> <code>reject_reason: not_zip_or_csv</code></td></tr>
+      <tr><td>Gửi lại cùng file</td><td><span class="pill p-ok">409</span> <code>duplicate_upload</code> kèm <code>upload_id</code></td></tr>
+      <tr><td>JSON qua cùng cổng (<code>POST /checklists</code>)</td><td>201 lần đầu, 200 cùng checklist lần hai (idempotent): header JSON vẫn đúng. Trình duyệt gửi tải lên với <code>multipart/form-data; boundary=…</code></td></tr>
+      <tr><td>File 6 MB (6.295.240 B)</td><td><span class="pill p-warn">500</span> qua :3000, trong khi gọi thẳng :7000 ra 413 <code>too_large</code></td></tr>
+    </tbody></table></div>
+  <div class="note"><b>Phát hiện: file quá cỡ qua proxy ra 500 thay vì 413.</b> Control plane trả 413 rồi đóng kết nối khi proxy Next còn đang ghi body; dashboard log <code>ECONNRESET</code> và client nhận 500. Ngẫu nhiên theo thời điểm (desktop ra 413, mobile lần khác ra 500). User chốt 2026-11-29: chặn ở client (junior r1). Server giữ 413. <b>Nợ:</b> nếu bỏ qua client (gọi thẳng API qua proxy) thì vẫn có thể ra 500; sửa phía backend hoặc proxy nằm ngoài phase 4.</div>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1 (dashboard)</td><td><code>node --experimental-strip-types --test</code> (pnpm không có trên PATH, chạy script bằng node)</td><td><code>91 passed</code>; spec bỏ qua 23 vì chưa có dashboard thật</td></tr>
+      <tr><td>Developer r2 (:3000)</td><td><code>checklist-upload</code> trên dashboard thật</td><td><span class="pill p-ok">23 passed</span> (19,4 s), 0 bỏ qua</td></tr>
+      <tr><td>Junior r1</td><td>dashboard test, tsc, eslint</td><td><code>92 passed</code>; tsc và eslint exit 0; spec mới chưa chạy (cần rebuild)</td></tr>
+      <tr><td>Leader r1</td><td>dashboard test, tsc dashboard + worker, eslint</td><td>92/92, 0 bỏ qua; tsc và eslint sạch; không chạy Playwright</td></tr>
+      <tr><td>QA r1: <code>checklist-upload.spec.ts</code> ×2</td><td>dashboard :3000</td><td><span class="pill p-ok">24 passed</span> (14,9 s) và <span class="pill p-ok">24 passed</span> (13,8 s); 24 chạy, 0 bỏ qua</td></tr>
+      <tr><td>QA r1: <code>checklist-upload-qa.spec.ts</code> ×2</td><td>26 ca QA</td><td><span class="pill p-ok">26 passed</span> (21,9 s) và <span class="pill p-ok">26 passed</span> (20,7 s). Lượt đầu 2 ca đỏ do lỗi test QA (khẳng định tên file mà mock luôn trả <code>checklist.xlsx</code>), đã sửa test</td></tr>
+      <tr><td>QA r1 hồi quy</td><td><code>vision-dashboard.spec.ts</code> trên :3000</td><td><span class="pill p-ok">88 passed</span> (2,3 phút): <code>api-client</code> đổi không phá luồng cũ</td></tr>
+      <tr><td>Lint, typecheck</td><td>tsc dashboard và worker, eslint dashboard</td><td>Sạch (exit 0). eslint toàn worker còn 23 lỗi ở file có sẵn, 0 lỗi ở file phase 4</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Chưa test được:</b> phiên đăng nhập cookie thật (không có mật khẩu; ảnh <code>real-*</code> dùng header auth cộng <code>/auth/me</code> giả); 404 không quyền chỉ kiểm bằng API giả; <code>dashboard-auth.spec.ts</code> bỏ qua 2 ca; trang <code>/checklists/{id}</code> chưa có (phase 8).</li>
+    <li>Tài liệu QA: <a href="qa/phase-04/test-cases.md">test-cases.md</a> (36 ca: 35 đạt, 1 không chạy được), <a href="qa/phase-04/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Ảnh tiêu biểu</h3>
+  <div class="grid">
+    <div class="box"><p>Map cột với gợi ý đúng, desktop (QA)</p><a href="qa/phase-04/screens/desktop-3-map.png"><img src="qa/phase-04/screens/desktop-3-map.png" alt="Hộp thoại map cột trên desktop với các cột đã được gợi ý" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px" loading="lazy"></a></div>
+    <div class="box"><p>File 6 MB bị chặn ở trình duyệt, mobile (QA)</p><a href="qa/phase-04/screens/mobile-1-too-large.png"><img src="qa/phase-04/screens/mobile-1-too-large.png" alt="Thông báo File too large trên mobile" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px" loading="lazy"></a></div>
+  </div>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code> (chỉ là mục lục, không có luật frontend riêng), bám pattern <code>projects/page.tsx</code>, <code>*-model.ts</code> và <code>node --test</code>. Component sẵn có (DataTable, Dialog, NativeSelect, Alert, các state). Developer và leader đều ghi <b>không có CONVENTION_ISSUE</b>.</p>
+
+  <h3>Graph</h3>
+  <p><code>hgraph check --changed</code> chỉ báo <code>uncovered-changed</code> (QA đếm 59 file checklist phase 1–4); không <code>drift</code>, không <code>stale-file</code>. File dashboard và worker mới chờ graph <code>checklist-dashboard</code> ở phase 11 (gom <code>checklist-*.ts</code>, <code>checklists/*</code>, hai spec, fixture, kèm <code>app-shell.tsx</code> và <code>app-shell-state.ts</code>).</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong file phase 4: grep không thấy dòng nào. Leader ghi không có mục <code>delete</code>/<code>yagni</code>/<code>stdlib</code>/<code>native</code>, không dependency mới.</li>
+    <li>Hai ghi chú <code>shrink</code> của leader (không chặn):
+      <ul>
+        <li><code>checklist-model.ts</code> <code>isTooLarge</code>: tham số <code>maxBytes</code> mặc định chỉ để test; bỏ tham số, so với hằng trực tiếp.</li>
+        <li><code>checklist-api.ts:19-26</code>: các hàm phase 5–7 chưa có caller; giữ vì plan yêu cầu viết sẵn.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Nợ và ghi nhận</h3>
+  <ul>
+    <li><b>Ngưỡng 5 MiB hard-code ở client</b> (<code>checklist-model.ts</code>), cùng số với <code>config.py:148</code>. Đổi config thì dashboard phải đổi theo; muốn đồng bộ động cần endpoint mới (ngoài phạm vi).</li>
+    <li><b>500 qua proxy</b> khi bỏ qua client (xem phần Thử thật).</li>
+    <li><b><code>router.push</code> tới <code>/checklists/{id}</code></b> sau khi tạo, và link trong bảng, hiện ra 404 của Next tới khi phase 8 làm trang chi tiết. Leader chấp nhận.</li>
+    <li><b>Kiểu phase 5–7</b> trong <code>checklist-types.ts</code> là phỏng đoán theo plan.</li>
+    <li><b>Upload mồ côi:</b> bỏ dở hộp thoại (đóng ngữ cảnh trình duyệt) để lại upload, chưa có job dọn. Hộp thoại chỉ xoá best effort khi đổi file hoặc đóng.</li>
+    <li><b>Chưa thử phiên cookie thật.</b></li>
+    <li>CORS backend (<code>main.py</code>) thiếu <code>DELETE</code>: chỉ ảnh hưởng khi gọi thẳng :7000, dashboard đi qua rewrite cùng origin.</li>
+    <li>Bố cục: hộp thoại cao hơn viewport 1280×720 thì cuộn trong hộp, nút cuối có thể nằm dưới mép; bảng danh sách cuộn ngang bên trong thẻ ở mobile. Đã chấp nhận.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS.</b> Không mục chặn. Client khớp bảng API, upload không gắn header JSON, mã lỗi đủ lời, phạm vi file đúng.</div>
+    <div class="ok"><b>QA r1: PASS.</b> 36 ca, 35 đạt, 1 không chạy được (cần tài khoản). Graph ghi là nợ đã định, không tính FAIL.</div>
+  </div>
+</section>
+
+<section id="phase-5">
+  <h2>Phase 5 — Renderer, resolve, fixture, ADR-049</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Dựng spec Playwright xác định từ <code>RowPlan</code> (tám loại check tĩnh), chia lô theo khu vực × viewport, và chạy run "resolve" chỉ đọc để người duyệt thấy phần tử đã khớp (số phần tử khớp theo viewport). Fixture cục bộ có lỗi cố ý kèm bảng oracle. Ghi ADR-049. Phủ acceptance 4 và nền của acceptance 6. Run của checklist không sinh triage hay báo cáo bằng model (kéo lên từ phase 6).</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: renderer, resolve, route, fixture, ADR, kho mẫu; r2 (senior): bỏ triage/báo cáo cho run checklist; r3: đo thật trên stack và 4 run mongchiton; r4: 2 run mongchiton kiểm lại, chốt cỡ lô</li>
+        <li><b>be-developer-junior</b> r1: ESCALATE (bỏ triage cần đổi chữ ký nhiều caller, ngoài phạm vi); r2: sửa chữ ADR-049 sau FAIL của leader</li>
+        <li><b>fe-developer-junior</b> r1: spec worker kiểm kho spec mẫu (<code>checklist-spec-corpus.spec.ts</code>)</li>
+        <li><b>leader</b> r1: FAIL (ADR-049 còn chữ cũ); r2: PASS</li>
+        <li><b>qa</b> r1: PASS. Viết thêm <code>tests/test_checklist_phase5_qa.py</code> (32 ca)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --numstat --ignore-cr-at-eol</code> (file đã track) và <code>wc -l</code> (file chưa track) trong <code>auto-at-ui/</code>. Chỉ tính file phase 5; đã loại phase 1 đến 4, <code>benchmark/vision/accuracy/run.py</code>, <code>offline-result.json</code> và <code>plan/</code>. File chung đã có diff từ phase trước ghi theo hiệu số so với bảng phase trước (ghi chú trong cột Tóm tắt).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/application/checklist_renderer.py</code></td><td>tạo</td><td class="num add">417</td><td class="num">0</td><td><code>CHECK_RENDERERS</code> (tám loại), <code>value_literal</code> (thoát từ cấm), <code>render_test</code>, <code>render_checklist</code> chia lô theo khu vực và trọng số, hằng cỡ lô kèm số đo</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_resolve.py</code></td><td>tạo</td><td class="num add">372</td><td class="num">0</td><td>Use case <code>ChecklistResolves</code> (<code>request</code>, <code>status</code>), hàm thuần <code>read_batch</code>, <code>row_resolve</code></td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklist_resolve.py</code></td><td>tạo</td><td class="num add">81</td><td class="num">0</td><td><code>POST</code> (202, <code>Idempotency-Key</code> bắt buộc) và <code>GET /api/v1/checklists/{id}/resolve</code></td></tr>
+      <tr><td><code>docs/adr/049-checklist-driven-testing.md</code></td><td>tạo</td><td class="num add">126</td><td class="num">0</td><td>Bốn mục: nới Q2 và rào chắn; consent DOM, xác nhận từng lần, bỏ <code>bridge_engine_not_claude</code>, confidence chỉ áp cho model; bỏ triage/báo cáo; verdict chỉ từ run xác định</td></tr>
+      <tr><td><code>packages/contracts/fixtures/checklist-specs/</code></td><td>tạo</td><td class="num add">1.388</td><td class="num">0</td><td>40 file <code>.spec.ts</code> (kind × viewport × {resolve, score}, thêm <code>escaped</code>, <code>all-kinds</code>, <code>attribute_literal_by_id</code>); cập nhật bằng <code>UPDATE_CHECKLIST_SPECS=1</code></td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/checklist-oracle.json</code></td><td>tạo</td><td class="num add">177</td><td class="num">0</td><td>15 dòng <code>RowPlan</code>, lỗi cố ý, kỳ vọng desktop/mobile cho hai trang; hai dòng <code>control</code></td></tr>
+      <tr><td><code>tests/test_checklist_renderer.py</code></td><td>tạo</td><td class="num add">298</td><td class="num">0</td><td>43 test: chuỗi thoát, marker không chảy vào source, chia lô, ràng buộc <code>N × (T + RESPAWN) &lt; 60 s</code>, kho mẫu</td></tr>
+      <tr><td><code>tests/test_checklist_resolve.py</code></td><td>tạo</td><td class="num add">384</td><td class="num">0</td><td>31 test (12 cần DB): idempotent, nhánh lỗi, marker không vào source đã lưu</td></tr>
+      <tr><td><code>tests/test_checklist_fixture.py</code></td><td>tạo</td><td class="num add">192</td><td class="num">0</td><td>8 test: hai trang mới, trang cũ không đổi, oracle</td></tr>
+      <tr><td><code>tests/test_checklist_phase5_qa.py</code></td><td>tạo (QA)</td><td class="num add">401</td><td class="num">0</td><td>32 ca QA: marker qua mọi kind × viewport × chế độ, cột ghi chú, POST đồng thời, triage/báo cáo trên DB thật</td></tr>
+      <tr><td><code>workers/playwright/src/checklist-spec-corpus.spec.ts</code></td><td>tạo</td><td class="num add">37</td><td class="num">0</td><td>Kiểm từng file kho mẫu bằng <code>assertAllowedGeneratedSource</code>, không có lệnh cấm; sàn 40 file (41 test)</td></tr>
+      <tr><td><code>apps/control-plane/application/runs.py</code></td><td>sửa (chung)</td><td class="num add">26</td><td class="num del">1</td><td>Hiệu số 33/1 − 7 của phase 3: hằng <code>CHECKLIST_*_PURPOSE</code>, <code>MODEL_FREE_PURPOSES</code>, Protocol <code>TestCaseLookup</code>, tham số tuỳ chọn <code>test_cases</code> ở hai use case triage/báo cáo</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal.py</code></td><td>sửa</td><td class="num add">3</td><td class="num">0</td><td>Import và truyền <code>SqlAlchemyCatalogRepository(session)</code> cho hai use case (ngoại lệ ghi trong <code>plan.md</code>)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/runs.py</code></td><td>sửa</td><td class="num add">3</td><td class="num del">1</td><td>Truyền <code>test_cases=</code> vào <code>RequestFailureTriage</code> (ngoại lệ ghi trong <code>plan.md</code>)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Hiệu số 6 − 4 của phase 1 và 3: đăng ký <code>checklist_resolve_router</code></td></tr>
+      <tr><td><code>apps/control-plane/api/v1/dependencies/checklists.py</code></td><td>sửa (chung)</td><td class="num add">16</td><td class="num">0</td><td>Hiệu số 84 − 68 của phase 3: provider <code>checklist_resolves</code></td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>sửa (chung)</td><td class="num add">55</td><td class="num">0</td><td>Hiệu số 394 − 339 của phase 3: <code>RunView</code>, <code>get_test_case</code>, <code>add_test_case</code>, <code>run_by_key</code>, <code>set_row_resolve</code>, <code>mark_resolved</code></td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/server.mjs</code></td><td>sửa</td><td class="num add">69</td><td class="num">0</td><td>Chỉ thêm: <code>/checklist</code> và <code>/checklist-broken</code>; trang cũ và neo của <code>patch_fixture_source</code> không đổi</td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/README.md</code></td><td>sửa</td><td class="num add">14</td><td class="num">0</td><td>Mô tả hai trang và oracle</td></tr>
+      <tr><td><code>tests/test_run_use_cases.py</code></td><td>sửa</td><td class="num add">63</td><td class="num del">1</td><td>Ca <code>test_checklist_runs_never_queue_triage_or_report</code> (5 tham số)</td></tr>
+      <tr><td><code>docs/graphs/task-ui-stability.md</code></td><td>sửa (hgraph)</td><td class="num add">13</td><td class="num del">4</td><td>Thêm <code>tests/test_checklist_fixture.py</code> và mục "Chạm vào đây" về hai trang, oracle</td></tr>
+      <tr><td><code>docs/graphs/playwright-vision-worker.md</code></td><td>sửa (hgraph)</td><td class="num add">10</td><td class="num del">6</td><td>Thêm <code>checklist-spec-corpus.spec.ts</code> (tổng 42 file)</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 61 file (50 tạo, 11 sửa)</b></td><td></td><td class="num add"><b>4.147</b></td><td class="num del"><b>13</b></td><td>50 file tạo 3.873 dòng (kho mẫu 40 file là 1.388); 11 file sửa +274 −13. Số học của các dòng trên</td></tr></tfoot>
+  </table></div>
+  <p class="lede"><code>docs/graphs/README.md</code> (3/3 tổng) do hgraph sinh, chung với phase 3 nên không tách. <code>temporal_worker.py</code> (+30) vẫn là phần của phase 3, phase 5 không sửa. Không đổi <code>pyproject.toml</code>, <code>uv.lock</code>, <code>package.json</code>; không thêm dependency; contract <code>TestExecutionRequest/Result</code> v1 giữ nguyên. Số dòng của file mới là <code>wc -l</code> hiện tại, có thể lớn hơn số trong báo cáo r1 (ví dụ renderer 405 → 417) vì r3 và r4 sửa tiếp.</p>
+
+  <h3>Database</h3>
+  <ul>
+    <li><b>Không migration</b>, không đổi schema: dùng sáu bảng của phase 1. Ghi <code>checklist_rows.resolve</code>, <code>checklists.state</code> (<code>resolved</code>), <code>checklists.resolved_plan_hash</code>; tạo <code>test_cases</code> (<code>specification.purpose = "checklist_resolve"</code>) và <code>test_runs</code>, <code>outbox_events</code>, <code>audit_events</code> qua <code>CreateRun</code>.</li>
+    <li><code>checklist_results</code> luôn 0 hàng sau resolve (đo trên stack); resolve không chạm bảng này.</li>
+    <li>Id test case thực tế là <code>checklist-{checklist_id đủ 36 ký tự}-resolve-{plan_hash[:8]}-{lô}-{viewport}</code> (khoá chính toàn cục), khác chữ <code>{id8}</code> trong phase file; khoá idempotency <code>checklist-resolve:{checklist_id}:{plan_hash}:{lô}:{viewport}</code>. <code>resolve</code> luôn có dạng theo viewport <code>{desktop:{...}, mobile:{...}}</code>.</li>
+    <li>Dữ liệu thử còn trong DB stack local (dọn tay): checklist <code>dbf614ed-…</code> và <code>b8add842-…</code> (be-developer r3, r4), checklist QA <code>67246260-e7b0-4c2a-a924-6cb04640dee8</code> và <code>12d1fe54-a868-4ceb-89b9-fb7277f15ded</code> trên project <code>Task UI fixture</code> <code>377156b4-…</code>.</li>
+  </ul>
+
+  <h3>Stack</h3>
+  <p>Phiên chính rebuild <code>task-target</code> (trang <code>/checklist*</code>), <code>control-plane</code>, <code>temporal-worker</code>, <code>claude-bridge</code> và <code>playwright-worker</code>. Image worker cũ (tạo 2026-11-28) không có mã phase 2 (<code>parseJsonReport</code>), nên không rebuild thì resolve luôn ra <code>resolve_missing</code>. Sau đó rebuild thêm hai lần <code>control-plane</code> + <code>temporal-worker</code>: lần một cho bản có điều kiện bỏ triage/báo cáo (N=5), lần hai cho N=4 và weight 8000 ms. Không sửa <code>.env</code>.</p>
+
+  <h3>Đo thật</h3>
+  <p>Nguồn: <code>reports/phase-05/be-developer-r3.md</code>, <code>be-developer-r4.md</code>. Chỉ đọc, không click/fill/press; mongchiton.vn là production.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Phép đo</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>Fixture <code>/checklist-broken</code>, 12 test</td><td>Trường hợp xấu nhất (mọi test chờ đủ 3 s): 47,3 s desktop, 47,4 s mobile; 12 test điển hình 31,4 s / 28,5 s; test dài nhất 6,1 s (bộ đo 4, 6, 8, 12 test)</td></tr>
+      <tr><td>Probe "mọi test chạm timeout" (T = 8 s)</td><td>3 test 33,6 s; 5 test 54,6 s; 6 test 64,9 s: mỗi test timeout tốn khoảng 10,8 s (T + ~2,8 s dựng lại tiến trình). Công thức xấu nhất <code>N × (T + 3 s)</code></td></tr>
+      <tr><td>mongchiton.vn, 4 run đầu (r3)</td><td><span class="pill p-bad">cả 4 bị kill ở 65 s</span>: 8 test desktop 65,1 s, 8 test mobile 65,2 s, 8 test phần tử thiếu 65,2 s, 6 test 66,1 s. Kết luận lúc đó "mọi test chạm timeout" là <b>sai</b>, r4 đã sửa: bị kill vì tổng thời gian (~11 s/test × 6–8 test), không vì treo</td></tr>
+      <tr><td>mongchiton.vn, run kiểm lại A (r4)</td><td>5 test desktop: 55,3 s, <span class="pill p-ok">passed</span> 5/5 (11,6; 10,0; 11,0; 8,9; 10,9 s). <code>blocked_external_origins</code>: <code>googletagmanager.com</code>, <code>api.rudderstack.com</code>, <code>cdn-imgx.tpl.vn</code></td></tr>
+      <tr><td>mongchiton.vn, run kiểm lại B (r4, chẩn đoán)</td><td>2 test: 16,8 s, <code>passed</code> (7,1 và 6,8 s), <code>blocked_external_origins</code> rỗng; <code>load</code> sau 1,1 đến 1,4 s, 28 request, 0 lỗi</td></tr>
+      <tr><td>Hằng chốt (<code>checklist_renderer.py</code>)</td><td><code>TEST_TIMEOUT_MS = 8000</code>, <code>MAX_BATCH_TESTS = 4</code>, <code>MAX_BATCH_WEIGHT_MS = 8000</code>; <code>goto</code> dùng <code>domcontentloaded</code> rồi chờ <code>load</code> tối đa 3 s (<code>LOAD_WAIT_MS</code>). Xấu nhất <code>4 × 11 = 44 s</code>; 5 test đo 55,3 s là 85% trần kill 65 s nên không giữ N=5</td></tr>
+      <tr><td>Resolve trên stack (fixture)</td><td>Hai trang × 28 ô: 0 lệch so với oracle; POST hai lần cùng <code>plan_hash</code> ra cùng <code>run_ids</code>; chuỗi thoát chạy thật 8/8 khớp phần tử</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>N=4 chưa chạy trên mongchiton</b> (hết lượt đồng ý: 4 + 2 = 6 run đã dùng). Phase 12 thử một lô 4 test trước, xem <code>duration_ms</code> từng test (ngưỡng 13 s theo r4), rồi mới chạy cả sheet. Sheet 196 dòng cần khoảng 100 run thay vì 80, hai run đồng thời, khoảng 35 phút: phase 12 báo trước cho user.</li>
+    <li>Cả 6 run mongchiton đều gọi thẳng <code>POST /execute</code> của worker (không có bản ghi DB, artifact tắt hết), <code>allowed_origins = [https://mongchiton.vn]</code>.</li>
+  </ul>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1 (có DB)</td><td>renderer, resolve, fixture</td><td><code>82 passed</code> (19 s). Nhóm checklist phase 1–5: <code>392 passed, 2 skipped, 2 xfailed</code> (185 s). Blast radius <code>vision_source_renderer</code>: <code>383 passed, 1 xfailed</code></td></tr>
+      <tr><td>Developer r1 (không DB)</td><td>ba file mới</td><td><code>70 passed, 12 skipped</code></td></tr>
+      <tr><td>Developer r1 (Chromium cục bộ)</td><td><code>oracle_check.py</code>, <code>escape_check.py</code></td><td>0 lệch trên cả hai trang; 28 test mỗi trang, trang lỗi chấm điểm 60,0 s</td></tr>
+      <tr><td>Developer r2 (bỏ triage)</td><td>3 file, có DB / không DB</td><td><code>47 passed</code> / <code>34 passed, 13 skipped</code>; <code>-k "outbox or run_report or triage"</code>: 26 passed</td></tr>
+      <tr><td>Developer r3, r4 (có DB)</td><td>renderer, resolve, fixture, <code>test_run_use_cases.py</code></td><td><code>97 passed</code> (r3 và r4). Worker corpus: <code>41 passed</code></td></tr>
+      <tr><td>fe-developer-junior r1</td><td>container worker, <code>checklist-spec-corpus.spec.ts</code></td><td><code>41 passed</code> (8,9 s), 0 skipped. Thử âm (thêm file có <code>test.skip</code> và <code>route.continue</code>): đúng 1 đỏ đúng tên file, 41 xanh. tsc exit 0</td></tr>
+      <tr><td>Leader r1 (không DB)</td><td>4 file Python</td><td><code>85 passed, 12 skipped</code>; worker corpus 41 passed; leader r2 không chạy lại (chỉ sửa tài liệu)</td></tr>
+      <tr><td>QA r1 (có DB)</td><td>renderer + resolve + fixture + <code>run_use_cases</code> + QA</td><td><span class="pill p-ok">129 passed</span> (26,3 s); file QA <code>32 passed</code></td></tr>
+      <tr><td>QA r1 (không DB)</td><td>cùng bộ</td><td><code>111 passed, 18 skipped</code>; file QA <code>26 passed, 6 skipped</code></td></tr>
+      <tr><td>QA r1 hồi quy</td><td>fixture, renderer, agent-task (có DB)</td><td><code>420 passed, 2 xfailed</code> (150,6 s; 2 xfail có sẵn)</td></tr>
+      <tr><td>QA r1 worker</td><td><code>checklist-spec-corpus.spec.ts</code></td><td><code>41 passed</code>, 0 skipped, 0 unexpected, 0 flaky</td></tr>
+      <tr><td>QA r1 stack, N=4</td><td>10 run mỗi trang (<code>/checklist</code>, <code>/checklist-broken</code>)</td><td>Xong sau 67 s và 61 s, state <code>resolved</code>, run dài nhất 18,56 s; <b>0 lệch oracle</b> trên 28 ô mỗi trang; <code>checklist_results</code> = 0; 0 event triage/báo cáo trong outbox; POST hai lần cùng <code>run_ids</code></td></tr>
+      <tr><td>Ruff toàn repo</td><td><code>uv run ruff check .</code></td><td>11 lỗi, đều có sẵn (<code>run.py:292</code> và 10 lỗi ở <code>dump_xlsx.py</code> của khảo sát); 0 lỗi mới ở file phase 5</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Chưa test được:</b> N=4 trên mongchiton.vn; dòng chấm điểm (<code>checklist_score</code>) chưa có use case ở phase 5, chỉ kiểm bộ dựng spec chấm điểm (kho mẫu, marker, chia lô), chưa chạy trên stack; nội dung ADR-049 chỉ kiểm có đủ bốn mục; không chạy pytest toàn repo (hơn 40 phút); 12 test cần DB tự bỏ qua khi không có DB nên một lượt xanh phải có DB.</li>
+    <li>Tài liệu QA: <a href="qa/phase-05/test-cases.md">test-cases.md</a> (24 nhóm ca, 24 đạt), <a href="qa/phase-05/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Quyết định của user</h3>
+  <ul>
+    <li><b>Kéo "bỏ triage/báo cáo" lên phase 5</b> (2026-11-29, <code>plan.md</code> bảng quyết định): run có <code>purpose</code> <code>checklist_resolve</code> hoặc <code>checklist_score</code> bỏ qua <code>RequestFailureTriage</code> và <code>RequestRunReport</code> trước khi run resolve chạy trên stack và mongchiton. Phase 6 không làm lại. Ngoại lệ một-file-một-phase thêm <code>infrastructure/workflows/temporal.py</code> và <code>api/v1/routes/runs.py</code> (mỗi chỗ một đối số).</li>
+    <li><b>Sửa chữ acceptance 6</b> về dòng đối chứng: "mọi ô không <code>na</code> của dòng không <code>control</code> ra <code>pass</code>" trên <code>/checklist</code> (hai dòng <code>control</code> mong đợi <code>error</code>: khớp 2 và không thấy). Oracle đánh dấu đúng hai dòng đó.</li>
+    <li><b>Thêm 2 run mongchiton</b> (tối đa 2 run chỉ đọc, mỗi run ≤ 5 test, sau khi đổi cách chờ <code>load</code> và cỡ lô), cộng 4 run đầu: tổng 6 run, không vượt. Phase 12 (chạy cả sheet) vẫn chưa được đồng ý, phải hỏi trước.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (Code organization rules: route chỉ gọi use case, renderer là code xác định không gọi model, <code>config.py</code> không đụng; Required checks 4: giữ contract v1) và <code>docs/code-standards.md</code> (chỉ mục trỏ về AGENTS.md). Developer và leader đều ghi <b>không lệch</b>, không có CONVENTION_ISSUE. Hằng cỡ lô nằm trong renderer, không đọc env.</p>
+
+  <h3>Graph</h3>
+  <p>Vào graph <code>task-ui-stability</code>: <code>tests/test_checklist_fixture.py</code>, kèm mục "Chạm vào đây" về hai trang và oracle. Vào <code>playwright-vision-worker</code>: <code>checklist-spec-corpus.spec.ts</code>. <code>hgraph check</code> sạch (8 graph, 654 file theo QA). <code>hgraph check --changed</code> chỉ còn <code>uncovered-changed</code> (QA đếm 111 file, trong đó 80 là file checklist chờ graph <code>checklist-upload</code> ở phase 11, còn lại là file đã track chưa commit); không <code>drift</code>, không <code>stale-file</code>. Khi lập graph phase 11 nhắc: <code>checklist_renderer.py</code> import <code>vision_source_renderer.py</code> (graph <code>agent-task-draft</code>).</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong file phase 5 (renderer, resolve, route, ba file test, QA, corpus spec, ADR): grep không thấy dòng nào. Không có mục <code>delete</code>/<code>yagni</code>/<code>stdlib</code>/<code>native</code>, không dependency mới.</li>
+    <li>Hai ghi chú <code>shrink</code> của leader r1 (không chặn):
+      <ul>
+        <li><code>checklist_renderer.py:41</code>: <code>RESPAWN_MS</code> chỉ dùng trong chú thích và một test; viết <code>TEST_TIMEOUT_MS + 3_000</code> trong test rồi bỏ hằng.</li>
+        <li><code>application/runs.py:41</code>: Protocol <code>TestCaseLookup</code> khai riêng vì <code>domain.ports.TestCaseRepository</code> có <code>get</code> còn repository thật dùng <code>get_test_case</code>; gộp khi hai tên được thống nhất.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Nợ và ghi nhận</h3>
+  <ul>
+    <li><b>Chi phí ~5,5 s mỗi test ngoài lúc tải trang trên mongchiton chưa rõ</b>: trang tải nhanh (<code>load</code> 1,1 đến 1,4 s) nhưng một test không làm gì mất 7 s, fixture chỉ ~2,6 s. Giả thuyết: dựng và đóng context cho trang nặng trên worker giới hạn 1 CPU / 1 GiB (<code>NanoCpus=1e9</code>, <code>Memory=1 GiB</code>); chưa xác minh vì không còn run và artifact tắt hết. Phase 12 xem <code>duration_ms</code> từng test; nếu hơn ~13 s thì giảm cỡ lô hoặc tăng CPU worker.</li>
+    <li><b>Đề xuất sửa prompt phân tích</b> (<code>agents/prompts/checklist_analysis.py</code>, chưa sửa): model không chọn bốn loại check (<code>carousel_autoplay</code>, <code>network_state</code>, <code>attribute_literal</code>, <code>seo_meta</code>). Nên đưa ngữ nghĩa <code>params</code> của <code>seo_meta</code>, <code>url_slug</code>, <code>cursor_on_hover</code>, <code>text_present</code>, <code>attribute_literal</code>, <code>link_target_blank</code> vào <code>INSTRUCTIONS</code> và đo lại phân loại trên workbook có dòng tiêu đề, mô tả, thuộc tính (oracle hiện chỉ có <code>RowPlan</code>, chưa phải cặp dòng nguồn và kế hoạch).</li>
+    <li><b>Dữ liệu resolve đi bằng annotation <code>AUTOAT_RESOLVE</code>, không bằng attachment</b> (phase file viết "attachment JSON tên <code>resolve</code>"): <code>parseJsonReport</code> bỏ attachment không có <code>path</code>, còn <code>attach({path})</code> gây F1. Leader chấp nhận; phase 6 đọc <code>AUTOAT_ASSERTED</code> cũng bằng annotation. Nên cập nhật chữ phase file.</li>
+    <li><b>Spec resolve không ném khi count ≠ 1</b> (plan viết quy tắc ném cho cả hai loại): nó đo, không phán quyết, và ném sẽ bỏ qua annotation (đẩy sau lệnh đếm) làm mất count. Spec chấm điểm vẫn ném <code>AUTOAT_TARGET_UNRESOLVED</code>.</li>
+    <li><b>ADR-049 nên nhắc thêm <code>temporal_worker.py:106</code></b> (cũng truyền <code>test_cases=</code> cho <code>ReportingEventProcessor</code>); mục 3 mới chỉ nêu hai caller <code>temporal.py</code> và <code>routes/runs.py</code>.</li>
+    <li>Phase file còn ghi marker chưa đặt ở cột ghi chú (leader r1; QA đã thêm ca này), id test case <code>{id8}</code> và resolve không theo viewport: cập nhật chữ cho khớp code.</li>
+    <li>Dữ liệu thử còn trong DB stack local (mục Database).</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="bad"><b>Leader r1: FAIL.</b> Một mục chặn về tài liệu: ADR-049 (mục 3, "Chi tiết dựng spec", "Hệ quả") còn nói điều kiện bỏ triage/báo cáo là việc của phase 6. Code và test đạt, không có <code>delete:</code>.</div>
+    <div class="ok"><b>Leader r2: PASS.</b> be-developer-junior r2 đã sửa ba chỗ; chữ ADR khớp code (<code>runs.py</code>, <code>temporal.py</code>, <code>routes/runs.py</code>). Chỉ còn gợi ý nhắc <code>temporal_worker.py:106</code>.</div>
+    <div class="ok"><b>QA r1: PASS.</b> 24 nhóm ca đạt, 0 lỗi; ghi nhận id test case khác chữ phase, graph còn <code>uncovered-changed</code> theo kế hoạch; chưa test N=4 trên mongchiton và dòng chấm điểm.</div>
+  </div>
+</section>
+
+<section id="phase-6">
+  <h2>Phase 6 — Duyệt, chạy lô, gom kết quả</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Quyết định duyệt bất biến gắn <code>plan_hash</code>; chỉ sau đó mới tạo run chấm điểm theo lô; chiếu kết quả từng test về dòng × viewport (<code>pass</code>, <code>fail</code>, <code>error</code>, <code>na</code>, <code>manual</code>, <code>not_run</code>). Ba route: <code>POST /decision</code>, <code>POST /runs</code>, <code>GET /results</code>. Phủ acceptance 3, 5, 6. Điều kiện bỏ triage/báo cáo đã làm ở phase 5; phase này chỉ kiểm nó còn đúng với <code>checklist_score</code>.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: use case, route, repository, test, hỏi PM về cổng duyệt (<code>reports/phase-06/be-developer-r1.md</code>); r2: <code>accept_unresolved</code>, <code>plan_snapshot</code>, migration; r3: oracle trên stack</li>
+        <li><b>leader</b> r1: PASS, không mục chặn, 5 OPTIONAL</li>
+        <li><b>qa</b> r1: PASS. Viết thêm 75 ca (<code>tests/test_checklist_phase6_qa.py</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>git diff --numstat --ignore-cr-at-eol</code> (file đã track) và <code>wc -l</code> (file chưa track, gồm cả file chung do phase trước tạo) trong <code>auto-at-ui/</code>. Chỉ tính file phase 6. File chung ghi theo hiệu số so với bảng phase trước. <code>tests/test_vision_handoff_repository.py</code> (3/1) là của phase 1, không tính lại.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/application/checklist_execution.py</code></td><td>tạo</td><td class="num add">689</td><td class="num">0</td><td>Use case duyệt / chạy / chiếu kết quả; hàm thuần <code>classify_test</code>, <code>read_run</code>, <code>unresolved_rows</code>; <code>AcceptRejected</code>, <code>_snapshot</code>; hai danh sách bước <code>AFTER_APPROVAL_STEPS</code>, <code>PROJECTION_STEPS</code> (rỗng, chờ phase 9)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklist_runs.py</code></td><td>tạo</td><td class="num add">176</td><td class="num">0</td><td><code>POST /decision</code>, <code>POST /runs</code> (202, <code>Idempotency-Key</code> bắt buộc), <code>GET /results</code>; 422 cho <code>accept_unresolved_invalid</code></td></tr>
+      <tr><td><code>migrations/versions/e2a4c6d8f0b1_add_checklist_plan_snapshot.py</code></td><td>tạo</td><td class="num add">26</td><td class="num">0</td><td>Thêm cột <code>plan_snapshot</code> JSONB, có downgrade</td></tr>
+      <tr><td><code>tests/test_checklist_execution.py</code></td><td>tạo</td><td class="num add">226</td><td class="num">0</td><td>31 ca không DB: phân loại, từng dạng báo cáo</td></tr>
+      <tr><td><code>tests/test_checklist_runs_routes.py</code></td><td>tạo</td><td class="num add">832</td><td class="num">0</td><td>32 ca có DB: cổng duyệt, bốn nhóm tác giả, đua, idempotency, triage, <code>accept_unresolved</code>, snapshot, migration lên/xuống</td></tr>
+      <tr><td><code>tests/test_checklist_phase6_qa.py</code></td><td>tạo (QA)</td><td class="num add">541</td><td class="num">0</td><td>75 ca QA: ma trận 1134 tổ hợp phân loại, 17 dạng <code>AUTOAT_ASSERT</code> giữa chuỗi, 10 dạng body xấu, song song, đọc lại bằng SQL</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>sửa (chung)</td><td class="num add">121</td><td class="num">0</td><td>Hiệu số 515 − 394 của phase 5: <code>set_state</code>, <code>approved_for_hash</code>, <code>add_approval</code>, <code>latest_run_approval</code>, <code>audit_exists</code>, <code>results_of</code>, <code>upsert_result</code>, <code>set_result</code>, <code>run_views</code>, <code>screenshot_artifacts</code></td></tr>
+      <tr><td><code>apps/control-plane/api/v1/dependencies/checklists.py</code></td><td>sửa (chung)</td><td class="num add">15</td><td class="num">0</td><td>Hiệu số 99 − 84 của phase 5: provider <code>checklist_executions</code></td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/models.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Hiệu số 133 − 131 của phase 1: cột <code>plan_snapshot</code> (quyết định user)</td></tr>
+      <tr><td><code>apps/control-plane/config.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Hiệu số 14 − 12 của phase 1: <code>git_sha</code> đọc env <code>GIT_SHA</code> (quyết định user)</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Hiệu số 8 − 6: đăng ký <code>checklist_runs_router</code></td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 11 file (6 tạo, 5 sửa)</b></td><td></td><td class="num add"><b>2.632</b></td><td class="num del"><b>0</b></td><td>6 file tạo 2.490 dòng; 5 file sửa chung +142. Số học của các dòng trên</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không sửa <code>runs.py</code>, <code>routes/runs.py</code>, <code>temporal*.py</code>, compose, <code>.env</code>, <code>pyproject.toml</code>, <code>uv.lock</code>; không thêm dependency; contract <code>TestExecutionRequest/Result</code> v1 giữ nguyên. Hằng <code>RENDERER_VERSION = "1"</code> đặt trong <code>checklist_execution.py</code> vì renderer chưa có hằng này; ai đổi renderer theo cách đổi verdict phải tăng nó.</p>
+
+  <h3>Database</h3>
+  <ul>
+    <li>Cột mới <code>checklist_approvals.plan_snapshot</code> JSONB, nullable, ghi lúc duyệt (từ chối: null). Nội dung: <code>plan_hash</code>, <code>target_url</code>, <code>column_map</code>, <code>renderer_version</code>, mọi <code>RowPlan</code> kèm <code>area</code> và <code>plan_source</code>, <code>analysis{provider, model, prompt_version}</code>, <code>git_sha</code> (kèm lý do khi thiếu), <code>accept_unresolved</code>.</li>
+    <li>Migration <code>e2a4c6d8f0b1</code>, <code>down_revision = "d1f3a5c7e9b2"</code>. Không backfill, không khoá đáng kể (thêm cột nullable, không default).</li>
+    <li>Rollback: <code>uv run alembic downgrade d1f3a5c7e9b2</code> (<code>DROP COLUMN plan_snapshot</code>).</li>
+    <li>Đã áp lên DB stack local sau khi sao lưu: <code>scratchpad/p6-stack/auto_at-before-e2a4c6d8f0b1.dump</code>. Lên, xuống, lên lại đã chạy trên PostgreSQL tạm bằng <code>test_the_snapshot_migration_goes_down_and_up_again</code>.</li>
+    <li>Ghi thêm khi chạy: <code>checklist_approvals</code>, <code>checklist_results</code>, <code>checklists.state</code> (<code>approved</code>, <code>running</code>, <code>done</code>); tạo <code>test_cases</code> (<code>specification.purpose = "checklist_score"</code>), <code>test_runs</code>, <code>outbox_events</code>, <code>audit_events</code> qua <code>CreateRun</code>. Id test case <code>checklist-{uuid}-score-{approval8}-{lô}-{lần}</code>, khoá idempotency <code>checklist-run:{approval_id}:{lô}:{lần}</code>.</li>
+    <li>Dữ liệu thử còn trong DB stack local (dọn tay):
+      <ul>
+        <li>Dev r3: checklist <code>ca7b43ce-e3e7-4f45-9625-4b76ba4268fa</code> (<code>/checklist</code>, approval <code>1f6b76b8-…</code>) và <code>603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a</code> (<code>/checklist-broken</code>, approval <code>1f0a8de4-…</code>); hai checklist bỏ dở <code>a24ba828-eade-419a-b5d8-d2c05dd2d9b0</code>, <code>0ba821c8-a35e-4cd7-a548-9f4c27f8d7a1</code> (không approval, không run chấm điểm). Tổng 20 run chấm điểm, 40 run resolve (theo r3).</li>
+        <li>QA: checklist <code>27bbd9f0-a232-422b-ba39-6b017d80e888</code> (approval <code>38948dd4-…</code>) và <code>bfe67e87-9d40-4eab-a0c5-545c418760f8</code> (approval <code>1fe01149-…</code>); 20 run resolve và 20 run chấm điểm.</li>
+        <li>Cả hai trên project <code>Task UI fixture</code> <code>377156b4-b507-4b19-b8c1-2e51f0bfbbc2</code>.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Stack</h3>
+  <p>Phiên chính rebuild <code>control-plane</code> và <code>temporal-worker</code> (route mới, entrypoint áp migration <code>e2a4c6d8f0b1</code>). Không sửa compose hay <code>.env</code>; không chạm mongchiton.vn.</p>
+
+  <h3>Kết quả oracle trên stack</h3>
+  <p>Nguồn: <code>reports/phase-06/be-developer-r3.md</code>, <code>qa/phase-06/test-report.md</code>, các tệp <code>stack-*.txt</code>. Chỉ fixture, project <code>Task UI fixture</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Trang</th><th>Kết quả</th><th>So oracle</th></tr></thead>
+    <tbody>
+      <tr><td>Dev r3</td><td><code>/checklist</code></td><td>pass 24, na 2, error 4</td><td><span class="pill p-ok">0 lệch / 30 ô</span></td></tr>
+      <tr><td>Dev r3</td><td><code>/checklist-broken</code></td><td>pass 14, fail 8, error 6, na 2</td><td><span class="pill p-ok">0 lệch / 30 ô</span></td></tr>
+      <tr><td>QA r1 (độc lập, checklist mới)</td><td><code>/checklist</code></td><td>pass 24, na 2, error 4</td><td><span class="pill p-ok">0 lệch / 30 ô</span></td></tr>
+      <tr><td>QA r1 (độc lập, checklist mới)</td><td><code>/checklist-broken</code></td><td>pass 14, fail 8, na 2, error 6</td><td><span class="pill p-ok">0 lệch / 30 ô</span></td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Hai dòng đối chứng <code>two-matches</code>, <code>absent-element</code> ra <code>error target_unresolved</code> ở mọi ô; 8 ô lỗi cố ý ra <code>fail</code> (<code>assertion_failed</code>); hover × mobile ra <code>na</code>; <code>late-banner</code> ra <code>pass</code>.</li>
+    <li><b>Thời lượng lô:</b> lớn nhất 23,7 s (chấm điểm, QA, trang broken); resolve lớn nhất 17,2 s; mọi lô dưới 60 s. Một trang chạy đến <code>done</code>: resolve 56 s, chấm điểm 61 s (trang đúng) / 91 s (trang sai).</li>
+    <li><b>Triage/báo cáo:</b> 0 event <code>triage:*</code>, <code>run-report:*</code> cho run chấm điểm (dev 20 run, QA 20 run); 0 phiên <code>visual_exploration_sessions</code>.</li>
+    <li><b>Cổng duyệt:</b> không gửi <code>accept_unresolved</code> thì 409 <code>unresolved_rows</code> với <code>row_nos</code> <code>[12, 13]</code> (đúng) và <code>[5, 12, 13]</code> (sai); gửi đúng danh sách thì 200. Tác giả tự duyệt 409 <code>reviewer_is_author</code>. <code>POST /runs</code> lần hai cùng key trả <code>replayed = true</code>, cùng danh sách run.</li>
+    <li><b>Bất biến:</b> 0 ô <code>pass</code>/<code>fail</code> thiếu <code>run_id</code> hoặc <code>test_name</code>; mọi ô có run đều có <code>artifact_id</code> ảnh; <code>blocked_external_origins</code> rỗng ở mọi run.</li>
+    <li><b><code>plan_snapshot</code> dựng lại spec không cần model:</b> test <code>test_the_approval_keeps_a_snapshot_that_renders_the_same_specs_without_the_model</code> so <code>render_checklist</code> từ snapshot với <code>playwright_test_source</code> của các test case đã tạo. Trên stack: <code>plan_hash</code> trong snapshot khớp approval, 15 dòng, <code>analysis</code> = claude_cli / claude-opus-5-5, <code>git_sha</code> null kèm lý do.</li>
+    <li><b>Tiền tố <code>Error: </code>:</b> <code>error_message</code> thật của worker là <code>Error: AUTOAT_ASSERT Timed out 2000ms …</code>. Regex <code>^(?:Error:\s*)?AUTOAT_ASSERT\b</code> neo đầu chuỗi; không có tiền tố này thì cả 8 ô <code>fail</code> ra <code>error</code>.</li>
+  </ul>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1</td><td>hai file phase 6; có DB / không DB</td><td><code>57 passed</code> (40,6 s) / <code>31 passed, 26 skipped</code>; hồi quy <code>507 passed, 2 skipped, 2 xfailed</code></td></tr>
+      <tr><td>Developer r2</td><td>hai file phase 6; có DB / không DB</td><td><code>63 passed</code> (48,1 s) / <code>31 passed, 32 skipped</code>; hồi quy <code>530 passed, 2 skipped, 2 xfailed</code></td></tr>
+      <tr><td>QA r1, file QA (có DB)</td><td><code>test_checklist_phase6_qa.py</code></td><td><code>75 passed</code> (33,1 s)</td></tr>
+      <tr><td>QA r1, ba file phase 6 (có DB)</td><td>execution + routes + QA</td><td><span class="pill p-ok">138 passed</span> (78,2 s)</td></tr>
+      <tr><td>QA r1, ba file (không DB)</td><td>cùng bộ</td><td><code>83 passed, 55 skipped</code> (116,2 s)</td></tr>
+      <tr><td>QA r1 hồi quy (có DB)</td><td><code>-k "checklist or run_use_cases or outbox or migration or handoff"</code></td><td><span class="pill p-ok">605 passed, 2 skipped, 2 xfailed</span> (256 s)</td></tr>
+      <tr><td>Ruff toàn repo</td><td><code>uv run ruff check .</code></td><td>11 lỗi, đều có sẵn (<code>run.py:292</code> và 10 lỗi ở <code>dump_xlsx.py</code>); 0 lỗi mới ở file phase 6 và file QA</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Chưa test được:</b> dòng <code>agent</code> trên stack (oracle không có dòng agent; chỉ phủ bằng test đơn vị, ô agent <code>not_run</code>/<code>manual</code>); đường API đổi <code>target_url</code> (không có route, QA sửa thẳng DB); <code>git_sha</code> thật (stack chưa đặt <code>GIT_SHA</code>); mongchiton, xuất xlsx, dashboard (ngoài phase).</li>
+    <li>Tài liệu QA: <a href="qa/phase-06/test-cases.md">test-cases.md</a> (22 nhóm phân loại, 19 cổng duyệt, 9 <code>accept_unresolved</code>, 6 <code>plan_snapshot</code>, 7 oracle stack), <a href="qa/phase-06/test-report.md">test-report.md</a>.</li>
+  </ul>
+
+  <h3>Quyết định của user</h3>
+  <ul>
+    <li><b><code>accept_unresolved</code> (phương án B):</b> body <code>decision</code> thêm <code>accept_unresolved: [row_no...]</code>. Dòng <code>check</code> chưa resolve không nằm trong danh sách vẫn 409 <code>unresolved_rows</code>; dòng được giữ thì chạy và ra <code>error</code>. Hỏi PM ở be-developer r1 vì cổng cũ làm acceptance 6 không đo được.</li>
+    <li><b><code>plan_snapshot</code> làm ngay:</b> cột JSON ghi lúc duyệt, kèm migration và rollback, là nền cho acceptance 10. Vì thế <code>models.py</code> và <code>config.py</code> (<code>git_sha</code>) bị đụng ngoài danh sách file phase.</li>
+    <li><b>Sửa chữ phase 6 về tiền tố <code>Error: </code>:</b> <code>error_message</code> bắt đầu bằng <code>AUTOAT_ASSERT</code> sau tiền tố tuỳ chọn <code>Error: </code>, xác nhận trên worker thật.</li>
+    <li><b>Mã lỗi mới ghi vào <code>plan.md</code>:</b> <code>accept_unresolved_invalid</code> (HTTP 422) cùng các mã <code>no_failed_batches</code>, <code>not_analyzed</code>, <code>invalid_transition</code>, <code>source_rejected</code>. Hai dòng mới ở bảng quyết định (dòng 109 và 110) và một rủi ro mới (hạn 600 s) cũng đã vào <code>plan.md</code>.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (route chỉ gọi use case qua provider; <code>config.py</code> là nơi duy nhất đọc env; "Product direction": agent không âm thầm cho qua; Required checks 4: giữ contract v1) và ADR-047 Q7 (quy tắc người duyệt). Developer và leader đều ghi <b>không lệch</b>, không có CONVENTION_ISSUE. <code>models.py</code> và <code>config.py</code> chỉ đụng theo quyết định của user; leader xác nhận <code>git_sha</code> ở <code>config.py</code> là chỗ duy nhất đọc <code>GIT_SHA</code>.</p>
+
+  <h3>Graph</h3>
+  <p>Chưa có graph phủ file checklist. <code>hgraph check</code> sạch (<code>✔ Không có vấn đề</code>). <code>hgraph check --changed</code> (117 file theo QA) chỉ còn <code>uncovered-changed</code>, chờ graph <code>checklist-upload</code> ở phase 11 (file mới gồm migration <code>e2a4c6d8f0b1</code> và <code>checklist_execution.py</code>); không <code>drift</code>, không <code>stale-file</code>. Đầu ra: <code>qa/phase-06/hgraph-check.txt</code>.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong file phase 6 (execution, route, migration, ba file test): grep không thấy dòng nào. Leader ghi không có <code>delete</code>/<code>yagni</code>/<code>stdlib</code>/<code>native</code>, không dependency mới.</li>
+    <li>Ghi chú <code>shrink</code> của leader r1 (không chặn):
+      <ul>
+        <li><code>checklist_execution.py:67</code>: alias <code>PURPOSE = CHECKLIST_SCORE_PURPOSE</code>; dùng thẳng hằng gốc.</li>
+        <li>Hai bộ kiểu lặp nhau: dataclass <code>Decision</code>/<code>RunStart</code>/<code>MatrixRow</code>/<code>Results</code> và model route <code>DecisionResponse</code>/<code>RunsResponse</code>/<code>MatrixRowResponse</code>/<code>ResultsResponse</code> cùng bốn hàm chuyển; một bộ là đủ.</li>
+        <li><code>_snapshot</code>: trường <code>git_sha_missing_reason</code> thừa vì <code>git_sha</code> null đã nói thiếu.</li>
+        <li><code>_create_run</code> trùng khoảng 20 dòng với <code>checklist_resolve._create_run</code> (phase 5); gộp khi phase 11 dọn.</li>
+      </ul></li>
+    <li>Hai danh sách rỗng <code>AFTER_APPROVAL_STEPS</code> và <code>PROJECTION_STEPS</code> do plan chỉ định cho phase 9, leader không coi là yagni.</li>
+  </ul>
+
+  <h3>Nợ và ghi nhận</h3>
+  <ul>
+    <li><b>Rủi ro lớn cho phase 12: hạn 600 s.</b> <code>checklist_run_deadline_seconds</code> = 600 s tính từ lúc tạo run, mà mọi lô được tạo ngay sau duyệt và worker chỉ chạy 2 run đồng thời. Sheet 196 dòng cần khoảng 100 run, mỗi run 8 đến 24 s, tức khoảng 400 đến 1200 s: các lô cuối có thể bị chốt <code>error run_timeout</code> dù chưa tới lượt, và ô đã chốt không tính lại (chỉ <code>only_failed_batches</code> cứu được). Phase 12 phải đo và nâng hạn (cấu hình, không phải code) hoặc tạo lô theo đợt trước khi chạy cả sheet. Đã ghi vào <code>plan.md</code>.</li>
+    <li><b>ADR-049 mục 4</b> còn ghi "bắt đầu bằng <code>AUTOAT_ASSERT</code>", chưa nêu tiền tố <code>Error: </code> (OPTIONAL 1 của leader; cả <code>plan.md</code> acceptance 5).</li>
+    <li><b>Duyệt lại một <code>plan_hash</code> cũ không đưa state về <code>approved</code></b> (OPTIONAL 2): duyệt H1, sửa dòng, hoàn tác (hash lại H1), resolve, <code>POST decision</code> trả quyết định cũ, state vẫn <code>resolved</code>, <code>POST /runs</code> 409 <code>plan_changed</code>. Không cho chạy sai; lối thoát là sửa một dòng khác để đổi hash. Chưa có test cho kịch bản này.</li>
+    <li><b>Helper <code>asserted</code> của renderer</b> (<code>checklist_renderer.py:300-304</code>, phase 5) bọc cả lỗi hạ tầng (ví dụ "page closed") trong khối assertion thành <code>AUTOAT_ASSERT</code>, nên các lỗi đó vẫn có thể ra <code>fail</code> (OPTIONAL 3). Regex phase 6 không làm rộng thêm.</li>
+    <li><b>Một lần run resolve bị kill ở 65 s</b> trên fixture (run <code>a619b1df-6073-446a-8367-ed8b7418920a</code>, lô 4 mobile, lần chạy đầu của dev; 4 dòng mobile ra <code>resolve_missing</code>, cổng chặn đúng). Chạy lại cùng spec 3 lần đều dưới 10 s; không lặp lại trong 40 run của QA; log worker không còn dòng <code>65000</code>. Nguyên nhân không rõ, rủi ro hạ tầng phase 5; phase 12 giữ resolve lại hoặc <code>only_failed_batches</code>.</li>
+    <li><b><code>git_sha</code> null</b> trong snapshot vì compose chưa truyền <code>GIT_SHA</code> cho <code>control-plane</code>; muốn có SHA thật (acceptance 10) phải truyền khi build hoặc chạy.</li>
+    <li><b>Dòng <code>agent</code> chưa kiểm trên stack</b> (phase 9). Callable của <code>AFTER_APPROVAL_STEPS</code>/<code>PROJECTION_STEPS</code> không nhận session; phase 9 phải tự dựng repository nếu cần.</li>
+    <li><b><code>artifact_id</code> đóng băng lúc chiếu:</b> artifact tới sau kết quả thì ô mất <code>artifact_id</code> (chưa thấy trên stack). Ô quá hạn bị chốt <code>error run_timeout</code> kể cả khi run xong muộn. <code>GET /{id}</code> hiển thị state cũ tới khi <code>GET /results</code> được gọi (chiếu khi đọc, plan chấp nhận).</li>
+    <li>Số run mỗi lần chạy bằng số (lô, viewport): fixture 6 dòng trộn ra 10 run mỗi trang.</li>
+    <li>Dữ liệu dev và QA còn trong DB stack local (mục Database).</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS.</b> Không mục chặn. Phân loại, cổng duyệt, snapshot, migration, phạm vi file đều khớp; năm OPTIONAL (chữ ADR/plan, mã lỗi, replay không đưa state về <code>approved</code>, helper <code>asserted</code>, <code>GIT_SHA</code>).</div>
+    <div class="ok"><b>QA r1: PASS.</b> 138 ca có DB đạt, 0 FAIL; oracle stack 0 lệch / 60 ô; chưa test dòng agent, mongchiton, <code>git_sha</code> thật.</div>
+  </div>
+</section>
+
+<section id="phase-7">
+  <h2>Phase 7 — Xuất xlsx đã điền</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Trả về bản sao file gốc với hai cột kết quả (desktop, mobile) đã điền theo <code>checklist_results</code>; mọi phần khác giữ nguyên. File csv xuất lại dạng csv. Route <code>GET /checklists/{id}/export.xlsx</code>, vá sheet ở mức chuỗi bằng regex (không dùng ElementTree để ghi), chỉ sáu chuỗi cố định được ghi vào file. Phủ acceptance 8.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: use case, route, test (<code>reports/phase-07/be-developer-r1.md</code>); r2: sửa regex nháy đơn, dựng mẫu mới do Excel tạo, tìm nguyên nhân Excel báo sửa (<code>be-developer-r2.md</code>)</li>
+        <li><b>leader</b> r1: PASS, không mục chặn; r2: PASS</li>
+        <li><b>qa</b> r1: PASS. Viết thêm 34 ca (<code>tests/test_checklist_phase7_qa.py</code>)</li>
+        <li><b>user</b> kiểm tay bằng Excel (acceptance 8): r1 FAIL, r2 PASS</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>wc -l</code> (file chưa track) và <code>git diff --numstat --ignore-cr-at-eol</code> (<code>router.py</code>) trong <code>auto-at-ui/</code>. <code>router.py</code> và <code>dependencies/checklists.py</code> là file chung: <code>dependencies/checklists.py</code> chưa track nên ghi theo hiệu số 120 − 99 của phase 6, <code>router.py</code> theo hiệu số 10 − 8. Hiệu số, không phải diff tách riêng; dòng thêm của phase 7 trong hai file này khớp với báo cáo r1 (import và <code>include_router</code>; provider <code>checklist_exports</code>). Không sửa <code>checklist_repository.py</code> dù phase liệt kê (các hàm có sẵn đã đủ).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">+</th><th class="num">−</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/application/checklist_export.py</code></td><td>tạo</td><td class="num add">280</td><td class="num">0</td><td>Vá sheet (<code>patch_sheet</code>), đóng gói zip giữ thứ tự entry, <code>export_csv</code>, use case <code>ChecklistExports</code>; sáu chuỗi cố định</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklist_export.py</code></td><td>tạo</td><td class="num add">64</td><td class="num">0</td><td><code>GET /checklists/{id}/export.xlsx</code>, header <code>X-Export-Warnings</code>, map 404/409/422/503</td></tr>
+      <tr><td><code>tests/test_checklist_export.py</code></td><td>tạo</td><td class="num add">511</td><td class="num">0</td><td>26 ca của developer (25 ở r1, thêm 1 ở r2: nháy đơn)</td></tr>
+      <tr><td><code>tests/test_checklist_phase7_qa.py</code></td><td>tạo (QA)</td><td class="num add">577</td><td class="num">0</td><td>34 ca QA: diff entry và sheet trên workbook 196 dòng, csv, HTTP, hiệu năng</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/dependencies/checklists.py</code></td><td>sửa (chung)</td><td class="num add">21</td><td class="num">0</td><td>Hiệu số 120 − 99 của phase 6: import và provider <code>checklist_exports</code></td></tr>
+      <tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa (chung)</td><td class="num add">2</td><td class="num">0</td><td>Hiệu số 10 − 8: đăng ký <code>checklist_export_router</code></td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 6 file (4 tạo, 2 sửa)</b></td><td></td><td class="num add"><b>1.455</b></td><td class="num del"><b>0</b></td><td>4 file tạo 1.432 dòng; 2 file sửa chung +23 (theo hiệu số). Số học của các dòng trên</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không dependency mới (stdlib: <code>zipfile</code>, <code>re</code>, <code>csv</code>); không đổi chữ ký hàm có sẵn; không env hay config mới. Route và header <code>X-Export-Warnings</code> là public contract mới. Dòng sửa ở r2 chỉ là hai regex (<code>_ROW_NO</code>, <code>_CELL_REF</code>) và một test.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: không migration, không cột mới; chỉ đọc. Ghi audit <code>checklist.exported</code> (khi có ô bị bỏ qua: <code>checklist.exported:skipped_&lt;n&gt;</code>). Test dùng PostgreSQL tạm đã tự xoá, không để lại dữ liệu trong DB stack.</p>
+
+  <h3>Stack</h3>
+  <p>Không rebuild. Route chưa chạy trên stack; chỉ được kiểm bằng test HTTP (client test trong pytest). Không chạm mongchiton.vn.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Lệnh / phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>QA r1, file QA (có DB)</td><td><code>test_checklist_phase7_qa.py</code></td><td><code>34 passed</code> (14,07 s)</td></tr>
+      <tr><td>QA r1, hai file phase 7 (có DB)</td><td>export + QA</td><td><span class="pill p-ok">59 passed</span> (20,23 s)</td></tr>
+      <tr><td>QA r1, hai file (không DB)</td><td>cùng bộ</td><td><code>49 passed, 10 skipped</code> (10 ca PostgreSQL)</td></tr>
+      <tr><td>QA r1 hồi quy (có DB)</td><td><code>-k checklist</code></td><td><span class="pill p-ok">626 passed, 2 skipped, 2 xfailed</span> (264,93 s)</td></tr>
+      <tr><td>Developer r2, hai file (có DB)</td><td>export + QA</td><td><span class="pill p-ok">60 passed</span> (21,57 s); không DB <code>50 passed, 10 skipped</code></td></tr>
+      <tr><td>Developer r2 hồi quy (có DB)</td><td><code>-k checklist</code></td><td><span class="pill p-ok">627 passed, 2 skipped, 2 xfailed</span> (343,42 s)</td></tr>
+      <tr><td>Hiệu năng (QA)</td><td>sheet 20 000 hàng trống, hơn 1,5 MB XML</td><td>xuất trong 0,48 s</td></tr>
+      <tr><td>Ruff toàn repo</td><td><code>uv run ruff check .</code></td><td>11 lỗi, đều có sẵn (<code>run.py:292</code> và 10 lỗi ở <code>dump_xlsx.py</code>); 0 lỗi mới</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Tài liệu QA: <a href="qa/phase-07/test-cases.md">test-cases.md</a>, <a href="qa/phase-07/test-report.md">test-report.md</a> (đầu ra thô cùng thư mục).</li>
+    <li><b>Chưa test được:</b> xuất sheet Home thật và mở bằng Excel; sheet dùng tiền tố namespace; <code>&lt;dimension&gt;</code>/<code>spans</code> với ô chèn mới ngoài file do Excel tạo.</li>
+  </ul>
+
+  <h3>Kiểm tay Excel (acceptance 8)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Vòng</th><th>Mẫu</th><th>Kết quả</th></tr></thead>
+    <tbody>
+      <tr><td>QA r1</td><td>mẫu tổng hợp của <code>tests/checklist_workbook.py</code></td><td>Excel 16.0 (build 20625) qua COM: mở được file do Excel tạo, nhưng <code>Workbooks.Open</code> lỗi với cả bản gốc tổng hợp lẫn bản xuất; không phân biệt được, không kết luận</td></tr>
+      <tr><td>User r1</td><td><code>sample-export.xlsx</code> (tổng hợp) và <code>sample-original.xlsx</code></td><td><span class="pill p-bad">FAIL</span> bản xuất bị báo "We found a problem with some content" và sửa chữa; bản gốc mở bình thường; chưa có nội dung "Repaired Records"</td></tr>
+      <tr><td>Developer r2</td><td>gói Excel + <code>sheet1.xml</code> đã vá; gói tổng hợp nguyên bản</td><td>Phần sheet do phép vá sinh ra được Excel nhận khi đặt trong gói hợp lệ; <code>export_xlsx</code> thật trên file Excel tạo cũng mở được. Gói tổng hợp tự nó không hợp lệ với Excel 16 (qua COM), kể cả bản chưa vá. Diff entry và sheet không thấy lỗi trong phép vá</td></tr>
+      <tr><td>User r2</td><td>mẫu mới do chính Excel tạo (24 dòng kiểm, ô gộp, nền màu, công thức) và bản xuất thật của nó</td><td><span class="pill p-ok">PASS</span> cả hai mở bình thường, không hộp thoại sửa chữa, hai cột kết quả hiện đúng chữ</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Người kiểm: user. Phiên bản Excel không ghi. Không có LibreOffice trên máy, nên không chạy <code>--convert-to csv</code>.</li>
+    <li><b>Nguyên nhân chính xác của lần báo sửa ở vòng 1 chưa xác định</b>: không có "Repaired Records", và developer không giải thích được vì sao user thấy bản gốc tổng hợp mở bình thường trong khi COM từ chối (có thể khác phiên bản Excel hoặc chế độ Protected View, chỉ là phỏng đoán). Mẫu tổng hợp cũ đã đổi tên <code>*-synthetic-r1.xlsx</code>, đừng dùng.</li>
+  </ul>
+
+  <h3>Quyết định</h3>
+  <ul>
+    <li><b>Acceptance 8 giữ nguyên chữ ("giống byte")</b>: không cần đổi <code>spans</code>, <code>dimension</code> hay thứ gì ngoài hai cột kết quả (developer r2, leader r2 không phản đối).</li>
+    <li><b>Sửa dòng sau khi duyệt thì 409 <code>no_results</code></b> (developer chọn theo chữ phase "approval khớp plan_hash hiện tại"); leader xác nhận, không cần user quyết; muốn cho tải kết quả cũ thì đổi một dòng.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> (route chỉ map lỗi và gọi use case) cùng ràng buộc phase: stdlib, không ElementTree để ghi. Developer và leader đều ghi <b>không lệch</b>.</p>
+
+  <h3>Graph</h3>
+  <p><code>hgraph check</code> sạch. <code>hgraph check --changed</code> chỉ còn <code>uncovered-changed</code> (hai file mới của phase), chờ graph <code>checklist-upload</code> ở phase 11; không <code>drift</code>, không <code>stale-file</code>. Đầu ra: <code>qa/phase-07/hgraph-check.txt</code>, <code>reports/phase-07/hgraph-check-changed.txt</code>.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Comment <code>ponytail:</code> trong bốn file phase 7: không có (grep không thấy dòng nào). Không <code>delete</code>/<code>yagni</code>/<code>stdlib</code>/<code>native</code>, không dependency mới.</li>
+    <li>Hai ghi chú <code>shrink</code> của leader r1 (không chặn):
+      <ul>
+        <li><code>checklist_export.py:140-143</code>: truy cập <code>source._sheets</code> là thuộc tính private của <code>XlsxSource</code> (có <code>noqa: SLF001</code>); thay bằng phương thức công khai khi phase 11 có dịp.</li>
+        <li><code>checklist_export.py:61-62</code>: <code>column_letters</code> trùng helper cột của phase 1.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Nợ và ghi nhận</h3>
+  <ul>
+    <li><b>Xuất sheet Home thật và mở bằng Excel</b> chưa làm; để phase 12. Mới chỉ mở mẫu do Excel tạo (24 dòng).</li>
+    <li><b>Gói tổng hợp của test không hợp lệ với Excel</b> (thiếu quan hệ workbook sang styles/sharedStrings, thiếu Override content-type): nên sửa <code>tests/checklist_workbook.py</code> ở phase 11.</li>
+    <li><b>Sheet có tiền tố namespace</b> (<code>&lt;x:row&gt;</code>): regex không thấy hàng nào, file trả về không đổi kèm cảnh báo <code>row_missing</code> (hai cột còn chữ gốc, ví dụ "Không có/Sai" ở mọi dòng). Leader gợi ý trả 422 khi không hàng nào khớp. Excel và LibreOffice không ghi kiểu này; chưa có file thật.</li>
+    <li><b>Nhánh csv qua HTTP</b>: developer chưa có test (chỉ <code>export_csv</code> mức hàm); QA đã thêm.</li>
+    <li><b>csv thêm <code>'</code> cho mọi ô bắt đầu bằng <code>-</code></b>, kể cả <code>- ghi chú</code> và <code>-1,5</code>; số thuần như <code>-5</code> giữ nguyên. Chống công thức áp cho mọi ô vì ô gốc do người dùng kiểm soát.</li>
+    <li><b>File mất trên RustFS ra 503</b> thay vì 409 <code>source_deleted</code> (sha256 hoặc size lệch và upload đã xoá thì vẫn 409).</li>
+    <li><b>Sửa dòng sau duyệt ra 409 <code>no_results</code></b>: người dùng phải duyệt lại mới tải được; dashboard (phase 8) nên nói rõ.</li>
+    <li>Hai cột kết quả bị thay giá trị gốc (kể cả ghi chú đã gõ): phase 8 phải cảnh báo trước khi tải.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS</b>, không mục chặn (hai ghi chú shrink, bốn OPTIONAL). <b>Leader r2: PASS</b>, không phát hiện lỗi mới ở bản sửa regex.</div>
+    <div class="ok"><b>QA r1: PASS.</b> 59 ca có DB đạt, 0 FAIL; ghi nhận phát hiện regex nháy đơn (đã sửa ở r2).</div>
+    <div class="bad"><b>User r1 (Excel): FAIL.</b> Bản xuất của mẫu tổng hợp bị báo sửa chữa.</div>
+    <div class="ok"><b>User r2 (Excel): PASS.</b> Mẫu mới do Excel tạo, cả gốc lẫn bản xuất mở bình thường.</div>
+  </div>
+</section>
+
+<section id="phase-8">
+  <h2>Phase 8 — Dashboard: xem bảng, duyệt, kết quả</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Trang <code>/checklists/[id]</code>: xem bảng dòng đã phân tích, lọc, sửa lớp và tham số từng dòng, chạy "Analyse rows" (hộp xác nhận chuyển văn bản), "See matched elements" (resolve), duyệt plan (kể cả 409 <code>unresolved_rows</code> và 422 mới), chạy desktop + mobile, xem ma trận dòng × viewport, chạy lại lô lỗi, tải xlsx đã điền kèm cảnh báo hai cột kết quả bị ghi lại. Poll chỉ endpoint tổng hợp, dừng ở <code>analyzed</code>/<code>resolved</code>/<code>approved</code>/<code>done</code>.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>fe-developer</b> r1: code, unit test, spec UI với API giả (<code>reports/phase-08/fe-developer-r1.md</code>)</li>
+        <li><b>leader</b> r1: PASS, không mục chặn (hai ghi chú yagni/shrink)</li>
+        <li><b>qa</b> r1: BLOCKED do token Claude bridge hết hạn (phiên chính export lại token); r2: PASS trên stack thật (<code>reports/phase-08/qa-r1.md</code>, <code>qa-r2.md</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số liệu từ <code>wc -l</code> trong <code>auto-at-ui/</code> (code checklist chưa commit, nên <code>git diff --stat</code> không tách được phase). Ba file phase 4 được sửa (<code>checklist-api.ts</code>, <code>checklist-types.ts</code>, <code>checklist-api-mock.ts</code>) ghi số dòng hiện tại cùng phần thêm theo báo cáo developer, không tách +/−. <code>docs/graphs/vision-dashboard.md</code> đã track: <code>git diff --stat</code> của cả file là 187 thêm, 139 xoá, gồm cả các phase trước, <code>hgraph</code> sinh lại khối Mermaid và chuẩn hoá về LF, nên không phải số riêng của phase 8.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">Dòng</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/dashboard/app/checklists/[id]/page.tsx</code></td><td>tạo</td><td class="num add">295</td><td>Trang chi tiết: máy trạng thái theo <code>state</code>, poll, hộp xác nhận phân tích, hộp duyệt, chạy, chạy lại lô lỗi, tải xlsx</td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/_components/review-table.tsx</code></td><td>tạo</td><td class="num add">84</td><td>Bảng dòng (<code>DataTable</code>), chọn lớp, nút <code>Open</code>, bộ lọc <code>RowFilters</code></td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/_components/row-sheet.tsx</code></td><td>tạo</td><td class="num add">129</td><td>Sheet sửa dòng: trình sửa tham số dựng từ khoá thật của <code>plan.params</code>/<code>plan.target</code>, giữ kiểu giá trị</td></tr>
+      <tr><td><code>apps/dashboard/app/checklists/_components/result-matrix.tsx</code></td><td>tạo</td><td class="num add">64</td><td>Ma trận kết quả, ảnh inline, link <code>Open run</code>, nhãn "Agent suggestion", <code>ResultSummary</code></td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-review-model.ts</code></td><td>tạo</td><td class="num add">364</td><td>Hàm thuần: lọc, diff/undo, <code>shouldPollChecklist</code>, <code>actionsFor</code>, <code>reviewErrorView</code> (18 mã 409), <code>clip</code>, <code>summarizeResults</code></td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-review-model.test.ts</code></td><td>tạo</td><td class="num add">258</td><td>20 unit test của model</td></tr>
+      <tr><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code></td><td>tạo</td><td class="num add">388</td><td>Spec UI với API giả, đi hết luồng ở 1280×720 và 390×844 (31 ca)</td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-types.ts</code></td><td>sửa (phase 4)</td><td class="num">43</td><td>Phần thêm theo báo cáo developer: kiểu phase 5–7 sửa theo API thật; thêm <code>ResolveEntry</code>, <code>RowResolve</code>, <code>ChecklistDecisionRequest</code></td></tr>
+      <tr><td><code>apps/dashboard/app/checklist-api.ts</code></td><td>sửa (phase 4)</td><td class="num">26</td><td>Phần thêm theo báo cáo developer: <code>decideChecklist</code> nhận <code>ChecklistDecisionRequest</code> (có <code>accept_unresolved</code>)</td></tr>
+      <tr><td><code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>sửa (phase 4)</td><td class="num">325</td><td>Phần thêm theo báo cáo developer: API giả cho analysis, rows, resolve, decision, runs, results, artifact PNG; <code>seedChecklist</code>; 196 dòng dựng sẵn; phần phase 4 không đổi</td></tr>
+      <tr><td><code>docs/graphs/vision-dashboard.md</code></td><td>sửa (tracked)</td><td class="num">371</td><td><code>hgraph add</code> 7 file mới; số +/− xem đoạn trên</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 11 file (7 tạo, 4 sửa)</b></td><td></td><td class="num add"><b>1.582</b></td><td>Chỉ cộng 7 file tạo (295+84+129+64+364+258+388); 4 file sửa không có +/− tách riêng</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không đụng backend, không dependency mới. Chữ giao diện là tiếng Anh, khớp dashboard hiện có.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng: phase chỉ có frontend. Không migration, không cột mới.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Unit dashboard</td><td><code>node --experimental-strip-types --test</code></td><td><span class="pill p-ok">112/112 pass</span>, 0 skip (20 ca là của <code>checklist-review-model.test.ts</code>)</td></tr>
+      <tr><td>Spec Playwright, API giả (QA)</td><td>spec phase 8 (31) + spec phase 4 (24)</td><td><span class="pill p-ok">55 pass</span>, 0 skip, 0 fail</td></tr>
+      <tr><td>Typecheck, lint</td><td><code>tsc --noEmit</code> dashboard và worker; <code>eslint</code> dashboard</td><td>exit 0. <code>eslint src</code> toàn worker có 23 lỗi sẵn có ở file không thuộc phase</td></tr>
+      <tr><td>QA r1, stack thật</td><td>tải lên, map, tạo checklist, phân tích</td><td><span class="pill p-bad">BLOCKED</span> server trả <code>failed / bridge_model_unavailable</code> (bridge offline, token hết hạn); không có lỗi code phase 8</td></tr>
+      <tr><td>QA r2, stack thật</td><td>checklist 15 dòng đi tới <code>done</code></td><td><span class="pill p-ok">PASS</span> hộp duyệt "10 runs" khớp <code>run_ids</code> và <code>runs_total</code>; ma trận 15×2: Pass 20, Run error 7, N/A 1, Manual 2 ("20 of 30 cells passed"); 27 link <code>Open run</code> đúng; 24/24 ảnh hiện; tải xlsx 200, zip hợp lệ; chạy lại 3 lô, đạt 20 thành 21; <code>scrollWidth</code> 60/60 không tràn ở 1280 và 390</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Tài liệu QA: <a href="qa/phase-08/test-cases.md">test-cases.md</a>, <a href="qa/phase-08/test-report.md">test-report.md</a> (ảnh 1280×720 và 390×844 cùng thư mục).</li>
+    <li><b>Chưa test được:</b> cookie session thật; advisory/fail trên stack thật; "No rows match"; dark mode; focus order.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code>, <code>docs/code-standards.md</code>, <code>docs/architecture.md</code> mục "Governed generation experience". Leader: khớp, dashboard chỉ phản ánh 404/409 <code>code</code> của control plane, không tự quyết quyền; nút chỉ là gợi ý, server vẫn từ chối. Không có <code>dangerouslySetInnerHTML</code>; nội dung từ trang đích hiển thị dạng chữ, cắt 200 ký tự.</p>
+
+  <h3>Graph</h3>
+  <p>7 file mới vào graph <code>vision-dashboard</code>; <code>hgraph check vision-dashboard</code> sạch. <code>hgraph check --changed</code> còn <code>uncovered-changed</code> của các phase khác (phase 4 và trước), chờ graph phase 11; không <code>drift</code>, không <code>stale-file</code>, không file mới của phase 8 chưa phủ.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Không có comment <code>ponytail:</code> mới trong file phase 8 (grep không thấy); không dependency mới.</li>
+    <li>Hai ghi chú của leader r1 (không chặn):
+      <ul>
+        <li><code>checklist-review-model.ts</code>, <code>Actions.download</code>: <b>yagni</b>, trường không có nơi dùng (trang dùng <code>state === "done"</code> trực tiếp, chỉ test đọc); bỏ trường hoặc dùng nó trong trang.</li>
+        <li><code>checklist-review-model.ts</code>, <code>withField</code>: <b>shrink</b>, chỉ là <code>{...plan, ...patch}</code>, ba chỗ dùng trong <code>row-sheet.tsx</code>; có thể viết thẳng.</li>
+      </ul></li>
+  </ul>
+
+  <h3>Nợ và phát hiện</h3>
+  <ul>
+    <li><b>Ngoài phase 8 (F-W1):</b> <code>workers/playwright/src/execute.ts:401</code> catch-all ghi mọi lỗi runtime thành "Generated source blocked by execution policy." Hai lô (<code>d334a3c6</code>, <code>1d073970</code>) errored sau khoảng 65 s dù cùng source với lô từng pass (<code>2ed7527d</code>); chạy lại làm dòng 10 và 11 desktop từ Pass thành Error. Thuộc worker phase 2/5/6, cần xử lý trước phase 12.</li>
+    <li><code>GET /analysis</code> trả <code>provider</code>/<code>model</code> null ở state <code>none</code>, nên UI phản chiếu hằng <code>claude_cli / claude-opus-5-5</code> (ưu tiên giá trị server khi có). Đề nghị backend trả hai trường ngay từ <code>none</code> rồi bỏ hằng.</li>
+    <li>Số run trong hộp duyệt lấy từ <code>batches_total</code> của resolve; lệch nếu phase 9/10 đổi cách chia lô chấm điểm.</li>
+    <li>Chuỗi giao diện tiếng Anh; cần tiếng Việt thì đổi sau.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS</b>, không mục chặn (hai ghi chú yagni/shrink).</div>
+    <div class="bad"><b>QA r1: BLOCKED</b> do token Claude bridge; phiên chính export lại token.</div>
+    <div class="ok"><b>QA r2: PASS</b> trên stack thật, không lỗi code phase 8; phát hiện F-W1 nằm ngoài phase.</div>
+  </div>
+</section>
+
+<section id="phase-9">
+  <h2>Phase 9 — Dòng agent</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Sau cổng duyệt, mỗi dòng lớp <code>agent</code> (desktop) gửi một phiên agent_loop qua <code>SubmitVisualExploration</code> với <code>Idempotency-Key = checklist-agent:{approval_id}:{row_no}</code>; <code>GET /results</code> chiếu kết quả phiên thành <code>agent_advisory</code> (không bao giờ <code>pass</code>/<code>fail</code>). Tiền kiểm cờ, policy, consent DOM, bridge; không đạt thì dòng agent <code>not_run</code> kèm mã. Checklist chỉ <code>done</code> khi mọi phiên đã kết thúc. Mobile của dòng agent là <code>manual</code>.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: code, 40 test (<code>reports/phase-09/be-developer-r1.md</code>)</li>
+        <li><b>leader</b> r1: PASS, không mục chặn, phán quyết 4 điểm (<code>reports/phase-09/leader-r1.md</code>)</li>
+        <li><b>qa</b> r1: PASS trên stack thật, viết thêm 8 test (<code>reports/phase-09/qa-r1.md</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Diff thật</h3>
+  <p>Số dòng từ <code>wc -l</code> trong <code>auto-at-ui/</code>. Code checklist chưa commit nên <code>git diff --stat</code> không tách được phase. Hai file dùng chung (<code>checklist_runs.py</code>, <code>checklist_repository.py</code>) ghi số dòng hiện tại cùng phần thêm theo báo cáo developer, không tách +/−.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">Dòng</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/application/checklist_agent_rows.py</code></td><td>tạo</td><td class="num add">268</td><td><code>submit_agent_rows</code>, <code>project_agent_rows</code>, lớp <code>AgentRows</code> (submit, project, hold_done, bound, share), hàm thuần <code>assessed</code>, <code>refusal_code</code>, <code>session_key</code></td></tr>
+      <tr><td><code>tests/test_checklist_agent_rows.py</code></td><td>tạo</td><td class="num add">450</td><td>40 test của developer</td></tr>
+      <tr><td><code>tests/test_checklist_phase9_qa.py</code></td><td>tạo (QA)</td><td class="num add">124</td><td>8 test QA</td></tr>
+      <tr><td><code>apps/control-plane/api/v1/routes/checklist_runs.py</code></td><td>sửa (chỉ thêm)</td><td class="num">196</td><td>Phần thêm theo báo cáo developer: đăng ký hai bước vào <code>AFTER_APPROVAL_STEPS</code>/<code>PROJECTION_STEPS</code>, dependency <code>agent_rows</code>, <code>start_runs</code> và <code>get_results</code> bọc <code>rows.bound()</code>, <code>get_results</code> gọi <code>rows.hold_done</code></td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>sửa (chỉ thêm)</td><td class="num">543</td><td>Phần thêm theo báo cáo developer: thuộc tính <code>session</code>, <code>agent_cells</code>, <code>link_session</code></td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 5 file (3 tạo, 2 sửa)</b></td><td></td><td class="num add"><b>842</b></td><td>Chỉ cộng 3 file tạo (268+450+124); 2 file sửa không có +/− tách riêng</td></tr></tfoot>
+  </table></div>
+  <p class="lede">Không đụng <code>checklist_execution.py</code>, <code>dependencies/checklists.py</code>, <code>application/vision.py</code>. Không dependency mới, không tiến trình nền mới.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng schema, không migration, không cột hay index mới. Phase ghi <code>checklist_results</code> (<code>status</code>, <code>session_id</code>, <code>detail</code>) và tạo <code>visual_exploration_sessions</code> kèm outbox qua <code>SubmitVisualExploration</code> trong cùng transaction của request. <code>agent_advisory</code> đã có sẵn trong <code>ResultStatus</code> và <code>checklist-types.ts</code>.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer</td><td><code>test_checklist_agent_rows.py</code> (có DB)</td><td><span class="pill p-ok">40 pass</span>, 0 skip</td></tr>
+      <tr><td>QA</td><td>40 của developer + 8 QA (có DB)</td><td><span class="pill p-ok">48 pass</span>, 0 skip</td></tr>
+      <tr><td>Hồi quy</td><td><code>tests/test_checklist_*.py</code> và <code>test_vision_provider_submission.py</code></td><td>682 pass, 1 fail do container pytest thiếu CLI <code>claude</code> (<code>test_a_real_claude_process_returns_a_checklist_answer_without_the_vision_log_fields</code>), không do phase 9</td></tr>
+      <tr><td>Stack thật (QA)</td><td>3 checklist, 8 phiên agent</td><td><span class="pill p-ok">PASS</span> phiên không chồng nhau (khoảng cách 0,13 đến 5 s); agent desktop = <code>agent_advisory</code>, mobile = <code>manual</code>; số đạt 3 ở <code>/results</code> = dashboard "3 of 12" = 3 chữ "Đạt" ở xlsx; <code>done</code> chỉ sau phiên cuối; link <code>/agent?vision=</code> mở được; trước duyệt 409 <code>plan_changed</code> và số phiên không tăng; gửi lại không tạo phiên trùng</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Tài liệu QA: <a href="qa/phase-09/test-cases.md">test-cases.md</a>, <a href="qa/phase-09/test-report.md">test-report.md</a> (ảnh, xlsx và bảng thời điểm phiên cùng thư mục).</li>
+    <li><b>Chưa test trên stack:</b> <code>not_achieved</code>, <code>blocked</code>, <code>inconclusive</code>; <code>rate_limited</code>; cờ, policy, bridge tắt (unit phủ); nhiều replica worker.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code>, <code>docs/code-standards.md</code>, ADR-046. Leader: khớp. Route chỉ gọi use case; <code>checklist_agent_rows.py</code> không đọc env, chỉ dùng <code>Settings</code>; không dependency mới.</p>
+
+  <h3>Graph</h3>
+  <p>Chưa graph nào phủ file checklist (phase 11 lập). <code>hgraph check --changed</code> chỉ báo <code>uncovered-changed</code>, không drift, không stale.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li><code>checklist_agent_rows.py</code>, <code>share</code>: <b>shrink</b>, truy cập <code>service._repository</code> cộng ContextVar và <code>bound()</code> chỉ vì Step của phase 6 không nhận session. Đưa session vào chữ ký Step khi sửa phase 6 thì bỏ ContextVar, và export cũng chiếu được phiên agent.</li>
+    <li><code>checklist_agent_rows.py</code>, <code>refusal_code</code>: <b>shrink</b>, ánh xạ bằng so chuỗi thông điệp lỗi, vỡ khi đổi câu chữ; về sau dùng mã lỗi có kiểu trong <code>VisionStateError</code> (ngoài phase).</li>
+  </ul>
+
+  <h3>Nợ và phát hiện</h3>
+  <ul>
+    <li><b>Phiên agent chạy cùng run check hay <code>unavailable</code> (QA OBS-3):</b> 3/5 phiên lỗi vì playwright-worker (1 GiB) lỗi <code>browserType.launch</code>; không có run check thì 6/6 xong. Cùng gốc F-W1 phase 8 (<code>execute.ts:401</code>), xử lý trước phase 12.</li>
+    <li><b>Dòng agent <code>unavailable</code> không chạy lại được trong cùng lần duyệt (OBS-1):</b> "Run failed batches again" trả 409 <code>no_failed_batches</code> khi mọi batch check đạt.</li>
+    <li><b>Thứ tự phiên (OBS-2):</b> phiên không bắt đầu theo <code>row_no</code>; hợp đồng chỉ đòi không chồng nhau.</li>
+    <li><b>Export (leader):</b> <code>checklist_export.py:238</code> gọi <code>results()</code> ngoài <code>bound()</code>, nên bản xuất có thể không chiếu phiên agent vừa xong và lưu <code>DONE</code> sớm; GET kế tiếp tự sửa. Ghi nợ cho phase 6/11.</li>
+    <li><b>Trần số phiên dùng sai khoá config:</b> <code>vision_max_requests_per_minute</code> là tốc độ gọi model của một phiên, không phải hạn mức gửi phiên; phase file buộc dùng nên giữ, mặc định 5 là số tuỳ ý. Phase 12 phải hỏi user con số thật theo số dòng agent của sheet Home.</li>
+    <li><b>Publisher tuần tự (đã xác nhận):</b> một tiến trình <code>temporal-worker</code>, <code>await</code> từng event. Nhân bản worker thì hai phiên cùng tenant có thể chồng nhau, cần khoá theo checklist (phase khác).</li>
+    <li><code>principal=None</code> ở <code>project_agent_rows</code> đúng, vì <code>Step</code> gọi ba đối số. Hai mã mới <code>agent_queued</code>, <code>rate_limited</code> hiện mã thô ở dashboard.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS</b>, không mục chặn; <code>hold_done</code> chấp nhận (cách sạch hơn là đưa điều kiện vào luật done của phase 6).</div>
+    <div class="ok"><b>QA r1: PASS</b> trên stack thật; ba quan sát OBS-1, OBS-2, OBS-3 không phải FAIL.</div>
+  </div>
+</section>
+
+<section id="phase-10">
+  <h2>Phase 10 — Check động: carousel, giả lập mạng</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Thêm hai loại check động: <code>carousel_autoplay</code> (slide tự đổi sau <code>interval_ms</code>, dừng khi hover) và <code>network_state</code> (chặn request xhr/fetch theo <code>url_pattern</code>, giả lập danh sách rỗng, lỗi 500, đang tải rồi assert chữ hiển thị). Resolve của <code>network_state</code> đọc <code>performance</code> resource timing để ghi danh sách <code>requests</code>; cổng duyệt giữ dòng không khớp request nào (<code>count = 0</code>). Request không khớp ra <code>error</code> (<code>AUTOAT_TARGET_UNRESOLVED</code>), không bao giờ <code>fail</code>.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: lượt đầu ESCALATE vì renderer không có hook; sau khi user duyệt thì làm đủ, DONE (<code>reports/phase-10/be-developer-r1.md</code>)</li>
+        <li><b>leader</b> r1: PASS, không mục chặn (<code>reports/phase-10/leader-r1.md</code>)</li>
+        <li><b>qa</b> r1: FAIL do F1 (<code>reports/phase-10/qa-r1.md</code>)</li>
+        <li><b>be-developer</b> r2: sửa F1, DONE (<code>reports/phase-10/be-developer-r2.md</code>)</li>
+        <li><b>qa</b> r2: PASS (<code>reports/phase-10/qa-r2.md</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Quyết định của user (2026-11-30)</h3>
+  <ul>
+    <li><b>Hook renderer:</b> <code>CheckRenderer</code> thêm ba trường tuỳ chọn <code>resolve</code>, <code>pre_assert</code>, <code>timeout_extra_ms</code> (mặc định None/None/0, khoảng 12 dòng); tám loại cũ không đổi, test so byte kho mẫu giữ xanh.</li>
+    <li><b>Sửa test cũ:</b> phase 10 được sửa các test phase 5/6 đang coi carousel là loại "chưa có renderer" (thêm fixture autouse gỡ carousel khỏi registry, đổi giả định).</li>
+    <li><b>Sửa F1 trong phase 10:</b> thêm <code>network_state</code> vào <code>PAGE_LEVEL_KINDS</code> (file phase 3, một dòng), nếu không <code>PUT /rows</code> trả 422 <code>target_missing</code> cho mọi dòng <code>network_state</code>.</li>
+    <li><b>Lỗi worker F-W1:</b> không sửa trong phase này; chạy <code>/h-fix</code> riêng trước phase 11.</li>
+  </ul>
+
+  <h3>Diff thật</h3>
+  <p>Số dòng từ <code>wc -l</code> trong <code>auto-at-ui/</code>. Code checklist chưa commit nên <code>git diff --stat</code> không tách được phase; riêng hai file đã tracked (<code>server.mjs</code>, <code>README.md</code>) lấy <code>git diff --numstat</code> (chỉ thêm). File sửa còn lại ghi số dòng hiện tại cùng phần thêm theo báo cáo developer, không tách +/−.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">Dòng</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>apps/control-plane/application/checklist_checks_dynamic.py</code></td><td>tạo</td><td class="num add">194</td><td>Hai renderer <code>carousel_autoplay</code>, <code>network_state</code> (đoạn resolve, đoạn chấm điểm, trọng số, timeout thêm), <code>DYNAMIC_RENDERERS</code>, tự đăng ký vào <code>CHECK_RENDERERS</code> khi import</td></tr>
+      <tr><td><code>tests/test_checklist_checks_dynamic.py</code></td><td>tạo</td><td class="num add">349</td><td>38 test của developer r1 (nguồn sinh ra, giới hạn lô, <code>_entry</code>) cộng 4 test r2 (danh sách page-level của contract khớp renderer, <code>plan_problem</code>, <code>PUT /rows</code> hai loại)</td></tr>
+      <tr><td><code>tests/test_checklist_phase10_qa.py</code></td><td>tạo (QA)</td><td class="num add">318</td><td>Test QA; case F1 ban đầu xfail strict, r2 đã bỏ xfail và pass</td></tr>
+      <tr><td><code>workers/playwright/src/checklist-phase10-qa.spec.ts</code></td><td>tạo (QA)</td><td class="num add">28</td><td>Spec worker của QA, chạy cùng kho mẫu</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_renderer.py</code></td><td>sửa (chủ yếu thêm)</td><td class="num">431</td><td>Phần thêm theo báo cáo developer: ba trường hook trong <code>CheckRenderer</code>; <code>render_test</code> cộng timeout thêm ở mode score, nhánh resolve dùng hook, <code>pre_assert</code> chạy trước <code>asserted</code>; dòng cuối import <code>checklist_checks_dynamic</code> để đăng ký</td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_resolve.py</code></td><td>sửa (chỉ thêm)</td><td class="num">379</td><td>Phần thêm theo báo cáo developer: <code>_entry</code> pass-through khoá <code>requests</code> (tối đa 20 chuỗi, mỗi chuỗi 300 ký tự)</td></tr>
+      <tr><td><code>packages/contracts/src/auto_at/contracts/checklist_analysis.py</code></td><td>sửa (1 dòng, r2)</td><td class="num">268</td><td><code>:60</code> <code>PAGE_LEVEL_KINDS</code> thêm <code>network_state</code> (sửa F1)</td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/server.mjs</code></td><td>sửa (chỉ thêm)</td><td class="num add">+117 / −0</td><td><code>git diff --numstat</code>: carousel "Banner khuyến mại" (3 slide, đổi 3 s, dừng khi hover), danh sách tải từ <code>GET /api/checklist/items</code> (đúng: chữ đang tải, rỗng, lỗi; trang broken không có), route API</td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/README.md</code></td><td>sửa (chỉ thêm)</td><td class="num add">+26 / −0</td><td><code>git diff --numstat</code>: mô tả vùng mới</td></tr>
+      <tr><td><code>benchmarks/targets/task-ui/checklist-oracle.json</code></td><td>sửa (thêm dòng 16 đến 20)</td><td class="num">233</td><td>Carousel; danh sách rỗng, lỗi, đang tải; mẫu URL không khớp (đối chứng). Dòng 1 đến 15 không đụng (chưa tracked, không đối chiếu được bằng git)</td></tr>
+      <tr><td><code>packages/contracts/fixtures/checklist-specs/</code></td><td>tạo 24 file</td><td class="num add">+24 file (64 file)</td><td>Sáu biến thể × resolve/score × desktop/mobile, sinh bằng <code>UPDATE_CHECKLIST_SPECS=1 uv run pytest tests/test_checklist_renderer.py -k corpus</code>; các file <code>*-all-kinds-*</code> không đổi</td></tr>
+      <tr><td>Test phase trước (9 file)</td><td>sửa</td><td class="num">—</td><td><code>test_checklist_renderer.py</code> (328 dòng): registry "mọi kind đều có renderer", thêm 6 biến thể vào kho, luật cấm <code>fill(</code> đổi thành regex. <code>test_checklist_resolve.py</code> (396), <code>test_checklist_runs_routes.py</code> (839), <code>test_checklist_phase6_qa.py</code> (548): fixture autouse gỡ carousel. <code>test_checklist_execution.py</code> (226): <code>unresolved_rows</code> mong <code>[2, 3, 4, 5, 6, 9]</code>. <code>test_checklist_phase5_qa.py</code> (403): thêm hai loại. <code>test_checklist_fixture.py</code> (195): chỉ đếm dòng oracle ≤ 15. <code>phase6_qa</code> không có trong danh sách đã duyệt nhưng import <code>KINDS</code> của runs_routes nên vỡ 2 test, sửa cùng kiểu</td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Tổng 4 file tạo mới + 24 file kho mẫu</b></td><td></td><td class="num add"><b>889</b></td><td>Chỉ cộng 4 file tạo (194+349+318+28); file sửa không có +/− tách riêng, trừ <code>server.mjs</code> và <code>README.md</code></td></tr></tfoot>
+  </table></div>
+  <p class="lede">Chữ ký công khai không đổi (<code>CheckRenderer(2_000, fn, desktop_only=True)</code> theo vị trí vẫn đúng). Contract v1 <code>TestExecutionRequest/Result</code> không đổi. Không env hay config mới, không dependency mới.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng schema, không migration, không bảng, cột hay index mới. <code>checklist_rows.resolve</code> (cột JSON sẵn có) thêm khoá <code>requests</code>, sinh từ <code>checklist_resolve._entry</code> và chỉ có khi có request. Người đọc <code>resolve</code> (<code>unresolved_rows</code>, dashboard) chỉ đọc <code>count</code>; giao diện duyệt chưa hiện khoá này.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Developer r1</td><td>11 file test liên quan (có DB, container)</td><td><span class="pill p-ok">408 pass</span>, 0 skip. Toàn bộ <code>test_checklist_*.py</code>: 721 pass, 3 fail (1 bridge cần CLI <code>claude</code>, 2 phase6_qa đã sửa rồi chạy lại 75 pass), 4 skip. Trên host (có node): 107 pass, 0 skip</td></tr>
+      <tr><td>Developer r1, worker</td><td><code>checklist-spec-corpus.spec.ts</code></td><td><span class="pill p-ok">65 pass</span>, 0 skip. Oracle thật trên fixture mới (Playwright cục bộ, hai trang × hai viewport): 80 ô, 0 lệch, dòng 1 đến 15 vẫn đúng 60 ô</td></tr>
+      <tr><td>Developer r2</td><td>Nhóm 1 (analysis, renderer, resolve, execution...) và nhóm 2 (các test checklist còn lại)</td><td><span class="pill p-ok">458 pass</span>, 2 xfail cũ của phase 3; nhóm 2 <span class="pill p-ok">310 pass</span>, 1 skip (<code>CHECKLIST_SAMPLE_XLSX</code>); host 22 pass</td></tr>
+      <tr><td>QA r1</td><td>Nhóm DB trong container</td><td>782 pass, 1 fail (bridge cần <code>claude</code> thật, có từ phase 9), 4 skip, 2 xfail; sau đó host 166 pass cho 3 test cần node</td></tr>
+      <tr><td>QA r1</td><td><code>test_checklist_phase10_qa.py</code>; spec worker <code>checklist-phase10-qa.spec.ts</code> + kho mẫu</td><td>59 pass, 1 xfail (F1); spec worker <span class="pill p-ok">146 pass</span>, 0 skip</td></tr>
+      <tr><td>QA r1, stack</td><td>Oracle 80 ô chạy tuần tự trong container worker</td><td><span class="pill p-ok">80/80 khớp</span>; carousel 11,8 s (đúng) và 7,3 s (hỏng), lô lớn nhất 12,1 s, lô network 3,2 đến 5,5 s; đều dưới trần 65 s. Resolve ghi <code>requests = ["http://task-target:7300/api/checklist/items"]</code>, <code>count 1</code>; carousel <code>slides=3 active=0</code>. Cổng duyệt 409 <code>unresolved_rows</code></td></tr>
+      <tr><td>QA r2</td><td>Host: phase10_qa + checks_dynamic + analysis_contract</td><td><span class="pill p-ok">179 pass</span>, 2 skip (cần PostgreSQL cô lập, thay bằng chạy thật trên stack)</td></tr>
+      <tr><td>QA r2, stack</td><td>Kiểm lại F1</td><td><span class="pill p-ok">PASS</span> <code>PUT /rows</code> dòng 17 đến 20 không target: 200 (r1 là 422); carousel không target: 422 <code>target_missing</code> vẫn đúng</td></tr>
+      <tr><td>Ruff</td><td><code>uv run ruff check .</code></td><td>11 lỗi có sẵn (<code>benchmark/vision/accuracy/run.py:292</code> và 10 ở <code>dump_xlsx.py</code>), không lỗi mới</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Tài liệu QA: <a href="qa/phase-10/test-cases.md">test-cases.md</a>, <a href="qa/phase-10/test-report.md">test-report.md</a> (cùng thư mục: <code>oracle-compare.txt</code>, <code>oracle-*-times.txt</code>).</li>
+    <li><b>Chưa test được trên stack:</b> chấm điểm <code>network_state</code> qua <code>POST /runs</code> đối chiếu oracle (resolve còn ô <code>resolve_missing</code> do F-W1); đo thời gian lô qua nền tảng; cổng duyệt chặn <code>count = 0</code> ở kết quả resolve thật (phủ bằng unit); gọi phân tích Claude (token hết hạn); mongchiton.vn (phase 12).</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code>, <code>docs/code-standards.md</code>, ADR-049. Leader: khớp. Không đổi chữ ký công khai, không env hay config mới, không dependency mới. <code>url_pattern</code> và <code>expect_text</code> đi qua <code>value_literal</code>; <code>interval_ms</code> phải là số nguyên 100 đến 15000 (thiếu hoặc ngoài khoảng thì <code>source_rejected</code>). Không dùng <code>route.continue</code>, <code>test.skip/fixme/fail/only</code>.</p>
+
+  <h3>Graph</h3>
+  <p>Chưa graph nào phủ file checklist (phase 11 lập). <code>hgraph check --changed</code> chỉ báo <code>uncovered-changed</code>, không drift, không stale. <code>task-ui-stability</code> đã phủ <code>server.mjs</code> và sạch. File mới chờ phase 11: <code>checklist_checks_dynamic.py</code>, hai test, spec QA và 24 file kho mẫu.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Leader: không có delete, yagni, stdlib, native hay dependency mới.</li>
+    <li><code>checklist_checks_dynamic.py</code>, <code>fetch</code> viết <code>'f' + 'etch'</code>: để bộ kiểm source không chặn theo từ; chỉ so chuỗi <code>initiatorType</code>/<code>resourceType</code>, không gọi <code>fetch</code>. Leader chấp nhận, rủi ro thấp.</li>
+    <li>Trọng số carousel cố định 33000 làm carousel có interval ngắn vẫn chiếm một lô riêng: an toàn, hơi lãng phí (OPTIONAL, phase 11 đo chi phí).</li>
+  </ul>
+
+  <h3>Nợ và phát hiện</h3>
+  <ul>
+    <li><b>F-W1 (xử lý bằng <code>/h-fix</code> trước phase 11):</b> <code>playwright-worker</code> hỏng khi chạy đồng thời; chỉ 2 run đồng thời vẫn hỏng một run. Resolve 10 lô song song ra nhiều ô <code>resolve_missing</code>. Gọi resolve lần 2 với cùng <code>plan_hash</code> trả kết quả cũ trong 0,1 s, không chạy lại (muốn resolve lại phải đổi plan). Cùng gốc với OBS-3 của phase 9.</li>
+    <li><b>Chấm điểm <code>network_state</code> qua <code>POST /runs</code> đối chiếu oracle chưa kiểm được trên stack:</b> r1 đạt 80/80 bằng chạy tuần tự trong container worker, r2 chỉ đổi một dòng contract không đụng renderer.</li>
+    <li><b>Chi phí carousel:</b> mỗi carousel một run (×2 viewport); sheet Home 18 dòng carousel là 36 run, khoảng 3 phút ở interval 3 s, xấu nhất (interval 15 s, treo hết timeout) 44 s/run khoảng 13 phút, đụng hạn 600 s của run (phase 11 đo trên fixture lớn).</li>
+    <li><b>Giới hạn:</b> <code>network_state</code> cần request đồng bộ nhìn thấy trong 500 ms sau <code>load</code>, request trễ hơn ra <code>error</code>; resource timing có bộ đệm 250 nên trang nhiều tài nguyên có thể mất request (<code>count = 0</code>, bị cổng duyệt giữ, không gây pass sai); carousel dùng <code>transform</code> hay clone slide của site thật chưa kiểm.</li>
+    <li>Control-plane cần rebuild để nhận <code>PAGE_LEVEL_KINDS</code> mới (contracts cài vào image). Trong container worker còn <code>/tmp/p10</code> của QA; checklist QA còn ở trạng thái <code>resolved</code> trong DB local.</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS</b>, không mục chặn; chấp nhận <code>'f' + 'etch'</code>, regex <code>fill(</code>, hai test ngoài danh sách đã duyệt, <code>requests</code> giới hạn 20×300. Không chạy lại vì sửa F1 chỉ nằm trong file mục FAIL.</div>
+    <div class="bad"><b>QA r1: FAIL</b> vì F1 (<code>PAGE_LEVEL_KINDS</code> thiếu <code>network_state</code>, <code>checklist_analysis.py:60</code>).</div>
+    <div class="ok"><b>QA r2: PASS</b> sau khi developer r2 sửa F1.</div>
+  </div>
+</section>
+
+<section id="phase-11">
+  <h2>Phase 11 — Kiểm offline toàn bộ, graph, tài liệu</h2>
+
+  <div class="grid">
+    <div class="box"><h3>Mục tiêu</h3>
+      <p>Kiểm acceptance 1 đến 9 và 11 trên stack cục bộ với fixture (không chạm production), hồi quy các đường cũ bị đụng, lập hai graph mới (<code>checklist-upload</code>, <code>checklist-dashboard</code>) và thêm mục "Run tests from a checklist" vào README. Phase không sửa code sản phẩm; lỗi tìm thấy ghi lại và trả FAIL. Acceptance 10 (chạy thật) chờ phase 12.</p></div>
+    <div class="box"><h3>Ai làm</h3>
+      <ul>
+        <li><b>be-developer</b> r1: graph <code>checklist-upload</code>, README, ruff, pytest toàn repo, DONE (<code>reports/phase-11/be-developer-r1.md</code>)</li>
+        <li><b>fe-developer</b> r1: graph <code>checklist-dashboard</code>, test dashboard và worker, acceptance 9 trên stack thật, DONE (<code>reports/phase-11/fe-developer-r1.md</code>)</li>
+        <li><b>leader</b> r1: PASS, không mục chặn (<code>reports/phase-11/leader-r1.md</code>)</li>
+        <li><b>qa</b> r1: FAIL, bốn lỗi F-1 đến F-4 (<code>reports/phase-11/qa-r1.md</code>)</li>
+        <li><b>Fix F-1 đến F-4</b> (<code>plan/20261201-0310-fix-checklist-p11/</code>): be-developer sửa F-1, F-2; junior sửa F-3, F-4; leader PASS</li>
+        <li><b>qa</b> r2: PASS (<code>reports/phase-11/qa-r2.md</code>)</li>
+      </ul></div>
+  </div>
+
+  <h3>Acceptance</h3>
+  <div class="scroll"><table>
+    <thead><tr><th class="num">#</th><th>Nội dung</th><th>Kết quả cuối</th><th>Ghi chú</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Đọc file</td><td><span class="pill p-ok">PASS</span></td><td>Ca file thật <code>CHECKLIST_SAMPLE_XLSX</code> chưa chạy (biến chưa đặt)</td></tr>
+      <tr><td class="num">2</td><td>Phân tích</td><td><span class="pill p-ok">PASS</span></td><td>Claude qua bridge: 22 dòng 16,4 s, 196 dòng 65,1 s</td></tr>
+      <tr><td class="num">3</td><td>Cổng duyệt</td><td><span class="pill p-ok">PASS</span></td><td>r1 FAIL do F-1; r2 PASS sau fix (bốn ca F1-r2-1 đến F1-r2-4)</td></tr>
+      <tr><td class="num">4</td><td>Spec sinh ra</td><td><span class="pill p-ok">PASS</span></td><td>r1</td></tr>
+      <tr><td class="num">5</td><td>Kết quả theo dòng</td><td><span class="pill p-ok">PASS</span></td><td>r1, cộng oracle 40/40 sau F-2</td></tr>
+      <tr><td class="num">6</td><td>Oracle</td><td><span class="pill p-ok">PASS</span></td><td><code>/checklist</code> 40/40 và <code>/checklist-broken</code> 40/40, 0 ô <code>worker_busy</code>; chạy lại sau F-2: 0 lệch</td></tr>
+      <tr><td class="num">7</td><td>Dòng agent</td><td><span class="pill p-ok">PASS</span></td><td>Một phiên agent trong lượt oracle r2 ra <code>agent_advisory</code></td></tr>
+      <tr><td class="num">8</td><td>Xuất xlsx</td><td><span class="pill p-warn">PASS (tự động)</span></td><td>So byte và entry tự động đạt; <b>chưa mở tay bằng LibreOffice/Excel</b> (máy không có <code>soffice</code>)</td></tr>
+      <tr><td class="num">9</td><td>Dashboard 1280 và 390 px</td><td><span class="pill p-ok">PASS</span></td><td>Chín bước trên stack thật, <code>scrollWidth</code> không vượt <code>innerWidth</code>; spec UI 81 pass</td></tr>
+      <tr><td class="num">10</td><td>Chạy thật mongchiton.vn</td><td><span class="pill p-idle">chờ phase 12</span></td><td></td></tr>
+      <tr><td class="num">11</td><td>Cổng chất lượng</td><td><span class="pill p-ok">PASS</span></td><td>r1 FAIL (F-3, F-4); r2 sạch, còn 1 lỗi ruff sẵn có ngoài plan</td></tr>
+    </tbody></table></div>
+
+  <h3>Lỗi worker F-W1: sửa trước phase 11</h3>
+  <p>Fix riêng <code>plan/20261130-2347-fix-worker-concurrency/</code> (user cho chạy hết, không qua cổng duyệt). Chi tiết ở artifact riêng: <a href="https://claude.ai/artifact/U9ZrB2f3uzJRa44oxjomd4">fix F-W1</a>.</p>
+  <ul>
+    <li><b>Gói 1, worker:</b> cổng FIFO <code>run-gate.ts</code>, <code>WORKER_MAX_CONCURRENT_RUNS</code> mặc định 2; chờ tối đa 20 s thì trả <code>errored</code> <code>worker_busy</code>; trần 65 s chỉ tính sau khi có slot; timeout hoặc spawn là lỗi hạ tầng, không còn bị ghi nhầm "blocked by execution policy". <code>pids_limit</code> 256 lên 512 và <code>mem_limit</code> 1g lên 1536m theo số đo (256 không đủ cho 2 run + 1 phiên vision).</li>
+    <li><b>Gói 2, control-plane:</b> <code>TEMPORAL_MAX_CONCURRENT_RUNS</code> (mặc định 2) dùng chung cho thread pool và <code>max_concurrent_activities</code>.</li>
+    <li><b>Gói 3, control-plane:</b> dòng agent <code>unavailable</code> hoặc <code>error</code> chạy lại được qua "chạy lại lô lỗi" (khoá phiên <code>:a{n}</code>).</li>
+    <li><b>Vòng review:</b> leader r1 FAIL vì cổng chặn <code>/preflight</code> trả 503; fix-worker r2 bỏ cổng khỏi preflight (preflight chỉ <code>test --list</code>, không mở Chromium), leader r2 PASS. QA r1 FAIL vì spec QA-R03 còn mong <code>policy_blocked: true</code>; sửa spec, QA r2 PASS.</li>
+    <li><b>Đo thật:</b> bug gốc tái hiện 7/8 run hỏng; sau fix N=8 ra 6 pass và 2 <code>worker_busy</code> có nhãn, <code>pids.events</code> và <code>memory.events</code> bằng 0.</li>
+    <li><b>Ghi nợ, không làm:</b> gói 4 (resolve chạy lại khi lô hỏng do hạ tầng), gói 5 (mã riêng cho lỗi hạ tầng ở control-plane).</li>
+  </ul>
+
+  <h3>QA r1 FAIL và bốn lỗi F-1 đến F-4</h3>
+  <p>Fix <code>plan/20261201-0310-fix-checklist-p11/</code>; leader PASS.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Lỗi</th><th>Triệu chứng</th><th>Sửa</th><th>File</th></tr></thead>
+    <tbody>
+      <tr><td>F-1</td><td>Duyệt lại cùng <code>plan_hash</code> sau sửa rồi hoàn tác: <code>decision</code> trả <code>replayed: true</code> nhưng state vẫn <code>resolved</code>, <code>POST /runs</code> kẹt 409 <code>plan_changed</code></td><td>Nhánh replay của <code>decide</code>: nếu state <code>resolved</code> và <code>resolved_plan_hash</code> bằng hash đã duyệt thì chuyển về <code>approved</code> (audit <code>checklist.approved:replayed</code>). Không tạo dòng approval mới; <code>reviewer_is_author</code> và khớp hash vẫn kiểm trước</td><td><code>checklist_execution.py</code></td></tr>
+      <tr><td>F-2</td><td>Hạn 600 s cố định: sheet 196 dòng (200 run) <code>done</code> ở 610,5 s với 170 ô <code>run_timeout</code>; run quá hạn không bị huỷ; resolve cũng vượt 600 s</td><td>Hạn tính theo khối lượng: <code>600 + ceil(n / 2) × 30</code> giây (<code>CHECKLIST_RUN_SECONDS_EACH</code> mặc định 30; 200 run ra 3600 s). Chốt quá hạn thì huỷ run còn <code>queued</code> bằng <code>CancelRun</code> (khoá <code>checklist-overdue:{run_id}</code>, idempotent). Không tăng số test mỗi run vì trần 4 đã đo trên mongchiton</td><td><code>checklist_execution.py</code>, <code>checklist_resolve.py</code>, <code>config.py</code></td></tr>
+      <tr><td>F-3</td><td>Ruff thêm 10 lỗi ở script khảo sát</td><td>Sắp import, f-string, tách dòng, đổi tên biến thừa; không đổi hành vi</td><td><code>reports/survey/input/dump_xlsx.py</code></td></tr>
+      <tr><td>F-4</td><td><code>hgraph check --changed</code> báo 71 file thật chưa thuộc graph</td><td><code>hgraph add</code>: 67 file vào <code>checklist-upload</code>, <code>contract.spec.ts</code> và hai spec <code>execute-results</code> vào <code>playwright-vision-worker</code>, <code>app-shell*</code> vào <code>vision-dashboard</code>, test concurrency vào <code>vision-exploration</code></td><td><code>docs/graphs/*.md</code></td></tr>
+    </tbody></table></div>
+
+  <h3>Diff thật</h3>
+  <p>Code checklist chưa commit nên <code>git diff</code> không tách được phase. File tracked lấy <code>git diff --numstat</code> (số này cộng dồn mọi thay đổi chưa commit của file, gồm phase trước và có thể gồm đổi cuối dòng); file mới lấy <code>wc -l</code>; file sản phẩm do hai fix đổi ghi số dòng hiện tại cùng phần sửa theo báo cáo developer, không tách +/−.</p>
+  <h3>File của phase 11 (không có code sản phẩm)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Loại</th><th class="num">Dòng</th><th>Tóm tắt</th></tr></thead>
+    <tbody>
+      <tr><td><code>docs/graphs/checklist-upload.md</code></td><td>tạo</td><td class="num add">772</td><td>Graph BE; tạo với 63 file, sau F-4 là 130 file (thêm 67 file kho spec mẫu, <code>runs.py</code>, <code>temporal.py</code>, <code>test_run_use_cases.py</code>). <code>checklist-oracle.json</code> không vào được vì hgraph không index JSON, nêu trong mô tả</td></tr>
+      <tr><td><code>docs/graphs/checklist-dashboard.md</code></td><td>tạo</td><td class="num add">235</td><td>Graph FE 29 file; gỡ 7 file checklist khỏi <code>vision-dashboard</code> để mỗi file có một chủ graph</td></tr>
+      <tr><td><code>README.md</code></td><td>sửa</td><td class="num add">+37 / −0</td><td><code>git diff --numstat</code>: mục "Run tests from a checklist" (năm bước, endpoint, điều kiện consent, người duyệt khác tác giả, hai biến đồng thời)</td></tr>
+      <tr><td><code>docs/graphs/README.md</code></td><td>sửa (hgraph sinh)</td><td class="num">+7 / −5</td><td><code>git diff --numstat</code>, gồm cả thay đổi phase trước</td></tr>
+      <tr><td><code>docs/graphs/vision-dashboard.md</code></td><td>sửa</td><td class="num">+133 / −116</td><td>Gỡ 7 file checklist, thêm <code>app-shell*</code> (F-4); numstat cộng dồn, có thể gồm đổi cuối dòng</td></tr>
+      <tr><td><code>docs/graphs/playwright-vision-worker.md</code>, <code>vision-exploration.md</code>, <code>codex-bridge.md</code></td><td>sửa</td><td class="num">+172 / −128; +64 / −58; +120 / −79</td><td>Thêm file qua F-4 và hai fix; numstat cộng dồn, không tách riêng phần phase 11</td></tr>
+      <tr><td><code>qa/phase-11/</code>, <code>reports/phase-11/</code></td><td>tạo</td><td class="num">—</td><td>Bảng ca, báo cáo QA, ảnh stack thật, log, script <code>live-a9.mjs</code>, <code>live-b.mjs</code></td></tr>
+    </tbody>
+    <tfoot><tr><td><b>Hai graph mới</b></td><td></td><td class="num add"><b>1.007</b></td><td>772 + 235 dòng</td></tr></tfoot>
+  </table></div>
+
+  <h3>File sản phẩm do hai fix đổi</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Fix</th><th class="num">Dòng</th><th>Phần sửa (theo báo cáo)</th></tr></thead>
+    <tbody>
+      <tr><td><code>workers/playwright/src/run-gate.ts</code></td><td>F-W1</td><td class="num add">63</td><td>Tạo: cổng FIFO, <code>WorkerBusyError</code>, đọc <code>WORKER_MAX_CONCURRENT_RUNS</code></td></tr>
+      <tr><td><code>workers/playwright/src/run-gate.spec.ts</code></td><td>F-W1</td><td class="num add">162</td><td>Tạo: spec của cổng (kể cả ca preflight không bị cổng chặn)</td></tr>
+      <tr><td><code>workers/playwright/src/execute.ts</code>, <code>server.ts</code></td><td>F-W1</td><td class="num">576; 86</td><td><code>executionGate</code> quanh <code>/execute</code>, <code>infraResult</code> cho timeout và spawn; preflight không qua cổng</td></tr>
+      <tr><td><code>docker-compose.yml</code></td><td>F-W1</td><td class="num">+2 / −2</td><td><code>git diff --numstat</code>: <code>pids_limit</code> 512, <code>mem_limit</code> 1536m</td></tr>
+      <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code>, <code>config.py</code>, <code>.env.example</code></td><td>F-W1, F-2</td><td class="num">229; 217; +1 / −0</td><td><code>build_worker</code> một giá trị cho pool và activity; <code>temporal_max_concurrent_runs</code>; <code>checklist_run_seconds_each</code> và <code>checklist_deadline_seconds</code></td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_agent_rows.py</code></td><td>F-W1</td><td class="num">291</td><td>Khoá phiên agent <code>:a{n}</code>, gửi lại phiên <code>unavailable</code> hoặc <code>cancelled</code></td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_execution.py</code></td><td>F-W1, F-1, F-2</td><td class="num">728</td><td>Nhánh <code>only_failed_batches</code> nhận ô agent lỗi; replay về <code>approved</code>; hạn theo khối lượng; <code>cancel_queued</code></td></tr>
+      <tr><td><code>apps/control-plane/application/checklist_resolve.py</code></td><td>F-2</td><td class="num">380</td><td>Hạn theo số lô, huỷ <code>queued</code> khi quá hạn</td></tr>
+      <tr><td><code>tests/test_temporal_worker_concurrency.py</code></td><td>F-W1</td><td class="num add">33</td><td>Tạo: mặc định 2, giá trị 4, từ chối 0 và 11</td></tr>
+      <tr><td>Test checklist (<code>execution</code> 252, <code>resolve</code> 407, <code>runs_routes</code> 893, <code>phase9_qa</code> 149)</td><td>F-W1, F-1, F-2</td><td class="num">—</td><td>Thêm 5 test cho F-1, F-2 (hạn theo khối lượng, ca 196 dòng, F-1 qua route, huỷ <code>queued</code>, resolve quá hạn); <code>phase9_qa</code> đổi ca cũ "không gửi lại" thành "gửi lại dưới khoá mới" và thêm ca 409 khi không có gì lỗi</td></tr>
+    </tbody>
+  </table></div>
+  <p class="lede">Contract v1 <code>TestExecutionRequest/Result</code> không đổi (chỉ thêm khoá <code>infra_error</code>, <code>infra_reason</code> trong <code>runner_metadata</code>). Env mới: <code>WORKER_MAX_CONCURRENT_RUNS</code>, <code>TEMPORAL_MAX_CONCURRENT_RUNS</code>, <code>CHECKLIST_RUN_SECONDS_EACH</code> (cái cuối không có trong <code>.env.example</code>). Không dependency mới.</p>
+
+  <h3>Database</h3>
+  <p>Không đụng schema, không migration. Khoá phiên agent <code>:a{n}</code> nằm trong cột <code>idempotency_key</code> có sẵn.</p>
+
+  <h3>Test</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Lượt</th><th>Phạm vi</th><th>Kết quả thật</th></tr></thead>
+    <tbody>
+      <tr><td>Oracle trên stack</td><td><code>/checklist</code>, <code>/checklist-broken</code> qua <code>POST /runs</code>, 2 run đồng thời</td><td><span class="pill p-ok">40/40 khớp</span> mỗi trang, hai lần (r1 và sau F-2); 0 ô <code>worker_busy</code></td></tr>
+      <tr><td>Sheet 196 dòng, r1 (trước F-2)</td><td>200 run chấm điểm</td><td><span class="pill p-bad">FAIL</span> <code>done</code> ở 610,5 s, 170 ô <code>run_timeout</code>; resolve khoảng 16 phút</td></tr>
+      <tr><td>Sheet 196 dòng, r2 (sau F-2)</td><td>Resolve rồi chạy, 200 run</td><td><span class="pill p-ok">PASS</span> resolve 927,5 s, chấm 1124,9 s, 0 <code>run_timeout</code>, 0 <code>resolve_missing</code>; ô: pass 306, na 22 (<code>hover_on_mobile</code>), error 64 (<code>target_unresolved</code>, đúng dòng oracle mong <code>error</code>). Hạn mới 3600 s, dư khoảng 3,2 lần</td></tr>
+      <tr><td>pytest toàn repo (be-developer, có DB)</td><td>Chạy theo nhóm, chạy lại phần cần Chromium trên host</td><td>Tổng khoảng 3.807 pass. Đỏ đều đã giải thích: 6 test g5 và <code>gehihi_manifest</code> đỏ sẵn ở HEAD; <code>test_vision_page_batch</code>, preflight, viewport chập chờn, so A/B với HEAD <code>63f3a13</code> (cùng lỗi <code>invalid_step_deadline</code>, tập đỏ khác nhau); <code>test_a_real_claude_process</code> cần claude thật</td></tr>
+      <tr><td>pytest QA r2 (DB thật, 0 DB skip)</td><td>Nhóm checklist, <code>test_qa_p0*</code>, <code>run_use_cases</code>, <code>temporal_cancellation</code>, <code>config</code></td><td>1016 pass, 4 skip (3 thiếu node, 1 <code>CHECKLIST_SAMPLE_XLSX</code>), 3 xfail, 2 fail đã giải thích (bridge thật; <code>test_qa_dump_sources_for_the_worker_check</code> vì QA mount repo chỉ đọc). Riêng runs_routes + execution + resolve: 99 pass, 0 skip</td></tr>
+      <tr><td>Dashboard</td><td>unit, typecheck, lint</td><td><span class="pill p-ok">112 pass</span>, typecheck và lint exit 0</td></tr>
+      <tr><td>Spec UI</td><td><code>checklist-{dashboard,upload,upload-qa}.spec.ts</code></td><td><span class="pill p-ok">81 pass</span>, 0 skip, 0 fail</td></tr>
+      <tr><td>Spec worker trong image</td><td>corpus, phase10-qa, <code>execute-results*</code>, <code>run-gate</code>, <code>contract</code></td><td><span class="pill p-ok">196 pass</span>, 0 skip. Lint worker: 23 lỗi <code>no-explicit-any</code> sẵn có, 0 lỗi mới. Trên host Windows 187 pass, 8 skip, 1 fail do chuẩn hoá đường dẫn; không dùng làm kết quả</td></tr>
+      <tr><td>Acceptance 9</td><td>Stack thật, 9 bước × 2 viewport</td><td><span class="pill p-ok">PASS</span> <code>scrollWidth</code> không vượt <code>innerWidth</code>; 404 và không quyền cùng một chữ; hộp duyệt mở rồi Escape, 0 request ghi</td></tr>
+      <tr><td>Hồi quy đường cũ</td><td>Run <code>failed</code> sinh triage và báo cáo; draft ADR-047; phiên Vision <code>agent_loop</code> qua bridge Claude; <code>run_task_stability</code></td><td><span class="pill p-ok">4/4</span>; <code>run_task_stability</code> ra <code>STABLE</code></td></tr>
+      <tr><td>Ruff</td><td><code>uv run ruff check .</code></td><td>r1: 11 lỗi. r2: <span class="pill p-ok">1 lỗi</span> <code>benchmark/vision/accuracy/run.py:292</code> E501, do thay đổi chưa commit của user (hàm <code>retain_panels</code>, ADR-043); HEAD không có dòng nào quá 100 ký tự ở file này. Ngoài plan, không sửa</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li>Tài liệu QA: <a href="qa/phase-11/test-cases.md">test-cases.md</a>, <a href="qa/phase-11/test-report.md">test-report.md</a>.</li>
+    <li><b>Chưa test được trên stack:</b> ca file xlsx thật; mở xlsx bằng LibreOffice hoặc Excel; đăng nhập cookie thật và thứ tự focus bàn phím; huỷ run <code>queued</code> quá hạn (không đổi được hạn khi không restart container; phủ bằng test tự động và đọc code); chồng lấn hai phiên agent cùng checklist; acceptance 10.</li>
+  </ul>
+
+  <h3>Convention</h3>
+  <p>Theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code>; leader xác nhận khớp. Config chỉ ở <code>config.py</code>. Phase 11 không sửa code sản phẩm (leader kiểm: không file code nào mới hơn graph).</p>
+
+  <h3>Graph</h3>
+  <p>Mười graph, 707 file, <code>hgraph check</code> sạch (chạy lại ở r2). <code>hgraph check --changed</code> còn 24 cảnh báo giải thích được: 21 đường dẫn có tiền tố <code>auto-at-ui/</code> (cả 21 <code>hgraph which</code> đều thuộc graph) và 3 script trong <code>plan/</code> (<code>live-a9.mjs</code>, <code>live-b.mjs</code>, <code>dump_xlsx.py</code>) là script QA hoặc khảo sát, không phải code sản phẩm.</p>
+
+  <h3>Ponytail</h3>
+  <ul>
+    <li>Leader r1 và leader fix: không có delete, yagni, stdlib, native hay dependency mới.</li>
+    <li>F-2 chọn tổ hợp nhỏ nhất: hạn theo khối lượng cộng huỷ run <code>queued</code>; bỏ phương án tăng số test mỗi run vì trần 4 đã đo trên mongchiton.</li>
+  </ul>
+
+  <h3>Nợ và phát hiện</h3>
+  <ul>
+    <li><b>Gói 4 của F-W1</b> (resolve chạy lại khi lô hỏng do hạ tầng) và gói 5 (mã riêng cho lỗi hạ tầng) chưa làm.</li>
+    <li><b>Preflight dồn dập:</b> khi cả checklist đang chạy cùng 9 preflight, 6 trên 6 preflight hợp lệ timeout 10 s và trả <code>accepted:false</code>; control-plane đọc thành "source hỏng". Rủi ro ở tải rất cao.</li>
+    <li><b>Ba ghi chú optional của leader (F-1, F-2):</b> (1) <code>cancel_queued</code> không bắt <code>ConcurrentRunUpdateError</code>: nếu worker chuyển run <code>queued</code> sang <code>running</code> đúng lúc huỷ thì <code>GET /results</code> có thể 500 một lần, lần sau tự lành. (2) Resolve lại sau khi huỷ dùng khoá cũ nên đọc run đã huỷ và ra <code>resolve_missing</code> cho lô đó (chỉ khi quá hạn 600 s trở lên). (3) Replay không đòi <code>accept_unresolved</code> lại dù lần resolve sau có thể nhiều dòng chưa resolve hơn; cùng <code>plan_hash</code> nên chấp nhận.</li>
+    <li><b>Huỷ run quá hạn chưa kiểm trên stack</b> (chỉ test tự động và đọc code).</li>
+    <li><b>File xlsx thật</b> <code>CHECKLIST_SAMPLE_XLSX</code> chưa chạy; <b>mở xlsx bằng tay</b> bằng LibreOffice hoặc Excel là việc của người kiểm.</li>
+    <li><b>Xoay token Google Drive:</b> fe-developer lỡ chạy <code>printenv</code> trong container và in client id, refresh token Google Drive ra màn hình (không ghi vào file nào; leader grep không thấy trong plan). Leader khuyên xoay token nếu log phiên được lưu.</li>
+    <li><b><code>claude-bridge</code> từng dừng mã 255</b> trong lúc fix F-W1 (chặn QA r1 một số ca); đã chạy lại được ở r2, chưa rõ nguyên nhân.</li>
+    <li><b>Trần số phiên agent dùng sai khoá config</b> (phase 9: <code>vision_max_requests_per_minute</code>): chưa sửa, hỏi user ở phase 12.</li>
+    <li><b>Engine <code>planner</code></b> không hoàn tất trên fixture (<code>unavailable</code> / <code>exploration_coverage_incomplete</code> dưới 1 s); không A/B được với HEAD. Quan sát của QA, ngoài phạm vi plan.</li>
+    <li><b>Thời gian chờ:</b> sheet 196 dòng mất khoảng 15 đến 19 phút mỗi pha (resolve 927,5 s, chấm 1124,9 s) ở 2 run đồng thời. Không phải lỗi nhưng người dùng chờ lâu.</li>
+    <li>Dữ liệu QA còn trong DB local (checklist 196 dòng <code>a940def6…</code>, các checklist fixture).</li>
+  </ul>
+
+  <h3>Kết luận</h3>
+  <div class="tl">
+    <div class="ok"><b>Leader r1: PASS</b>, không mục chặn; hai chi tiết README chưa đối chiếu đều đúng; không lộ token trong plan.</div>
+    <div class="bad"><b>QA r1: FAIL</b> vì F-1 (acceptance 3), F-2 (hạn 600 s, chặn phase 12), F-3 và F-4 (acceptance 11).</div>
+    <div class="ok"><b>Leader (fix): PASS</b> với ba ghi chú optional.</div>
+    <div class="ok"><b>QA r2: PASS</b>: F-1 đến F-4 đã sửa; còn một việc người kiểm tay (mở xlsx) và acceptance 10 chờ phase 12.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Phase kế tiếp</h2>
+  <p>Phase 12: chạy thật trên mongchiton.vn (both; phụ thuộc 11 và user đồng ý). <b>Chưa được user đồng ý chạy production, phải hỏi trước khi chạy.</b> Khi chạy phải ghi số run đã tạo và số phiên agent đã mở. Điều kiện trước khi hỏi và chạy:</p>
+  <ul>
+    <li>Chốt với user con số trần phiên agent (hiện đang dùng nhầm khoá <code>vision_max_requests_per_minute</code>).</li>
+    <li>Thử một lô 4 test trên mongchiton trước (ngưỡng 13 s mỗi test) rồi mới chạy cả sheet; truyền <code>GIT_SHA</code>.</li>
+    <li>Báo trước thời gian chờ: sheet 196 dòng khoảng 15 đến 19 phút mỗi pha ở 2 run đồng thời (đo trên fixture; site thật có thể khác). Hạn mới theo khối lượng đã dư khoảng 3,2 lần.</li>
+    <li>Nên xoay token Google Drive bị in ra màn hình trước khi chạy thật.</li>
+    <li>Nên mở tay xlsx đã xuất bằng LibreOffice hoặc Excel (acceptance 8 còn thiếu bước này).</li>
+  </ul>
+  <p>Nợ cần biết: gói 4 và 5 của F-W1; preflight dồn dập timeout 10 s; ba ghi chú optional của leader về F-1, F-2; huỷ run quá hạn chưa kiểm trên stack; file xlsx thật chưa chạy; <code>claude-bridge</code> từng dừng mã 255; <code>planner</code> không hoàn tất trên fixture. Phase 12 chỉ đọc, flag tắt, production: không sửa dữ liệu trên site.</p>
+</section>
+</div>

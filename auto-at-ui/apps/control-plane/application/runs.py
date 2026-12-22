@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Protocol
 from uuid import UUID, uuid4
 
 from auto_at.contracts.events import EventType
@@ -13,19 +14,35 @@ from auto_at.contracts.execution import (
     TestExecutionResult,
 )
 from domain.activity import ActivityEvent
-from domain.entities import ArtifactRecord
+from domain.entities import ArtifactRecord, TestCase
 from domain.ports import (
     ActivityEventRepository,
     ArtifactRepository,
     AuditEventRepository,
     OutboxEventRepository,
+    RunCanceller,
     RunnerTransport,
     RunRepository,
     TriageEventHandler,
-    WorkflowStarter,
 )
 from domain.runs import TERMINAL_STATUSES, AuditEvent, OutboxEvent, TestRun
 from pydantic import HttpUrl
+
+CHECKLIST_RESOLVE_PURPOSE = "checklist_resolve"
+CHECKLIST_SCORE_PURPOSE = "checklist_score"
+# Runs of these test cases carry page content that must never reach a model.
+MODEL_FREE_PURPOSES = frozenset({CHECKLIST_RESOLVE_PURPOSE, CHECKLIST_SCORE_PURPOSE})
+
+
+class TestCaseLookup(Protocol):
+    def get_test_case(self, tenant_id: str, test_case_id: str) -> TestCase | None: ...
+
+
+def _is_model_free(test_cases: TestCaseLookup | None, run: TestRun) -> bool:
+    if test_cases is None:
+        return False
+    test_case = test_cases.get_test_case(run.tenant_id, run.test_case_id)
+    return test_case is not None and test_case.specification.get("purpose") in MODEL_FREE_PURPOSES
 
 
 class IdempotencyConflictError(ValueError):
@@ -196,16 +213,20 @@ class RequestFailureTriage:
         outbox: OutboxEventRepository,
         audits: AuditEventRepository,
         activities: ActivityEventRepository | None = None,
+        test_cases: TestCaseLookup | None = None,
     ) -> None:
         self._outbox = outbox
         self._audits = audits
         self._activities = activities
+        self._test_cases = test_cases
 
     def execute(self, run: TestRun) -> None:
         if run.result is None or run.result.status not in {
             RunStatus.FAILED,
             RunStatus.ERRORED,
         }:
+            return
+        if _is_model_free(self._test_cases, run):
             return
         idempotency_key = f"triage:{run.id}:v1"
         if self._outbox.get_by_idempotency_key(run.tenant_id, idempotency_key) is not None:
@@ -255,10 +276,12 @@ class RequestRunReport:
         outbox: OutboxEventRepository,
         audits: AuditEventRepository,
         activities: ActivityEventRepository | None = None,
+        test_cases: TestCaseLookup | None = None,
     ) -> None:
         self._outbox = outbox
         self._audits = audits
         self._activities = activities
+        self._test_cases = test_cases
 
     def execute(self, run: TestRun) -> None:
         if run.result is None or run.result.status not in {
@@ -267,6 +290,8 @@ class RequestRunReport:
             RunStatus.ERRORED,
             RunStatus.SKIPPED,
         }:
+            return
+        if _is_model_free(self._test_cases, run):
             return
         idempotency_key = f"run-report:{run.id}:v1"
         if self._outbox.get_by_idempotency_key(run.tenant_id, idempotency_key) is not None:
@@ -395,39 +420,32 @@ class DispatchRun:
 
 
 class PublishOutbox:
-    """Publish committed run events. The backend supplies at-least-once delivery."""
+    """Publish committed events other than run dispatch (`test.run.requested.v1` belongs to the
+    dispatch lane and never comes out of `list_unpublished`). At-least-once delivery."""
 
     def __init__(
         self,
         outbox: OutboxEventRepository,
-        workflows: WorkflowStarter,
+        canceller: RunCanceller,
         triage: TriageEventHandler | None = None,
         generation: TriageEventHandler | None = None,
         reporting: TriageEventHandler | None = None,
         vision: TriageEventHandler | None = None,
+        checklist_analysis: TriageEventHandler | None = None,
     ) -> None:
         self._outbox = outbox
-        self._workflows = workflows
+        self._canceller = canceller
         self._triage = triage
         self._generation = generation
         self._reporting = reporting
         self._vision = vision
+        self._checklist_analysis = checklist_analysis
 
     async def execute(self, limit: int = 100) -> int:
         published = 0
-        event_order = {
-            EventType.TEST_RUN_REQUESTED.value: 0,
-            EventType.TEST_RUN_CANCELLED.value: 1,
-        }
-        events = sorted(
-            self._outbox.list_unpublished(limit),
-            key=lambda event: event_order.get(event.event_type, 2),
-        )
-        for event in events:
-            if event.event_type == EventType.TEST_RUN_REQUESTED.value:
-                await self._workflows.start_run(event)
-            elif event.event_type == EventType.TEST_RUN_CANCELLED.value:
-                await self._workflows.cancel_run(event)
+        for event in self._outbox.list_unpublished(limit):
+            if event.event_type == EventType.TEST_RUN_CANCELLED.value:
+                await self._canceller.cancel_run(event)
             elif (
                 event.event_type == EventType.AGENT_TRIAGE_REQUESTED.value
                 and self._triage is not None
@@ -450,6 +468,11 @@ class PublishOutbox:
                 outcome = await self._vision.execute(event)
                 if outcome in {"deferred", "busy"}:
                     continue
+            elif (
+                event.event_type == "agent.checklist_analysis.requested.v1"
+                and self._checklist_analysis is not None
+            ):
+                await self._checklist_analysis.execute(event)
             else:
                 continue
             self._outbox.mark_published(event.id, datetime.now(UTC))

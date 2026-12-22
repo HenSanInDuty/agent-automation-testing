@@ -1,0 +1,23 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 10 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  ok 1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:256:5 › [count] tab never opened: 0 /logs requests in 60 s, also with Technical details open (20.9s)
+  ok 2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:273:5 › [count] running session with the Log tab open: at most 5 requests in 60 s with the opening one, starts at least 15 s apart (10.2s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:293:5 › [count] hidden tab or document: 0 extra requests; coming back catches up; switching to Progress stops (18.8s)
+  ok 4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:315:5 › [count] session turns completed: exactly one last request about 8 s after, then none (18.1s)
+  ok 5 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:341:5 › [count] leaving the page (client-side navigation) stops the timer and the in-flight request (14.6s)
+  ok 6 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:361:5 › [count] slow reply (held 20 s of page time): no second request while it is pending, starts stay 15 s apart (10.4s)
+  ok 7 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:384:53 › [timeline] new timeline events reach the Progress content within the 5 s polling period while the Log tab is selected (6.5s)
+  ok 8 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:384:53 › [timeline] new timeline events reach the Progress content within the 5 s polling period while the Progress tab is selected (6.5s)
+  ok 9 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:407:5 › [timeline] terminal event while on the Log tab: the screen shows stopped, the timeline says Saved progress, the log tab stays (3.2s)
+  ok 10 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:431:5 › [kbd] Tab reaches the tab list, arrows switch tabs, the scroll area takes focus and scrolls, no aria-live on the list (4.3s)
+
+  Slow test file: ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts (1.9m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  10 passed (2.1m)

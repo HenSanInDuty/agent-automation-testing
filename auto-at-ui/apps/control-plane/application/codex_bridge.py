@@ -20,11 +20,12 @@ class BridgeService:
     def __init__(
         self, settings: Settings, spool: CodexBridgeHostSpool, process: CodexBridgeProcessPort,
         prompt: Callable[[CodexBridgeRequest, bytes], bytes], readiness: CodexBridgeReadiness,
-        generation=None,
+        generation=None, checklist=None,
     ):
         self.settings, self.spool, self.process = settings, spool, process
         self.prompt, self.readiness = prompt, readiness
         self.generation = generation
+        self.checklist = checklist
 
     async def run_once(self) -> int:
         if not self.settings.codex_bridge_enabled or not self.readiness.ready:
@@ -116,10 +117,12 @@ class BridgeService:
         async def jobs():
             while not stopped.is_set():
                 await self._run_locked()
-                if self.generation is not None:
+                for service in (self.generation, self.checklist):
+                    if service is None:
+                        continue
                     self.readiness = self.readiness.model_copy(update={"busy": True})
                     try:
-                        await self.generation.run_once()
+                        await service.run_once()
                     finally:
                         self.readiness = self.readiness.model_copy(update={"busy": False})
                 await asyncio.sleep(self.settings.codex_bridge_cancel_poll_seconds)

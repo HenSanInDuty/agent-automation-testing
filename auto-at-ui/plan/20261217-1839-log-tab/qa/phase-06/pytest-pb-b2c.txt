@@ -1,0 +1,19 @@
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_deep_ten]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue_form]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_mutation_queue_limit]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_panel_order]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_noop_batch]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_delayed]
+tests/test_vision_page_batch.py::test_restored_tabs_and_viewport_coverage_keep_verified_targets[visual_empty]
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 74 deselected, 9 warnings in 112.38s (0:01:52)

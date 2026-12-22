@@ -1,0 +1,58 @@
+## compose config -q
+exit=0
+## services
+artifact-init postgres redis rustfs rustfs-init spool-init temporal-postgres temporal control-plane dashboard task-target temporal-ui clickhouse fluent-bit playwright-worker temporal-worker benchmark-target claude-bridge 
+## volumes
+postgres-data codex-jobs temporal-postgres-data redis-data clickhouse-data execution-artifacts fluent-bit-buffer rustfs-data 
+## loki|grafana in services+volumes (count)
+0
+## docker compose ps loki/grafana (count)
+0
+## docker ps -a name loki/grafana (count)
+0
+## docker volume ls loki/grafana (count)
+0
+## docker image ls loki/grafana (count)
+0
+## dirs
+ls: cannot access 'observability/loki': No such file or directory
+ls: cannot access 'observability/grafana': No such file or directory
+clickhouse/
+fluent-bit/
+## git ls-files observability/loki observability/grafana (tracked entries; D = deleted in worktree)
+6
+ M observability/fluent-bit/fluent-bit.conf
+ M observability/fluent-bit/redact.lua
+ D observability/grafana/Dockerfile
+ D observability/grafana/dashboards/run-investigation.json
+ D observability/grafana/provisioning/dashboards/dashboard.yaml
+ D observability/grafana/provisioning/datasources/loki.yaml
+ D observability/loki/Dockerfile
+ D observability/loki/loki-config.yaml
+?? observability/clickhouse/
+## GRAFANA_ in repo (excl .git node_modules .venv ...)
+./tests/test_observability_compose.py
+grep_exit=0
+## GRAFANA_ in .env (count only)
+0
+## AC8 grep
+./benchmark/vision/codex/mongchiton-regression-20261101.json
+./docs/adr/016-vision-button-scope.md
+./docs/adr/017-vision-anonymous-button-bindings.md
+./docs/adr/051-log-design.md
+./docs/adr/052-clickhouse-log-store.md
+./tests/test_observability_compose.py
+## fluent-bit OUTPUT blocks
+13:    Name              tail
+28:    Name          parser
+35:    Name    lua
+42:[OUTPUT]
+43:    Name            http
+## fluent-bit loki refs
+0
+## running fluent-bit conf in container: OUTPUT + loki count
+kiri: cannot start container: sh: executable file not found in $PATH
+## fluent-bit RestartCount / start
+0 2026-12-18T14:51:16.190487493Z
+## port 3001
+000

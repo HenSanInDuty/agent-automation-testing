@@ -1,5 +1,7 @@
 # ADR-005: Self-hosted deployment and tenant-isolation model
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; "Temporal workers" below are now `job-worker`.
+
 - Status: Accepted
 - Date: 2026-07-27
 

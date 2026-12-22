@@ -118,9 +118,39 @@ are not retried. Hugging Face still makes one attempt. No provider fallback or
 browser-action replay occurs. Each retry resends the same image/prompt and retains
 the per-attempt token cap; up to three provider calls may be charged per batch.
 
-The dashboard polls the private `/api/v1/vision/explorations/{id}/screen` endpoint
-once per second after each response. This is a live screenshot preview, not a
-video recording. Safe progress events arrive through the existing SSE endpoint,
+While a session runs, the dashboard reads the private
+`/api/v1/vision/explorations/{id}/screen/stream` endpoint: a
+`multipart/x-mixed-replace` stream with one JPEG per part. The worker captures the
+viewport of the session's current page about five times a second and sends a
+frame only when it differs from the one before; a still page repeats its last
+frame every two seconds. (Chromium's screencast was tried and dropped: it reads
+back every compositor frame and starved the page on the worker.) The worker
+container needs two CPUs for this: with one, a viewer slows the page enough
+that its clock cannot be stopped after an operation and the session ends
+`initial_capture_failed`. The control plane authorizes the
+viewer once per connection (same `READ` check as the preview) and relays the
+bytes without holding a database session. The worker ends each connection after
+one minute and allows four viewers per session; the dashboard reconnects, which
+authorizes it again, so a revoked viewer loses the stream within a minute. A frame
+over the session's screenshot byte limit ends the stream. The capture loop exists only while someone watches, never
+takes the action lock and never renews the idle lease. Nothing is stored: this is
+a live view, not a video recording.
+
+Display mode (ADR-050, the compose default since 2026-12-13): with
+`VISION_LIVE_DISPLAY=xvfb` on the worker, each session runs Chromium headed on its own `Xvfb` display and the stream is read
+from that display's framebuffer (about fifteen reads a second, a frame only when
+the display changed) instead of from Chromium. The display has no VNC server and
+no input path. The window is sized so the page area is exactly the session
+viewport; if that cannot be reached the session does not open. Set the variable to
+`headless` for headless Chromium and the capture loop described above; a worker
+started without the variable (outside compose) is headless too. Either way the
+worker needs two CPUs.
+
+If the stream is unavailable (an older worker or control plane, a proxy that does
+not pass it through, a server error), the dashboard falls back to polling the
+`/api/v1/vision/explorations/{id}/screen` endpoint once per second after each
+response and tries the stream again every ten seconds. Safe progress events
+arrive through the existing SSE endpoint,
 with five-second polling if the stream disconnects. Completed sessions show the
 last retained page screenshot, or an explicit capture failure, without polling
 the worker.
@@ -150,7 +180,7 @@ are unchanged. Frame authorization, private no-store fetches, consent and explic
 deletion remain as before.
 
 For the additive click-evidence rollout, drain active local sessions and deploy
-the updated control-plane/Temporal readers before the updated Playwright writer;
+the updated control-plane/job-worker readers before the updated Playwright writer;
 deploy the dashboard alongside them. No SQL migration is needed. New readers
 accept historical payloads without the field. After new metadata has been stored,
 keep compatible readers: older strict readers reject the added field. Rolling back
@@ -239,7 +269,7 @@ result. Do not delete artifacts to enact a kill switch.
 
 ## Guardrails and incident response
 
-## Investigate worker failures in Grafana
+## Investigate worker failures in the Log tab
 
 Readiness uses the `interaction-v1` policy: passive text/image animation and
 framework render counters do not block an otherwise stable interaction state.
@@ -262,17 +292,18 @@ Vision policies support up to 20 model calls per new session, including image
 escalation and retry calls. The local `demo-tenant` policy was raised to 20 at the
 user's request on 2026-11-01; the default for unconfigured tenants remains 3.
 Migration `a4c6e8f01234` expands the Codex job constraint. Deploy compatible API,
-Temporal worker and Codex bridge before saving a policy above 10. Existing session
+job-worker and Codex bridge before saving a policy above 10. Existing session
 budgets stay immutable; model/provider, rate, cost, state and hop limits are unchanged.
 
-Open Grafana's **Auto-AT Run Investigation** dashboard and enter a session,
-operation, correlation, trace or run ID. The top failure panel shows Vision warnings
-and errors, including browser operations rejected inside an HTTP 200 response.
-Lines show operation status, stage, outcome code and elapsed time directly, including
-for historical `vision.request_completed` records. ACK/result reads are excluded
-from this panel because they repeat an already recorded result.
-Expand a row to inspect `stage`, `status_code`, `code`, `operation_status`,
-`outcome_code`, and `duration_ms`. IDs remain JSON fields, not Loki labels.
+Open the session in the dashboard (`/agent?vision=<session_id>`) and choose the **Log** tab.
+It shows the log lines of that session in every service (control-plane, job-worker,
+playwright-worker and the Codex/Claude bridge jobs of the session), newest 500 by default,
+with Vision warnings and errors, including browser operations rejected inside an HTTP 200
+response (`vision.operation.failure_stage`). The tab hides `api.request.completed` lines and
+refreshes every 15 seconds while the session runs. Expand a row to inspect `stage`,
+`status_code`, `code`, `operation_status`, `outcome_code`, and `duration_ms`. The tab returns
+only an allow-list of fields, never the raw record. IDs are columns of ClickHouse
+(`logs.app_logs`), not labels.
 
 The API forwards its current `X-Correlation-Id` and W3C `traceparent` on private
 Vision worker requests. Request correlation IDs can differ from the exploration's
@@ -284,10 +315,10 @@ beginning, and persists read offsets in the existing buffer volume. This capture
 startup failures and avoids replaying entire files on ordinary collector restarts.
 The first deployment of the offsets database can ingest retained historical lines.
 
-For a failed preview, search Loki with:
+For a failed preview, open the Log tab of the session, or, as an operator, query ClickHouse:
 
-```logql
-{service=~"auto-at-.+"} | json | session_id="<session UUID>"
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE session_id = '<session UUID>' ORDER BY ts"
 ```
 
 `vision.worker.rejected` records the safe worker rejection code at the API;
@@ -314,7 +345,9 @@ separately in ADR-014.
 Settle and the pre-dispatch state checks compare states with a bounded geometry
 tolerance (ADR-042): the same controls may differ by at most 3 px in centre and
 IoU 0.8, and controls under an infinite CSS scale/rotate/fade animation are measured
-by layout box. Moved, resized, added, removed or relabelled controls, translate
+by layout box. A corner of a control that such an animated element (or its
+`::before`/`::after`) sweeps over is not a change either; the centre must still be
+free. Moved, resized, added, removed or relabelled controls, translate
 carousels and left/width animations still count as changes, so
 `state_kept_changing` on such pages is expected rather than a bug. The expected state
 hash must name the state the worker holds and the fresh page only has to be equivalent
@@ -326,8 +359,8 @@ Logs never include screenshot bytes, page content, locator text, request bodies,
 credentials, raw exception messages, or stacks. More detailed capture categories
 are operational diagnostics only and do not change response contracts, retries,
 approval boundaries or execution verdicts. Existing historical log lines cannot
-be enriched retroactively. Deploy API, Temporal worker and Playwright worker with
-these changes, plus Fluent Bit and the provisioned Grafana dashboard; let active explorations
+be enriched retroactively. Deploy API, job-worker and Playwright worker with
+these changes, plus Fluent Bit and ClickHouse; let active explorations
 finish before replacing workers. No provider call is needed to check ingestion:
 an authenticated screen read for a nonexistent synthetic session produces a safe
 `session_unavailable` diagnostic without opening a browser or submitting a job.
@@ -385,7 +418,7 @@ Only an authenticated, non-service `tenant_admin` may request diagnostic metadat
 payload through the no-store endpoint. Every allowed, denied, unavailable, capture,
 and cleanup outcome is audited using IDs and safe event codes only. Never paste a
 payload, ciphertext, prompt, screenshot, URL, or secret-shaped value into logs,
-Grafana, tickets, or activity events.
+tickets, or activity events.
 
 For rotation, deploy readers with the retired values in
 `VISION_DEBUG_EVIDENCE_PREVIOUS_ENCRYPTION_KEY` and
@@ -398,7 +431,7 @@ blindly rotate or delete evidence during the incident.
 
 Before enabling a canary tenant: apply Alembic migrations, verify the two injected
 variables, exercise a synthetic secret-redaction and unauthorized-read smoke test,
-confirm cleanup metrics, and verify no payload appears in logs or Grafana. Monitor
+confirm cleanup metrics, and verify no payload appears in logs (the Log tab or `logs.app_logs`). Monitor
 capture counts by diagnostic code, encryption/redaction failures, allowed/denied
 reads, and expiry deleted/failed/overdue counts. Alert when cleanup lag exceeds 24
 hours, any key/decryption mismatch occurs, cleanup failures persist, or plaintext
@@ -411,7 +444,7 @@ The worker image runs `tsx`, which Playwright's test transform does not reproduc
 session: `cd workers/playwright && npm test -- vision-tsx-runtime.spec.ts`, then rebuild/recreate `playwright-worker` and open +
 close one session with no click and no bridge call (`docker exec -i auto-at-ui-playwright-worker-1 node -e ...` posting
 to `127.0.0.1:7100`, see `.pytest-artifacts/r17-container-open.cjs`). Expect 200 on open; a 422 `visual_request_rejected`
-now logs `error_name`/`error_origin`/`error_digest` in Loki (`event="vision.request_rejected"`).
+now logs `error_name`/`error_origin`/`error_digest` in the log store (`event="vision.request_rejected"`).
 
 ## Locator trace sessions (v4)
 
@@ -546,7 +579,7 @@ Decision record: [ADR-038](adr/038-vision-agent-loop-engine.md). Graph: `docs/gr
 
 **Enable.** The engine is off unless `VISION_AGENT_LOOP_ENABLED=true` reaches **both**
 `control-plane` (submit gate; the policy read response reports `agent_loop_enabled`) and
-`temporal-worker` (processor). `docker-compose.yml` does not forward this variable, so a
+`job-worker` (processor). `docker-compose.yml` does not forward this variable, so a
 local run needs it in `.env` or in an extra compose override file passed with `-f`
 (for example `environment: VISION_AGENT_LOOP_ENABLED: "true"` for both services); recreate
 both containers afterwards. `VISION_AGENT_SNAPSHOT_CHARS` (default 24000, 4000-24000) caps the snapshot
@@ -598,7 +631,7 @@ event `vision.request_rejected` (`code`). Example from the first live attempt: `
 numbers are not comparable with v4 (no full-page inventory).
 
 **Accuracy evidence flags (ADR-040, all default `false`).** Three independent opt-ins give the benchmark
-facts the agent engine did not export. They are read only by `temporal-worker` (set them in an extra
+facts the agent engine did not export. They are read only by `job-worker` (set them in an extra
 compose override like `VISION_AGENT_LOOP_ENABLED`, then recreate that service); with all three off,
 worker requests, `/trace`, `/result` and harness output are unchanged.
 
@@ -619,7 +652,7 @@ scoring of a session that already has it; A2 cannot be toggled after the fact (c
 
 **Roll back.** Set `VISION_AGENT_LOOP_ENABLED=false` and recreate the two services; existing
 `agent_loop` sessions stay readable; new ones are refused. No schema rollback is needed. To drop only the
-evidence flags set them to `false` and recreate `temporal-worker`; stored optional data stays valid.
+evidence flags set them to `false` and recreate `job-worker`; stored optional data stays valid.
 
 ## Gehihi (Google Gemini) local setup
 
@@ -630,7 +663,7 @@ account quota remain unvalidated until an explicitly requested canary.
 1. Obtain an evaluation key through the operator's secret workflow and set
    `GEMINI_API_KEY` server-side. Never paste it into chat, dashboard, logs or reports.
    `.env.example` contains only an empty placeholder. Both `control-plane` and
-   `temporal-worker` receive the existing Compose `env_file`. Drain active work
+   `job-worker` receive the existing Compose `env_file`. Drain active work
    and deploy both updated services before enabling Gemini. If Compose environment
    values change, recreate those consuming services; a plain container restart
    does not reload them. No application migration is added by this provider.
@@ -688,13 +721,11 @@ Open `/agent?vision=<session_id>` for saved progress, partial trace, replay and
 metadata export. Use correlation IDs and safe audit codes when investigating.
 Never log provider request bodies, image data, key values or raw error bodies.
 
-For an exploration that returns HTTP 200 but stops or omits controls, query Loki:
+For an exploration that returns HTTP 200 but stops or omits controls, open the Log tab of the
+session, or, as an operator, query ClickHouse:
 
-```logql
-{service="auto-at-playwright-worker"}
-| json
-| session_id="REPLACE_WITH_SESSION_UUID"
-| event=~"vision.operation.failed|vision.state.mismatch|vision.dom.coverage_limited"
+```bash
+docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, event, message FROM logs.app_logs WHERE service = 'auto-at-playwright-worker' AND session_id = 'REPLACE_WITH_SESSION_UUID' AND event IN ('vision.operation.failed', 'vision.state.mismatch', 'vision.dom.coverage_limited') ORDER BY ts"
 ```
 
 `vision.dom.coverage_limited` includes `interaction_scope`, `observed_count`,

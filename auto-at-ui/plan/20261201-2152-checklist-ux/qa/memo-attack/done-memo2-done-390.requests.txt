@@ -1,0 +1,24 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/runs/00000000-0000-4000-8000-0000000000d1/artifacts/00000000-0000-4000-8000-0000000000f1
+PUT /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2687
+WIDTH locked document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1822 pageHeight=77325
+COVER button:Save changes (1) box(left,top,right,bottom)=33,707,357,743 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH edited document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10886 pageHeight=87202
+WIDTH saved document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10861 pageHeight=86943
+COVER button:Save changes (1) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=58,102,145,125 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 1 row selected box(left,top,right,bottom)=54,-9347,148,-9321 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH after-save-edit document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10709 pageHeight=86944 | toast-over-unsaved-bar=no
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10709 pageHeight=86944 | toast-over-unsaved-bar=no

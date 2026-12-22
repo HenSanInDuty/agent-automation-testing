@@ -1,0 +1,120 @@
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 103 tests using 1 worker
+
+[1A[2K[1/103] src\vision-dashboard.spec.ts:12:3 › exploration conclusion is visible and does not claim functional success: completed
+[1A[2K[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/103] src\vision-dashboard.spec.ts:12:3 › exploration conclusion is visible and does not claim functional success: partial
+[1A[2K[3/103] src\vision-dashboard.spec.ts:12:3 › exploration conclusion is visible and does not claim functional success: cancelled
+[1A[2K[4/103] src\vision-dashboard.spec.ts:12:3 › exploration conclusion is visible and does not claim functional success: in_progress
+[1A[2K[5/103] src\vision-dashboard.spec.ts:12:3 › exploration conclusion is visible and does not claim functional success: legacy
+[1A[2K[6/103] src\vision-dashboard.spec.ts:140:1 › saved page inventory and historical verified target survive reload
+[1A[2K[7/103] src\vision-dashboard.spec.ts:172:39 › partial exploration report shows historical session time limits
+[1A[2K[8/103] src\vision-dashboard.spec.ts:172:39 › partial exploration report shows step time limits
+[1A[2K[9/103] src\vision-dashboard.spec.ts:202:1 › image authorization failure explains why completed navigation is not completed coverage
+[1A[2K[10/103] src\vision-dashboard.spec.ts:214:1 › live screen keeps updating when evidence fails, recovers and stops polling at completion
+[1A[2K[11/103] src\vision-dashboard.spec.ts:232:1 › failed initial capture shows the cause instead of a blank before image
+[1A[2K[12/103] src\vision-dashboard.spec.ts:241:1 › Vision cards align on desktop, keep spacing and stack without mobile overflow
+[1A[2K[13/103] src\vision-dashboard.spec.ts:265:1 › rejected origin is not presented as a screenshot capture failure
+[1A[2K[14/103] src\vision-dashboard.spec.ts:278:1 › activity stream appends browser and model progress without a page reload
+[1A[2K[15/103] src\vision-dashboard.spec.ts:289:1 › external origins appear as informational progress while Vision keeps running
+[1A[2K[16/103] src\vision-dashboard.spec.ts:306:1 › saved branches, independent image errors, scrub preservation and live follow
+[1A[2K[17/103] src\vision-dashboard.spec.ts:339:1 › a saved session focuses the website and New opens a consent-gated form
+[1A[2K[18/103] src\vision-dashboard.spec.ts:365:37 › Reload starts a new v4 session from the saved request
+[1A[2K[19/103] src\vision-dashboard.spec.ts:365:37 › Reload starts a new legacy session from the saved request
+[1A[2K[20/103] src\vision-dashboard.spec.ts:394:1 › Reload is disabled while running or when Vision is disabled
+[1A[2K[21/103] src\vision-dashboard.spec.ts:406:1 › switching session discards a late response from the prior session
+[1A[2K[22/103] src\vision-dashboard.spec.ts:424:1 › legacy seven-frame gallery can select the sixth sibling
+[1A[2K[23/103] src\vision-dashboard.spec.ts:435:1 › Agent loop engine is offered only when enabled and is sent only when chosen
+[1A[2K[24/103] src\vision-dashboard.spec.ts:459:1 › agent step shows reasoning and a blocked action for its operation; planner sessions show no agent block
+[1A[2K[25/103] src\vision-dashboard.spec.ts:477:1 › agent step text wraps at phone width without horizontal page overflow
+[1A[2K[26/103] src\vision-dashboard.spec.ts:513:1 › Codex can be enabled with DOM-only consent and recipient changes clear both permissions
+[1A[2K[27/103] src\vision-dashboard.spec.ts:548:37 › Codex stale submission retains the confirmed consent fingerprint
+[1A[2K[28/103] src\vision-dashboard.spec.ts:548:37 › Codex stale reload retains the confirmed consent fingerprint
+[1A[2K[29/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Codex bridge disconnected
+[1A[2K[30/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Codex login required
+[1A[2K[31/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Codex bridge needs a compatible CLI
+[1A[2K[32/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Selected Codex model unavailable
+[1A[2K[33/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Codex bridge busy; requests wait in the queue
+[1A[2K[34/103] src\vision-dashboard.spec.ts:582:4 › Codex read-only settings explain Codex bridge ready
+[1A[2K[35/103] src\vision-dashboard.spec.ts:595:1 › Codex readiness polling reflects expired login without changing saved consent
+[1A[2K[36/103] src\vision-dashboard.spec.ts:607:1 › Codex stages survive SSE fallback, preserve selected frames and stop on terminal evidence
+[1A[2K[37/103] src\vision-dashboard.spec.ts:655:1 › admin saves Gehihi consent, reloads and submits the saved model; historical session keeps its provider
+[1A[2K[38/103] src\vision-dashboard.spec.ts:685:1 › unsaved and failed saves keep saved recipient and block runs until discarded
+[1A[2K[39/103] src\vision-dashboard.spec.ts:703:1 › stale confirmation sends frozen recipient, refreshes policy and requires a fresh confirmation
+[1A[2K[40/103] src\vision-dashboard.spec.ts:724:1 › missing key blocks enablement without a key input and catalogue failure can be retried
+[1A[2K[41/103] src\vision-dashboard.spec.ts:738:1 › selected operation changes the single viewer and keeps image failure independent
+[1A[2K[42/103] src\vision-dashboard.spec.ts:757:1 › Vision project settings save to the selected project rather than the generation default
+[1A[2K[43/103] src\vision-dashboard.spec.ts:782:1 › default exploration and draft deep links retain the human approval dialog
+[1A[2K[44/103] src\vision-dashboard.spec.ts:805:1 › Website explains model wait and interrupted session while technical details stay closed
+[1A[2K[45/103] src\vision-dashboard.spec.ts:838:4 › Website activity explains executing scroll without a click marker
+[1A[2K[46/103] src\vision-dashboard.spec.ts:838:4 › Website activity explains rejected click without a click marker
+[1A[2K[47/103] src\vision-dashboard.spec.ts:857:1 › click highlight stays on its before frame and scales on desktop and mobile
+[1A[2K[48/103] src\vision-dashboard.spec.ts:905:1 › new click previews once, honors reduced motion and keeps live polling
+[1A[2K[49/103] src\vision-dashboard.spec.ts:927:1 › late click frame and session switch cannot put a marker on a different image
+[1A[2K[50/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for rejected
+[1A[2K[51/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for unknown
+[1A[2K[52/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for deleted
+[1A[2K[53/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for mismatch
+[1A[2K[54/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for denied
+[1A[2K[55/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for temporary
+[1A[2K[56/103] src\vision-dashboard.spec.ts:952:115 › no fabricated click highlight for aspect
+[1A[2K[57/103] src\vision-dashboard.spec.ts:977:1 › nonadmin reads policy and safe failures while partial trace and draft failure stay visible
+[1A[2K[58/103] src\vision-dashboard.spec.ts:1000:1 › a completed agent session shows its advisory task assessment instead of a failure
+[1A[2K[59/103] src\vision-dashboard.spec.ts:1030:1 › a not_achieved assessment, a step-limit assessment and the session list use the assessment labels
+[1A[2K[60/103] src\vision-dashboard.spec.ts:1046:1 › an unavailable session without an assessment still shows its failure message
+[1A[2K[61/103] src\vision-dashboard.spec.ts:1055:1 › the owned test target flag is loaded, saved with the project policy and defaults to off
+[1A[2K[62/103] src\vision-dashboard.spec.ts:1102:1 › an eligible agent session shows the agreement report, asks for each typed value in order and clears them when sent
+[1A[2K[63/103] src\vision-dashboard.spec.ts:1149:1 › an inconsistent or non-modal session shows why and offers no draft
+[1A[2K[64/103] src\vision-dashboard.spec.ts:1166:1 › a failed agreement report, or one the client cannot read, leaves the session usable without a draft button
+[1A[2K[65/103] src\vision-dashboard.spec.ts:1176:1 › a session with no type step needs no values and sends an empty list
+[1A[2K[66/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (200, not declared as a test environment you own) the form does not open and nothing is guessed
+[1A[2K[67/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (200, could not be read) the form does not open and nothing is guessed
+[1A[2K[68/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (409, has expired or is incomplete) the form does not open and nothing is guessed
+[1A[2K[69/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (409, has not finished) the form does not open and nothing is guessed
+[1A[2K[70/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (404, Visual exploration not found.) the form does not open and nothing is guessed
+[1A[2K[71/103] src\vision-dashboard.spec.ts:1198:3 › when the expected lengths are not usable (500, boom) the form does not open and nothing is guessed
+[1A[2K[72/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains assessment_inconsistent and keeps no typed value
+[1A[2K[73/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains input_value_mismatch and keeps no typed value
+[1A[2K[74/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains input_value_not_allowed and keeps no typed value
+[1A[2K[75/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains credentials_in_source and keeps no typed value
+[1A[2K[76/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains input_value_missing and keeps no typed value
+[1A[2K[77/103] src\vision-dashboard.spec.ts:1220:3 › the draft form explains locator_unavailable and keeps no typed value
+[1A[2K[78/103] src\vision-dashboard.spec.ts:1255:1 › the draft review screen shows the source with its typed values, the advisory assessment, agreement and origin, and holds approval until the box is ticked
+[1A[2K[79/103] src\vision-dashboard.spec.ts:1293:1 › rejecting a draft with test values needs no confirmation and sends none
+[1A[2K[80/103] src\vision-dashboard.spec.ts:1302:1 › a draft without test values has no confirmation box and approves without the field
+[1A[2K[81/103] src\vision-dashboard.spec.ts:1319:3 › the review screen explains a refused approval: reviewer_must_differ_from_requester
+[1A[2K[82/103] src\vision-dashboard.spec.ts:1319:3 › the review screen explains a refused approval: disposable_credentials_ack_required
+[1A[2K[83/103] src\vision-dashboard.spec.ts:1319:3 › the review screen explains a refused approval: owned_test_target_disabled
+[1A[2K[84/103] src\vision-dashboard.spec.ts:1319:3 › the review screen explains a refused approval: Generated draft not found.
+[1A[2K[85/103] src\vision-dashboard.spec.ts:1332:1 › the review screen stays readable at phone width
+[1A[2K[86/103] src\vision-dashboard.spec.ts:1377:1 › Log tab: Progress stays the default tab, the Log tab opens by keyboard, a legacy session has neither tab nor link
+[1A[2K[87/103] src\vision-dashboard.spec.ts:1402:1 › Log tab: no request until the tab is selected, even with Technical details open; the first request asks for the newest 1000 lines
+[1A[2K[88/103] src\vision-dashboard.spec.ts:1419:1 › Log tab: a running session reloads at most every 15 s (5 requests in 60 s with the first), asks after the last line and not earlier
+[1A[2K[89/103] src\vision-dashboard.spec.ts:1439:1 › Log tab: nothing is requested while the page is hidden, it catches up on return, and leaving the tab stops it
+[1A[2K[90/103] src\vision-dashboard.spec.ts:1465:1 › Log tab: closing Technical details pauses the log while the tab stays selected, reopening catches up
+[1A[2K[91/103] src\vision-dashboard.spec.ts:1482:1 › Log tab: shows loading, and a slow response is never overlapped by another request
+[1A[2K[92/103] src\vision-dashboard.spec.ts:1509:1 › Log tab: one last load about 8 s after the session ends, then no more
+[1A[2K[93/103] src\vision-dashboard.spec.ts:1533:1 › Log tab: level, service and search filters narrow the loaded lines and Clear filters restores them
+[1A[2K[94/103] src\vision-dashboard.spec.ts:1567:4 › Log tab: empty list, still arriving
+[1A[2K[95/103] src\vision-dashboard.spec.ts:1567:4 › Log tab: empty list, nothing stored
+[1A[2K[96/103] src\vision-dashboard.spec.ts:1567:4 › Log tab: empty list, older than the retention
+[1A[2K[97/103] src\vision-dashboard.spec.ts:1577:1 › Log tab: a 503 says the log store is unavailable without touching the session, and Retry loads the lines
+[1A[2K[98/103] src\vision-dashboard.spec.ts:1593:1 › Log tab: losing access clears the lines already shown, says so and stops asking
+[1A[2K[99/103] src\vision-dashboard.spec.ts:1611:1 › Log tab: a failed refresh keeps the earlier lines with a warning, and the next good load clears it
+[1A[2K[100/103] src\vision-dashboard.spec.ts:1630:1 › Log tab: a truncated page offers Warnings and errors only, which asks the server for min_level=warn and can be undone
+[1A[2K[101/103] src\vision-dashboard.spec.ts:1651:1 › Log tab: Copy NDJSON copies exactly the lines on screen
+[1A[2K[102/103] src\vision-dashboard.spec.ts:1672:1 › Log tab: the View session log link opens Technical details on the Log tab
+[1A[2K[103/103] src\vision-dashboard.spec.ts:1685:1 › Log tab: the progress timeline keeps updating while the Log tab is selected, and a stopped session still shows as stopped
+[1A[2K  Slow test file: src\vision-dashboard.spec.ts (5.0m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  103 passed (5.2m)

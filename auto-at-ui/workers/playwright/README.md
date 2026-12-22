@@ -51,6 +51,22 @@ are unresolved with reasons. Sensitive locator identities are rejected. Typing
 appends; values and checkpoint form state remain in RAM and are omitted from
 operation JSON. Screenshots remain private evidence under existing consent.
 
+## Concurrency
+
+`POST /execute` (generated-source mode) uses a FIFO gate (`src/run-gate.ts`) with
+`WORKER_MAX_CONCURRENT_RUNS` slots, default 2. One run costs about 170 pids and 1 GiB, so more
+concurrent Chromium trees die with `pthread_create`/`EAGAIN`. Waiting for a slot is not run time
+(the 65 s ceiling starts after the slot is held). `WORKER_QUEUE_WAIT_MS` (default 20000) bounds the
+wait: 20 s + 65 s stays under the control-plane's 90 s `/execute` timeout. Past it the run returns
+`status: errored`, summary `Worker busy: ...`, `runner_metadata.infra_error: "worker_busy"`.
+`/preflight` is not gated: it runs `playwright test --list` (no browser) and the control-plane
+treats any preflight failure as a broken source, so it never queues or answers 503.
+The 65 s ceiling and spawn/launch failures also return `errored` with `infra_error`
+`timeout`/`spawn` and `policy_blocked: false`; only a real policy decision sets
+`policy_blocked: true`. `/cancel` removes a waiting run from the queue.
+Vision sessions (`/visual-explorations`) are not gated; the compose limits
+(`pids_limit: 512`, `mem_limit: 1536m`) leave room for one open session beside two runs.
+
 ## Contract and browser validation
 
 From `auto-at-ui/`, regenerate types/schema with

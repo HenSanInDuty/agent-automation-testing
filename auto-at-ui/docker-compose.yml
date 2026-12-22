@@ -1,5 +1,13 @@
+# Bound the engine's log file of every container so it cannot fill the disk (phase 3 of the log redesign).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   control-plane:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -25,11 +33,11 @@ services:
       WORKER_PROGRESS_CALLBACK_SECRET: ${WORKER_PROGRESS_CALLBACK_SECRET:-}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
       ARTIFACT_ROOT: /artifacts
-      TEMPORAL_ENABLED: "true"
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      TEMPORAL_TASK_QUEUE: ${TEMPORAL_TASK_QUEUE:-auto-at-run-dispatch-v1}
       WATCHFILES_FORCE_POLLING: "true"
+      # Read side of the log store (the log tab, phase 3); it fails with 503, not at startup, when ClickHouse is down.
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_READER_USER: log_reader
+      CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-local-clickhouse-reader-development-only}
     ports:
       - "${CONTROL_PLANE_PORT:-7000}:7000"
     depends_on:
@@ -41,8 +49,6 @@ services:
         condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
-      temporal:
-        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -59,6 +65,7 @@ services:
     restart: unless-stopped
 
   dashboard:
+    logging: *default-logging
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
@@ -76,6 +83,7 @@ services:
     restart: unless-stopped
 
   playwright-worker:
+    logging: *default-logging
     init: true
     build:
       context: ./workers/playwright
@@ -86,6 +94,9 @@ services:
       PROGRESS_CALLBACK_URL: http://control-plane:7000/api/v1/internal/worker-progress
       PROGRESS_CALLBACK_SECRET: ${WORKER_PROGRESS_CALLBACK_SECRET:-}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
+      # ADR-050: agent sessions run a headed browser on a per-session virtual display, the source of the live view.
+      # Set VISION_LIVE_DISPLAY=headless to go back to a headless browser.
+      VISION_LIVE_DISPLAY: ${VISION_LIVE_DISPLAY:-xvfb}
     depends_on:
       artifact-init:
         condition: service_completed_successfully
@@ -96,9 +107,11 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    pids_limit: 256
-    mem_limit: 1g
-    cpus: 1.0
+    pids_limit: 512
+    mem_limit: 1536m
+    # Two CPUs: with one, the page is starved and its clock cannot be stopped in time (ADR-048); measured for the
+    # headless capture loop and for the virtual display (ADR-050).
+    cpus: 2.0
     volumes:
       - execution-artifacts:/artifacts
     expose:
@@ -106,6 +119,7 @@ services:
     restart: unless-stopped
 
   artifact-init:
+    logging: *default-logging
     image: busybox:1.37
     command: ["sh", "-c", "mkdir -p /artifacts && chown -R 1001:1001 /artifacts"]
     volumes:
@@ -113,12 +127,14 @@ services:
     restart: "no"
 
   benchmark-target:
+    logging: *default-logging
     build: ./benchmarks/targets/web-ui
     expose:
       - "7200"
     restart: unless-stopped
 
-  temporal-worker:
+  job-worker:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
@@ -134,17 +150,11 @@ services:
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-local-rustfs-development-only}
       RUSTFS_BUCKET: ${RUSTFS_BUCKET:-auto-at-artifacts}
       VISION_WORKER_SECRET: ${VISION_WORKER_SECRET:-}
-      TEMPORAL_ENABLED: "true"
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      TEMPORAL_TASK_QUEUE: ${TEMPORAL_TASK_QUEUE:-auto-at-run-dispatch-v1}
     depends_on:
       artifact-init:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-      temporal:
-        condition: service_started
       playwright-worker:
         condition: service_started
       rustfs-init:
@@ -152,10 +162,11 @@ services:
     volumes:
       - execution-artifacts:/artifacts
     entrypoint: []
-    command: uv run --no-sync python -m infrastructure.workflows.temporal_worker
+    command: uv run --no-sync python -m infrastructure.workflows.job_worker
     restart: unless-stopped
 
   postgres:
+    logging: *default-logging
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-auto_at}
@@ -172,51 +183,8 @@ services:
       retries: 10
     restart: unless-stopped
 
-  temporal-postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: temporal
-      POSTGRES_USER: temporal
-      POSTGRES_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD:-temporal-local-development-only}
-    volumes:
-      - temporal-postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
-  temporal:
-    image: temporalio/auto-setup:1.29.7
-    environment:
-      DB: postgres12
-      DB_PORT: 5432
-      POSTGRES_USER: temporal
-      POSTGRES_PWD: ${TEMPORAL_POSTGRES_PASSWORD:-temporal-local-development-only}
-      POSTGRES_SEEDS: temporal-postgres
-      DEFAULT_NAMESPACE: ${TEMPORAL_NAMESPACE:-auto-at-local}
-      DEFAULT_NAMESPACE_RETENTION: 1d
-    depends_on:
-      temporal-postgres:
-        condition: service_healthy
-    ports:
-      - "${TEMPORAL_PORT:-7233}:7233"
-    restart: unless-stopped
-
-  temporal-ui:
-    image: temporalio/ui:2.40.0
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_UI_PORT: 8080
-    depends_on:
-      temporal:
-        condition: service_started
-    ports:
-      - "${TEMPORAL_UI_PORT:-8080}:8080"
-    restart: unless-stopped
-
   redis:
+    logging: *default-logging
     image: redis:7-alpine
     ports:
       - "${REDIS_PORT:-6379}:6379"
@@ -230,6 +198,7 @@ services:
     restart: unless-stopped
 
   rustfs:
+    logging: *default-logging
     # Includes the conditional-create fix required by immutable Vision frames.
     image: rustfs/rustfs:1.0.0-alpha.73
     command: /data
@@ -247,6 +216,7 @@ services:
     restart: unless-stopped
 
   rustfs-init:
+    logging: *default-logging
     image: busybox:1.37
     depends_on:
       rustfs:
@@ -259,53 +229,48 @@ services:
         do sleep 2; done
     restart: "no"
 
-  loki:
-    build: ./observability/loki
-    image: auto-at-loki:local
-    command: -config.file=/etc/loki/loki-config.yaml
+  # No `ports:`: only fluent-bit (INSERT) and control-plane (SELECT) reach it, over the compose network.
+  # By hand: docker compose exec clickhouse clickhouse-client
+  clickhouse:
+    logging: *default-logging
+    build: ./observability/clickhouse
+    image: auto-at-clickhouse:local
+    environment:
+      # users.xml reads both with from_env; the server does not start without them.
+      CLICKHOUSE_WRITER_PASSWORD: ${CLICKHOUSE_WRITER_PASSWORD:-local-clickhouse-writer-development-only}
+      CLICKHOUSE_READER_PASSWORD: ${CLICKHOUSE_READER_PASSWORD:-local-clickhouse-reader-development-only}
     volumes:
-      - loki-data:/loki
+      - clickhouse-data:/var/lib/clickhouse
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3100/ready"]
-      interval: 10s
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8123/ping"]
+      interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   fluent-bit:
+    logging: *default-logging
     build: ./observability/fluent-bit
     image: auto-at-fluent-bit:local
     command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/etc/fluent-bit.conf", "-R", "/fluent-bit/etc/parsers.conf"]
     depends_on:
-      loki:
+      clickhouse:
         condition: service_healthy
-    volumes:
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - fluent-bit-buffer:/buffers
-    restart: unless-stopped
-
-  grafana:
-    build: ./observability/grafana
-    image: auto-at-grafana:local
     environment:
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-grafana-development-only}
-    ports:
-      - "${GRAFANA_PORT:-3001}:3000"
-    depends_on:
-      loki:
-        condition: service_healthy
+      # Docker: the defaults. Kiri: see CONTAINER_LOG_* in .env.example (its log files are another format).
+      CONTAINER_LOG_GLOB: ${CONTAINER_LOG_GLOB:-*/*-json.log}
+      CONTAINER_LOG_PARSER: ${CONTAINER_LOG_PARSER:-docker}
+      CLICKHOUSE_WRITER_PASSWORD: ${CLICKHOUSE_WRITER_PASSWORD:-local-clickhouse-writer-development-only}
     volumes:
-      - grafana-data:/var/lib/grafana
+      - ${CONTAINER_LOG_DIR:-/var/lib/docker/containers}:/var/lib/docker/containers:ro
+      - fluent-bit-buffer:/buffers
     restart: unless-stopped
 
 volumes:
   postgres-data:
-  temporal-postgres-data:
   redis-data:
   rustfs-data:
   execution-artifacts:
-  loki-data:
+  clickhouse-data:
   fluent-bit-buffer:
-  grafana-data:

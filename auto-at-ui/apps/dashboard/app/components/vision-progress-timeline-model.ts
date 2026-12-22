@@ -1,4 +1,5 @@
 import type { VisionProgressActivity, VisualOperation } from "../generation-types";
+import { visionFailureMessage } from "./vision-provider-model.ts";
 
 export function isVisionModelPending(progress: VisionProgressActivity | null | undefined, operation: VisualOperation | undefined): boolean {
   if (!progress || !["candidate.requested", "codex.queued", "codex.started", "codex.image_requested", "codex.validating"].includes(progress.stage) || !Number.isFinite(Date.parse(progress.occurred_at))) return false;
@@ -32,6 +33,7 @@ const stages: Record<string, string> = {
   "draft.handoff": "Preparing generated-draft handoff",
   "operation.prepared": "Browser action prepared",
   "operation.executing": "Performing browser action",
+  "agent.step": "Agent step",
   "operation.completed": "Browser operation recorded",
   "operation.failed": "Browser operation failed",
   "operation.rejected": "Browser action rejected",
@@ -97,6 +99,25 @@ export function parseVisionProgress(value: unknown): VisionProgressActivity | nu
 
 export function visionProgressLabel(stage: string): string {
   return Object.hasOwn(stages, stage) ? stages[stage] : "Advisory progress updated";
+}
+
+/** Why a session failed, for the first line of its timeline; undefined (no line) unless the session ended badly with a known reason. */
+export function visionFailureLine(state: string | null | undefined, reasonCode: string | null | undefined): string | undefined {
+  return state === "unavailable" || state === "cancelled" ? visionFailureMessage(reasonCode) : undefined;
+}
+
+/** "Took 1.4s" for an operation that recorded its duration; older rows have none and show nothing. */
+export function visionDurationLabel(item: VisionProgressActivity): string {
+  const ms = item.stage.startsWith("operation.") ? item.metadata.duration_ms : undefined;
+  return typeof ms === "number" && Number.isFinite(ms) && ms >= 0 ? `Took ${(ms / 1000).toFixed(1)}s` : "";
+}
+
+/** One origin.observed row: the batched shape (`origins`) gives a count, the older shape (`origin` string) keeps its host. */
+export function visionOriginDetail(item: VisionProgressActivity): { host?: string; text: string } | null {
+  if (item.stage !== "origin.observed") return null;
+  const batch = (item.metadata as Record<string, unknown>).origins;
+  if (Array.isArray(batch)) return batch.length ? { text: `${batch.length} external origin${batch.length === 1 ? "" : "s"}` } : null;
+  return typeof item.metadata.origin === "string" ? { host: item.metadata.origin, text: ` · ${item.metadata.request_kind}` } : null;
 }
 
 export function visionConnectionLabel(connection: VisionProgressConnection): string {

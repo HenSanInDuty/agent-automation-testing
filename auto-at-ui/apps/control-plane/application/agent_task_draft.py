@@ -42,6 +42,7 @@ from application.agent_task_renderer import (
     AgentTaskRenderRefused,
     has_test_values,
     render_agent_task_source,
+    tests_something,
     typed_steps,
 )
 from application.agent_task_trace import AgentTaskTraceNotFound, read_agent_task_trace
@@ -120,6 +121,12 @@ class _DraftSession:
         if status != "achieved":
             raise AgentTaskDraftRefused("assessment_unavailable")
 
+    @staticmethod
+    def _check_testable(trace) -> None:
+        """Said before consistency is asked: more sessions give this one nothing to check."""
+        if not tests_something(trace):
+            raise AgentTaskDraftRefused("nothing_to_test")
+
     def _read_trace(self, scope: VisualSessionScope):
         try:
             return read_agent_task_trace(self._sessions, self._trace, scope)
@@ -166,6 +173,7 @@ class CreateAgentTaskDraft(_DraftSession):
         existing = self._generations.get_request_by_key(tenant_id, key)
         if existing is not None:
             return self._replay(existing, record, tenant_id)
+        self._check_testable(trace)
         report = self._consistency(tenant_id, principal, session_id)
         policy = self._generations.get_policy(tenant_id, record.project_id)
         if policy is None or not self._origin_allowed(record.project_id, policy, trace.target_url):
@@ -313,6 +321,7 @@ class ReadAgentTaskDraftInputs(_DraftSession):
             raise AgentTaskDraftNotFound from None
         self._check_assessment(record)
         trace = self._read_trace(VisualSessionScope(tenant_id, record.project_id, session_id))
+        self._check_testable(trace)
         has_type_steps = has_test_values(trace)
         policy = self._generations.get_policy(tenant_id, record.project_id)
         if policy is None or not policy.vision_owned_test_target:

@@ -1,0 +1,22 @@
+[
+  { "scene": "list", "tag": "va", "do": "view:top;;scroll:table:Checklists of the selected project;;view:rows" },
+  { "scene": "list-empty", "tag": "va" },
+  { "scene": "upload", "tag": "va", "do": "view:before;;file:Checklist file;;wait:1200;;view:mapped-top;;scroll:combobox:What to check;;view:columns;;check:Send the text of these rows to Claude and start planning now;;scroll:checkbox:Send the text of these rows to Claude and start planning now;;view:box1;;check:When the plan is ready, also open the page and look for the buttons, links and texts the checks need;;scrollend:dialog:Upload a checklist;;view:boxes" },
+  { "scene": "upload", "tag": "va-submit", "do": "fill:Page to check=;;file:Checklist file;;wait:1200;;scrollend:dialog:Upload a checklist;;click:button:Create checklist;;wait:300;;view:after-submit;;scroll:textbox:Page to check;;view:url-error" },
+  { "scene": "upload-two-sites", "tag": "va", "do": "view:before;;click:button:Use https://staging.fixture.test;;file:Checklist file;;wait:1200;;view:mapped-top;;scrollend:dialog:Upload a checklist;;view:blocked-box" },
+  { "scene": "upload-no-site", "tag": "va" },
+  { "scene": "parsed-ready", "tag": "va", "do": "view:top;;scroll:region:Rows read from your file;;view:preview;;scrolltop;;clickid:next-step-primary;;wait:500;;view:plan-dialog;;check:When the plan is ready, also open the page and look for the buttons, links and texts the checks need;;wait:200;;view:plan-dialog-d3;;scrollend:dialog:Send your checklist text to Claude?;;view:plan-dialog-d3-bottom" },
+  { "scene": "parsed-blocked", "tag": "va" },
+  { "scene": "parsed-failed", "tag": "va" },
+  { "scene": "parsed-viewer", "tag": "va" },
+  { "scene": "analyzing", "tag": "va", "do": "view:top;;scroll:region:Rows read from your file;;view:preview" },
+  { "scene": "analyzed", "tag": "va-plan", "do": "view:top;;scroll:region:What Claude planned;;view:overview;;scrollid:by-hand-note;;view:notes;;scroll:group:Filter rows;;view:filters;;scroll:table:Rows of the checklist and how each will be checked;;view:table" },
+  { "scene": "analyzed", "tag": "va-bulk", "do": "check:Select row 1;;check:Select row 2;;scroll:checkbox:Select all 196 rows shown;;view:bulk-manual;;select:Change to=agent;;view:bulk-agent;;click:button:Apply to 2 rows;;wait:400;;view:bulk-applied" },
+  { "scene": "analyzed", "tag": "va-sheet", "do": "click:button:Open row 3;;wait:500;;view:sheet-top;;scroll:combobox:Find it by, row 3;;view:sheet-find;;scroll:combobox:Must it stop while the mouse is over it?, row 3;;view:sheet-settings;;click:button:Next row;;wait:400;;view:sheet-next" },
+  { "scene": "analyzed", "tag": "va-edit", "do": "click:button:Open row 3;;wait:500;;fill:Words on it, row 3=Main slider;;wait:200;;view:sheet-edited;;scroll:combobox:Must it stop while the mouse is over it?, row 3;;view:sheet-edited-footer;;press:Escape;;wait:500;;view:bar-one;;scroll:table:Rows of the checklist and how each will be checked;;view:bar-over-table" },
+  { "scene": "analyzed", "tag": "va-gap", "do": "click:button:Open row 3;;wait:500;;fill:Words on it, row 3=;;wait:200;;view:sheet-gap;;scroll:combobox:Must it stop while the mouse is over it?, row 3;;view:sheet-gap-footer;;press:Escape;;wait:500;;view:bar-gap;;scroll:table:Rows of the checklist and how each will be checked;;select:How row 4 is checked=manual;;wait:300;;view:bar-gap-two" },
+  { "scene": "analyzed-looking", "tag": "va", "do": "view:top;;scroll:table:Rows of the checklist and how each will be checked;;view:table;;select:How row 1 is checked=manual;;wait:300;;view:bar-looking;;click:button:Open row 1;;wait:500;;view:sheet-looking" },
+  { "scene": "resolved-author", "tag": "va", "do": "view:top;;scroll:table:Rows of the checklist and how each will be checked;;view:table;;click:button:Open row 3;;wait:500;;view:sheet-found;;scrollid:matched-mobile;;view:sheet-found-mobile;;press:Escape;;wait:400;;click:button:Open row 7;;wait:500;;view:sheet-row7" },
+  { "scene": "approved", "tag": "va", "do": "view:top;;scrollid:plan-lock;;view:lock" },
+  { "scene": "resolved-approver", "tag": "va", "do": "view:top;;scrollid:plan-lock;;view:lock" }
+]

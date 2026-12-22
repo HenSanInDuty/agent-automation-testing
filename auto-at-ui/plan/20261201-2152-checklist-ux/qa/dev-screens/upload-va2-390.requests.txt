@@ -1,0 +1,20 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+GET /api/v1/test-generations/projects/00000000-0000-4000-8000-0000000000a1/policy
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+POST /api/v1/checklists/uploads
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+WIDTH before document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+COVER The sheet needs two result columns box(left,top,right,bottom)=41,505,349,569 | top-left=seen | top-right=seen | middle=seen | bottom-left=under div[dialog-footer].flex.flex-col-reverse.sm:flex-row | bottom-right=under div[dialog-footer].flex.flex-col-reverse.sm:flex-row
+WIDTH end document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+COVER We open https box(left,top,right,bottom)=41,556,349,668 | top-left=seen | top-right=seen | middle=seen | bottom-left=under div[dialog-footer].flex.flex-col-reverse.sm:flex-row | bottom-right=under div[dialog-footer].flex.flex-col-reverse.sm:flex-row
+COVER button:Create and plan with Claude box(left,top,right,bottom)=41,681,349,717 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+CSS-INJECTED [data-slot=dialog-footer]{bottom:-1.5rem !important}  (every picture and line after this shows a TRIED FIX, not the product)
+WIDTH end-tried-fix document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+COVER We open https box(left,top,right,bottom)=41,556,349,668 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH mid-tried-fix document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101

@@ -23,6 +23,8 @@ import { SessionStateBadge } from "./components/vision-task-assessment";
 import { validTaskAssessment } from "./components/vision-task-assessment-model";
 import { AgentTaskDraftPanel } from "./components/agent-task-draft-panel";
 import { VisionProgressTimeline } from "./components/vision-progress-timeline";
+import { visionFailureLine } from "./components/vision-progress-timeline-model";
+import { idleRefreshGate, nextRefresh, type RefreshGate } from "./components/vision-operation-model";
 import { VisionTrajectory } from "./components/vision-trajectory";
 import { orderedReplayFrames, replayMarkerPosition } from "./components/vision-replay-model";
 import { ControlPlaneError, deleteVisualReplayFrame, deleteVisualReplayFrames, getVisionDebugEvidence, getVisionPolicy, getVisualExploration, getVisualReplayFrameBlob, getVisualTrajectory, getVisionResult, listVisionDebugEvidence, listVisualActions, listVisualExplorations, listVisualReplayFrames, setVisionPolicy, submitVisualExploration } from "./generation-api";
@@ -81,7 +83,16 @@ export function VisionDashboard({ apiUrl, projectPolicy, onProjectChange }: { ap
   const [newOpen, setNewOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const settingsRef = useRef<HTMLDetailsElement>(null);
+  const projectSettingsRef = useRef<HTMLDetailsElement>(null);
   const historyRef = useRef<HTMLDetailsElement>(null);
+  const requestedSettings = searchParams.get("settings");
+  // A link such as /agent?settings=vision opens and shows that settings block (the checklist page links here).
+  useEffect(() => {
+    const target = requestedSettings === "vision" ? settingsRef.current : requestedSettings === "project" ? projectSettingsRef.current : null;
+    if (!target) return;
+    target.open = true;
+    target.scrollIntoView({ block: "nearest" });
+  }, [requestedSettings]);
   const contextRef = useRef("");
   const refreshing = useRef<string | null>(null);
   contextRef.current = [apiUrl, projectId, selected?.id].join("|");
@@ -129,11 +140,27 @@ export function VisionDashboard({ apiUrl, projectPolicy, onProjectChange }: { ap
     }).catch((error) => { if (!disposed) setNotice(message(error)); });
     return () => { disposed = true; };
   }, [apiUrl, projectId]);
-  function refreshSelected(sessionId: string) {
+  // Progress events arrive in bursts: at most one refresh per second, and the last event always gets one after it.
+  const inflight = useRef<Promise<void> | null>(null);
+  const gate = useRef<RefreshGate>(idleRefreshGate);
+  const gateTimer = useRef<number | undefined>(undefined);
+  const selectedIdRef = useRef<string | undefined>(undefined);
+  selectedIdRef.current = selected?.id;
+  useEffect(() => () => window.clearTimeout(gateTimer.current), []);
+  function requestRefresh(event: "request" | "finished" | "timer" = "request") {
+    if (event === "timer") gateTimer.current = undefined;
+    const step = nextRefresh(gate.current, event, Date.now());
+    gate.current = step.gate;
+    if (step.wait !== null && gateTimer.current === undefined) gateTimer.current = window.setTimeout(() => requestRefresh("timer"), step.wait);
+    if (!step.run) return;
+    // A refresh already running started before this event, so wait for it and then fetch again.
+    void (inflight.current ?? Promise.resolve()).then(() => { const id = selectedIdRef.current; return id ? refreshSelected(id) : undefined; }).finally(() => requestRefresh("finished"));
+  }
+  function refreshSelected(sessionId: string): Promise<void> {
     const expectedContext = contextRef.current;
-    if (refreshing.current === expectedContext) return;
+    if (refreshing.current === expectedContext) return inflight.current ?? Promise.resolve();
     refreshing.current = expectedContext;
-    void Promise.allSettled([getVisualExploration(apiUrl, sessionId), listVisualActions(apiUrl, sessionId), getVisualTrajectory(apiUrl, sessionId), getVisionResult(apiUrl, sessionId)])
+    const done = Promise.allSettled([getVisualExploration(apiUrl, sessionId), listVisualActions(apiUrl, sessionId), getVisualTrajectory(apiUrl, sessionId), getVisionResult(apiUrl, sessionId)])
       .then(([sessionResult, nextActions, nextTrajectory, result]) => {
         if (contextRef.current !== expectedContext) return;
         if (sessionResult.status !== "fulfilled") { setNotice(message(sessionResult.reason)); return; }
@@ -149,6 +176,8 @@ export function VisionDashboard({ apiUrl, projectPolicy, onProjectChange }: { ap
         if (nextTrajectory.status === "fulfilled") setTrajectory(nextTrajectory.value);
         if (result.status === "fulfilled") setDraftId(result.value.links.draft.id);
       }).finally(() => { if (refreshing.current === expectedContext) refreshing.current = null; });
+    inflight.current = done;
+    return done;
   }
   useEffect(() => {
     if (!selected) { setActions([]); setTrajectory(null); setDraftId(null); return; }
@@ -272,21 +301,21 @@ export function VisionDashboard({ apiUrl, projectPolicy, onProjectChange }: { ap
     </Section>
     {notice && <Notice tone={noticeTone} role="alert">{notice}</Notice>}
     {selected && selected.state === "completed" && validTaskAssessment(selected.task_assessment) && <AgentTaskDraftPanel key={`${apiUrl}:${selected.id}`} apiUrl={apiUrl} sessionId={selected.id} />}
-    {selected && <VisionSessionDetail key={`${apiUrl}:${projectId}:${selected.id}`} apiUrl={apiUrl} session={selected} canDelete={canDeleteReplay} onActivity={() => refreshSelected(selected.id)} />}
+    {selected && <VisionSessionDetail key={`${apiUrl}:${projectId}:${selected.id}`} apiUrl={apiUrl} session={selected} canDelete={canDeleteReplay} onActivity={() => requestRefresh()} />}
     {selected && selected.trace_version !== "v4" && trajectory && <Section aria-label="Exploration evidence"><VisionTrajectory apiUrl={apiUrl} sessionId={selected.id} trajectory={trajectory} frames={frames} selectedFrame={selectedFrame} onSelectFrame={setSelectedFrame} /></Section>}
     {(!enabled || dirty || settingsError) && <Notice tone="info" role="status" className="flex flex-wrap items-center justify-between gap-3 text-muted-foreground">
       <span>{dirty ? "Save or discard your settings changes before starting a session." : settingsError ? "Vision settings could not be loaded." : "Starting a session requires an available provider, enabled Vision settings and its required transfer consent."}</span>
       <Button type="button" variant="outline" size="sm" onClick={() => { if (settingsRef.current) { settingsRef.current.open = true; settingsRef.current.scrollIntoView({ block: "nearest" }); } }}>Open settings</Button>
     </Notice>}
     <Disclosure ref={settingsRef} title="Vision settings">{visionSettings}</Disclosure>
-    <Disclosure title="Project settings" bodyClassName="p-0">{projectPolicy}</Disclosure>
+    <Disclosure ref={projectSettingsRef} title="Project settings" bodyClassName="p-0">{projectPolicy}</Disclosure>
     <Disclosure ref={historyRef} open={historyOpen} onToggle={(event) => setHistoryOpen(event.currentTarget.open)} title="Session history">
       <section aria-label="Visual exploration sessions" className="grid gap-3"><h2 className="text-sm font-semibold">Visual exploration sessions</h2>{sessions.length ? <ul className="grid gap-2">{sessions.map((session, index) => <li key={session.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2", session.id === selected?.id && "border-primary/40 bg-accent/50")}><Button type="button" variant="outline" size="sm" onClick={() => showHistory(session)}>View</Button> <span className="text-sm font-medium">Exploration {sessions.length - index}</span> <SessionStateBadge state={session.state} assessment={session.task_assessment} /> <Disclosure variant="plain" title="Session ID" className="ml-auto"><Code>{session.id}</Code></Disclosure></li>)}</ul> : <EmptyState title="No visual explorations">Start one only after confirming the privacy disclosure above.</EmptyState>}</section>
     </Disclosure>
     {selected && selected.trace_version !== "v4" && <Section aria-label="Selected visual exploration" title="Advisory session" actions={<StatusBadge status={selected.state} />} contentClassName="grid gap-5">
       <ItemList className="text-muted-foreground"><li>Correlation: <Code>{selected.correlation_id}</Code></li><li>Bounded to {selected.max_hops} hops, {selected.max_states} states, and {selected.max_session_seconds} seconds.</li><li>Stop condition: state/depth limit, time limit, policy guard, provider failure, or model stop.</li>{selected.safe_failure_reason && <li>Safe failure: {selected.safe_failure_reason}</li>}</ItemList>
       {active && <LoadingState title="Visual exploration is in progress" />}
-      <VisionProgressTimeline apiUrl={apiUrl} sessionId={selected.id} live={active} onActivity={() => refreshSelected(selected.id)} />
+      <VisionProgressTimeline apiUrl={apiUrl} sessionId={selected.id} live={active} failureReason={visionFailureLine(selected.state, selected.safe_failure_reason)} onActivity={() => requestRefresh()} />
       <h3 className="text-sm font-semibold">Visual replay</h3>
       <Hint>Frames may contain target-page data. They are private evidence retained until an authorized deletion, visible only to project readers, and never change a deterministic verdict.</Hint>
       {frames.length ? <>

@@ -184,9 +184,14 @@ def test_p11_c1_order_and_every_kind_in_a_long_mixed_trace():
         at = source.index(marker, at + 1)
 
 
-def test_p11_c1_trace_with_zero_steps_never_reaches_the_renderer():
-    with pytest.raises(ValidationError):
-        trace_of([])
+def test_p11_c1_trace_with_zero_steps_is_allowed_by_the_contract_but_renders_only_with_an_assertion():
+    # The contract accepts a session where no action ran; the renderer then refuses unless a page
+    # text is asserted, so a test that checks nothing is never drafted.
+    assert trace_of([]).steps == ()
+    assert refusal(trace_of([])).code == "nothing_to_test"
+    assert refusal(trace_of([], [("status", "process done")])).code == "nothing_to_test"
+    source = render_agent_task_source(trace_of([], [("status", "Saved")])).playwright_test_source
+    assert source.count("expect(") == 1 and 'getByText("Saved")' in source
 
 
 # ----------------------------------------------------------------------------- criterion 2
@@ -328,12 +333,24 @@ def test_p11_c3_node_reads_back_exactly_the_values_and_texts():
     trace = trace_of(steps, [("alert", t) for t in texts])
     source = render_agent_task_source(trace, values).playwright_test_source
     fills = re.findall(r"\.fill\((\".*\")\);", source)
-    gets = re.findall(r"getByText\((\".*?\")\)\.first", source)
+    # one word: `getByText("text")`; several: `getByText(new RegExp("pattern", "i"))`
+    gets = re.findall(r"getByText\((?:new RegExp\((\".*?\"), \"i\"\)|(\".*?\"))\)\.first", source)
+    wanted = list(dict.fromkeys(texts))  # observed order, repeats collapse
+    assert len(gets) == len(wanted)
+    # Evaluate each argument exactly as the page matcher receives it; a RegExp is also run against
+    # the original text, so the pattern is proven to correspond to it.
+    entries = ",".join(
+        f'{{k:"r",x:new RegExp({pattern},"i")}}' if pattern else f'{{k:"s",v:{plain}}}'
+        for pattern, plain in gets
+    )
     scratch = tempfile.TemporaryDirectory()
     script = Path(scratch.name) / "read.mjs"
     script.write_text(
-        "const f=[" + ",".join(fills) + "];const g=[" + ",".join(gets) + "];"
-        "console.log(JSON.stringify({f,g}));",
+        "const f=[" + ",".join(fills) + "];const g=[" + entries + "];"
+        f"const t={json.dumps(wanted, ensure_ascii=True)};"
+        "const h=g.map((e,n)=>e.k==='s'?{k:'s',v:e.v}"
+        ":{k:'r',flags:e.x.flags,ok:e.x.test(t[n])});"
+        "console.log(JSON.stringify({f,h}));",
         encoding="utf-8",
     )
     done = subprocess.run(
@@ -343,7 +360,45 @@ def test_p11_c3_node_reads_back_exactly_the_values_and_texts():
     scratch.cleanup()
     back = json.loads(done.stdout)
     assert back["f"] == values
-    assert len(back["g"]) == len({*texts})  # duplicates collapse
+    assert len(back["h"]) == len({*texts})  # duplicates collapse
+    kinds = set()
+    for entry, text in zip(back["h"], wanted, strict=True):
+        if entry["k"] == "s":
+            assert len(js_words(text)) < 2 and entry["v"] == text
+        else:
+            assert len(js_words(text)) >= 2 and entry["flags"] == "i", repr(text)
+            assert entry["ok"], repr(text)
+        kinds.add(entry["k"])
+    assert kinds == {"s", "r"}  # both forms were exercised
+
+
+# Words are split on what JavaScript's `\s` matches, written out here independently of the renderer.
+# Python's str.split() also treats U+001C..U+001F and U+0085 as whitespace; `\s` does not.
+JS_SPACE = re.compile("[\t\n\x0b\x0c\r \xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
+
+
+def js_words(text):
+    return [word for word in JS_SPACE.split(text) if word]
+
+
+@pytest.mark.skipif(NODE is None, reason="node missing")
+@pytest.mark.parametrize("text", ["a\x1cb c", "a\x85b c", "a\x1fb\ufeffc"], ids=repr)
+def test_p11_c3_python_only_whitespace_stays_inside_a_word_so_js_still_matches(text):
+    """U+001C..U+001F and U+0085 split a word for `str.split()` but are not JS `\\s`: they must
+    stay in the pattern as themselves, or the RegExp could never match the page text."""
+    source = render_agent_task_source(
+        trace_of([clicked(1, "Go")], [("status", text)])
+    ).playwright_test_source
+    pattern = re.search(r'new RegExp\((".*?"), "i"\)', source).group(1)
+    done = subprocess.run(
+        [NODE, "-e", f"console.log(new RegExp({pattern}, 'i').test({json.dumps(text)}))"],
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    assert done.stdout.strip() == "true"
+    one_word = "a\x1cb"
+    assert f"getByText({literal(one_word)}).first()" in render_agent_task_source(
+        trace_of([clicked(1, "Go")], [("status", one_word)])
+    ).playwright_test_source
 
 
 @pytest.mark.skipif(NODE is None, reason="node missing")
@@ -367,6 +422,7 @@ def test_p11_c3_whole_rendered_file_parses():
 
 def test_p11_c3_candidate_with_every_hostile_text_is_one_line_literal():
     rendered = 0
+    forms = set()
     for text in ACCEPTED[:-1]:
         try:
             trace = trace_of([clicked(1, "Go")], [("status", text)])
@@ -374,9 +430,27 @@ def test_p11_c3_candidate_with_every_hostile_text_is_one_line_literal():
             continue  # the assessment contract itself refuses this text (lone surrogate, control chars)
         rendered += 1
         source = render_agent_task_source(trace).playwright_test_source
-        assert f"getByText({literal(text)}).first()" in source
-        assert source.isascii()
+        (line,) = [row for row in source.splitlines() if "getByText" in row]
+        assert source.isascii() and "\n" not in line and "\r" not in line
+        if len(js_words(text)) < 2:
+            # one word: the plain JSON string, as before
+            assert line == f"  await expect(active.getByText({literal(text)}).first()).toBeVisible();"
+            forms.add("string")
+        else:
+            # several words: one RegExp whose pattern is a printable-ASCII JSON string
+            found = re.fullmatch(
+                r'  await expect\(active\.getByText\(new RegExp\(("[\x20-\x7e]*"), "i"\)\)\.first\(\)\)\.toBeVisible\(\);',
+                line,
+            )
+            assert found, line
+            pattern = json.loads(found.group(1))
+            # Python's `re` reads the pattern's `\s` with its own whitespace set, so the JS one is
+            # put in its place (node runs the pattern itself in the read-back test above).
+            as_js = pattern.replace("\\s*", f"(?:{JS_SPACE.pattern[:-1]})*")
+            assert re.search(as_js, text, re.IGNORECASE), (pattern, text)
+            forms.add("regexp")
     assert rendered >= 8
+    assert forms == {"string", "regexp"}
 
 
 def test_p11_c3_assertion_placement_is_after_last_step_and_before_close():
@@ -421,6 +495,8 @@ LINE_GRAMMAR = [
     r"^  await active\.mouse\.wheel\(0, -?\d+\);$",
     r"^  await active\.waitForTimeout\(\d+\);$",
     r'^  await expect\(active\.getByText\(".*"(, \{ exact: true \}\)\.or\(active\.getByLabel\(".*", \{ exact: true \}\))?\)\.first\(\)\)\.toBeVisible\(\);$',
+    # page text of several words: a RegExp whose one argument is a printable-ASCII JSON string
+    r'^  await expect\(active\.getByText\(new RegExp\("[\x20-\x7e]*", "i"\)\)\.first\(\)\)\.toBeVisible\(\);$',
     r"^\}\);$",
 ]
 
@@ -775,7 +851,8 @@ def test_p11_misc_title_and_notes_are_fixed_vocabulary():
 def test_p11_misc_page_text_with_the_role_text_of_a_password_is_just_text():
     """Q4: only locators are policed; observed page text containing `Password` is an assertion."""
     trace = trace_of([clicked(1, "Go")], [("status", "Password changed")])
-    assert "Password changed" in render_agent_task_source(trace).playwright_test_source
+    source = render_agent_task_source(trace).playwright_test_source
+    assert 'getByText(new RegExp("Password\\\\s*changed", "i"))' in source
 
 
 def test_p11_misc_default_url_constant_is_a_plain_http_origin():

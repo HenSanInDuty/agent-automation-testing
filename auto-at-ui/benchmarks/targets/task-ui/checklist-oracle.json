@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "description": "Expected results of the checklist-upload plan on /checklist (correct) and /checklist-broken (intentional defects). `plan` is a RowPlan; `area` groups rows into batches; `defect` is the intentional defect of /checklist-broken that this row exposes (null when the row has none). `control` marks a row whose target is meant to be ambiguous or absent, so it is `error` on both pages. Statuses: pass | fail | error | na (hover on mobile). Do not edit the pages without editing this file.",
+  "pages": {
+    "correct": "/checklist",
+    "broken": "/checklist-broken"
+  },
+  "rows": [
+    {
+      "id": "logo-visible",
+      "area": "Header",
+      "plan": {"row_no": 1, "row_class": "check", "confidence": 0.9, "check_kind": "viewport_visible", "target": {"alt": "Logo Cửa hàng"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "logo-cursor",
+      "area": "Header",
+      "plan": {"row_no": 2, "row_class": "check", "confidence": 0.9, "check_kind": "cursor_on_hover", "target": {"role": "link", "name": "Logo Cửa hàng"}, "params": {"cursor": "pointer"}},
+      "defect": "the logo link has cursor: default",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "na"},
+        "broken": {"desktop": "fail", "mobile": "na"}
+      }
+    },
+    {
+      "id": "menu-products",
+      "area": "Header",
+      "plan": {"row_no": 3, "row_class": "check", "confidence": 0.9, "check_kind": "text_present", "target": {"role": "link", "name": "Sản phẩm"}, "params": {"text": "Sản phẩm"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "menu-promotions",
+      "area": "Header",
+      "plan": {"row_no": 4, "row_class": "check", "confidence": 0.9, "check_kind": "text_present", "target": {"role": "link", "name": "Khuyến mãi"}, "params": {"text": "Khuyến mãi"}},
+      "defect": "the menu item Khuyến mãi is missing (the target is not found: error, not fail)",
+      "resolve": {"count": 1, "broken_count": 0},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "error", "mobile": "error"}
+      }
+    },
+    {
+      "id": "menu-hover-style",
+      "area": "Header",
+      "plan": {"row_no": 5, "row_class": "check", "confidence": 0.9, "check_kind": "style_on_hover", "target": {"role": "link", "name": "Sản phẩm"}, "params": {"property": "color"}},
+      "defect": "the menu links have no hover style",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "na"},
+        "broken": {"desktop": "fail", "mobile": "na"}
+      }
+    },
+    {
+      "id": "download-ios-href",
+      "area": "Tải ứng dụng",
+      "plan": {"row_no": 6, "row_class": "check", "confidence": 0.9, "check_kind": "attribute_literal", "target": {"literal_id": "btn-ios"}, "params": {"attribute": "href", "value": "https://apps.apple.com/vn/app/example/id0000000"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "download-android-href",
+      "area": "Tải ứng dụng",
+      "plan": {"row_no": 7, "row_class": "check", "confidence": 0.9, "check_kind": "attribute_literal", "target": {"literal_id": "btn-android"}, "params": {"attribute": "href", "value": "https://play.google.com/store/apps/details?id=example"}},
+      "defect": "the Google Play button has the wrong id (btn-andriod): a missing literal id is a real fail",
+      "resolve": {"count": 1, "broken_count": 0},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "download-ios-blank",
+      "area": "Tải ứng dụng",
+      "plan": {"row_no": 8, "row_class": "check", "confidence": 0.9, "check_kind": "link_target_blank", "target": {"role": "link", "name": "Tải trên App Store"}, "params": {"href_contains": "apps.apple.com"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "fanpage-blank",
+      "area": "Chân trang",
+      "plan": {"row_no": 9, "row_class": "check", "confidence": 0.9, "check_kind": "link_target_blank", "target": {"role": "link", "name": "Fanpage"}, "params": {"href_contains": "facebook.com"}},
+      "defect": "the Fanpage link has no target=\"_blank\"",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "late-banner",
+      "area": "Chân trang",
+      "plan": {"row_no": 10, "row_class": "check", "confidence": 0.9, "check_kind": "text_present", "target": {"role": "button", "name": "Ưu đãi hôm nay"}, "params": {"text": "Ưu đãi hôm nay"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "two-matches",
+      "area": "Chân trang",
+      "control": true,
+      "plan": {"row_no": 11, "row_class": "check", "confidence": 0.9, "check_kind": "viewport_visible", "target": {"role": "link", "name": "Xem thêm"}},
+      "defect": "control row: two links share the role and name (matches 2: error, never pass)",
+      "resolve": {"count": 2},
+      "expected": {
+        "correct": {"desktop": "error", "mobile": "error"},
+        "broken": {"desktop": "error", "mobile": "error"}
+      }
+    },
+    {
+      "id": "absent-element",
+      "area": "Chân trang",
+      "control": true,
+      "plan": {"row_no": 12, "row_class": "check", "confidence": 0.9, "check_kind": "viewport_visible", "target": {"text": "Phần tử không tồn tại"}},
+      "defect": "control row: no such element on either page (matches 0: error, never fail)",
+      "resolve": {"count": 0},
+      "expected": {
+        "correct": {"desktop": "error", "mobile": "error"},
+        "broken": {"desktop": "error", "mobile": "error"}
+      }
+    },
+    {
+      "id": "seo-description",
+      "area": "SEO",
+      "plan": {"row_no": 13, "row_class": "check", "confidence": 0.9, "check_kind": "seo_meta", "params": {"meta": "description", "value": "Trang mẫu để kiểm checklist"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "seo-title",
+      "area": "SEO",
+      "plan": {"row_no": 14, "row_class": "check", "confidence": 0.9, "check_kind": "seo_meta", "params": {"meta": "title", "value": "Checklist - Cửa hàng mẫu"}},
+      "defect": "the page title is Checklist lỗi - Cửa hàng mẫu",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "url-slug",
+      "area": "SEO",
+      "plan": {"row_no": 15, "row_class": "check", "confidence": 0.9, "check_kind": "url_slug", "params": {"slug": "/checklist"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "promo-carousel",
+      "area": "Banner",
+      "plan": {"row_no": 16, "row_class": "check", "confidence": 0.9, "check_kind": "carousel_autoplay", "target": {"role": "region", "name": "Banner khuyến mãi"}, "params": {"interval_ms": 3000, "pause_on_hover": true}},
+      "defect": "the carousel never starts its timer: the slide stays put",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "items-empty",
+      "area": "Danh sách",
+      "plan": {"row_no": 17, "row_class": "check", "confidence": 0.9, "check_kind": "network_state", "params": {"url_pattern": "**/api/checklist/items", "state": "empty", "expect_text": "Chưa có sản phẩm"}},
+      "defect": "an empty list shows no message",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "items-error",
+      "area": "Danh sách",
+      "plan": {"row_no": 18, "row_class": "check", "confidence": 0.9, "check_kind": "network_state", "params": {"url_pattern": "**/api/checklist/items", "state": "error", "expect_text": "Không tải được danh sách"}},
+      "defect": "a failed request shows no message",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "items-loading",
+      "area": "Danh sách",
+      "plan": {"row_no": 19, "row_class": "check", "confidence": 0.9, "check_kind": "network_state", "params": {"url_pattern": "**/api/checklist/items", "state": "loading", "expect_text": "Đang tải danh sách"}},
+      "defect": "no loading text while the request is pending",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "fail", "mobile": "fail"}
+      }
+    },
+    {
+      "id": "items-unmatched",
+      "area": "Danh sách",
+      "control": true,
+      "plan": {"row_no": 20, "row_class": "check", "confidence": 0.9, "check_kind": "network_state", "params": {"url_pattern": "**/api/khong-co", "state": "empty", "expect_text": "Chưa có sản phẩm"}},
+      "defect": "control row: the pattern matches no request (error, never pass or fail)",
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "error", "mobile": "error"},
+        "broken": {"desktop": "error", "mobile": "error"}
+      }
+    }
+  ]
+}

@@ -24,7 +24,7 @@ See [architecture.md](docs/architecture.md) and [ADR-001](docs/adr/001-platform-
 | Cache / queue support | Redis 7 | Cache, coordination, and future background-job support. |
 | Artifact storage | RustFS (S3-compatible) | Stores screenshots, videos, reports, and other execution artifacts in the `auto-at-artifacts` bucket. |
 | Containers | Docker Compose | Runs the control plane and local backing services together. |
-| Workflow engine | Temporal | Local self-hosted development backend for durable run dispatch; production deployment remains undecided. |
+| Run dispatch | PostgreSQL claim/lease queue (`outbox_events`), `job-worker` | Sends each run to the Playwright worker with retry, deadline and recovery after a worker crash; no separate workflow engine (ADR-053). |
 
 ## Local development
 
@@ -54,10 +54,13 @@ and the RustFS console at `http://localhost:9001`. The control plane creates the
 `auto-at-artifacts` bucket before starting the control plane. Copy `.env.example` to
 `.env` to override local credentials, ports, or the Ollama endpoint.
 
-Docker Compose also starts a local Temporal Server and UI at `http://localhost:8080`.
-Temporal is behind a dedicated workflow adapter; production may use Temporal Cloud,
-self-hosted Temporal, or another implementation without changing the HTTP or runner
-contracts.
+Docker Compose also starts `job-worker`, which sends queued runs to the Playwright worker, publishes the
+other outbox events and runs the retention sweeps. The queue lives in PostgreSQL (table `outbox_events`,
+ADR-053); there is no separate workflow server or UI. To see where a run is:
+`docker compose exec -T postgres psql -U auto_at -d auto_at -c "SELECT attempts, claimed_by, lease_expires_at, next_attempt_at, last_error FROM outbox_events WHERE event_type = 'test.run.requested.v1' AND published_at IS NULL"`
+(a finished run has `published_at` set). A run the system could not dispatch ends `errored`, with its reason
+code (`runner_unavailable`, `dispatch_rejected` or `dispatch_deadline_exceeded`) on the run's
+`dispatch/errored` activity event.
 
 ## Rebuild and restart the local application
 
@@ -65,7 +68,7 @@ From this directory, with Docker Desktop running Linux containers:
 
 ```powershell
 docker compose config --quiet
-docker compose build control-plane temporal-worker playwright-worker dashboard benchmark-target
+docker compose build control-plane job-worker playwright-worker dashboard benchmark-target
 docker compose up -d --wait --wait-timeout 180
 docker compose ps
 curl.exe --noproxy "*" --fail http://127.0.0.1:7000/healthz
@@ -140,7 +143,7 @@ On the destination machine, first clone the same repository revision and run
 the Compose file, then restore it while the application services are stopped:
 
 ```bash
-docker compose stop control-plane dashboard temporal-worker
+docker compose stop control-plane dashboard job-worker
 
 docker run --rm \
   -v auto-at-ui_postgres-data:/target \
@@ -157,8 +160,8 @@ docker compose exec -T control-plane uv run --no-sync alembic upgrade head
 ```
 
 These two volumes are needed for the dashboard's run history and linked artifacts.
-Export the Temporal or Redis volumes separately only when their own operational
-history must also be retained.
+Export the Redis volume separately only when its own operational history must also be
+retained (run dispatch state is in PostgreSQL, which is already in the backup).
 
 ## Create a demo admin account
 
@@ -293,14 +296,77 @@ for the test verdict.
 6. Send `Get approved generated run` until the deterministic status is
    terminal, then send `List approved generated run evidence`. The artifacts
    contain the runner evidence (for example trace, screenshot, video, console,
-   and network output) needed to inspect a failure. The same flow is available
+   and network output) needed to inspect a failure. A passing run keeps its
+   screenshot and no video; the verification run of an approved draft also keeps
+   its trace (ADR-051). The same flow is available
    in the dashboard, which polls only `queued` and `generating` requests.
 
 For live local diagnostics, follow the generation worker log:
 
 ```bash
-docker compose logs -f temporal-worker
+docker compose logs -f job-worker
 ```
+
+Project logs go to ClickHouse (table `logs.app_logs`, kept 30 days; ADR-052). A Vision session shows its own
+lines in the **Log** tab of its page in the dashboard. `fluent-bit` tails the engine's container log files; they
+are in another place and format on
+Kiri, so there set `CONTAINER_LOG_DIR`, `CONTAINER_LOG_GLOB` and `CONTAINER_LOG_PARSER` in
+`.env` (values in `.env.example`; find the directory with
+`docker inspect <container> -f '{{.LogPath}}'`). After changing them, remove the
+`fluent-bit-buffer` volume and recreate `fluent-bit`. To check by hand, send a request with your own
+`X-Correlation-Id` and query it in ClickHouse:
+`docker compose exec -T clickhouse clickhouse-client -q "SELECT ts, service, event, message FROM logs.app_logs WHERE correlation_id = '<id>' ORDER BY ts"`.
+The same query on `session_id` finds a Vision session in every service (control-plane
+`path`, job-worker `vision.session.started` / `vision.session.finished`, playwright-worker
+`session_id`). If ClickHouse is down, `docker logs <container>` still has every line.
+
+What the container logs hold (ADR-051): one `api.request.completed` line per API request, with
+`method`, `route` (the path pattern), `path` (the real path), `status_code`, `duration_ms` and
+`correlation_id`; `GET /healthz` is not logged unless it fails. For a streaming endpoint
+`duration_ms` is the time until the response headers. Errors carry `error_type`, never the
+exception text. Quiet is normal: an idle control-plane writes almost nothing, and the job-worker writes
+one `artifact.retention.completed` line an hour. The old `uvicorn.access` and `httpx` info lines are gone.
+
+Run evidence follows the run: a passing run keeps the final screenshot but no trace and no
+video; a failing run keeps all three. Reading a Vision operation frame writes no audit row.
+
+## Run tests from a checklist
+
+A QA checklist (xlsx or csv, up to 5 MB and 500 rows by default) can be turned into
+a reviewed, executable plan. The flow is in the dashboard page `/checklists`; the
+API lives under `/api/v1/checklists` (ADR-049, `docs/graphs/checklist-upload.md`).
+
+1. **Upload.** `POST /checklists/uploads`, then create the checklist from the upload.
+   Macro, zip-bomb, `<!DOCTYPE>`, oversize and non-zip/csv files are rejected with a
+   fixed reason and nothing is stored.
+2. **Analyse.** `POST /checklists/{id}/analysis` classifies each row as `check`,
+   `agent` or `manual` with Claude. It needs an `Idempotency-Key` header and
+   `accept_text_transfer: true` in the body, and the tenant must already satisfy the
+   `claude_cli` consent: the Claude bridge enabled for that tenant, a Vision policy
+   with provider `claude_cli`, the DOM-transfer acceptance for `claude_cli`, and the
+   bridge online. Each missing condition returns its own code (for example
+   `bridge_disabled`, `dom_transfer_not_accepted`, `transfer_not_acknowledged`) and
+   no job is written. Only the page, area, item, content and label columns are sent.
+   Rows below the minimum confidence, or whose agent task would change data, stay
+   `manual`. A person can correct rows with `PUT /checklists/{id}/rows`.
+3. **Review.** `POST /checklists/{id}/resolve` runs a non-scoring resolve run, then
+   `POST /checklists/{id}/decision` approves or rejects the plan by `plan_hash`.
+   The reviewer must hold the decide permission. One person may approve their own
+   plan (decision D16); set `CHECKLIST_REQUIRE_SECOND_APPROVER=true` to require an
+   account different from the uploader, the creator, the requester of the analysis
+   and everyone who edited rows (`reviewer_is_author`). Editing a row or the target URL changes
+   `plan_hash` and requires resolve and approval again.
+4. **Run.** `POST /checklists/{id}/runs` is refused until the current plan is
+   approved. `check` rows run as generated Playwright specs; the worker is the only
+   authority for their verdict. `agent` rows are only suggestions from an agent
+   session and never replace a deterministic verdict. Read progress and per-row,
+   per-viewport results with `GET /checklists/{id}/results`.
+5. **Export.** `GET /checklists/{id}/export.xlsx` writes the results back as xlsx.
+
+Concurrency is bounded: the Playwright worker accepts `WORKER_MAX_CONCURRENT_RUNS`
+runs at once (default 2, a run waits 20 s then fails as `worker_busy`) and the
+job-worker sends at most `RUN_DISPATCH_MAX_CONCURRENT_RUNS` runs at once (default 2, see
+`.env.example`). Keep the two aligned with the worker's memory limit.
 
 ## Repository layout
 

@@ -1,0 +1,12 @@
+tests/test_vision_handoff.py | 6 passed in 0.10s | 4s
+tests/test_vision_handoff_repository.py | 1 failed, 4 passed, 3 warnings in 6.11s | 9s
+tests/test_vision_intent.py | 3 passed in 0.13s | 4s
+tests/test_vision_live_persistence.py | ................. | 45s
+tests/test_vision_locator_pipeline.py | 1 passed, 2 warnings in 24.33s | 29s
+tests/test_vision_migration_compatibility.py | 1 failed, 1 passed, 4 warnings in 5.70s | 10s
+tests/test_vision_model_batch.py | 37 passed in 1.08s | 4s
+tests/test_vision_operation_failure_stage.py | 5 passed in 0.09s | 4s
+tests/test_vision_operation_repository.py | 9 passed, 1 warning in 8.22s | 11s
+tests/test_vision_operation_transport.py | 21 passed in 2.65s | 6s
+tests/test_vision_origins.py | 8 passed in 0.10s | 3s
+tests/test_vision_page_batch.py | .... | 45s

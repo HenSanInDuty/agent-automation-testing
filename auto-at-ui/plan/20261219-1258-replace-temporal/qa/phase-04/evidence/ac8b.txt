@@ -1,0 +1,65 @@
+=== ac8b  host 2026-12-19T14:36:44Z  db now 2026-12-19 14:36:45.050673+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 22 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up 51 seconds
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up 32 seconds
+### a row claimed by 'dead' with a short lease is taken over after the lease ends
+ Container auto-at-ui-temporal-worker-1 Stopping 
+ Container auto-at-ui-temporal-worker-1 Stopped 
+run: f150433c-73c0-4655-848b-a128e10f0eca  seeded claimed_by='dead' lease_expires_at=2026-12-19 14:37:11.303821+00 (db now 2026-12-19 14:36:46.654436+00)
+
+--- outbox rows of f150433c-73c0-4655-848b-a128e10f0eca
+      event_type       | attempts | claimed_by |       lease_expires_at        | next_attempt_at | last_error | published_at |          created_at           
+-----------------------+----------+------------+-------------------------------+-----------------+------------+--------------+-------------------------------
+ test.run.requested.v1 |        1 | dead       | 2026-12-19 14:37:11.303821+00 |                 |            |              | 2026-12-19 14:36:45.904722+00
+(1 row)
+
+ Container auto-at-ui-temporal-worker-1 Starting 
+ Container auto-at-ui-temporal-worker-1 Started 
+INFO        right after the worker started: dead|true
+CHECK PASS  AC8b not taken while the lease is alive  [expected: dead|true | actual: dead|true]
+
+--- test_runs row of f150433c-73c0-4655-848b-a128e10f0eca
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-19 14:36:45.912451+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of f150433c-73c0-4655-848b-a128e10f0eca
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 14:36:45.921 | control_plane | run.created    | queued      | {}
+ 14:36:45.927 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 14:36:45.930 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 14:37:11.699 | workflow      | dispatch       | running     | {"attempt": 2}
+ 14:37:12.550 | workflow      | completed      | passed      | {}
+ 14:37:12.565 | reporting     | requested      | queued      | {}
+ 14:37:12.700 | reporting     | requested      | running     | {}
+ 14:37:13.238 | reporting     | unavailable    | unavailable | {}
+(8 rows)
+
+
+--- outbox rows of f150433c-73c0-4655-848b-a128e10f0eca
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        2 |            |                  |                 |            | 2026-12-19 14:37:12.570581+00 | 2026-12-19 14:36:45.904722+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-19 14:37:13.240096+00 | 2026-12-19 14:37:11.708093+00
+(2 rows)
+
+CHECK PASS  AC8b run finished passed  [expected: passed | actual: passed]
+CHECK PASS  AC8b outbox attempts = 2, no lease left, published  [expected: 2||true | actual: 2||true]
+CHECK PASS  AC8b taken only after the lease expired (published_at > lease end)  [expected: t | actual: t]
+CHECK PASS  AC8b one dispatch/running event, attempt 2  [expected: 1|2 | actual: 1|2]

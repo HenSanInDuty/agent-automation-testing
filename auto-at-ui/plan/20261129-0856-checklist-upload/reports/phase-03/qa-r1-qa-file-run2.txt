@@ -1,0 +1,17 @@
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:249: AssertionError: [202, 202, 202, 202]
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:265: AssertionError: assert 'parsed' == 'analyzing'
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:298: AssertionError: ('true', 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":..
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:298: AssertionError: ('yes', 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":"..
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:298: AssertionError: (1, 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":"clau..
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:298: AssertionError: ('1', 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":"cl..
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_checklist_phase3_qa.py:298: AssertionError: ('on', 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":"c..
+FAILED tests/test_checklist_phase3_qa.py::test_qa_concurrent_requests_queue_exactly_one_set_of_batches
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_checklist_lock_returns_the_row_as_locked_not_as_first_loaded
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_acknowledgement_must_be_the_boolean_true[true]
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_acknowledgement_must_be_the_boolean_true[yes]
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_acknowledgement_must_be_the_boolean_true[1_0]
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_acknowledgement_must_be_the_boolean_true[1_1]
+FAILED tests/test_checklist_phase3_qa.py::test_qa_the_acknowledgement_must_be_the_boolean_true[on]
+XFAIL tests/test_checklist_phase3_qa.py::test_qa_unaccented_mutating_tasks_are_refused[Bam nut Gui form lien he] - observation: the keyword list holds only accented forms, so an answer written without diacritics is not caught by t
+XFAIL tests/test_checklist_phase3_qa.py::test_qa_unaccented_mutating_tasks_are_refused[Dang nhap bang tai khoan] - observation: the keyword list holds only accented forms, so an answer written without diacritics is not caught by t
+7 failed, 39 passed, 2 xfailed, 2 warnings in 35.66s

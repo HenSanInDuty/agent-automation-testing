@@ -105,8 +105,16 @@ def configure_logging(settings: Settings, service: str | None = None) -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(getattr(logging, settings.log_level.upper(), logging.INFO))
-    for name in ("uvicorn", "uvicorn.access", "uvicorn.error", "fastapi"):
+    for name in ("uvicorn", "uvicorn.error", "fastapi"):
         configured = logging.getLogger(name)
         configured.handlers.clear()
         configured.propagate = True
+    # The request middleware writes one `api.request.completed` line per request; Uvicorn's own
+    # access line would only repeat it with less detail.
+    access = logging.getLogger("uvicorn.access")
+    access.handlers.clear()
+    access.propagate = False
+    # Per-call INFO lines of the HTTP client libraries are noise; warnings and errors still pass.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     root._auto_at_json_logging = True  # type: ignore[attr-defined]

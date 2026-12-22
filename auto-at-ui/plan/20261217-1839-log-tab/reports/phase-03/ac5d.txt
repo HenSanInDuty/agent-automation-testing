@@ -1,0 +1,3 @@
+AC 5d (phiên chính, 2026-12-18): ClickHouse dừng bằng docker stop.
+5 lần GET /api/v1/vision/explorations/{id}/logs: 503 {"detail":{"code":"log_store_unavailable"}} + Retry-After: 5; thời gian 2.073, 2.052, 2.059, 2.058, 2.058 giây (lớn nhất 2.07 s < 8 s).
+Trong lúc dừng: GET /healthz = 200; GET /api/v1/vision/explorations/{id} = 200. Trước khi dừng: logs = 200 trong 0.079 s.

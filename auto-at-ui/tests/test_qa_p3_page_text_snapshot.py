@@ -64,13 +64,19 @@ def items(*pairs):
     return tuple(CodexPageTextItem(kind=k, text=t) for k, t in pairs)
 
 
+# The last commit whose render_snapshot knows no page text: the parent of the phase 03 commit.
+ORACLE_COMMIT = "a9ad2c0"
+ORACLE_FILE = "auto-at-ui/apps/control-plane/application/vision_agent_loop.py"
+
+
 def head_oracle():
-    """render_snapshot exactly as committed at HEAD (before phase 03)."""
-    source = subprocess.run(
-        ["git", "show", "HEAD:auto-at-ui/apps/control-plane/application/vision_agent_loop.py"],
-        cwd=ROOT, capture_output=True, check=True, timeout=30,
-    ).stdout.decode("utf-8")
-    assert "page_text" not in source, "HEAD already has page text; the oracle is not the old code"
+    """render_snapshot exactly as it was before phase 03 (written when that code was HEAD)."""
+    shown = subprocess.run(["git", "show", f"{ORACLE_COMMIT}:{ORACLE_FILE}"],
+                           cwd=ROOT, capture_output=True, timeout=30)
+    if shown.returncode:
+        pytest.skip(f"commit {ORACLE_COMMIT} is not in this checkout (shallow or rewritten)")
+    source = shown.stdout.decode("utf-8")
+    assert "page_text" not in source, "the oracle commit has page text; it is not the old code"
     spec = importlib.util.spec_from_loader("vision_agent_loop_head", loader=None)
     module = importlib.util.module_from_spec(spec)
     sys.modules["vision_agent_loop_head"] = module
@@ -285,7 +291,7 @@ def test_q11_budget_tiny_but_flagged_text_keeps_label_and_withheld_note():
 # --------------------------------------------------------------------------- 3. prompt
 
 def test_q12_version_bumped_readme_row_matches_and_prompt_lives_only_in_prompts_dir():
-    assert PROMPT_VERSION == "agent-loop-v4" and PROMPT_VERSION != "agent-loop-v3"
+    assert PROMPT_VERSION == "agent-loop-v5" and PROMPT_VERSION != "agent-loop-v3"
     readme = (ROOT / "apps/control-plane/agents/prompts/README.md").read_text(encoding="utf-8")
     row = next(line for line in readme.splitlines() if line.startswith("| `agent_loop.py`"))
     assert f"`{PROMPT_VERSION}`" in row and "page text" in row and "v3" in row

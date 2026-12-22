@@ -1,0 +1,60 @@
+{"timestamp":"2026-11-29T07:56:45.133048+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"api.request.completed","message":"HTTP request completed.","correlation_id":"933a8530-6e87-46f5-b2fe-fc0b1b8576df","trace_id":"d13a328a142b4652a422bbe0bb5e6632","span_id":"498aaaddad344d6a","status_code":202}
+{"timestamp":"2026-11-29T07:56:45.134325+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"httpx","message":"HTTP Request: POST http://testserver/api/v1/checklists/6dee6ed6-7326-42c2-bdd0-69c24a1401ab/analysis \"HTTP/1.1 202 Accepted\""}
+------------------------------ Captured log call ------------------------------
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists/uploads "HTTP/1.1 201 Created"
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists "HTTP/1.1 201 Created"
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists/6dee6ed6-7326-42c2-bdd0-69c24a1401ab/analysis "HTTP/1.1 202 Accepted"
+__________ test_qa_the_acknowledgement_must_be_the_boolean_true[on] ___________
+
+world = namespace(factory=sessionmaker(class_='Session', bind=Engine(postgresql+psycopg://postgres:***@127.0.0.1:55793/vision_...ysis_routes.Ready object at 0x00000142A8C9D880>, client=<starlette.testclient.TestClient object at 0x00000142A91B7AD0>)
+flag = 'on'
+
+    @pytest.mark.parametrize("flag", ["true", "yes", 1, "1", "on"])
+    def test_qa_the_acknowledgement_must_be_the_boolean_true(world, flag):
+        checklist_id = make_checklist(world, rows=3)
+        response = world.client.post(
+            f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": flag},
+            headers={"Idempotency-Key": "k"})
+>       assert response.status_code in (400, 422), (flag, response.status_code, response.text)
+E       AssertionError: ('on', 202, '{"state":"running","checklist_state":"analyzing","failure_reason":null,"provider":"claude_cli","model":"c...,"failure_reason":null,"attempts":0,"input_tokens":0,"output_tokens":0,"classes":null}],"rows_total":3,"rows_done":0}')
+E       assert 202 in (400, 422)
+E        +  where 202 = <Response [202 Accepted]>.status_code
+
+tests\test_checklist_phase3_qa.py:285: AssertionError
+---------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-11-29T07:56:45.924282+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"api.request.completed","message":"HTTP request completed.","correlation_id":"7cdce020-f177-4665-85af-ae0629b1c8aa","trace_id":"5ae82457eb084849b998b35f926103ba","span_id":"170182bd3a8343f3","status_code":201}
+{"timestamp":"2026-11-29T07:56:45.924282+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"httpx","message":"HTTP Request: POST http://testserver/api/v1/checklists/uploads \"HTTP/1.1 201 Created\""}
+{"timestamp":"2026-11-29T07:56:46.000697+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"api.request.completed","message":"HTTP request completed.","correlation_id":"431cf484-1699-4f55-a2e5-a1c3cc70da1f","trace_id":"3250dda3bcdc4e1f9404dcdc4cb9dd10","span_id":"1e700553fa1542bb","status_code":201}
+{"timestamp":"2026-11-29T07:56:46.001731+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"httpx","message":"HTTP Request: POST http://testserver/api/v1/checklists \"HTTP/1.1 201 Created\""}
+{"timestamp":"2026-11-29T07:56:46.047264+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"api.request.completed","message":"HTTP request completed.","correlation_id":"8e70adf3-f49e-4b08-87d7-197ec474ec19","trace_id":"827920811ef44d6695ff0099730398a3","span_id":"f38eff0c44864c0a","status_code":202}
+{"timestamp":"2026-11-29T07:56:46.047264+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"httpx","message":"HTTP Request: POST http://testserver/api/v1/checklists/752b5ff5-79b0-439f-8362-a414a60580b3/analysis \"HTTP/1.1 202 Accepted\""}
+------------------------------ Captured log call ------------------------------
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists/uploads "HTTP/1.1 201 Created"
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists "HTTP/1.1 201 Created"
+INFO     main:logging.py:93 HTTP request completed.
+INFO     httpx:_client.py:1025 HTTP Request: POST http://testserver/api/v1/checklists/752b5ff5-79b0-439f-8362-a414a60580b3/analysis "HTTP/1.1 202 Accepted"
+_________________ test_qa_a_row_cannot_be_two_classes_at_once _________________
+
+    def test_qa_a_row_cannot_be_two_classes_at_once():
+>       with pytest.raises(ValidationError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+
+tests\test_checklist_phase3_qa.py:403: Failed
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+XFAIL tests/test_checklist_phase3_qa.py::test_qa_unaccented_mutating_tasks_are_refused[Bam nut Gui form lien he] - observation: the keyword list holds only accented forms, so an answer written without diacritics is not caught by the post-check (the prompt asks for read-only tasks)
+XFAIL tests/test_checklist_phase3_qa.py::test_qa_unaccented_mutating_tasks_are_refused[Dang nhap bang tai khoan] - observation: the keyword list holds only accented forms, so an answer written without diacritics is not caught by the post-check (the prompt asks for read-only tasks)
+10 failed, 35 passed, 2 xfailed, 2 warnings in 35.29s

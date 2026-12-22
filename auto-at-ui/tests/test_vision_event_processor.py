@@ -329,5 +329,7 @@ def test_capture_is_durably_stored_before_temporary_provider_delivery(
     assert len(sessions.actions) == 1
     assert [edge.status for edge in sessions.edges] == ["proposed", "terminal"]
     assert sessions.edges[-1].outcome_code == "hop_limit"
-    assert any(item.stage == "edge.proposed" for item in events.items)
+    removed = {"edge.proposed", "operation.prepared", "operation.executing", "locator.verified",
+               "state.restore_started"}
+    assert not any(getattr(item, "stage", None) in removed for item in events.items)
     assert any(item.stage == "edge.terminal" for item in events.items)

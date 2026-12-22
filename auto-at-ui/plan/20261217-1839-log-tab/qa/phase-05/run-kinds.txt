@@ -1,0 +1,17 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 6 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  ok 1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session running (4.4s)
+  ok 2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session completed (2.0s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session failed (1.9s)
+  ok 4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session expired (1.8s)
+  ok 5 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session not-v4 (3.2s)
+  ok 6 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:245:5 › [kinds] the link View session log opens Technical details on the Log tab (v4, running) (1.6s)
+
+  6 passed (25.9s)

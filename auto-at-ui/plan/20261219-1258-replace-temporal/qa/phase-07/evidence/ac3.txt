@@ -1,0 +1,98 @@
+=== ac3  host 2026-12-19T17:52:13Z  db now 2026-12-19 17:52:13.488678+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) Less than a second ago
+benchmark-target    running   Up About an hour
+claude-bridge       running   Up About an hour
+clickhouse          running   Up About an hour (healthy)
+control-plane       running   Up About a minute (healthy)
+dashboard           running   Up About an hour
+fluent-bit          running   Up About an hour
+job-worker          running   Up About a minute
+playwright-worker   running   Up About an hour
+postgres            running   Up 2 hours (healthy)
+redis               running   Up About an hour (healthy)
+rustfs              running   Up About an hour
+rustfs-init         exited    Exited (0) 1 second ago
+spool-init          exited    Exited (0) 1 second ago
+task-target         running   Up About an hour
+### cap 2 (default): 6 runs, each >= 5 s (checklist page, wait for the third carousel slide)
+INFO        job-worker RUN_DISPATCH_MAX_CONCURRENT_RUNS (empty = default 2): 
+burst ac3-cap2: 5eb93316-aab2-46ba-b90b-acb21a181e3a 2265c495-979a-4b45-8b2d-ae5fb7dabbb9 5ffc838f-ac7f-44c0-9dd9-e1a5a80ae5b9 2976b771-14b4-42b0-8661-ce207d40e431 1faf2552-1290-4d92-b59d-f0fef661d330 3604eb92-d5fd-40d5-8b36-c4d0142a1fb9
+
+--- cap2 per-run interval (first dispatch -> completed)
+                run_id                |   dispatch   |  completed   | secs 
+--------------------------------------+--------------+--------------+------
+ 5eb93316-aab2-46ba-b90b-acb21a181e3a | 17:52:14.944 | 17:52:24.162 |  9.2
+ 2265c495-979a-4b45-8b2d-ae5fb7dabbb9 | 17:52:14.947 | 17:52:24.101 |  9.2
+ 5ffc838f-ac7f-44c0-9dd9-e1a5a80ae5b9 | 17:52:24.146 | 17:52:32.477 |  8.3
+ 2976b771-14b4-42b0-8661-ce207d40e431 | 17:52:24.198 | 17:52:32.622 |  8.4
+ 1faf2552-1290-4d92-b59d-f0fef661d330 | 17:52:32.531 | 17:52:40.100 |  7.6
+ 3604eb92-d5fd-40d5-8b36-c4d0142a1fb9 | 17:52:32.666 | 17:52:40.431 |  7.8
+(6 rows)
+
+
+--- cap2 runs and outbox
+                  id                  | status | attempts | last_error | published 
+--------------------------------------+--------+----------+------------+-----------
+ 5eb93316-aab2-46ba-b90b-acb21a181e3a | passed |        1 |            | t
+ 2265c495-979a-4b45-8b2d-ae5fb7dabbb9 | passed |        1 |            | t
+ 5ffc838f-ac7f-44c0-9dd9-e1a5a80ae5b9 | passed |        1 |            | t
+ 2976b771-14b4-42b0-8661-ce207d40e431 | passed |        1 |            | t
+ 1faf2552-1290-4d92-b59d-f0fef661d330 | passed |        1 |            | t
+ 3604eb92-d5fd-40d5-8b36-c4d0142a1fb9 | passed |        1 |            | t
+(6 rows)
+
+INFO        cap2 peak of rows held (claimed, unpublished) sampled once a second: 2
+CHECK PASS  AC3 all 6 runs terminal  [expected: 6 | actual: 6]
+CHECK PASS  AC3 max_overlap == 2 exactly (cap 2)  [expected: 2 | actual: 2]
+CHECK PASS  AC3 every run lasted at least 5 s (dispatch -> completed)  [expected: t | actual: t]
+CHECK PASS  AC3 no retry happened (max attempts = 1)  [expected: 1 | actual: 1]
+CHECK PASS  AC3 held rows never above the cap (sampled peak <= 2)  [expected: t | actual: t]
+INFO        verdicts: passed,passed,passed,passed,passed,passed
+
+### control: cap 6 through a fifth compose file (override-cap6.yml), recreated only for this part
+time="2026-12-20T00:52:44+07:00" level=warning msg="volume \"auto-at-ui_execution-artifacts\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+ Container auto-at-ui-job-worker-1 Recreate 
+ Container auto-at-ui-job-worker-1 Recreated 
+ Container auto-at-ui-job-worker-1 Starting 
+ Container auto-at-ui-job-worker-1 Started 
+CHECK PASS  control: job-worker sees cap 6  [expected: 6 | actual: 6]
+burst ac3-cap6: 1360351e-cc09-47f9-b24b-880b95be5f9c 2b401d67-66e4-420a-bd0c-1cbefe45dcb7 168c0ca3-b4e1-47c7-b88a-c278c41e1dc7 37492a3b-a1b3-401a-9810-49ea80d79ce7 73307ea4-4517-44d2-87dc-adb7bdcdcf53 20ce83c3-c7d1-43b7-8740-0c1a4e6dfccd
+
+--- cap6 per-run interval (first dispatch -> completed)
+                run_id                |   dispatch   |  completed   | secs 
+--------------------------------------+--------------+--------------+------
+ 1360351e-cc09-47f9-b24b-880b95be5f9c | 17:52:54.429 | 17:53:11.004 | 16.6
+ 2b401d67-66e4-420a-bd0c-1cbefe45dcb7 | 17:52:54.434 | 17:53:09.928 | 15.5
+ 168c0ca3-b4e1-47c7-b88a-c278c41e1dc7 | 17:52:55.468 | 17:53:11.859 | 16.4
+ 37492a3b-a1b3-401a-9810-49ea80d79ce7 | 17:52:55.474 | 17:53:11.787 | 16.3
+ 73307ea4-4517-44d2-87dc-adb7bdcdcf53 | 17:52:56.513 | 17:53:12.799 | 16.3
+ 20ce83c3-c7d1-43b7-8740-0c1a4e6dfccd | 17:52:56.520 | 17:53:12.892 | 16.4
+(6 rows)
+
+
+--- cap6 runs and outbox
+                  id                  | status | attempts | last_error | published 
+--------------------------------------+--------+----------+------------+-----------
+ 1360351e-cc09-47f9-b24b-880b95be5f9c | passed |        1 |            | t
+ 2b401d67-66e4-420a-bd0c-1cbefe45dcb7 | passed |        1 |            | t
+ 168c0ca3-b4e1-47c7-b88a-c278c41e1dc7 | passed |        1 |            | t
+ 37492a3b-a1b3-401a-9810-49ea80d79ce7 | passed |        1 |            | t
+ 73307ea4-4517-44d2-87dc-adb7bdcdcf53 | passed |        1 |            | t
+ 20ce83c3-c7d1-43b7-8740-0c1a4e6dfccd | passed |        1 |            | t
+(6 rows)
+
+INFO        cap6 peak of rows held (claimed, unpublished) sampled once a second: 6
+CHECK PASS  AC3 control: all 6 runs terminal  [expected: 6 | actual: 6]
+CHECK PASS  AC3 control: max_overlap > 2 (cap 6)  [expected: t | actual: t]
+INFO        control max_overlap: 6
+INFO        control note: the Playwright worker gate only runs 2 at once, so with cap 6 some runs wait in its queue (and may retry on worker_busy); the overlap is measured from the dispatch and completed activity events
+
+### restore the default cap
+time="2026-12-20T00:53:15+07:00" level=warning msg="volume \"auto-at-ui_rustfs-data\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+ Container auto-at-ui-job-worker-1 Recreate 
+ Container auto-at-ui-job-worker-1 Recreated 
+ Container auto-at-ui-job-worker-1 Starting 
+ Container auto-at-ui-job-worker-1 Started 
+CHECK PASS  default cap restored (variable unset in the container)  [expected:  | actual: ]
+CHECK PASS  job-worker running again  [expected: running | actual: running]

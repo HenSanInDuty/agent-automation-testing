@@ -1,0 +1,43 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 30 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  ok 1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 400px light (3.6s)
+  ok 2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 768px light (1.9s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 1280px light (2.2s)
+  ok 4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] fields-open 400px light (2.4s)
+  ok 5 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-arriving 400px light (1.9s)
+  ok 6 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-none-stored 400px light (2.0s)
+  ok 7 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-expired 400px light (1.9s)
+  ok 8 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-filtered 400px light (2.0s)
+  ok 9 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 400px light (2.9s)
+  ok 10 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 768px light (3.0s)
+  ok 11 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 1280px light (2.9s)
+  ok 12 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] denied 400px light (2.5s)
+  ok 13 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] truncated 400px light (2.2s)
+  ok 14 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] refresh-failed 400px light (4.5s)
+  ok 15 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] loading 400px light (2.2s)
+  ok 16 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 400px dark (2.3s)
+  ok 17 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 768px dark (2.3s)
+  ok 18 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 1280px dark (2.2s)
+  ok 19 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] fields-open 400px dark (2.2s)
+  ok 20 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-arriving 400px dark (2.0s)
+  ok 21 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-none-stored 400px dark (2.0s)
+  ok 22 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-expired 400px dark (2.0s)
+  ok 23 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-filtered 400px dark (2.1s)
+  ok 24 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 400px dark (1.9s)
+  ok 25 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 768px dark (2.0s)
+  ok 26 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 1280px dark (2.1s)
+  ok 27 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] denied 400px dark (2.1s)
+  ok 28 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] truncated 400px dark (2.1s)
+  ok 29 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] refresh-failed 400px dark (4.2s)
+  ok 30 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] loading 400px dark (2.0s)
+
+  Slow test file: ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts (1.2m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  30 passed (1.4m)

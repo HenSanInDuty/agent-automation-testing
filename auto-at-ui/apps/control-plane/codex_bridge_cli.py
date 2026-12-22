@@ -7,9 +7,12 @@ import signal
 from pathlib import Path
 
 from agents.prompts import agent_loop, codex_exploration
+from application.checklist_bridge import ChecklistBridgeService
 from application.codex_bridge import BridgeService
 from application.codex_generation_bridge import GenerationBridgeService
 from config import Settings
+from infrastructure.codex_bridge.checklist_process import ChecklistProcess
+from infrastructure.codex_bridge.checklist_spool import ChecklistSpool
 from infrastructure.codex_bridge.claude_process import ClaudeProcess
 from infrastructure.codex_bridge.doctor import doctor
 from infrastructure.codex_bridge.generation_process import GenerationProcess
@@ -32,6 +35,36 @@ def build_prompt(request, dom: bytes) -> bytes:
     return builder(request, dom)
 
 
+def build_engine(settings):
+    """The CLI process and the side services of the configured engine: `(process, generation,
+    checklist)`. Draft generation stays on Codex; checklist analysis runs only on Claude."""
+    timing = dict(poll_seconds=settings.codex_bridge_cancel_poll_seconds,
+                  kill_grace_seconds=settings.codex_bridge_kill_grace_seconds)
+    if settings.codex_bridge_engine == "claude":
+        process = ClaudeProcess(
+            settings.codex_bridge_executable, settings.claude_bridge_token_file, **timing,
+        )
+        checklist = ChecklistBridgeService(
+            ChecklistSpool(
+                Path(settings.codex_bridge_container_spool) / ".checklist",
+                settings.codex_bridge_id, settings.codex_bridge_allowed_tenant,
+                owner_uid=settings.codex_bridge_spool_owner_uid,
+            ),
+            ChecklistProcess(process),
+        )
+        return process, None, checklist
+    process = CodexProcess(settings.codex_bridge_executable, **timing)
+    generation = GenerationBridgeService(
+        GenerationSpool(
+            Path(settings.codex_bridge_container_spool) / ".generation",
+            settings.codex_bridge_id, settings.codex_bridge_allowed_tenant,
+            owner_uid=settings.codex_bridge_spool_owner_uid,
+        ),
+        GenerationProcess(CodexProcess(settings.codex_bridge_executable)),
+    )
+    return process, generation, None
+
+
 async def run(settings, readiness):
     stopped = asyncio.Event()
     task = asyncio.current_task()
@@ -43,27 +76,11 @@ async def run(settings, readiness):
         settings.codex_bridge_allowed_tenant, settings.codex_bridge_max_pending,
         owner_uid=settings.codex_bridge_spool_owner_uid,
     )
-    timing = dict(poll_seconds=settings.codex_bridge_cancel_poll_seconds,
-                  kill_grace_seconds=settings.codex_bridge_kill_grace_seconds)
-    if settings.codex_bridge_engine == "claude":
-        # Claude engine serves Vision proposals only; draft generation stays on Codex.
-        process = ClaudeProcess(
-            settings.codex_bridge_executable, settings.claude_bridge_token_file, **timing,
-        )
-        generation = None
-    else:
-        process = CodexProcess(settings.codex_bridge_executable, **timing)
-        generation = GenerationBridgeService(
-            GenerationSpool(
-                Path(settings.codex_bridge_container_spool) / ".generation",
-                settings.codex_bridge_id, settings.codex_bridge_allowed_tenant,
-                owner_uid=settings.codex_bridge_spool_owner_uid,
-            ),
-            GenerationProcess(CodexProcess(settings.codex_bridge_executable)),
-        )
+    process, generation, checklist = build_engine(settings)
     service = BridgeService(
         settings, spool, process, build_prompt,
         readiness.model_copy(update={"online": True}), generation=generation,
+        checklist=checklist,
     )
     try:
         await service.serve(stopped)

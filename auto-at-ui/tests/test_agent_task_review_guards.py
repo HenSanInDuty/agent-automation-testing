@@ -466,6 +466,40 @@ def test_use_case_refuses_before_any_write(overrides, owned, code):
     assert repository.draft.state == "pending_review"
 
 
+class RunStore:
+    """In-memory run and outbox repositories: just what `CreateRun` calls."""
+
+    def __init__(self):
+        self.runs, self.events = [], []
+
+    def get_by_idempotency_key(self, *_):
+        return None
+
+    def add(self, run):
+        self.runs.append(run)
+
+    def append(self, event):
+        self.events.append(event)
+
+
+def test_the_verification_run_keeps_its_trace_when_it_passes():
+    # Exception to "trace only on failure": the reviewer can still inspect a passing run.
+    request = SimpleNamespace(project_id=uuid4(), correlation_id=uuid4(), target_url=f"{ORIGIN}/")
+    repository = MemoryRepository(memory_draft(provenance()), request)
+    store = RunStore()
+    DecideGeneratedDraft(repository, [], store, store).execute(
+        tenant_id=TENANT, draft_id=repository.draft.id, approved=True, decided_by="reviewer-1",
+        reason=None, acknowledge_disposable_credentials=True,
+    )
+    (run,) = store.runs
+    policy = run.request.artifact_policy
+    assert (policy.trace_on_success, policy.video_on_success, policy.screenshot_on_success) == (
+        True, False, True)
+    # The same policy travels in the dispatched request, not only on the run row.
+    sent = store.events[0].payload["request"]["artifact_policy"]
+    assert (sent["trace_on_success"], sent["video_on_success"]) == (True, False)
+
+
 # ----------------------------------------------------- criterion 5: evidence excerpts
 
 FAIL_OUTPUT = (

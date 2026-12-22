@@ -1,0 +1,24 @@
+                run_id                |       kind        | count 
+--------------------------------------+-------------------+-------
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | accessibility     |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | artifact-manifest |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | console-errors    |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | dom-fragment      |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | network-failures  |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | page-url          |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | runner-log        |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | screenshot        |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | step-history      |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | trace             |     1
+ 93235958-905e-4fb6-b048-8fd8c3ac15e5 | video             |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | accessibility     |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | artifact-manifest |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | console-errors    |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | dom-fragment      |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | network-failures  |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | page-url          |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | runner-log        |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | screenshot        |     1
+ a27b8a76-0d99-40b0-8ae9-8ebf8310b375 | step-history      |     1
+(20 rows)
+

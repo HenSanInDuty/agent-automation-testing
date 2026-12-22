@@ -1,0 +1,16 @@
+{
+ "mode": "paced",
+ "sent": 520,
+ "per_second": 10,
+ "from": "2026-12-18T15:24:37+00:00",
+ "to": "2026-12-18T15:25:31+00:00",
+ "file_count": 520,
+ "clickhouse_count": 520,
+ "latency": {
+  "rows": 520,
+  "ts_fallback": 0,
+  "p50_ms": 933,
+  "p95_ms": 1725,
+  "max_ms": 13530
+ }
+}

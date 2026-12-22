@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓  1 execute-results.spec.ts:23:1 › maps passed, failed, timed out, skipped and interrupted tests (19ms)
+  ✓  2 execute-results.spec.ts:41:1 › reports a test that passed after a retry as flaky with its retry count (7ms)
+  ✓  3 execute-results.spec.ts:49:1 › walks nested describe blocks and keeps both records of a duplicated title (5ms)
+  ✓  4 execute-results.spec.ts:57:1 › carries annotations with and without a description (10ms)
+  ✓  5 execute-results.spec.ts:68:1 › cuts 201 tests to 200 and flags it; cuts long error messages to 500 characters (9ms)
+  ✓  6 execute-results.spec.ts:79:1 › names attachment kinds after the test, slugged and numbered when they repeat (17ms)
+  ✓  7 execute-results.spec.ts:101:1 › returns undefined, without throwing, for a missing or corrupt report (13ms)
+  ✓  8 execute-results.spec.ts:147:1 › a three-test spec yields three records, annotations, per-test artifacts and a failing verdict (6.1s)
+  ✓  9 execute-results.spec.ts:165:1 › a one-test spec keeps the legacy artifact kinds and does not publish the JSON report (2.6s)
+  ✓  10 execute-results.spec.ts:191:1 › a one-test spec keeps trace and video when the policy asks for them on success (2.5s)
+
+  10 passed (13.6s)

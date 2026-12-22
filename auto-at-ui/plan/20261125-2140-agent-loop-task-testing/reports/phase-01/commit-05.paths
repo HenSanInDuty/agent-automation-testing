@@ -1,0 +1,16 @@
+auto-at-ui/docs/adr/046-agent-loop-task-testing.md
+auto-at-ui/docs/graphs/codex-bridge.md
+auto-at-ui/docs/graphs/README.md
+auto-at-ui/docs/graphs/task-ui-stability.md
+auto-at-ui/docs/graphs/vision-agent-loop.md
+auto-at-ui/docs/graphs/vision-dashboard.md
+auto-at-ui/docs/graphs/vision-exploration.md
+auto-at-ui/plan/09112026103202-vision-accuracy-loop/README.md
+auto-at-ui/plan/20261119-2212-browser-agent-loop/plan.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-01-commit-branch.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-02-page-text-contract-worker.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-03-page-text-snapshot-prompt.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-04-stability-remeasure.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-05-run-on-real-fe.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/phase-06-design-assessment-to-playwright-draft.md
+auto-at-ui/plan/20261125-2140-agent-loop-task-testing/plan.md

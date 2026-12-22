@@ -1,0 +1,10 @@
+{
+  "trail2": [
+    "div|tabpanel||All levelsWarnings a",
+    "select||Minimum level|All levelsWarnings a",
+    "select||Service|All servicescontrol-",
+    "input||Search log lines|",
+    "button|||Copy NDJSON",
+    "div|region|Session log lines|19:00:00.097errorcon"
+  ]
+}

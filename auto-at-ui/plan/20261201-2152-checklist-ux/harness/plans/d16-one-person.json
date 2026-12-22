@@ -1,0 +1,11 @@
+[
+  { "scene": "resolved-self", "tag": "a", "do": "view:card" },
+  { "scene": "resolved-self", "tag": "b", "do": "clickid:next-step-primary;;wait:500;;view:dialog" },
+  { "scene": "upload-default", "tag": "c", "do": "view:dialog" },
+  { "scene": "list-default", "tag": "d", "do": "view:list" },
+  { "scene": "resolved-author", "tag": "e", "do": "view:strict" },
+  { "scene": "upload-strict", "tag": "f", "do": "view:dialog" },
+  { "scene": "list-strict", "tag": "g", "do": "view:list" },
+  { "scene": "resolved-self-old-server", "tag": "h", "do": "view:old" },
+  { "scene": "resolved-reviewer-default", "tag": "i", "do": "view:wait" }
+]

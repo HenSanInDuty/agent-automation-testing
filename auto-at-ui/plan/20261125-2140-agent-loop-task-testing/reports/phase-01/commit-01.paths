@@ -1,0 +1,6 @@
+auto-at-ui/apps/control-plane/infrastructure/codex_bridge/doctor.py
+auto-at-ui/apps/control-plane/infrastructure/codex_bridge/spool.py
+auto-at-ui/apps/control-plane/infrastructure/vision_worker.py
+auto-at-ui/tests/test_codex_bridge_qualification.py
+auto-at-ui/tests/test_codex_bridge_spool.py
+auto-at-ui/tests/test_vision_operation_transport.py

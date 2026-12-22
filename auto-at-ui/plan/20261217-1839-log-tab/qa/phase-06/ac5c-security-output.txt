@@ -1,0 +1,25 @@
+ok   default without auth: http=401 code=194 (want 401/194)
+ok   reader wrong password: http=403 code=516 (want 403/516)
+ok   writer wrong password: http=403 code=516 (want 403/516)
+ok   reader INSERT: http=403 code=497 (want 403/497)
+ok   reader DROP: http=403 code=497 (want 403/497)
+ok   reader TRUNCATE: http=403 code=497 (want 403/497)
+ok   reader ALTER DELETE: http=403 code=497 (want 403/497)
+ok   reader system.users: http=403 code=497 (want 403/497)
+ok   reader system.parts: http=403 code=497 (want 403/497)
+ok   reader system.processes: http=403 code=497 (want 403/497)
+ok   reader url(): http=403 code=497 (want 403/497)
+ok   reader raises max_execution_time: http=500 code=164 (want 500/164)
+ok   reader multi-statement: http=400 code=62 (want 400/62)
+ok   reader result > max_result_rows: http=500 code=396 (want 500/396)
+ok   writer SELECT: http=403 code=497 (want 403/497)
+ok   writer DROP: http=403 code=497 (want 403/497)
+ok   writer INSERT elsewhere: http=403 code=497 (want 403/497)
+ok   writer ALTER: http=403 code=497 (want 403/497)
+ok   param_ injection "x' OR 1=1 --": http=200 body='0'
+ok   param_ injection "'; DROP TABLE logs.app_logs; --": http=200 body='0'
+ok   param_ injection "\\' OR \\'1\\'=\\'1": http=200 body='0'
+ok   default_format=JSONEachRow with readonly=1: http=200 body='{"one":1}'
+ok   reader SELECT own table: http=200
+RESULT PASS
+ 

@@ -1,0 +1,54 @@
+{
+  "checklist_id": "495f6456-1e41-4851-8b05-f2cf78b0dba4",
+  "rows": 35,
+  "seconds": 16.5,
+  "analysis_state": "completed",
+  "checklist_state": "analyzed",
+  "failure_reason": null,
+  "provider": "claude_cli",
+  "model": "claude-opus-5-5",
+  "prompt_version": "checklist-analysis-v1",
+  "batches": [
+    {
+      "batch_no": 0,
+      "state": "completed",
+      "rows": 35,
+      "failure_reason": null,
+      "attempts": 1,
+      "input_tokens": 5296,
+      "output_tokens": 1829,
+      "classes": {
+        "agent": 8,
+        "check": 7,
+        "manual": 20
+      }
+    }
+  ],
+  "input_tokens": 5296,
+  "output_tokens": 1829,
+  "attempts": 1,
+  "class_counts": {
+    "agent": 8,
+    "check": 7,
+    "manual": 20
+  },
+  "check_kinds": {
+    "style_on_hover": 1,
+    "cursor_on_hover": 1,
+    "viewport_visible": 1,
+    "link_target_blank": 2,
+    "text_present": 1,
+    "url_slug": 1
+  },
+  "manual_reasons": {
+    "other": 7,
+    "low_confidence": 4,
+    "design_comparison": 5,
+    "target_missing": 2,
+    "needs_account": 2
+  },
+  "manual_share": 0.57,
+  "check_share": 0.2,
+  "agent_share": 0.23,
+  "skewed": false
+}

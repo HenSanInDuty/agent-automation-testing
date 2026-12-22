@@ -1,0 +1,103 @@
+== pass/fail without run_id or test_name (both checklists)
+ count 
+-------
+     0
+(1 row)
+
+== statuses per checklist
+             checklist_id             | status | count 
+--------------------------------------+--------+-------
+ 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a | error  |     6
+ 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a | fail   |     8
+ 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a | na     |     2
+ 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a | pass   |    14
+ ca7b43ce-e3e7-4f45-9625-4b76ba4268fa | error  |     4
+ ca7b43ce-e3e7-4f45-9625-4b76ba4268fa | na     |     2
+ ca7b43ce-e3e7-4f45-9625-4b76ba4268fa | pass   |    24
+(7 rows)
+
+== a fail message (prefix as stored)
+     ?column?     |                                       left                                       
+------------------+----------------------------------------------------------------------------------
+ assertion_failed | Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribut
+ assertion_failed | Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribut
+(2 rows)
+
+== error codes broken
+     ?column?      | count 
+-------------------+-------
+ target_unresolved |     6
+(1 row)
+
+== triage/report events for scoring runs
+ count 
+-------
+     0
+(1 row)
+
+ scoring_runs 
+--------------
+           20
+(1 row)
+
+== snapshot
+                  id                  |             checklist_id             | approved | decided_by  | has_snap |     acc     | hash_ok | nrows |                                             analysis                               
+--------------------------------------+--------------------------------------+----------+-------------+----------+-------------+---------+-------+------------------------------------------------------------------------------------
+ 1f6b76b8-8f19-4a9d-9384-c977096ad2f9 | ca7b43ce-e3e7-4f45-9625-4b76ba4268fa | t        | p6-reviewer | t        | [12, 13]    | t       |    15 | {"model": "claude-opus-5-5", "provider": "claude_cli", "prompt_version": "checklist
+ 1f0a8de4-caa0-442c-ba3b-e09189fd9a09 | 603eb6fa-8e40-42d2-b7d1-1ff5fd90f40a | t        | p6-reviewer | t        | [5, 12, 13] | t       |    15 | {"model": "claude-opus-5-5", "provider": "claude_cli", "prompt_version": "checklist
+(2 rows)
+
+== audit
+                           action                           | count 
+------------------------------------------------------------+-------
+ checklist.analysis.completed                               |     2
+ checklist.analysis.requested:claude_cli:claude-opus-5-5:15 |     2
+ checklist.approved:accept_unresolved=2:88788e32b394        |     1
+ checklist.approved:accept_unresolved=3:8f48262ba532        |     1
+ checklist.parsed                                           |     2
+ checklist.resolve.requested:10:10                          |     2
+ checklist.run.requested:1f0a8de4:8d410bc40d7c20a8247882aa  |     1
+ checklist.run.requested:1f6b76b8:c9e5a57f0493a8e2ea8f9f37  |     1
+(8 rows)
+
+== agent rows / sessions
+ agent_rows 
+------------
+          0
+(1 row)
+
+ sessions 
+----------
+        0
+(1 row)
+
+== scoring run durations (s) and tests
+   vp    | b | status | secs | blocked 
+---------+---+--------+------+---------
+ desktop | 1 | passed | 11.4 | []
+ mobile  | 1 | passed | 10.0 | []
+ desktop | 2 | passed | 11.8 | []
+ mobile  | 2 | passed |  7.6 | []
+ desktop | 3 | passed | 12.7 | []
+ mobile  | 3 | passed |  8.7 | []
+ desktop | 4 | failed | 18.5 | []
+ mobile  | 4 | failed | 19.9 | []
+ desktop | 5 | passed | 10.3 | []
+ mobile  | 5 | passed |  9.5 | []
+ desktop | 1 | failed | 17.2 | []
+ mobile  | 1 | passed |  6.3 | []
+ desktop | 2 | failed | 18.2 | []
+ mobile  | 2 | failed | 12.3 | []
+ desktop | 3 | failed | 17.2 | []
+ mobile  | 3 | failed | 20.4 | []
+ desktop | 4 | failed | 17.1 | []
+ mobile  | 4 | failed | 19.7 | []
+ desktop | 5 | failed | 12.1 | []
+ mobile  | 5 | failed | 12.2 | []
+(20 rows)
+
+ version_num  
+--------------
+ e2a4c6d8f0b1
+(1 row)
+

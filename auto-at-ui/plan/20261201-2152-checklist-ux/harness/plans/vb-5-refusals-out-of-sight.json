@@ -1,0 +1,7 @@
+[
+  { "scene": "analyzed-save-refused", "tag": "vb", "do": "scroll:group:Filter rows;;select:How row 1 is checked=manual;;wait:300;;click:button:Save changes (1);;wait:900;;view:after-refused-save;;coverid:checklist-notice;;measure:after-refused-save-scroll;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "done-retry-refused", "tag": "vb", "do": "scrollid:retry-line;;click:button:Retry the checks that did not finish;;wait:900;;view:after-refused-retry;;coverid:checklist-notice;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "resolved-approve-run-refused", "tag": "vb", "do": "clickid:next-step-primary;;wait:300;;click:button:Approve and run the checks;;wait:1300;;view:after;;coverid:checklist-notice;;scrollid:checklist-notice;;view:notice" },
+  { "scene": "resolved-refused-changed-problems", "tag": "vb", "do": "clickid:next-step-primary;;wait:300;;check:Run these 2 rows anyway;;click:button:Approve only;;wait:900;;view:after-refusal;;coverid:checklist-notice" },
+  { "scene": "done", "tag": "vb-filter-return", "do": "scroll:combobox:Show;;select:Show=all;;wait:300;;view:filter-all;;click:button:See the plan of row 2;;wait:600;;press:Escape;;wait:400;;scroll:tab:Results;;click:tab:Results;;wait:400;;scroll:combobox:Show;;view:filter-after-return" }
+]

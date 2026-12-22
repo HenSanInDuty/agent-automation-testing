@@ -1,0 +1,29 @@
+ count |  total  |              min              |              max              
+-------+---------+-------------------------------+-------------------------------
+  3703 | 2196 kB | 2026-08-22 17:07:12.610313+00 | 2026-12-07 21:41:25.734321+00
+(1 row)
+
+         kind          | count | pg_size_pretty 
+-----------------------+-------+----------------
+ artifact-manifest     |   748 | 640 kB
+ runner-log            |   748 | 506 kB
+ origin-policy         |   720 | 1440 bytes
+ playwright-output     |   720 | 228 kB
+ playwright-2          |   717 | 33 kB
+ playwright-3          |    25 | 298 kB
+ playwright-4          |     5 | 351 kB
+ console-errors        |     2 | 4 bytes
+ page-url              |     2 | 53 bytes
+ playwright-5          |     2 | 114 kB
+ dom-fragment          |     2 | 329 bytes
+ step-history          |     2 | 302 bytes
+ network-failures      |     2 | 4 bytes
+ accessibility         |     2 | 483 bytes
+ r2@desktop-screenshot |     1 | 4331 bytes
+ r2@desktop-video      |     1 | 0 bytes
+ r2@desktop-trace      |     1 | 8065 bytes
+ r7@mobile-trace       |     1 | 3365 bytes
+ r4@desktop-trace      |     1 | 4472 bytes
+ r3@desktop-trace      |     1 | 4471 bytes
+(20 rows)
+

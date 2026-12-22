@@ -1,0 +1,2 @@
+﻿created by Excel: ok
+reopen own file: ok control.xlsx

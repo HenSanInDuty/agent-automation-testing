@@ -6,6 +6,10 @@
 //   1. "Lưu thay đổi" does nothing: no message, no navigation, no state change.
 //   2. "Đếm" never changes the displayed number (it stays at 0).
 // Do not "fix" them; tasks.v1.json expects `not_achieved` for those pages.
+//
+// /checklist and /checklist-broken (checklist-upload plan, phase 5) are the only pages with a timer
+// (one element appears after 500 ms) and are not linked from the nav. /checklist-broken is
+// defective on purpose; checklist-oracle.json lists each defect and the expected result per row.
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.PORT ?? 7300);
@@ -216,6 +220,112 @@ const brokenPage = () => layout("Trang thử lỗi", "/broken", `
 document.getElementById("save").addEventListener("click", () => {});
 document.getElementById("counter-button").addEventListener("click", () => {});`);
 
+// Pages of the checklist-upload plan: the element a checklist row describes is found by role, name,
+// text, alt, label or id. `broken` turns on the intentional defects listed in checklist-oracle.json.
+const checklistPage = (broken) => {
+  const title = broken ? "Checklist lỗi - Cửa hàng mẫu" : "Checklist - Cửa hàng mẫu";
+  const logo = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#20324a"/></svg>');
+  return `<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="Trang mẫu để kiểm checklist">
+<style>
+body { font-family: Arial, sans-serif; margin: 0; color: #1a1a1a; }
+header, section, footer { padding: 12px 16px; }
+header { background: #20324a; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+#site-logo, #site-logo img { cursor: ${broken ? "default" : "pointer"}; }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.menu a { color: #fff; }
+${broken ? "" : ".menu a:hover { color: #ffd54f; background: #3a5070; }"}
+.downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+button { padding: 6px 14px; cursor: pointer; }
+#promo .slide { padding: 24px 16px; background: #e8eef7; }
+</style>
+</head>
+<body>
+<header>
+  <a id="site-logo" href="/${broken ? "checklist-broken" : "checklist"}"><img alt="Logo Cửa hàng" src="${logo}" width="120" height="40"></a>
+  <nav aria-label="Menu chính"><ul class="menu">
+    <li><a href="#san-pham">Sản phẩm</a></li>
+    ${broken ? "" : '<li><a href="#khuyen-mai">Khuyến mãi</a></li>'}
+    <li><a href="#lien-he">Liên hệ</a></li>
+  </ul></nav>
+</header>
+<section id="san-pham">
+  <h1>Cửa hàng mẫu</h1>
+  <p>Trang dùng để kiểm các dòng checklist.</p>
+  <div class="downloads" id="download-buttons">
+    <a id="btn-ios" href="https://apps.apple.com/vn/app/example/id0000000" target="_blank" rel="noopener">Tải trên App Store</a>
+    <a id="${broken ? "btn-andriod" : "btn-android"}" href="https://play.google.com/store/apps/details?id=example" target="_blank" rel="noopener">Tải trên Google Play</a>
+  </div>
+  <p><a href="#chi-tiet">Xem thêm</a> về sản phẩm thứ nhất.</p>
+  <p><a href="#chi-tiet">Xem thêm</a> về sản phẩm thứ hai.</p>
+</section>
+<section id="promo" aria-label="Banner khuyến mãi" aria-roledescription="carousel">
+  <div class="slide">Slide một: giảm 10% đơn đầu tiên</div>
+  <div class="slide" hidden>Slide hai: miễn phí vận chuyển</div>
+  <div class="slide" hidden>Slide ba: quà tặng cuối tuần</div>
+</section>
+<section id="items-section" aria-labelledby="items-heading">
+  <h2 id="items-heading">Sản phẩm nổi bật</h2>
+  <p id="items-status" role="status">${broken ? "" : "Đang tải danh sách..."}</p>
+  <ul id="items" aria-label="Danh sách sản phẩm"></ul>
+</section>
+<footer id="lien-he">
+  <a href="https://www.facebook.com/example"${broken ? "" : ' target="_blank" rel="noopener"'}>Fanpage</a>
+</footer>
+<script>
+// An element that renders late: the check must wait for it instead of failing at once.
+setTimeout(() => {
+  const late = document.createElement("button");
+  late.type = "button";
+  late.id = "late-banner";
+  late.textContent = "Ưu đãi hôm nay";
+  document.querySelector("#san-pham").appendChild(late);
+}, 500);
+
+// Carousel of the phase 10 rows: a new slide every 3 s, paused while the pointer is over it.
+// The broken page never starts the timer (the slide stays put).
+const promo = document.getElementById("promo");
+const slides = Array.from(promo.querySelectorAll(".slide"));
+let current = 0;
+let timer = null;
+function show(next) {
+  current = next % slides.length;
+  slides.forEach((slide, index) => { slide.hidden = index !== current; });
+}
+function start() { if (!timer) timer = setInterval(() => show(current + 1), 3000); }
+function stop() { clearInterval(timer); timer = null; }
+promo.addEventListener("mouseenter", stop);
+promo.addEventListener("mouseleave", start);
+${broken ? "" : "start();"}
+
+// A list loaded from a fake API. The correct page says what it shows while loading, when the list is
+// empty and when the request fails; the broken page says nothing in any of the three cases.
+const status = document.getElementById("items-status");
+const list = document.getElementById("items");
+const say = (text) => { status.textContent = ${broken ? '""' : "text"}; };
+fetch("/api/checklist/items").then((response) => {
+  if (!response.ok) throw new Error("http " + response.status);
+  return response.json();
+}).then((items) => {
+  if (items.length === 0) return say("Chưa có sản phẩm");
+  status.textContent = "";
+  for (const item of items) {
+    const entry = document.createElement("li");
+    entry.textContent = item.name;
+    list.appendChild(entry);
+  }
+}).catch(() => say("Không tải được danh sách"));
+</script>
+</body>
+</html>`;
+};
+
 const notFoundPage = () => layout("Không tìm thấy", "", `<h1>Không tìm thấy trang</h1>`);
 
 const readForm = (request) => new Promise((resolve) => {
@@ -299,6 +409,13 @@ const server = createServer(async (request, response) => {
       return html(response, searchPage(url.searchParams.get("q") ?? ""));
     case "GET /broken":
       return html(response, brokenPage());
+    case "GET /checklist":
+      return html(response, checklistPage(false));
+    case "GET /checklist-broken":
+      return html(response, checklistPage(true));
+    case "GET /api/checklist/items":
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      return response.end(JSON.stringify([{ name: "Áo thun" }, { name: "Mũ lưỡi trai" }, { name: "Túi vải" }]));
     default:
       return html(response, notFoundPage(), 404);
   }

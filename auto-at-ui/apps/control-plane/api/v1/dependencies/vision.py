@@ -1,17 +1,20 @@
 """Vision policy composition and transaction ownership."""
 
 from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated
 from uuid import UUID, uuid4
 
+from application.session_logs import SessionLogs
 from application.vision import RequestVisualExploration, SubmitVisualExploration
 from application.vision_policy import VisionPolicies
 from application.vision_reload import ReloadVisualExploration
-from application.vision_screen import VisionScreen
+from application.vision_screen import VisionScreen, VisionScreenStream
 from config import Settings, get_settings
 from fastapi import Depends
 from httpx import AsyncClient
 from infrastructure.codex_bridge.doctor import FileReadiness
+from infrastructure.observability.clickhouse import ClickHouseLogReader
 from infrastructure.observability.telemetry import current_trace_context
 from infrastructure.persistence.repositories import (
     SqlAlchemyActivityEventRepository,
@@ -81,6 +84,55 @@ async def vision_screen(
                     client, settings.playwright_worker_url, settings.vision_worker_secret or "",
                 ),
             )
+
+
+def vision_screen_stream(
+    settings: Annotated[Settings, Depends(get_settings)],
+    tenant_id: Annotated[str, Depends(current_tenant)],
+) -> VisionScreenStream:
+    # Nothing is opened here: the use case opens the transaction for the authorization only and
+    # the worker connection for as long as frames are relayed.
+    del tenant_id
+
+    @contextmanager
+    def sessions():
+        with transactional_session(create_session_factory(settings)) as session:
+            yield SqlAlchemyVisionRepository(session)
+
+    @asynccontextmanager
+    async def worker():
+        async with AsyncClient() as client:
+            yield HttpVisualWorker(
+                client, settings.playwright_worker_url, settings.vision_worker_secret or "",
+            )
+
+    return VisionScreenStream(sessions, worker)
+
+
+async def vision_logs(
+    settings: Annotated[Settings, Depends(get_settings)],
+    tenant_id: Annotated[str, Depends(current_tenant)],
+) -> AsyncIterator[SessionLogs]:
+    # No database session is open here: the use case opens a short transaction for the
+    # authorization and closes it before the log store is asked (which may take seconds).
+    del tenant_id
+
+    @contextmanager
+    def sessions():
+        with transactional_session(create_session_factory(settings)) as session:
+            yield SqlAlchemyVisionRepository(session)
+
+    if not settings.clickhouse_url:
+        yield SessionLogs(sessions, None)
+        return
+    async with AsyncClient() as client:
+        yield SessionLogs(
+            sessions,
+            ClickHouseLogReader(
+                client, settings.clickhouse_url, settings.clickhouse_reader_user,
+                settings.clickhouse_reader_password or "",
+            ),
+        )
 
 
 def vision_reload(

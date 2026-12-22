@@ -1,0 +1,17 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+COVER Approve this plan? box(left,top,right,bottom)=41,-334,349,-316 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER After you approve, the checks may run on box(left,top,right,bottom)=41,-308,349,-268 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER rows are checked automatically, on desktop and on mobile box(left,top,right,bottom)=61,-252,349,-192 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Cancel box(left,top,right,bottom)=41,741,349,777 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH as-opened document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76975

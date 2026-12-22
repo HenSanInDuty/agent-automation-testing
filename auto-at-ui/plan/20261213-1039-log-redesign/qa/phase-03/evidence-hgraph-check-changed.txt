@@ -1,0 +1,55 @@
+hgraph check — 10 graph, 745 file source
+File vừa đổi: 213
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/api/v1/router.py
+  auto-at-ui/apps/control-plane/api/v1/routes/runs.py
+  auto-at-ui/apps/control-plane/application/codex_bridge.py
+  auto-at-ui/apps/control-plane/application/generation.py
+  auto-at-ui/apps/control-plane/application/runs.py
+  auto-at-ui/apps/control-plane/codex_bridge_cli.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/artifacts/rustfs.py
+  auto-at-ui/apps/control-plane/infrastructure/codex_bridge/claude_process.py
+  auto-at-ui/apps/control-plane/infrastructure/codex_bridge/process.py
+  auto-at-ui/apps/control-plane/infrastructure/observability/logging.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal.py
+  auto-at-ui/apps/control-plane/infrastructure/workflows/temporal_worker.py
+  auto-at-ui/apps/control-plane/main.py
+  auto-at-ui/apps/dashboard/app/api-client.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell-state.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.test.ts
+  auto-at-ui/apps/dashboard/app/components/app-shell.tsx
+  auto-at-ui/apps/dashboard/app/components/data-table.tsx
+  auto-at-ui/apps/dashboard/app/page.tsx
+  auto-at-ui/apps/dashboard/app/projects/page.tsx
+  auto-at-ui/apps/dashboard/app/run-api.test.ts
+  auto-at-ui/apps/dashboard/app/vision-dashboard.tsx
+  auto-at-ui/benchmark/vision/accuracy/run.py
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/packages/contracts/src/auto_at/contracts/execution.py
+  auto-at-ui/scripts/export_claude_bridge_token.py
+  auto-at-ui/tests/test_agent_task_review_guards.py
+  auto-at-ui/tests/test_codex_bridge_process.py
+  auto-at-ui/tests/test_execution_contract_fixtures.py
+  auto-at-ui/tests/test_health.py
+  auto-at-ui/tests/test_observability_compose.py
+  auto-at-ui/tests/test_run_use_cases.py
+  auto-at-ui/tests/test_telemetry.py
+  auto-at-ui/tests/test_vision_handoff_repository.py
+  auto-at-ui/workers/playwright/src/contract.spec.ts
+  auto-at-ui/workers/playwright/src/execute.ts
+  auto-at-ui/workers/playwright/src/observability.spec.ts
+  auto-at-ui/workers/playwright/src/server.ts
+  auto-at-ui/workers/playwright/src/vision-http.ts
+  auto-at-ui/workers/playwright/src/vision-observability.spec.ts
+  plan/20261129-0856-checklist-upload/qa/phase-11/live-a9.mjs
+  plan/20261129-0856-checklist-upload/qa/phase-11/live-b.mjs
+  plan/20261129-0856-checklist-upload/reports/survey/input/dump_xlsx.py
+  plan/20261201-2152-checklist-ux/harness/pw-harness.config.cjs
+  plan/20261201-2152-checklist-ux/harness/screens.spec.ts
+  tests/test_export_claude_bridge_token.py
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

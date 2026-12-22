@@ -1,0 +1,16 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+PUT /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+WIDTH refused document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10131 pageHeight=83568 | toast-over-unsaved-bar=no
+COVER button:Save changes (2) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+COVER row-unsaved-12 box(left,top,right,bottom)=58,445,145,468 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=58,871,145,894 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH two document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10557 pageHeight=83581 | toast-over-unsaved-bar=no
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10557 pageHeight=83581 | toast-over-unsaved-bar=no

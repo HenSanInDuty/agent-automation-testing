@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiến độ plan Tab Log, ClickHouse thay Loki</title>
+<meta name="claude:search" content="Trang tiến độ của plan Tab Log (ClickHouse thay Loki): bảng trạng thái 6 phase, chi tiết phase 1 (nguyên nhân hỏng lấy từ DB), phase 2 (ống ghi ClickHouse, thử ClickHouse chết 30 giây và 12 phút) phase 3 (endpoint đọc log, sửa lỗi limit/truncated, đo ClickHouse dừng trả 503) phase 4 (model, kiểu dữ liệu, API của dashboard) phase 5 (panel và tab Log: 103 case Playwright, QA vòng 1 FAIL contrast rồi vòng 2 PASS, điểm dừng cho user thử) và phase 6 (gỡ Loki và Grafana, drill ClickHouse dừng 30 s: 240 phát = 240 lưu, 503 trong 2,09 s, QA cuối PASS có điều kiện) cùng bảng kết quả 9 AC, gồm diff thật, DB, test, graph, kết luận leader, phán quyết QA và các điểm cần quyết định (phase 2 còn nợ: chạm trần buffer). Cập nhật ngày 2026-12-18.">
+<style>
+:root{
+  --bg:#f7f7f5;--card:#fff;--fg:#1d2024;--muted:#5d6570;--line:#e1e3e6;--code:#eef0f2;
+  --ok:#14703a;--ok-bg:#dcf3e5;--warn:#8a5a00;--warn-bg:#fbefcf;--bad:#a12a2a;--bad-bg:#f8dcdc;--pend:#4a5563;--pend-bg:#e8eaee;--info:#1d4f9a;--info-bg:#dde9fb;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14161a;--card:#1c1f25;--fg:#e6e8eb;--muted:#9aa3ad;--line:#2d3139;--code:#262a31;
+    --ok:#7fd9a2;--ok-bg:#16301f;--warn:#f0c46a;--warn-bg:#3a2f12;--bad:#f09a9a;--bad-bg:#3a1c1c;--pend:#aab2bd;--pend-bg:#272b32;--info:#8db8f5;--info-bg:#15263f;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.5rem;margin:0 0 4px;line-height:1.25}
+h2{font-size:1.2rem;margin:0 0 12px}
+h3{font-size:1rem;margin:22px 0 8px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin-bottom:18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:.86em ui-monospace,Consolas,monospace;word-break:break-word}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-pend{background:var(--pend-bg);color:var(--pend)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}
+.b-info{background:var(--info-bg);color:var(--info)}
+.plus{color:var(--ok)}.minus{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 4px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.stat b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.84rem}
+.note{border-left:4px solid var(--warn);background:var(--warn-bg);padding:9px 12px;border-radius:0 8px 8px 0;margin:10px 0}
+.note.info{border-color:var(--info);background:var(--info-bg)}
+ul,ol{margin:6px 0 10px;padding-left:22px}
+li{margin-bottom:5px}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--muted)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+@media (max-width:560px){.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}main{padding:14px 10px 40px}section{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Tab Log, ClickHouse thay Loki</h1>
+<p class="sub">Plan <code>20261217-1839-log-tab</code> · tạo 2026-12-17 · trạng thái trang: sau khi phase 6 (cuối) xong, 6/6 phase · nhánh <code>feat/agent-live-display</code>, cây chưa commit.</p>
+
+<section id="ket-qua">
+<h2>Kết quả toàn plan <span class="badge b-warn">6/6 phase xong, QA cuối PASS có điều kiện</span></h2>
+<p>QA cuối (<code>reports/phase-06/qa-r1.md</code>, <code>qa/phase-06/test-report.md</code>) chấm 9 tiêu chí chấp nhận (AC). Điều kiện duy nhất của QA là drill ClickHouse dừng thật; phiên chính đã chạy ngày 2026-12-18 và PASS 15/15. Các mục "chưa kiểm được" vẫn còn, ghi ở bảng và ở mục Nợ của <a href="#phase-6">phase 6</a>.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th class="num">AC</th><th>Nội dung</th><th>Kết quả</th><th>Bằng chứng (thư mục <code>qa/phase-06/</code>)</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Ống ghi: log của service vào ClickHouse, không mất, đã che bí mật</td><td><span class="badge b-warn">PASS 3/4 service, có NOTE</span></td><td><code>ac1-result.json</code>: control-plane 650/650 và 1 326/1 326, playwright 3/3 và 20/20, temporal-worker 9/9, chênh 0; che <code>Bearer [REDACTED]</code>, 3 khoá <code>[REDACTED]</code>, 0 rò. Tải đều (<code>ac1-paced-result.json</code>): 520 dòng, p50 933 ms, p95 1 725 ms. Burst 650 request (<code>ac1-output.txt</code>): p50 645 ms nhưng <b>p95 11 773 ms, vượt 10 s</b>. codex-bridge 0 dòng; "phiên mới có log &lt; 10 s" chưa kiểm.</td></tr>
+<tr><td class="num">2</td><td>ClickHouse chết rồi sống lại: không mất, không trùng, fluent-bit không khởi động lại</td><td><span class="badge b-ok">PASS</span></td><td><code>outage-drill-output.txt</code> (phiên chính): dừng 30,3 s, 240 phát = 240 <code>count()</code> = 240 <code>uniqExact(seq)</code>, <code>RestartCount</code> 0, ClickHouse trả lời lại sau 13,2 s. Mốc 12 phút ở phase 2. <b>Trần buffer 256 MiB chưa thử.</b></td></tr>
+<tr><td class="num">3</td><td>Route <code>/logs</code>, tenant</td><td><span class="badge b-ok">PASS</span></td><td><code>ac3-5-p3-verify-output.txt</code> T01 đến T06b: 404 byte-giống, 422, ClickHouse SelectQuery tăng 0.</td></tr>
+<tr><td class="num">4</td><td>Trường và nội dung dòng log</td><td><span class="badge b-ok">PASS</span></td><td>T07 đến T09b: 596 dòng, 0 vi phạm. <code>failure_stage</code> và <code>job_id</code> của bridge kiểm bằng dữ liệu gieo.</td></tr>
+<tr><td class="num">5</td><td>Giới hạn và lỗi: (a)(b)(c)(d)</td><td><span class="badge b-ok">PASS</span></td><td>(a)(b)(c): T10 đến T26, <code>ac5c-security-output.txt</code> 23/23, <code>ac5c-show-create.txt</code> (TTL 30 ngày). (d) 503: drill, <code>log_store_unavailable</code> + <code>Retry-After: 5</code>, chậm nhất 2,09 s trong 5 lần, <code>/healthz</code> và GET phiên vẫn 200.</td></tr>
+<tr><td class="num">6</td><td>Dashboard, tab Log</td><td><span class="badge b-ok">PASS</span></td><td><code>ui-qa-spec-run.txt</code> 58/58; <code>ui-regression-vision-dashboard.txt</code> 103 passed; dashboard thật: 0 request <code>/logs</code> trước khi mở tab, 1 sau, hiện 596 dòng (<code>real-dashboard-result.json</code>).</td></tr>
+<tr><td class="num">7</td><td>Nguyên nhân hỏng của phiên</td><td><span class="badge b-ok">PASS</span></td><td>186 phiên, 41 giá trị <code>safe_failure_reason</code> (<code>ac7-select-reasons.txt</code>), rỗng 0 và câu chung 0 (<code>codes-check-live-output.txt</code>); spec trang run 35/35 (<code>ui-ac7-stop-reasons-run.txt</code>).</td></tr>
+<tr><td class="num">8</td><td>Gỡ Loki và Grafana</td><td><span class="badge b-ok">PASS</span></td><td><code>ac8-output.txt</code>; grep còn đúng danh sách cho phép (ADR 016, 017, 051, 052, file benchmark lịch sử, test chặn).</td></tr>
+<tr><td class="num">9</td><td>Chất lượng: ruff, pytest, npm, tsc, eslint, hgraph</td><td><span class="badge b-warn">PASS, không đạt nguyên văn "skipped = 0"</span></td><td>ruff còn 1 lỗi cũ; pytest G1 202 passed 3 skipped; impact-4 665 passed 0 skipped; npm test 287/287; tsc, eslint exit 0; <code>hgraph check</code> exit 0 (773 file). Nhóm impact 0 đến 3 và 5 (98 file) dùng số của developer, QA không chạy lại.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="tong-quan">
+<h2>Trạng thái 6 phase</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>#</th><th>Tên</th><th>Owner</th><th>Phụ thuộc</th><th>QA</th><th>Trạng thái</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><a href="#phase-1">Nguyên nhân hỏng từ DB</a></td><td>fe-developer</td><td>không</td><td>bắt buộc</td><td><span class="badge b-ok">xong, QA PASS</span></td></tr>
+<tr><td>2</td><td><a href="#phase-2">Ống ghi, bảng ClickHouse, compose</a></td><td>be-developer</td><td>không</td><td>bắt buộc</td><td><span class="badge b-warn">xong, còn nợ: chạm trần buffer chưa thử</span></td></tr>
+<tr><td>3</td><td><a href="#phase-3">Endpoint đọc log</a></td><td>be-developer</td><td>2</td><td>bắt buộc</td><td><span class="badge b-ok">completed, QA PASS</span></td></tr>
+<tr><td>4</td><td><a href="#phase-4">Model, kiểu dữ liệu, API của dashboard</a></td><td>fe-developer</td><td>3</td><td>bỏ</td><td><span class="badge b-ok">xong, leader PASS, QA bỏ theo plan</span></td></tr>
+<tr><td>5</td><td><a href="#phase-5">Panel và tab Log</a></td><td>fe-developer</td><td>3, 4</td><td>bắt buộc</td><td><span class="badge b-ok">xong, leader PASS, QA PASS vòng 2</span></td></tr>
+<tr><td>6</td><td><a href="#phase-6">Gỡ Loki và Grafana, tài liệu, hồi quy</a></td><td>be-developer</td><td>1 đến 5 và điểm dừng</td><td>bắt buộc (cuối)</td><td><span class="badge b-ok">xong, leader PASS, QA PASS có điều kiện (đã đóng bằng drill 15/15)</span></td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:10px"><b>Cả 6 phase đã xong (2026-12-18).</b> Điểm dừng trước phase 6 đã qua: user đồng ý gỡ Loki và Grafana ngày 2026-12-18. Nợ còn lại (kể cả nợ chạm trần buffer của phase 2) nằm ở mục "Nợ ghi nhận" của <a href="#phase-6">phase 6</a>. Chưa có gì được commit.</p>
+</section>
+
+<section id="phase-1">
+<h2>Phase 1: Nguyên nhân hỏng từ DB <span class="badge b-ok">xong, QA PASS</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Khi một phiên vision hoặc một run hỏng, trang hiện nguyên nhân bằng câu chữ rõ, lấy từ dữ liệu đã có trong DB, không phụ thuộc log hay ClickHouse.</p>
+<ul>
+<li>Vòng 1: <b>fe-developer</b> (điều tra run, bản đồ câu chữ <code>sessionStopMessages</code>, hàm <code>visionStopMessage</code>, test).</li>
+<li>Vòng 2 (sửa 2 lỗi BLOCKING của leader): <b>fe-developer-junior</b>, chỉ sửa 2 câu chữ và phần assert tương ứng.</li>
+<li>Kiểm: leader (r1 FAIL, r2 PASS) và QA (r1 PASS), chạy song song.</li>
+</ul>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa</th><th class="num">+ / −</th><th>Tóm tắt</th></tr></thead>
+<tbody>
+<tr><td><code>apps/dashboard/app/components/vision-provider-model.ts</code></td><td>sửa</td><td class="num"><span class="plus">+33</span> / <span class="minus">−0</span></td><td>Thêm bản đồ riêng <code>sessionStopMessages</code> (8 mã mới và 4 chuỗi tự do cũ) và hàm <code>visionStopMessage</code>; <code>failureMessages</code> không đổi.</td></tr>
+<tr><td><code>apps/dashboard/app/components/vision-provider-model.test.ts</code></td><td>sửa</td><td class="num"><span class="plus">+149</span> / <span class="minus">−1</span></td><td>Test mới: 41 giá trị trong DB, 4 chuỗi cũ khớp nguyên chuỗi, mã lạ, biên, hồi quy 60 khoá từ HEAD.</td></tr>
+<tr><td><code>apps/dashboard/app/components/vision-live-screen.tsx</code></td><td>sửa</td><td class="num"><span class="plus">+2</span> / <span class="minus">−2</span></td><td>Dòng lý do dừng dùng <code>visionStopMessage</code>; bỏ câu chung "Check the exploration report".</td></tr>
+<tr><td><code>docs/graphs/vision-dashboard.md</code></td><td>sửa</td><td class="num"><span class="plus">+16</span> / <span class="minus">−8</span></td><td>Thêm spec Playwright mới vào graph (43 file); hgraph sinh lại bảng, ngày cập nhật.</td></tr>
+<tr><td><code>docs/graphs/README.md</code></td><td>sửa</td><td class="num"><span class="plus">+1</span> / <span class="minus">−1</span></td><td>Số file của <code>vision-dashboard</code> 42 thành 43, ngày 2026-12-17 (hgraph tự sinh).</td></tr>
+<tr><td><code>workers/playwright/src/vision-stop-reasons.spec.ts</code></td><td>tạo (chưa theo dõi)</td><td class="num"><span class="plus">+177</span> dòng</td><td>Spec Playwright do QA thêm và <code>hgraph add</code> vào <code>vision-dashboard</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note"><b>Ngoài danh sách file của phase:</b> <code>vision-stop-reasons.spec.ts</code> là file do QA thêm, không nằm trong danh sách file của phase 1. Kéo theo hai file graph ở trên cũng đổi. Nội dung đã nằm trong cây, user quyết định giữ hay bỏ khi commit.</div>
+<p>Nguồn số liệu: <code>git diff --numstat</code> và <code>git status --short</code> cho <code>apps</code>, <code>docs</code>, <code>workers</code>. Số dòng của spec đếm bằng <code>wc -l</code>.</p>
+
+<h3>DB</h3>
+<p><span class="badge b-ok">không đụng</span> Chỉ SELECT (<code>visual_exploration_sessions.safe_failure_reason</code>, <code>test_runs.status</code>, <code>test_runs.result</code>), qua <code>docker exec ... psql</code>. Kết quả nằm ở <code>reports/phase-01/sql-samples.txt</code>.</p>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>256 pass</b><span>npm test, 0 fail, 0 skipped (baseline 249, thêm 7 test)</span></div>
+<div class="stat"><b>exit 0</b><span>tsc --noEmit</span></div>
+<div class="stat"><b>exit 0</b><span>eslint .</span></div>
+<div class="stat"><b>35 / 35</b><span>Playwright harness (mock API, cổng 3108)</span></div>
+<div class="stat"><b>PASS</b><span>QA VERDICT, 22 case pass / 0 fail</span></div>
+</div>
+<ul>
+<li>Bộ mã trong DB: <code>total=41 empty_now=0 generic_now=0 old_without_text=13</code> (mọi giá trị đều có dòng chữ, không còn câu chung).</li>
+<li>18 ảnh QA (sáng và tối) đã được mở xem; không nhúng vào trang này vì có thể chứa id nội bộ.</li>
+<li>Tài liệu QA: <code>qa/phase-01/</code> gồm <code>test-cases.md</code>, <code>test-report.md</code>, <code>playwright-run3.txt</code>, <code>npm-test-output.txt</code>, <code>codes-check-output.txt</code>, <code>harness.config.cjs</code>, <code>codes-check.mts</code> và 18 ảnh PNG.</li>
+<li>Chưa test được: dữ liệu thật qua API thật (không có stack), chạy trình duyệt trên HEAD (suy ra từ mã, không chạy), màn hình 390 px.</li>
+</ul>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> Theo <code>AGENTS.md</code> (thay đổi hành vi kèm test) và <code>docs/code-standards.md</code> (chỉ là mục lục, dashboard chưa có luật UI riêng); câu chữ là tiếng Anh inline như toàn màn Vision.</p>
+
+<h3>Graph</h3>
+<ul>
+<li><code>hgraph check</code>: <span class="badge b-ok">exit 0</span> ("Không có vấn đề.").</li>
+<li>File mới <code>vision-stop-reasons.spec.ts</code> đã đưa vào graph <code>vision-dashboard</code> bằng <code>hgraph add</code>.</li>
+<li><code>hgraph check --changed</code>: <span class="badge b-warn">exit 1</span> vì cây bẩn: báo <code>uncovered-changed</code> cho 3 file dashboard đã sửa (<code>hgraph which</code> xếp cả 3 vào <code>vision-dashboard</code>) và file helper trong plan. Đây là false positive đã biết theo plan; không ai sửa được ở phía developer.</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p>Leader r1 ghi ba gợi ý nhẹ, đều không bắt buộc và không có tag FAIL; r2 không thêm gì.</p>
+<ul>
+<li><b>Gợi ý:</b> <code>stopCodeLimit = 80</code> dùng một chỗ, có thể viết thẳng <code>slice(0, 80)</code> như hàm lân cận. Chỉ ghi chú.</li>
+<li><b>Giữ:</b> cắt bằng <code>Array.from(...)</code> thay cho <code>slice</code> thường, có lý do (không tách cặp surrogate của emoji) và đã có test.</li>
+<li><b>Giữ, lưu ý:</b> khối test hồi quy 60 dòng chép từ HEAD do phase yêu cầu; sẽ vỡ khi sau này thêm khoá hợp lệ vào <code>failureMessages</code>, phase nào thêm mã phải sửa nó.</li>
+<li>Không có phát hiện về delete, yagni, stdlib hay native.</li>
+</ul>
+
+<h3>Kết luận leader và phán quyết QA</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vòng</th><th>Phán quyết</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Leader r1</td><td><span class="badge b-bad">FAIL</span></td><td>2 lỗi BLOCKING, đều là câu chữ nói nhiều hơn backend đảm bảo: (1) <code>unsafe_replay</code> ghi "Nothing was replayed" và "stopped because", sai nghĩa với phiên cũ (replay chạy một phần trước khi dừng) và phiên sau ADR-044 (không dừng ngay); (2) <code>vision model returned an invalid candidate batch</code> bị diễn giải là model trả danh sách sai, nhưng cùng chuỗi cũng phát ra khi gọi model bị lỗi.</td></tr>
+<tr><td>Leader r2</td><td><span class="badge b-ok">PASS</span></td><td>Cả hai đã sửa: <code>unsafe_replay</code> thành "Exploration ended with incomplete coverage because ..."; chuỗi batch thành "...the Vision model request failed, or its response contained candidate actions that could not be used. No action was taken from that step." Test khoá bằng so sánh nguyên câu và <code>doesNotMatch</code>. Không có lỗi mới.</td></tr>
+<tr><td>QA r1</td><td><span class="badge b-ok">PASS</span></td><td>22 case pass / 0 fail. Chạy lại toàn bộ trên file cuối sau khi developer sửa câu chữ giữa chừng.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Điểm cần user biết</h3>
+<ol>
+<li><b>Nguyên nhân run: kết luận (a) kèm một lỗ hổng, cần quyết định.</b> <code>terminal_summary</code> đã có và đang hiện trên <code>/runs/[id]</code> cho 316/316 run failed hoặc errored. Nhưng 255 trong 273 run <code>failed</code> chỉ có câu chung "Playwright Test reported a failure.", vì nguyên nhân thật nằm ở <code>result.runner_metadata</code> mà API <code>RunResponse</code> không trả. Muốn hiển thị cần thêm field ở backend và quyết định về redact (text lỗi có thể chứa nội dung trang). Chưa làm; không đổi cấu trúc lưu nên không phải (c). Leader nhắn: gọi là "(a) có lỗ hổng đã biết", không phải "(a) xong".</li>
+<li><b>Báo cáo kết quả còn hiện mã thô.</b> <code>vision-result-summary.tsx:30</code> vẫn truyền <code>visionFailureMessage</code>, nên ghi chú trong "Exploration report" của 8 mã mới và 4 chuỗi cũ hiện mã đã định dạng (ví dụ "unsafe replay") trong khi màn live hiện nguyên câu. Đề xuất làm ở phase 5 (đổi một tham số sang <code>visionStopMessage</code>); danh sách file của phase 5 chưa có file này nên cần thêm vào.</li>
+<li><b>Tiêu đề lặp.</b> Hộp "EXPLORATION STOPPED" có tiêu đề trùng với câu bắt đầu "Exploration stopped because ..." (cùng kiểu với câu <code>image_delivery_auth_required</code> có sẵn). Chỉ là chữ thừa, QA ghi là không chặn.</li>
+</ol>
+<div class="note info"><b>Cũng nên biết:</b> mã <code>observed</code> cố ý không có câu (đó là trạng thái cạnh, không phải lý do hỏng), nên hiện "observed". Mã <code>visual_exploration_unavailable</code> là catch-all nên câu chữ nói "lỗi bất ngờ hoặc phiên bị gián đoạn".</div>
+
+<details>
+<summary>Báo cáo gốc của phase 1</summary>
+<ul>
+<li><code>reports/phase-01/</code>: <code>fe-developer-r1.md</code>, <code>fe-developer-junior-r2.md</code>, <code>leader-r1.md</code>, <code>leader-r2.md</code>, <code>qa-r1.md</code>, <code>run-investigation.md</code>, <code>sql-samples.txt</code>, <code>test-baseline.md</code>.</li>
+<li>Bảng mã đến nơi backend phát ra (<code>file:dòng</code>) nằm trong <code>run-investigation.md</code>.</li>
+</ul>
+</details>
+</section>
+<section id="phase-2">
+<h2>Phase 2: Ống ghi, bảng ClickHouse, compose <span class="badge b-warn">xong, còn 1 mục QA chưa làm</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Mọi dòng log của stack đi qua fluent-bit vào ClickHouse (bảng <code>logs.app_logs</code>, giữ 30 ngày) song song với Loki, để phase 3 có kho để đọc. Loki và Grafana chưa gỡ (phase 6).</p>
+<ul>
+<li><b>be-developer</b> (vòng 1): service ClickHouse trong compose, cấu hình, DDL, output fluent-bit, 5 test mới, ADR-052. Kiểm bằng container tạm, không đụng stack.</li>
+<li><b>Phiên chính</b>: dựng stack thật và làm thử ClickHouse chết 30 giây và 12 phút.</li>
+<li>Kiểm: leader (r1 PASS) và QA (r1) chạy song song.</li>
+</ul>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa</th><th class="num">+ / −</th><th>Tóm tắt</th></tr></thead>
+<tbody>
+<tr><td><code>observability/fluent-bit/fluent-bit.conf</code></td><td>sửa</td><td class="num"><span class="plus">+22</span> / <span class="minus">−0</span></td><td>Thêm <code>[OUTPUT] http</code> tới ClickHouse (<code>Retry_Limit 10</code>, <code>storage.total_limit_size 256M</code>, gzip) và <code>scheduler.cap 60</code>; output Loki, INPUT, FILTER nguyên vẹn.</td></tr>
+<tr><td><code>docker-compose.yml</code></td><td>sửa</td><td class="num"><span class="plus">+28</span> / <span class="minus">−0</span></td><td>Service <code>clickhouse</code> (không publish cổng, healthcheck, logging json-file), volume <code>clickhouse-data</code>; <code>fluent-bit</code> depends_on và env writer; <code>control-plane</code> thêm 3 env đọc.</td></tr>
+<tr><td><code>.env.example</code></td><td>sửa</td><td class="num"><span class="plus">+5</span> / <span class="minus">−0</span></td><td>Hai mật khẩu dev <code>CLICKHOUSE_WRITER_PASSWORD</code>, <code>CLICKHOUSE_READER_PASSWORD</code>.</td></tr>
+<tr><td><code>tests/test_observability_compose.py</code></td><td>sửa</td><td class="num"><span class="plus">+142</span> / <span class="minus">−0</span></td><td>5 test mới: output http và Loki cùng chạy, service nội bộ, bảng 30 ngày và cột suy từ <code>body</code>, user ít quyền không chứa mật khẩu, cấu hình server log ra console.</td></tr>
+<tr><td><code>observability/clickhouse/Dockerfile</code></td><td>tạo</td><td class="num"><span class="plus">+7</span> dòng</td><td>Image ghim tag 26.8.51, COPY 3 file cấu hình (theo mẫu Loki).</td></tr>
+<tr><td><code>observability/clickhouse/init.sql</code></td><td>tạo</td><td class="num"><span class="plus">+34</span> dòng</td><td>DB <code>logs</code>, bảng <code>app_logs</code>, TTL, index.</td></tr>
+<tr><td><code>observability/clickhouse/users.xml</code></td><td>tạo</td><td class="num"><span class="plus">+55</span> dòng</td><td>2 user <code>log_writer</code> và <code>log_reader</code>, profile giới hạn, grant, mật khẩu qua <code>from_env</code>, <code>default</code> chỉ loopback.</td></tr>
+<tr><td><code>observability/clickhouse/config.xml</code></td><td>tạo</td><td class="num"><span class="plus">+34</span> dòng</td><td>Log ra console mức warning, giảm RAM, gỡ các bảng <code>system.*_log</code>.</td></tr>
+<tr><td><code>docs/adr/052-clickhouse-log-store.md</code></td><td>tạo</td><td class="num"><span class="plus">+77</span> dòng</td><td>ADR đề xuất: ClickHouse thay Loki, retry và buffer, tư thế bảo mật, điểm lệch đã biết.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nguồn số liệu: <code>git status --short</code> và <code>git diff --numstat</code> cho file sửa; file tạo đếm bằng <code>wc -l</code>. Không có thay đổi ở <code>redact.lua</code>, <code>parsers.conf</code>, <code>observability/loki</code>, <code>observability/grafana</code>.</p>
+
+<h3>DB</h3>
+<ul>
+<li><b>Postgres:</b> <span class="badge b-ok">không đụng</span></li>
+<li><b>ClickHouse (kho mới):</b> <code>logs.app_logs</code>, MergeTree, <code>PARTITION BY toDate(ts)</code>, <code>ORDER BY (toStartOfHour(ts), service, ts)</code>. Cột ghi: <code>body</code> (ZSTD(3)) và <code>ingested_at</code>; các cột còn lại (<code>ts</code>, <code>service</code>, <code>level</code>, <code>event</code>, <code>session_id</code>, <code>run_id</code>, ...) là MATERIALIZED từ <code>body</code>. Bloom filter cho <code>session_id</code>, <code>operation_id</code>, <code>job_id</code>.</li>
+<li><b>TTL:</b> 30 ngày, <code>ttl_only_drop_parts = 1</code>. DDL nằm ở <code>observability/clickhouse/init.sql</code>, chạy khi thư mục dữ liệu trống, <code>IF NOT EXISTS</code>.</li>
+<li><b>Hai user:</b> <code>log_writer</code> chỉ INSERT một bảng; <code>log_reader</code> chỉ SELECT một bảng, <code>readonly=1</code>, <code>max_execution_time</code> 4 s, <code>max_result_rows</code> 2000. <code>default</code> chỉ nhận loopback. Mật khẩu lấy từ env, không có trong file.</li>
+<li><b>Rollback (như phase file):</b> <code>docker compose rm -sf clickhouse</code> rồi <code>docker volume rm auto-at-ui_clickhouse-data</code>; gỡ <code>[OUTPUT] http</code> khỏi <code>fluent-bit.conf</code>. Loki chạy song song nên không mất đường log. Không backfill, không ALTER/DROP.</li>
+</ul>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>10 pass</b><span>pytest <code>test_observability_compose.py</code>, 0 skipped (baseline 5, thêm 5 test)</span></div>
+<div class="stat"><b>1 lỗi cũ</b><span>ruff: E501 ở <code>benchmark/vision/accuracy/run.py:292</code>, không lỗi mới</span></div>
+<div class="stat"><b>exit 0</b><span><code>docker compose ... config -q</code> (4 file -f, profile claude)</span></div>
+<div class="stat"><b>0 lệch</b><span>đếm ClickHouse = Loki: 805 dòng thật, 309 dòng qa-seq</span></div>
+<div class="stat"><b>37 / 44</b><span>QA: 0 fail, 6 note, 1 chưa thử (codex-bridge)</span></div>
+</div>
+<ul>
+<li><b>Độ trễ</b> (805 dòng thật của control-plane): p50 987 ms, p95 1 719 ms, max 108,6 s (đuôi đợt phát bị trễ, xem F-1 ở dưới). 0 dòng phải dùng <code>ingested_at</code> thay <code>ts</code>.</li>
+<li><b>Bảo mật: pass.</b> <code>default</code> không auth bị chặn (401/194); sai mật khẩu 403/516; reader không INSERT, DROP, đọc <code>system.users</code> (403/497); writer không SELECT (403/497); 3 thử tiêm tham số cho 0 dòng, bảng nguyên vẹn; cổng không publish. Timestamp hỏng (rác, rỗng, số, vắng) thì <code>ts = ingested_at</code>.</li>
+<li><b>Tài nguyên:</b> fluent-bit 15 MiB, 0 restart, không warn/error. ClickHouse lúc rảnh 198 MiB (khoảng 8 % CPU), lúc ghi khoảng 11 dòng/s thì 209 đến 225 MiB; bảng 104 KiB cho 2 296 dòng.</li>
+<li><b>Che bí mật:</b> <code>Authorization</code>, <code>token</code>, <code>api_key</code>, <code>password</code>, <code>cookie</code> và <code>Bearer x</code> ở mức trên cùng đều thành <code>[REDACTED]</code>, 0 rò. Trường lồng nhau thì không (F-2 dưới).</li>
+</ul>
+
+<h3>Thử ClickHouse chết (phiên chính)</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Lần thử</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>Dừng 30 giây</td><td><span class="badge b-ok">đạt</span> Phát 240 dòng, sau khi bật lại <code>count() = uniqExact(seq) = 240</code>: không mất, không trùng; Loki cũng 240. <code>RestartCount</code> của fluent-bit 0. 3 dòng cuối vào chậm do khâu đọc log trước fluent-bit (F-1), không phải do ClickHouse.</td></tr>
+<tr><td>Dừng 12 phút</td><td><span class="badge b-ok">đạt, có mất dữ liệu theo thiết kế</span>
+<ul>
+<li><code>RestartCount</code> của fluent-bit 0 trước, trong, sau. RSS 15,2 MiB (baseline) rồi 15,8 đến 17,2 MiB trong 12 phút (ngưỡng baseline + 100 MiB: đạt).</li>
+<li>Loki vẫn nhận dòng suốt lúc ClickHouse chết (batch lên 1 640 dòng).</li>
+<li>fluent-bit log 77 dòng "cannot be retried" (chunk bị bỏ sau hết retry). ClickHouse có 920 / 1 640 dòng của batch, 920 duy nhất, không trùng: mất 720 dòng. Mất ở các chunk cũ (seq 41 đến 899); khoảng 5 phút cuối (seq 900 trở đi) đủ 60/60. Khớp ước lượng 4 đến 10 phút của plan và AC 2 chấp nhận chunk bị bỏ.</li>
+<li>Sau khi bật lại: <code>healthy</code> sau 7 giây, dòng mới vào ClickHouse ngay (AC cần không quá 30 giây).</li>
+<li>Chưa đo đỉnh buffer: chỉ có 1 mẫu 4 564 KB ở phút 10 (script đo lỗi đường dẫn), xa ngưỡng 256 MiB.</li>
+</ul></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> Theo <code>docs/code-standards.md</code> (mục lục) dẫn tới <code>AGENTS.md</code> (mục 6 production/infrastructure) và ADR-051. <code>docs/api-conventions.md</code> không tồn tại, phase ghi là không áp dụng.</p>
+
+<h3>Graph</h3>
+<ul>
+<li><code>hgraph check</code>: <span class="badge b-ok">exit 0</span> (10 graph, 752 file nguồn, "Không có vấn đề").</li>
+<li><code>hgraph check --changed</code>: <span class="badge b-warn">exit 1, được miễn</span> do <code>uncovered-changed</code> cho <code>init.sql</code> và <code>tests/test_observability_compose.py</code> (và file không thuộc phase). QA ghi FAIL chỉ ở cổng này; phase file hoãn graph <code>observability-logs</code> sang phase 3, nên leader và phiên chính miễn.</li>
+<li>hgraph chỉ lập chỉ mục file <code>.py</code> và <code>.sql</code> (cùng các đuôi mã nguồn khác); <code>Dockerfile</code>, <code>.xml</code>, <code>.conf</code>, compose, ADR nằm ngoài chỉ mục. <code>hgraph add</code> vẫn nhận các file này để liệt kê, nhưng không tính cạnh import cho chúng.</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p><span class="badge b-ok">không có</span> Leader không ghi phát hiện về delete, yagni, stdlib hay native; không thêm dependency. Dockerfile theo mẫu Loki, DDL dùng native <code>/docker-entrypoint-initdb.d</code>.</p>
+
+<h3>Kết luận leader và phán quyết QA</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vòng</th><th>Phán quyết</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Leader r1</td><td><span class="badge b-ok">PASS</span></td><td>Không có lỗi BLOCKING. Đã kiểm bảo mật trên stack thật, compose, DDL (<code>SHOW CREATE TABLE</code> khớp) và 5 test (khẳng định giá trị cụ thể, không rỗng). Ba điểm lệch của dev (TTL in dạng khác, healthcheck qua sớm, dải mạng) chấp nhận.</td></tr>
+<tr><td>QA r1</td><td><span class="badge b-warn">FAIL chỉ ở cổng graph</span></td><td>44 case: 37 pass, 0 fail, 6 note (pass kèm phát hiện), 1 chưa thử. Mọi case hành vi PASS; FAIL duy nhất là <code>hgraph check --changed</code>, được miễn như trên. Tài liệu: <code>qa/phase-02/test-cases.md</code>, <code>test-report.md</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Điểm cần user biết</h3>
+<ol>
+<li><b>Còn 1 mục QA chưa làm: chạm trần buffer.</b> Cần một cấu hình thử riêng (trần buffer là 256 MiB, lần thử 12 phút chỉ tới 4 564 KB). Chưa làm. Cần user quyết: <b>chấp nhận ghi nợ</b> hay <b>làm trước khi sang phase 3</b>.</li>
+<li><b>Phát hiện của QA:</b>
+<ul>
+<li><b>F-1</b> dòng cuối của một đợt phát bị trễ (66 giây đến vài phút, hoặc tới khi nguồn phát dừng) ở khâu Kiri <code>container.log</code>, trước fluent-bit; Loki cũng vậy, không mất dòng. Ảnh hưởng tab Log khi đọc các dòng mới nhất.</li>
+<li><b>F-2</b> <code>Authorization</code> lồng trong object không bị <code>redact.lua</code> che (ở cả ClickHouse và Loki). Có từ trước, ngoài phạm vi phase này, cần quyết định riêng.</li>
+<li><b>F-5</b> RAM ClickHouse lúc rảnh 198 MiB, cao hơn khảo sát (115 đến 139 MiB).</li>
+<li>F-3 (dòng không phải JSON gửi thẳng vào ClickHouse bị từ chối cả batch, không đi tới được qua fluent-bit trong các case thử) và F-4 (reader vượt giới hạn kết quả sau khi đã stream thì trả 200 với body cắt cụt, client ở phase 3 phải coi là lỗi) cũng ghi trong QA.</li>
+</ul></li>
+<li><b>TTL hiển thị khác chữ.</b> <code>SHOW CREATE TABLE</code> in <code>toIntervalDay(30)</code>, không phải <code>INTERVAL 30 DAY</code> (ClickHouse luôn chuẩn hoá). AC 5c phải đối chiếu theo dạng <code>toIntervalDay(30)</code>.</li>
+<li><b>Dữ liệu thử còn lại 30 ngày:</b> 1 488 dòng <code>qa-seq</code> trong ClickHouse (một dòng chứa <code>Authorization</code> lồng giả), cộng các dòng của đợt thử outage.</li>
+<li><b>Gợi ý nhỏ của leader:</b> sửa chữ comment <code>scheduler.cap</code> trong <code>fluent-bit.conf</code>, vì nó áp cho cả output Loki (chunk Loki cũng bị bỏ sau khoảng 10 phút) mà comment nói như chỉ ảnh hưởng ClickHouse. Không chặn.</li>
+</ol>
+<div class="note info"><b>Phase kế:</b> phase 3, endpoint đọc log (be-developer, QA bắt buộc), lập graph <code>observability-logs</code> ở phase đó.</div>
+
+<details>
+<summary>Báo cáo gốc của phase 2</summary>
+<ul>
+<li><code>reports/phase-02/</code>: <code>be-developer-r1.md</code>, <code>leader-r1.md</code>, <code>qa-r1.md</code>, <code>outage-summary.md</code>, <code>outage-30s.txt</code>, <code>outage-12min.txt</code>, <code>test-baseline.md</code>.</li>
+</ul>
+</details>
+</section>
+
+<section id="phase-3">
+<h2>Phase 3: Endpoint đọc log <span class="badge b-ok">completed, QA PASS</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Thêm <code>GET /api/v1/vision/explorations/{session_id}/logs?limit=&amp;after=&amp;min_level=</code>: đọc log của đúng một phiên từ ClickHouse (<code>logs.app_logs</code>), kiểm quyền như các route phiên khác, chỉ trả các trường trong danh sách cho phép, và trả lỗi rõ ràng khi kho log hỏng. Đây là nền cho tab Log ở phase 4 và 5.</p>
+<ul>
+<li>Vòng 1: <b>be-developer</b> (reader ClickHouse, use case <code>SessionLogs</code>, route, hàm repo <code>log_scope_ids</code>, 3 file test, graph <code>observability-logs</code>).</li>
+<li>Vòng 2 (sửa lỗi F-1 của QA r1): <b>be-developer</b>, đẩy điều kiện lọc xuống SQL và tính <code>truncated</code> sau lọc.</li>
+<li><b>Phiên chính</b>: dựng lại container <code>control-plane</code>, chạy hồi quy 68 file, đo AC 5d (dừng ClickHouse).</li>
+<li>Kiểm: leader (r1 PASS, r2 PASS) và QA (r1 FAIL, r2 PASS).</li>
+</ul>
+<p><b>Hợp đồng mới:</b> <code>limit</code> từ 1 đến 1000 (mặc định 500), <code>after</code> là mốc thời gian, <code>min_level</code> là một giá trị trong tập cố định (ngoài tập thì 422). Phản hồi 200: <code>session_id</code>, <code>items[]</code> (<code>id</code>, <code>timestamp</code>, <code>level</code>, <code>service</code>, <code>event</code>, <code>message</code>, <code>fields</code>), <code>returned</code>, <code>truncated</code>, <code>window</code>, <code>retention_hours</code>, <code>retention_exceeded</code>. Lỗi kho log: 503 hoặc 504 với <code>detail.code</code>, kèm <code>Retry-After: 5</code> và <code>Cache-Control: private, no-store</code>. Người ngoài (tenant khác, project khác, service principal, id lạ) đều nhận cùng một câu 404.</p>
+<p><b>Cách đọc:</b> tham số SQL đi qua trường form multipart <code>param_*</code> (đo thật: GET đứt ở khoảng 200 KB URL, multipart chịu được 117 KB), cửa sổ thời gian lấy từ phiên (bắt đầu trước 30 giây, tối đa 24 giờ, không quá 30 ngày), mỗi dòng chỉ giữ các khoá trong danh sách cho phép, <code>message</code> cắt 300 ký tự, chuỗi trong <code>fields</code> cắt 200, loại <code>api.request.completed</code>, loại dòng của phiên khác.</p>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa</th><th class="num">+ / −</th><th>Tóm tắt</th></tr></thead>
+<tbody>
+<tr><td><code>apps/control-plane/infrastructure/observability/clickhouse.py</code></td><td>tạo</td><td class="num"><span class="plus">+282</span> dòng</td><td><code>ClickHouseLogReader</code> (httpx, multipart, danh sách trường cho phép, lọc phòng thủ, trần 8 MB và 8 giây, ánh xạ lỗi). Vòng 2 sửa SQL và cách tính <code>truncated</code>.</td></tr>
+<tr><td><code>apps/control-plane/application/session_logs.py</code></td><td>tạo</td><td class="num"><span class="plus">+111</span> dòng</td><td>Use case <code>SessionLogs</code>: kiểm quyền, cửa sổ thời gian, đóng transaction trước khi hỏi ClickHouse.</td></tr>
+<tr><td><code>apps/control-plane/domain/log_lines.py</code></td><td>tạo</td><td class="num"><span class="plus">+74</span> dòng</td><td><code>LogLine</code>, <code>LogPage</code>, hằng giới hạn, 5 lớp lỗi (mỗi lớp một <code>code</code>). Vòng 2 bỏ hằng thừa <code>LOG_MIN_LEVELS</code>.</td></tr>
+<tr><td><code>apps/control-plane/api/v1/routes/vision_logs.py</code></td><td>tạo</td><td class="num"><span class="plus">+105</span> dòng</td><td>Route, response model, ánh xạ lỗi, header <code>no-store</code>.</td></tr>
+<tr><td><code>apps/control-plane/infrastructure/persistence/repositories.py</code></td><td>sửa</td><td class="num"><span class="plus">+27</span> / <span class="minus">−0</span></td><td>Hàm <code>log_scope_ids</code> (chỉ đọc) và import <code>CodexBridgeJobModel</code>.</td></tr>
+<tr><td><code>apps/control-plane/api/v1/dependencies/vision.py</code></td><td>sửa</td><td class="num"><span class="plus">+28</span> / <span class="minus">−0</span></td><td>Dependency <code>vision_logs</code> (httpx client và transaction ngắn).</td></tr>
+<tr><td><code>apps/control-plane/domain/ports.py</code></td><td>sửa</td><td class="num"><span class="plus">+18</span> / <span class="minus">−1</span></td><td>Port <code>LogReader</code> (Protocol).</td></tr>
+<tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="num"><span class="plus">+4</span> / <span class="minus">−0</span></td><td><code>clickhouse_url</code>, <code>clickhouse_reader_user</code>, <code>clickhouse_reader_password</code>.</td></tr>
+<tr><td><code>apps/control-plane/api/v1/router.py</code></td><td>sửa</td><td class="num"><span class="plus">+2</span> / <span class="minus">−0</span></td><td>Đăng ký router log.</td></tr>
+<tr><td><code>tests/test_clickhouse_log_reader.py</code></td><td>tạo</td><td class="num"><span class="plus">+568</span> dòng</td><td>Test reader (73 test sau vòng 2, thêm test hồi quy cho F-1).</td></tr>
+<tr><td><code>tests/test_session_logs.py</code></td><td>tạo</td><td class="num"><span class="plus">+409</span> dòng</td><td>Test use case: cửa sổ, retention, <code>after</code>, <code>truncated</code>, <code>min_level</code>.</td></tr>
+<tr><td><code>tests/test_vision_logs_routes.py</code></td><td>tạo</td><td class="num"><span class="plus">+473</span> dòng</td><td>Test route trên Postgres thật: ma trận người ngoài, 422, 503/504, trả kết nối về pool. Vòng 2 thêm kiểm <code>LOG_MAX_SCOPE_IDS &gt;= worker_operation_budget()</code>.</td></tr>
+<tr><td><code>docs/graphs/observability-logs.md</code></td><td>tạo</td><td class="num"><span class="plus">+147</span> dòng</td><td>Graph mới, 15 file nguồn, SQL và test.</td></tr>
+<tr><td><code>docs/graphs/vision-exploration.md</code></td><td>sửa</td><td class="num"><span class="plus">+321</span> / <span class="minus">−252</span></td><td>Thêm 9 file và mục "Đọc log của phiên (ADR-052)"; hgraph sinh lại cả bảng nên diff lớn (kèm đổi LF/CRLF).</td></tr>
+<tr><td><code>docs/graphs/vision-agent-loop.md</code></td><td>sửa</td><td class="num"><span class="plus">+15</span> / <span class="minus">−9</span></td><td>Thêm <code>tests/test_vision_logs_routes.py</code>, làm mới bảng và mermaid (vòng 2).</td></tr>
+<tr><td><code>docs/graphs/README.md</code></td><td>sửa</td><td class="num"><span class="plus">+4</span> / <span class="minus">−3</span></td><td>Số tổng, chung với phase 1: phase 3 thêm dòng <code>observability-logs</code> và đổi số file, ngày của <code>vision-agent-loop</code>, <code>vision-exploration</code> (hgraph tự sinh).</td></tr>
+<tr><td><code>benchmark/vision/codex/manifest.json</code></td><td>sửa</td><td class="num"><span class="plus">+1</span> / <span class="minus">−1</span></td><td><b>Ngoài phạm vi</b>: đổi đúng một giá trị băm của <code>domain/ports.py</code> (dòng 77).</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note"><b>Ngoài danh sách file của phase:</b> <code>manifest.json</code>. Dev thêm <code>LogReader</code> vào <code>ports.py</code>, mà <code>ports.py</code> nằm trong <code>manifest.sources</code>, nên test <code>test_offline_manifest_provenance_and_explicit_live_boundary</code> đỏ nếu không đổi băm. Leader r1 tính lại sha256 của <code>ports.py</code> (<code>00c67372...2cea</code>) và thấy khớp manifest, quyết định giữ. Phase 5 và 6 vẫn phải restamp theo nguồn của chúng; nếu <code>ports.py</code> đổi nữa thì băm phải tính lại.</div>
+<p>Nguồn số liệu: <code>git status --short</code> và <code>git diff --numstat</code> cho file sửa; file tạo đếm bằng <code>wc -l</code>. Cây chưa commit; <code>diff --numstat</code> của <code>ports.py</code> và <code>repositories.py</code> lệch 1 dòng so với số dev báo (+17, +28), trang này dùng số git.</p>
+
+<h3>DB</h3>
+<ul>
+<li><b>Postgres:</b> <span class="badge b-ok">chỉ đọc</span> Không schema, không migration, không backfill. Hàm <code>log_scope_ids(tenant_id, session_id)</code> đọc <code>visual_operations.id</code> và <code>codex_bridge_jobs.job_id</code> của đúng phiên, sắp theo <code>sequence</code> (hoặc <code>request_sequence</code>) giảm dần, <code>LIMIT 2000</code>, dùng index có sẵn.</li>
+<li><b>ClickHouse:</b> <span class="badge b-ok">chỉ SELECT</span> bằng user <code>log_reader</code> (<code>readonly=1</code>) trên <code>logs.app_logs</code>. Không đổi DDL, không migration. Reader không gửi setting nào (gửi <code>max_execution_time</code> với <code>readonly=1</code> bị 500 mã 164), dùng giới hạn 4 giây của profile.</li>
+</ul>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>194 pass</b><span>pytest 4 file của phase, 0 skipped (r1: 185)</span></div>
+<div class="stat"><b>1 524 pass</b><span>hồi quy 68 file: 1 failed, 4 skipped, 3 xfailed</span></div>
+<div class="stat"><b>1 lỗi cũ</b><span>ruff: E501 ở <code>benchmark/vision/accuracy/run.py:292</code>; file của phase sạch</span></div>
+<div class="stat"><b>41 / 42</b><span>QA r2 (<code>verify</code>); ca thất bại duy nhất T33 là phát hiện cũ</span></div>
+<div class="stat"><b>503 trong ~2,06 s</b><span>AC 5d, 5 lần, lớn nhất 2,073 s</span></div>
+</div>
+<ul>
+<li><b>pytest 4 file</b> (<code>test_clickhouse_log_reader.py</code>, <code>test_session_logs.py</code>, <code>test_vision_logs_routes.py</code>, <code>test_observability_compose.py</code>): <code>194 passed, 2 warnings</code> (hai cảnh báo có sẵn: <code>PytestAssertRewriteWarning</code> và <code>StarletteDeprecationWarning</code>). Test DB chạy thật trên Postgres 55900.</li>
+<li><b>Hồi quy 68 file</b> (<code>hgraph impact</code> của <code>config.py</code>, <code>router.py</code>, <code>repositories.py</code> cộng <code>test_codex_bridge_benchmark.py</code>): 1 524 passed, 1 failed, 4 skipped, 3 xfailed. Fail duy nhất là <code>test_codex_bridge_end_to_end.py::test_codex_browser_jobs_bindings_and_safe_stops[invalid]</code> ("stale or expired visual session lease"): đồng hồ máy nhảy hàng giờ lúc đang chạy nên lease hết hạn; chạy lại riêng file này <b>2 passed</b>. 4 skip không liên quan Postgres (<code>test_codex_bridge_benchmark.py</code> hai chỗ "run in offline harness image", <code>test_codex_bridge_service.py:210</code> "Linux Compose producer flock contention").</li>
+<li><b>QA r2:</b> 42 ca <code>verify</code> được 41 pass, 1 fail (T33, xem điểm 5 bên dưới); thêm 21 ca bổ sung (tổng 63 ca live). 4 ca đỏ của r1 (T10, T13, T14, T34) đều pass; thêm các biên giới hạn 499 đến 597 (X02), 1 đến 1000 trên phiên nhỏ (X03), 1 000 và 1 001 dòng (T16, X05, X06). Ma trận người ngoài: 4 kiểu đều 404 cùng body, ClickHouse không bị gọi.</li>
+<li><b>Độ trễ API:</b> r1 khoảng 500 dòng, median 132 đến 137 ms (max 201), 1 000 dòng 117 đến 161 ms; r2 phiên 596 dòng, 10 lần gọi mặc định: min 113, median 222, max 351 ms (có lần đầu chậm). Đều xa trần 8 giây.</li>
+<li><b>AC 5d (phiên chính, 2026-12-18):</b> <code>docker stop</code> ClickHouse, gọi route log 5 lần: 503 <code>{"detail":{"code":"log_store_unavailable"}}</code> kèm <code>Retry-After: 5</code>, thời gian 2,073, 2,052, 2,059, 2,058, 2,058 giây. Trong lúc dừng <code>GET /healthz</code> và <code>GET /api/v1/vision/explorations/{id}</code> vẫn 200. Trước khi dừng, route log 200 trong 0,079 giây.</li>
+<li>Đo thật khi dev dựng (container tạm, chỉ đọc): SQL 9 đến 32 ms với 3 đến 2 000 id; tham số tiêm (<code>x' OR 1=1 --</code>, <code>'</code>, <code>\</code>, <code>}{</code>) cho 0 dòng, không lỗi cú pháp; reader INSERT bị 403 mã 497; host không tồn tại thì <code>LogStoreUnavailable</code> sau 2 004 ms.</li>
+</ul>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> Theo <code>AGENTS.md</code> (mục Code organization rules: route chỉ gọi use case, <code>application/</code> chỉ phụ thuộc domain và port, <code>domain/</code> thuần stdlib, <code>config.py</code> là nơi duy nhất đọc env) và <code>docs/code-standards.md</code> (mục lục). <code>docs/api-conventions.md</code> không tồn tại, nên mã lỗi theo plan và mẫu <code>routes/vision.py</code>. Không thêm dependency (<code>pyproject.toml</code>, <code>uv.lock</code> không đổi).</p>
+
+<h3>Graph</h3>
+<ul>
+<li>Graph mới <code>observability-logs</code>: 15 file (4 file nguồn mới, các file sửa, <code>init.sql</code>, 3 test mới, <code>test_observability_compose.py</code>); README đếm 16 vì tính cả file graph. Đồng bộ <code>vision-exploration</code> (+9 file) và <code>vision-agent-loop</code> (+<code>test_vision_logs_routes.py</code>).</li>
+<li><code>hgraph check</code>: <span class="badge b-ok">exit 0</span> ("11 graph, 762 file source / Không có vấn đề"). Trước khi đồng bộ <code>vision-agent-loop</code> ở vòng 2 thì exit 1 vì lệch.</li>
+<li><code>hgraph check --changed</code>: <span class="badge b-warn">exit 1</span> vì cây bẩn: 13 mục <code>uncovered-changed</code>, trong đó 9 là file đã sửa của cây chưa commit (false positive đã biết) và 4 là công cụ QA của các phase trước trong thư mục plan. Cổng dùng là <code>hgraph check</code> toàn repo.</li>
+<li>hgraph không nhận <code>Dockerfile</code>, <code>.xml</code>, <code>fluent-bit.conf</code>, <code>redact.lua</code>, compose, ADR-052 (<code>hgraph check</code> báo <code>stale-file</code>), nên chỉ nêu trong phần mô tả graph; <code>hgraph brief</code> sẽ không chỉ ra graph này khi sửa file cấu hình.</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p><span class="badge b-ok">không có chặn</span> Leader r1 và r2 không có mục FAIL.</p>
+<ul>
+<li><b>Đã làm ở vòng 2:</b> xoá hằng chết <code>LOG_MIN_LEVELS</code>; thêm test khoá <code>LOG_MAX_SCOPE_IDS &gt;= worker_operation_budget()</code>.</li>
+<li><b>Chưa làm, không chặn:</b> thêm lớp lọc theo giá trị (bỏ chuỗi trong <code>fields</code> có <code>/api/v1/</code> hoặc <code>Bearer</code>); hiện chỉ lọc theo khoá, QA đã quét các dòng thật và không thấy rò.</li>
+<li><b>Giữ:</b> <code>VisionReplay(...)._session(...)</code> gọi hàm private, có tiền lệ trong plan (<code>VisionScreen.identity</code>); <code>LogStoreUnavailable</code> lặp <code>code</code> của lớp cha vì reader và route dùng như một kiểu riêng.</li>
+<li><b>Quy trình:</b> dev vòng 2 sửa <code>clickhouse.py</code> một lần bằng script Python thay vì công cụ Edit; đã đọc lại, kết quả đúng ý.</li>
+</ul>
+
+<h3>Kết luận leader và phán quyết QA</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vòng</th><th>Phán quyết</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Leader r1</td><td><span class="badge b-ok">PASS</span></td><td>Không có lỗi BLOCKING. Kiểm 10 điểm: tenant, SQL tham số hoá, danh sách trường, cửa sổ và <code>truncated</code>, ánh xạ lỗi, <code>log_scope_ids</code>, manifest, graph, ponytail, test. Chấp nhận đổi <code>ConnectTimeout</code> sang 503 và giữ dòng manifest. Gợi ý nhẹ (đã làm ở vòng 2): xoá <code>LOG_MIN_LEVELS</code>, thêm test ngân sách.</td></tr>
+<tr><td>QA r1</td><td><span class="badge b-bad">FAIL</span></td><td>46 ca: 41 pass, 4 fail cùng một nguyên nhân (F-1), 1 note. Reader hỏi SQL <code>limit+1</code> dòng rồi mới bỏ dòng sai ở Python và đếm <code>truncated</code> trước khi bỏ. Hậu quả trên phiên 574 dòng hợp lệ: <code>limit</code> mặc định 500 trả 497; <code>limit=574</code> trả 570 kèm <code>truncated: true</code>; phiên có 4 dòng hợp lệ và 1 dòng bị bỏ, <code>limit=4</code> cho <code>truncated: true</code>. Ca T10, T13, T14, T34.</td></tr>
+<tr><td>Dev r2</td><td><span class="badge b-info">sửa F-1</span></td><td>Đẩy điều kiện lọc vào SQL (<code>match(event, '^[a-z0-9_.]{1,80}$')</code>; dòng của phiên khác không tính), <code>truncated = len(kept) &gt; limit</code> sau khi lọc. Thêm 3 test hồi quy (574 hợp lệ cùng 9 dòng rác, 4 hợp lệ <code>limit=4</code>, 1 000 và 1 001 xen rác). Kiểm SQL mới trên ClickHouse thật: số dòng trả về bằng số dòng hợp lệ ở mọi giới hạn thử.</td></tr>
+<tr><td>Leader r2</td><td><span class="badge b-ok">PASS</span></td><td>Không có BLOCKING. Đối chiếu từng ca ngữ nghĩa SQL với bộ lọc Python (khớp), giữ nguyên bộ lọc Python làm lớp phòng thủ cuối. Đột biến thử: bỏ nhánh <code>session_id = ''</code> thì 7 test đỏ, bỏ <code>match(event ...)</code> thì 8 test đỏ.</td></tr>
+<tr><td>QA r2</td><td><span class="badge b-ok">PASS</span></td><td>Chờ 5d, nay đã có (xem phần Test). 4 ca đỏ của r1 đều pass; 41 / 42 ca <code>verify</code> (T33 là phát hiện cũ, không phải hồi quy). Ghi chú nhỏ: lần đầu chạy X05/X06 fail do QA tính nhầm giá trị <code>after</code>, đã sửa số liệu và chạy lại, sản phẩm không lỗi.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Điểm cần user biết</h3>
+<ol>
+<li><b>Môi trường test.</b> Test cần Postgres bị skip im lặng trên máy này: <code>tests/vision_trace_fixtures.py:25</code> (và 17 file khác) cứng cổng <code>127.0.0.1:55437</code>, nằm trong dải loại trừ của Windows (55358 đến 55457), nên host không kết nối được và pytest vẫn xanh. Cách chạy: plugin ngoài repo <code>qa/tools/pgport_rewrite.py</code> (đổi 55437 thành 55900) cùng một Postgres ở cổng 55900. Không có plugin thì test DB bị skip.</li>
+<li><b>Sửa ngoài phạm vi: <code>benchmark/vision/codex/manifest.json:77</code>.</b> Dev đổi băm của <code>domain/ports.py</code> để test provenance không đỏ; leader giữ (xem khung lưu ý ở Diff). Cần quyết định khi commit: giữ cùng phase này, hay hoàn tác rồi restamp ở phase 5 hoặc 6.</li>
+<li><b><code>ConnectTimeout</code> trả 503, không phải 504.</b> Đo thật: ClickHouse dừng thì kết nối quá hạn sau 2 giây, mà AC 5d yêu cầu 503 <code>log_store_unavailable</code>; 504 chỉ dành cho <code>ReadTimeout</code> và trần 8 giây. Leader đồng ý. Hệ quả: dashboard phase 4 và 5 phải phân biệt theo <code>detail.code</code>, không theo số status.</li>
+<li><b><code>log_scope_ids</code> cắt im lặng ở 2 000 id mỗi loại,</b> vì giới hạn trường form của ClickHouse (đo: ổn ở 117 KB, lỗi ở 195 KB). Ngân sách thao tác tối đa của một phiên khoảng 1 001 (agent_loop) hoặc 651 (planner), nên chưa chạm tới; có test khoá <code>LOG_MAX_SCOPE_IDS &gt;= worker_operation_budget()</code>. Nếu sau này ngân sách vượt 2 000 thì các dòng chỉ mang <code>operation_id</code> hoặc <code>job_id</code> của thao tác cũ sẽ mất mà không có cờ báo.</li>
+<li><b>Phát hiện của QA, cần quyết định riêng trước khi dùng rộng.</b>
+<ul>
+<li><b>Mất và hỏng dòng ở đường ghi (F-3):</b> khi phát dồn qua fluent-bit trên Kiri, khoảng 3% dòng bị mất hoặc hỏng: 49 trên 1 624 dòng, có dòng chứa byte nhị phân trong <code>service</code> hoặc <code>event</code>. Đây là rủi ro của đường ghi (phase 2), không phải của endpoint; SQL mới chịu được dòng rác (không trả, không làm sai <code>limit</code>).</li>
+<li><b><code>message</code> tự do không bị lọc (T33, F-2 của phase 3):</b> chỉ <code>Bearer</code> đã bị fluent-bit che. Cộng với việc <code>Authorization</code> lồng nhau không bị <code>redact.lua</code> che (F-2 của phase 2), nên <code>message</code> có thể chứa dữ liệu nhạy cảm. Cần quyết định riêng trước khi cho tab Log dùng rộng.</li>
+</ul></li>
+<li><b>Chưa test qua API thật (chỉ có pytest):</b> project khác (header auth local không có grant theo project), retention một phần, cắt 24 giờ, cửa sổ của phiên đang chạy, và <code>clickhouse_url</code> chưa đặt (chỉ unit test). Retention toàn phần đã thấy lật cờ đúng trên 9 phiên thật.</li>
+<li><b>Dữ liệu thử còn lại 30 ngày:</b> QA r1 để lại 2 621 dòng có <code>qa-p3</code> trong tên service trong ClickHouse (1 003 dòng gieo trực tiếp bằng <code>log_writer</code>, phần còn lại từ fluent-bit, gồm vài dòng chứa byte rác). Không xoá được theo thiết kế (không DELETE). Plugin <code>pgport_rewrite.py</code> và Postgres 55900 vẫn nằm ngoài sản phẩm.</li>
+</ol>
+<div class="note info"><b>Phase kế:</b> phase 4, model, kiểu dữ liệu và API của dashboard (fe-developer, QA bỏ). Nên đọc <code>detail.code</code> để phân biệt lỗi, và xử lý <code>truncated</code>, <code>retention_exceeded</code> trong model.</div>
+
+<details>
+<summary>Báo cáo gốc của phase 3</summary>
+<ul>
+<li><code>reports/phase-03/</code>: <code>be-developer-r1.md</code>, <code>be-developer-r2.md</code>, <code>leader-r1.md</code>, <code>leader-r2.md</code>, <code>qa-r1.md</code>, <code>qa-r2.md</code>, <code>ac5d.txt</code>, <code>regression-summary.md</code>, <code>regression-68.txt</code>, <code>impact-tests.txt</code>, <code>test-baseline.md</code>.</li>
+<li>Bảng trường cho phép đối chiếu với event thật, kết quả thử tham số mảng và độ dài URL: <code>be-developer-r1.md</code>.</li>
+</ul>
+</details>
+</section>
+
+<section id="phase-4">
+<h2>Phase 4: Model, kiểu dữ liệu, API của dashboard <span class="badge b-ok">xong, leader PASS, QA bỏ theo plan</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Lớp logic thuần của tab Log, chưa có UI: kiểu dữ liệu khớp hợp đồng phase 3, hàm gọi API <code>getVisionLog</code>, và model (lọc, gộp, lý do rỗng, nhịp tự làm mới, thông báo lỗi). Dashboard chỉ chạy <code>node --test</code> trên file <code>.ts</code>, nên mọi logic nằm ở file model để có test. Phase 5 gắn model này vào component.</p>
+<ul>
+<li><b>fe-developer</b> (một vòng): kiểu, <code>getVisionLog</code>, <code>log-model.ts</code>, test, graph <code>vision-dashboard</code>.</li>
+<li>Kiểm: <b>leader</b> r1 PASS. QA bỏ theo plan (không có UI để thử).</li>
+</ul>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa</th><th class="num">+ / −</th><th>Tóm tắt</th></tr></thead>
+<tbody>
+<tr><td><code>apps/dashboard/app/components/log-model.ts</code></td><td>tạo</td><td class="num"><span class="plus">+124</span> dòng</td><td>Model thuần (không React, không timer): <code>normalizeLevel</code>, <code>filterLines</code>, <code>parseLogTime</code>, <code>mergeLines</code>, <code>emptyReason</code>, <code>refreshPlan</code>, <code>logErrorMessage</code>.</td></tr>
+<tr><td><code>apps/dashboard/app/components/log-model.test.ts</code></td><td>tạo</td><td class="num"><span class="plus">+302</span> dòng</td><td>27 test cho model: lọc, gộp, lý do rỗng, nhịp làm mới (bảng 2x2x2x2x3), thông báo lỗi.</td></tr>
+<tr><td><code>apps/dashboard/app/generation-api.test.ts</code></td><td>sửa</td><td class="num"><span class="plus">+107</span> / <span class="minus">−0</span></td><td>4 test cho <code>getVisionLog</code>: URL và tham số, 503/504 mang <code>code</code>, lỗi không có body JSON, huỷ qua <code>signal</code>, lỗi mạng.</td></tr>
+<tr><td><code>apps/dashboard/app/generation-api.ts</code></td><td>sửa</td><td class="num"><span class="plus">+12</span> / <span class="minus">−0</span></td><td>Import kiểu và hàm <code>getVisionLog(apiUrl, sessionId, {limit?, after?, minLevel?, signal?})</code>, <code>cache: "no-store"</code>, GET không CSRF.</td></tr>
+<tr><td><code>apps/dashboard/app/generation-types.ts</code></td><td>sửa</td><td class="num"><span class="plus">+6</span> / <span class="minus">−0</span></td><td><code>LogLevel</code>, <code>LogLine</code>, <code>LogPage</code>, đối chiếu từng trường với <code>vision_logs.py</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nguồn số liệu: <code>git diff --stat</code> và <code>--numstat</code> cho 3 file sửa (125 dòng thêm, 0 xoá); 2 file tạo đếm bằng <code>wc -l</code>. Cây chưa commit và đang bẩn, nên trang này chỉ tính phần của phase 4. Graph <code>docs/graphs/vision-dashboard.md</code> cũng đổi (xem mục Graph), không tính vào bảng.</p>
+
+<h3>DB</h3>
+<p><span class="badge b-ok">không đụng</span> Không Postgres, không ClickHouse, không backend.</p>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>256 → 287 pass</b><span><code>npm test</code> (apps/dashboard): 0 fail, 0 skipped, exit 0</span></div>
+<div class="stat"><b>+31 test</b><span>27 trong <code>log-model.test.ts</code>, 4 trong <code>generation-api.test.ts</code></span></div>
+<div class="stat"><b>exit 0</b><span><code>npx tsc --noEmit</code>, không in gì</span></div>
+<div class="stat"><b>exit 0</b><span><code>npx eslint .</code>, không in gì</span></div>
+<div class="stat"><b>bỏ qua</b><span>QA: không có UI, theo plan</span></div>
+</div>
+<ul>
+<li>Baseline trước khi sửa: <code>tests 256 / pass 256 / fail 0 / skipped 0</code>. Sau: <code>tests 287 / pass 287 / fail 0 / cancelled 0 / skipped 0</code>. Leader chạy lại cả ba lệnh và ra cùng kết quả.</li>
+<li>Một lần chạy đầu có 1 test đỏ do developer gõ sai regex trong test; đã sửa test, không đổi code. Chưa làm mutation check.</li>
+<li>Mẫu phản hồi 200 trong test được dựng đúng tập khoá mà <code>tests/test_vision_logs_routes.py</code> assert (test route không có literal JSON để chép); leader chấp nhận.</li>
+<li>Không chạy Playwright, không docker.</li>
+</ul>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> Theo <code>AGENTS.md</code> mục Code organization rules (thay đổi hành vi kèm test). <code>docs/code-standards.md</code> chỉ là mục lục, dashboard chưa có luật UI riêng. Model là <code>.ts</code> thuần, chỉ import kiểu từ <code>../generation-types</code>; chuỗi giao diện tiếng Anh inline như toàn màn Vision. Chỉ thêm dòng ở 3 file sẵn có (12 file import <code>generation-api.ts</code> không bị đổi), không thêm dependency.</p>
+
+<h3>Graph</h3>
+<ul>
+<li>Graph <code>vision-dashboard</code>: thêm <code>log-model.ts</code> và <code>log-model.test.ts</code> (<code>hgraph add</code> rồi <code>sync --apply</code>, tổng 45 file).</li>
+<li><code>hgraph check</code> (toàn repo): <span class="badge b-ok">exit 0</span> ("11 graph, 764 file source / Không có vấn đề").</li>
+<li><code>hgraph sync</code> cũng ghi lại <code>README.md</code>, <code>vision-agent-loop.md</code>, <code>vision-exploration.md</code> (đã bẩn từ trước, tự sinh, không sửa tay).</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p><span class="badge b-ok">không có chặn</span> Developer không thêm comment <code>ponytail:</code> mới. Leader ghi 3 ghi chú <code>shrink:</code>, đều không chặn:</p>
+<ul>
+<li><code>valueTexts</code> (log-model.ts L29-32): giới hạn độ sâu <code>depth &gt; 4</code> để chống vòng tròn, mà <code>JSON.parse</code> không tạo được vòng tròn; có thể bỏ <code>depth</code>, giữ cũng vô hại.</li>
+<li><code>parseLogTime</code> (L47-50): regex offset và đổi khoảng trắng thành <code>T</code>; backend chỉ phát <code>...Z</code>, plan chỉ cần có/không <code>Z</code>.</li>
+<li><code>levelRank</code> (L25): export nhưng chỉ test dùng ngoài file.</li>
+</ul>
+<p>Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới.</p>
+
+<h3>Kết luận leader và phán quyết QA</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vòng</th><th>Phán quyết</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Leader r1</td><td><span class="badge b-ok">PASS</span></td><td>Không có lỗi BLOCKING. Đối chiếu hợp đồng từng trường (<code>LogPage</code>, <code>LogLine</code>, <code>LogLevel</code>, 5 mã lỗi, 404 và 422), blast radius (chỉ thêm export), test có assert thật, lint, type và graph sạch. Chấp nhận 3 điểm OPTIONAL ở mục dưới.</td></tr>
+<tr><td>QA</td><td><span class="badge b-pend">bỏ</span></td><td>Theo plan: phase chỉ có logic thuần, chưa có màn hình để thử. QA bắt buộc nằm ở phase 5.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Điểm phase 5 cần biết</h3>
+<ol>
+<li><b><code>refreshPlan</code> nhận thêm <code>detailsOpen</code> và <code>lastLoadAt</code>.</b> Chữ ký <code>refreshPlan({sessionLive, tabVisible, detailsOpen, documentVisible, finishedAt, lastLoadAt, now}) → number | null</code> (ms chờ; 0 = tải ngay; null = không hẹn). Technical details đóng thì không tự làm mới, kể cả lần tải đầu (khớp tiêu chí 0 request khi chưa mở); mở lại thì tải ngay nếu đã quá hạn. <code>lastLoadAt</code> là mốc bắt đầu request gần nhất, kể cả khi lỗi (lỗi thì thử lại sau 15 giây). Phase 5 phải truyền <code>tabVisible</code> = tab Log đang được chọn.</li>
+<li><b><code>emptyReason</code> có nghĩa thứ tư <code>filtered</code>.</b> Plan chỉ nêu ba nghĩa; <code>loadedAny</code> = đã từng nhận dòng nào mà danh sách rỗng là do bộ lọc. <code>loadedAny</code> do phase 5 tính, và chỉ đúng nếu <b>lọc level ở phía client</b>: nếu phase 5 gửi <code>min_level</code> lên server thì phản hồi rỗng do lọc phía server sẽ ra "arriving" hoặc "none_stored" thay vì "filtered". Phase 5 cần chốt một trong hai.</li>
+<li><b>Timer có thể nổ sớm vài ms so với <code>due</code>.</b> Khi đó <code>lastLoadAt &lt; due</code> và model hẹn thêm một request thừa. Cách xử lý: phase 5 đặt <code>lastLoadAt = Math.max(now, due)</code>, và kiểm bằng Playwright ("đúng 1 request cuối").</li>
+<li><b>Không có lượt cuối nếu <code>finishedAt</code> không đọc được</b> (null hoặc NaN) ở phiên đã xong mà lần tải cuối trước đó là lúc còn chạy. Chấp nhận (đã ghi trong doc và có test); phase 5 phải truyền <code>finishedAt</code> cho mọi trạng thái kết thúc. Lệch đồng hồ quá 60 giây về tương lai cũng cho null.</li>
+</ol>
+<p>Quyết định khác đã ghi trong báo cáo: <code>normalizeLevel</code> đổi <code>warning</code> thành <code>warn</code> và <code>critical</code> thành <code>error</code> (khớp <code>min_level=error</code> của backend); <code>mergeLines</code> trần mặc định 5000 dòng, trả cờ <code>trimmed</code> cho lần cắt vừa xảy ra; <code>logErrorMessage</code> để mã lỗi đã biết thắng status (503 và 504 phải phân biệt theo <code>detail.code</code>).</p>
+
+<div class="note info"><b>Phase kế:</b> phase 5, panel và tab Log (fe-developer, QA bắt buộc). Sau phase 5 có điểm dừng: user thử tab Log trên stack local, chưa đồng ý thì không vào phase 6.</div>
+
+<details>
+<summary>Báo cáo gốc của phase 4</summary>
+<ul>
+<li><code>reports/phase-04/</code>: <code>fe-developer-r1.md</code>, <code>leader-r1.md</code>.</li>
+<li>Bảng đối chiếu hợp đồng từng trường và bảng hành vi <code>refreshPlan</code>: <code>leader-r1.md</code>.</li>
+</ul>
+</details>
+</section>
+
+<section id="phase-5">
+<h2>Phase 5: Panel và tab Log <span class="badge b-ok">xong, leader PASS, QA PASS vòng 2</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Gắn model của phase 4 vào giao diện: trong Technical details của phiên vision v4 có hai tab, Progress (mặc định) và Log. Tab Log hiện các dòng log của phiên: lọc theo level, service và chuỗi tìm, nút Copy NDJSON, tự làm mới mỗi 15 giây khi phiên đang chạy, có đủ trạng thái (đang tải, rỗng ba nghĩa và "filtered", 503/504/mạng, không quyền, bị cắt bớt, làm mới thất bại). Phiên không phải v4 thì không có tab, không có link.</p>
+<ul>
+<li><b>fe-developer</b> (vòng 1): <code>log-panel.tsx</code>, bọc Tabs ở <code>vision-session-detail.tsx</code>, 18 case Playwright, restamp manifest, graph.</li>
+<li><b>leader</b> r1 PASS (chạy song song với QA). <b>QA</b> vòng 1 FAIL (contrast nhãn <code>error</code> sáng 4,13:1), <b>fe-developer-junior</b> sửa một chỗ trong <code>log-panel.tsx</code>, <b>QA</b> vòng 2 PASS.</li>
+</ul>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa</th><th class="num">+ / −</th><th>Tóm tắt</th></tr></thead>
+<tbody>
+<tr><td><code>apps/dashboard/app/components/log-panel.tsx</code></td><td>tạo</td><td class="num"><span class="plus">+179</span> dòng</td><td>Panel Log: vòng làm mới bằng <code>setTimeout</code> theo <code>refreshPlan</code>, lọc, Copy NDJSON, các trạng thái, nhãn level có chữ và viền trái theo level. Vòng 2 thêm 2 dòng (<code>levelLabelText</code>: nhãn error sáng dùng <code>text-red-700</code>).</td></tr>
+<tr><td><code>apps/dashboard/app/components/vision-session-detail.tsx</code></td><td>sửa</td><td class="num"><span class="plus">+20</span> / <span class="minus">−3</span></td><td>Bọc <code>Tabs</code> (Progress mặc định, Log) chỉ cho phiên v4; tab Progress <code>forceMount</code> để timeline vẫn chạy khi đứng ở tab Log; link "View session log"; truyền <code>live</code>, <code>detailsOpen</code>, <code>finishedAt</code> cho panel.</td></tr>
+<tr><td><code>workers/playwright/src/vision-dashboard.spec.ts</code></td><td>sửa</td><td class="num"><span class="plus">+361</span> / <span class="minus">−1</span></td><td>18 case "Log tab: ..." (đếm request bằng <code>page.clock</code>, lọc, trạng thái, 503, mất quyền, truncated, Copy, link, timeline).</td></tr>
+<tr><td><code>benchmark/vision/codex/manifest.json</code></td><td>sửa</td><td class="num"><span class="plus">+2</span> / <span class="minus">−2</span></td><td>Restamp: <b>1 dòng là của phase này</b> (hash của <code>vision-dashboard.spec.ts</code>, <code>14a19d15…</code> thành <code>c3758e08…</code>). Dòng còn lại (<code>ports.py</code>) là của phase 3, đã nằm sẵn trên cây.</td></tr>
+<tr><td><code>docs/graphs/vision-dashboard.md</code></td><td>sửa</td><td class="num"><span class="plus">+152</span> / <span class="minus">−120</span></td><td>Do <code>hgraph sync --apply</code> sinh lại bảng. Phần của phase này: entry <code>log-panel.tsx</code> (cạnh tới <code>log-model</code>, <code>generation-api</code>, <code>agent-ui</code>, <code>status-badge</code>, <code>status-model</code>; được <code>vision-session-detail</code> import) và 1 bullet tay "Tab Log của phiên". Phần còn lại là phase 4 (<code>log-model*.ts</code>) và entry <code>vision-stop-reasons.spec.ts</code> (spec untracked của việc khác).</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nguồn số liệu: <code>git diff --stat</code> và <code>--numstat</code> cho 4 file sửa (đo sau vòng 2), <code>wc -l</code> cho file tạo. Cây chưa commit và đang bẩn: số dòng của graph và manifest lẫn thay đổi của phase trước, đã nói rõ ở cột tóm tắt. Spec và <code>vision-session-detail.tsx</code> sạch trước phase này nên toàn bộ diff là của phase 5.</p>
+
+<h3>DB</h3>
+<p><span class="badge b-ok">không đụng</span> Không Postgres, không ClickHouse, không backend, không env, không dependency.</p>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>85 → 103 passed</b><span>Playwright <code>vision-dashboard.spec.ts</code> với <code>--grep-invert "QA phase 15"</code>: +18 case Log tab, 0 fail</span></div>
+<div class="stat"><b>287 pass</b><span><code>npm test</code> (apps/dashboard): 0 fail, 0 skipped, exit 0 (không thêm unit test, không có hàm thuần mới)</span></div>
+<div class="stat"><b>exit 0</b><span><code>npx tsc --noEmit</code>, không in gì</span></div>
+<div class="stat"><b>exit 0</b><span><code>npx eslint .</code>, không in gì</span></div>
+<div class="stat"><b>7 passed, 3 skipped</b><span>pytest <code>tests/test_codex_bridge_benchmark.py</code></span></div>
+<div class="stat"><b>58 / 58</b><span>spec QA riêng, vòng 2 (vòng 1: 57 pass, 1 fail contrast)</span></div>
+</div>
+<ul>
+<li><b>Chênh với tiêu chí "skipped = 0":</b> pytest benchmark ra <code>7 passed, 3 skipped</code>. Cả 3 skip là <code>skipif(not Path("/offline-evaluation").is_file())</code> ("run in offline harness image", <code>test_codex_bridge_benchmark.py:59</code> và <code>:145</code>), chỉ chạy trong container harness, không liên quan phase này. Dev và leader chạy lại ra cùng số; <code>test_offline_manifest_provenance_and_explicit_live_boundary</code> nằm trong 7 passed nên manifest restamp đúng. Cần user chấp nhận ngoại lệ này.</li>
+<li><b>3 case "QA phase 15" bị loại</b> khỏi baseline và khỏi lần chạy sau: chúng ghi đè các ảnh PNG đã commit và đang bẩn trong <code>plan/20261125-2140-agent-loop-task-testing/qa/phase-15</code>, ngoài phạm vi. Baseline <code>85 passed (3.8m)</code>, sau <code>103 passed (5.3m)</code>; QA tự chạy lại: 5,6 phút (vòng 1) và 5,2 phút (vòng 2), đều 103 passed.</li>
+<li>Trong lúc viết, 4 case đỏ ban đầu là do test của dev (bộ chọn <code>getByText("Correlation:")</code> ra 2 phần tử, <code>getByRole("tab")</code> đếm thêm tab trắng, "Warn" là CSS capitalize nên <code>textContent</code> là "warn", clock đóng băng cần <code>runFor(100)</code>); đã sửa test, không đổi code. Ba lỗi khác nằm ở test của QA (dữ liệu mock thiếu dòng, chuỗi NFD gõ sai, đọc <code>scrollTop</code> khi Chrome còn cuộn mượt), cũng đã sửa test.</li>
+<li>Không docker. Dev server do Playwright mở (cổng 3108) tự tắt; <code>netstat</code> không còn LISTEN 3108.</li>
+</ul>
+
+<h3>QA: số đo</h3>
+<p>Spec QA độc lập (58 case: ảnh 400/768/1280 sáng và tối, 5 loại phiên, đếm request, timeline, bàn phím, contrast, lọc, edge) chạy trên <code>next dev</code> với mock trong trình duyệt và <code>page.clock</code>; đồng hồ trang là đồng hồ giả, không phải 60 giây thật.</p>
+
+<h3>Đếm request <code>/logs</code> (page.clock)</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Tình huống</th><th class="num">Request</th><th>Chi tiết</th></tr></thead>
+<tbody>
+<tr><td>Chưa mở tab Log (kể cả đã mở Technical details), 2 x 60 s</td><td class="num"><b>0</b></td><td>Đếm cả qua route lẫn <code>fetch</code>; <code>count-closed.json</code></td></tr>
+<tr><td>Phiên đang chạy, mở tab Log, 60 s</td><td class="num"><b>5</b></td><td>t = 0, 15, 30, 45, 60 s, cách nhau đúng 15 000 ms, tối đa 1 request cùng lúc, <code>after</code> = timestamp dòng cuối</td></tr>
+<tr><td>Tab/document ẩn 60 s</td><td class="num"><b>0</b></td><td>Quay lại thì bù 1 request ngay; sang tab Progress 60 s cũng 0 thêm</td></tr>
+<tr><td>Phiên chuyển sang xong</td><td class="num"><b>1</b></td><td>Lượt cuối đúng 8 000 ms sau khi thấy dừng, rồi 0 request trong 60 s</td></tr>
+<tr><td>Rời trang (điều hướng client sang /projects)</td><td class="num">0 thêm</td><td>Timer được dọn; 60 s sau vẫn 2</td></tr>
+<tr><td>Phản hồi giữ 20 s</td><td class="num">1 khi chờ</td><td>Không chồng lượt; các lần bắt đầu cách 21,0 / 15,0 / 15,0 s</td></tr>
+</tbody>
+</table>
+</div>
+<p>Timeline khi đứng ở tab Log vẫn đổi nội dung trong chu kỳ poll 5 giây (trễ 3,75 / 2,25 / 0,75 s, bằng đúng số đo đối chứng ở tab Progress). Phiên xong vẫn hiện "Session stopped" khi tab Log đang chọn.</p>
+
+<h3>Contrast nhãn level (đo bằng trình duyệt, ngưỡng 4,5:1)</h3>
+<div class="note"><b>QA vòng 1 FAIL (F-1):</b> nhãn <code>error</code> ở chế độ sáng chỉ 4,13:1 (chữ <code>rgb(220,38,40)</code> trên nền <code>rgb(252,233,233)</code>), do tone <code>danger</code> dùng chung ở <code>status-badge.tsx:11</code>. fe-developer-junior không đổi badge dùng chung mà thêm <code>levelLabelText</code> trong <code>log-panel.tsx</code> (<code>text-red-700 dark:text-destructive</code>). QA vòng 2 đo lại: <b>5,49:1, PASS</b> (dev tính tay 5,54; số đo của trình duyệt là số có giá trị).</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Level</th><th class="num">Sáng, vòng 1</th><th class="num">Sáng, vòng 2</th><th class="num">Tối (cả hai vòng)</th></tr></thead>
+<tbody>
+<tr><td>info</td><td class="num">14,23</td><td class="num">14,23</td><td class="num">13,85</td></tr>
+<tr><td>debug</td><td class="num">5,38</td><td class="num">5,38</td><td class="num">5,84</td></tr>
+<tr><td>warn</td><td class="num">13,85</td><td class="num">13,85</td><td class="num">6,76</td></tr>
+<tr><td>error</td><td class="num"><span class="minus">4,13 (FAIL)</span></td><td class="num"><span class="plus">5,49</span></td><td class="num">4,59 (sát ngưỡng)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Giờ và service 6,03 sáng / 6,81 tối; message 17,74 sáng / 16,14 tối. Nhỏ nhất toàn bộ hàng sau sửa: 5,38 sáng, 4,59 tối. Ảnh sáng 400 px sau sửa: <code>qa/phase-05/light-400-lines-r2.png</code>.</p>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> Theo <code>AGENTS.md</code> mục Code organization rules; <code>docs/code-standards.md</code> chỉ là mục lục, dashboard chưa có luật UI riêng nên bám pattern sẵn có (<code>agent-ui.tsx</code>, <code>generation-dashboard.tsx</code>, <code>checklists/[id]/page.tsx</code>). Không hook chung, không thư viện, không màu cứng (viền trái dùng token <code>border-l-destructive/warning/info/border</code>; ngoại lệ có chủ đích là <code>text-red-700</code> cho nhãn error sáng).</p>
+
+<h3>Graph</h3>
+<ul>
+<li>Graph <code>vision-dashboard</code>: thêm <code>log-panel.tsx</code> (<code>hgraph add</code> rồi <code>sync --apply</code>, tổng 46 file) và 1 bullet tay "Tab Log của phiên" trong mục "Chạm vào đây thì phải kiểm tra thêm" (tab Progress <code>forceMount</code> đừng bỏ; đổi cách tính <code>live</code> là đổi nhịp tải log).</li>
+<li><code>hgraph check</code> (toàn repo, không <code>--changed</code>): <span class="badge b-ok">exit 0</span> ("11 graph, 767 file source / Không có vấn đề"). Bản sửa vòng 2 không thêm file hay import nên không cần cập nhật thêm.</li>
+<li><code>hgraph check --changed</code> trả exit 1 (<code>uncovered-changed</code> cho 20 file tracked chưa commit từ trước): false positive đã biết trên cây bẩn, không có <code>log-panel.tsx</code>.</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p><span class="badge b-ok">không có chặn</span> Developer không thêm comment <code>ponytail:</code>. Leader ghi 2 ghi chú <code>shrink:</code>, đều giữ:</p>
+<ul>
+<li><code>log-panel.tsx:131</code>: <code>useLayoutEffect</code> + <code>stick</code> ref + <code>onScroll</code> tự cuộn xuống dòng mới nhất; ngoài plan, khoảng 4 dòng, hợp lý cho tail log; có thể bỏ nếu muốn gọn.</li>
+<li><code>log-panel.tsx:37</code>: <code>memo(LogRow)</code> chỉ có lợi khi hàng nghìn dòng; hợp lý với trần 5000 dòng.</li>
+</ul>
+<p>Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>; không dependency mới.</p>
+
+<h3>Quyết định thiết kế</h3>
+<ol>
+<li><b>Lọc level ở client.</b> Select "All levels / Warnings and errors / Errors only" lọc trên các dòng đã tải. Server <code>min_level=warn</code> chỉ gửi khi bấm "Warnings and errors only" (cần khi trang bị cắt bớt, vì lúc đó không lọc client được), không kèm <code>after</code>; "Load all levels" bỏ <code>min_level</code>. Mỗi request gửi <code>limit=1000</code>.</li>
+<li><b><code>loadedAny</code> có ngữ nghĩa riêng:</b> <code>lines.length &gt; 0 || serverMin !== null</code>, nên danh sách rỗng sau lọc phía server ra "filtered" ("No log line matches the current filters.") chứ không phải "arriving" hay "none stored". <code>expired</code> vẫn thắng.</li>
+<li><b><code>lastLoad = max(now, due)</code>:</b> <code>load(Math.max(Date.now(), due))</code>, nên timer nổ sớm vài ms không sinh request thừa (ghi chú OPTIONAL của phase 4, đã có test "đúng 1 request cuối").</li>
+<li><b>Phiên đã xong lúc mở trang không có lượt tải cuối:</b> <code>VisualExploration</code> không có <code>finished_at</code>, nên cha ghi <code>endedAt = Date.now()</code> khi thấy <code>live</code> đổi true sang false. Mở trang khi phiên đã xong thì <code>finishedAt = null</code>: tải đúng một lần rồi dừng. Hệ quả: nếu log chưa kịp tới store lúc đó, có thể thiếu vài dòng cuối cho tới khi user mở lại tab; <code>emptyReason</code> ra "none stored" thay vì "arriving".</li>
+<li>Technical details đóng thì 0 request, kể cả lần tải đầu; <code>detailsOpen</code> lấy từ sự kiện <code>toggle</code>. Lượt tải tuần tự (<code>busy</code>, <code>AbortController</code>); 401/403/404 xoá dòng và dừng tự tải; lỗi <code>retry:true</code> giữ dòng cũ kèm cảnh báo và hẹn lại sau 15 s.</li>
+<li>Không dùng <code>Section</code> (thêm khung card lồng nhau) và không dùng <code>ScrollArea</code> (vùng cuộn là phần tử native <code>tabIndex=0</code>, <code>role="region"</code>, có tên).</li>
+</ol>
+
+<h3>Kết luận leader và phán quyết QA</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Vòng</th><th>Phán quyết</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Leader r1</td><td><span class="badge b-ok">PASS</span></td><td>Không có BLOCKING. Đối chiếu phạm vi v4 và Tabs (đã đọc Radix: <code>forceMount</code> không tự ẩn nên class <code>data-[state=inactive]:hidden</code> là bắt buộc), vòng làm mới (timer dọn đúng, không chồng lượt), trạng thái, a11y, không XSS (không <code>dangerouslySetInnerHTML</code>), blast radius và test. Tự chạy lại: npm test 287, tsc, eslint, hgraph, pytest 7 passed 3 skipped. Chưa tự chạy Playwright (giao cho QA).</td></tr>
+<tr><td>QA r1</td><td><span class="badge b-bad">FAIL</span></td><td>57/58 case pass. F-1 chặn: contrast <code>error</code> sáng 4,13:1. F-2 nhẹ: 768 px cột message bị ép hẹp (không chặn). Mọi tiêu chí hành vi khác PASS.</td></tr>
+<tr><td>QA r2</td><td><span class="badge b-ok">PASS</span></td><td>Contrast mọi cặp &gt;= 4,5 (error sáng 5,49). 58/58 case QA, 103 passed hồi quy, hgraph exit 0. Không đụng docker, <code>localhost:1000</code>, code sản phẩm.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Nợ ghi nhận</h3>
+<div class="note"><b>Không chặn, chưa sửa.</b>
+<ul>
+<li><b>OPTIONAL (leader), <code>log-panel.tsx:106,167</code>:</b> lỗi <code>retry:false</code> không phải 401/403/404 (ví dụ 422, <code>log_store_misconfigured</code>) khi đã có dòng: panel <code>halted</code> vĩnh viễn, hiện cảnh báo "could not be refreshed" nhưng không có nút Retry (nút chỉ hiện khi <code>failure.retry</code>). Chỉ thoát bằng đổi tab hoặc đóng mở. Hiếm.</li>
+<li><b>OPTIONAL (leader), <code>log-panel.tsx:62,127</code>:</b> sau "Warnings and errors only" hoặc "Load all levels", danh sách service rỗng nhưng state <code>service</code> còn giá trị cũ, nên select hiện lệch bộ lọc đang áp cho tới khi có dòng mới. Có thể reset <code>service</code> trong <code>restart</code>.</li>
+<li><b>OPTIONAL (leader), <code>log-panel.tsx:168</code>:</b> nút "Warnings and errors only" hiện cho mọi lỗi không-retry không-denied (cả <code>log_store_unconfigured</code>), chỉ có nghĩa với <code>log_query_too_heavy</code>. Vô hại.</li>
+<li><b>Nợ UX (QA F-2), <code>log-panel.tsx:39</code>:</b> ở 768 px lưới 5 cột <code>sm:grid-cols-[7rem_4.75rem_7rem_minmax(0,14rem)_minmax(0,1fr)]</code> chỉ còn khoảng 80 px cho message, nên câu dài xuống 3 đến 4 dòng trong khi cột event 14 rem trống. Không tràn ngang, không cắt chữ. Gợi ý: đổi điểm gãy sang <code>md</code>/<code>lg</code> hoặc thu cột event. Ảnh: <code>light-768-lines.png</code>, <code>dark-768-lines.png</code>.</li>
+</ul></div>
+
+<h3>Chưa kiểm được</h3>
+<ul>
+<li><b>Tắt ClickHouse thật rồi mở tab:</b> 503 chỉ kiểm bằng mock (<code>log_store_unavailable</code>), chưa có <code>Retry-After</code> hay thời gian phản hồi thật. Phía backend đã có AC5d ở phase 3.</li>
+<li><b>Trình đọc màn hình thật:</b> chỉ kiểm thuộc tính ARIA và thứ tự focus (ba <code>role="status"</code> ngoài dòng đếm; QA nên nghe thử nếu có).</li>
+<li>Dashboard đóng gói (container) và <code>/logs</code> trên control-plane thật: số đo lấy từ <code>next dev</code> + mock + <code>page.clock</code>. Dòng log thật (tiếng Việt, đường dẫn, fields từ ClickHouse) chỉ có dữ liệu mock. Firefox/Safari chưa thử. Hơn 5000 dòng trong bộ nhớ chỉ có unit của phase 4, UI chỉ thử 1000 dòng.</li>
+</ul>
+
+<div class="note"><b>ĐIỂM DỪNG BẮT BUỘC trước phase 6.</b> User thử tab Log trên stack local: dashboard đã rebuild, mở <code>http://localhost:3000</code>, chọn một phiên vision v4, Technical details, tab Log. Chưa đồng ý thì <b>không vào phase 6</b> (gỡ Loki và Grafana, không hoàn tác được).</div>
+
+<details>
+<summary>Báo cáo gốc của phase 5</summary>
+<ul>
+<li><code>reports/phase-05/</code>: <code>fe-developer-r1.md</code>, <code>leader-r1.md</code>, <code>qa-r1.md</code>, <code>fe-developer-junior-r2.md</code>, <code>qa-r2.md</code>.</li>
+<li>Báo cáo test và bằng chứng QA (ảnh, số đo JSON, output từng lệnh): <a href="qa/phase-05/test-report.md"><code>qa/phase-05/test-report.md</code></a>.</li>
+</ul>
+</details>
+</section>
+
+<section id="phase-6">
+<h2>Phase 6: Gỡ Loki và Grafana, tài liệu, hồi quy <span class="badge b-ok">xong, leader PASS, QA PASS có điều kiện (điều kiện đã đóng)</span></h2>
+
+<h3>Mục tiêu và ai làm</h3>
+<p>Sau khi user thử tab Log và đồng ý (2026-12-18): gỡ Loki và Grafana khỏi compose, fluent-bit chỉ còn output ClickHouse, tài liệu và test phản ánh đích log mới, ADR-052 chốt, QA cuối phủ cả 9 AC và hồi quy.</p>
+<ul>
+<li><b>be-developer</b> (B1): sửa file, xoá 6 file, viết lại test, tài liệu, ADR, graph; không sửa mã Python sản phẩm.</li>
+<li><b>leader</b> r1: FAIL vì đúng một lỗi ruff mới (E501 ở comment <code>tests/test_clickhouse_log_reader.py:284</code>, 111 ký tự). <b>Phiên chính</b> sửa comment đó; leader xác nhận lại: <b>PASS</b>. Mọi mục khác đạt từ vòng đầu.</li>
+<li><b>QA</b> cuối: <b>PASS có điều kiện</b> (phiên chính phải chạy drill dừng ClickHouse). Phiên chính chạy drill: <b>15/15 PASS</b>, điều kiện đóng.</li>
+<li><b>Phiên chính</b>: hạ tầng (xem mục dưới) và drill.</li>
+</ul>
+
+<h3>Diff thật</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>File</th><th>Tạo/sửa/xoá</th><th class="num">+ / −</th><th>Tóm tắt (phần của phase 6)</th></tr></thead>
+<tbody>
+<tr><td><code>observability/loki/Dockerfile</code>, <code>loki-config.yaml</code></td><td>xoá</td><td class="num"><span class="minus">−3</span>, <span class="minus">−31</span></td><td>Cả thư mục <code>observability/loki</code> không còn.</td></tr>
+<tr><td><code>observability/grafana/Dockerfile</code>, <code>dashboards/run-investigation.json</code>, <code>provisioning/dashboards/dashboard.yaml</code>, <code>provisioning/datasources/loki.yaml</code></td><td>xoá</td><td class="num"><span class="minus">−4</span>, <span class="minus">−73</span>, <span class="minus">−7</span>, <span class="minus">−7</span></td><td>Cả thư mục <code>observability/grafana</code> không còn. Tổng 6 file, 125 dòng.</td></tr>
+<tr><td><code>observability/fluent-bit/fluent-bit.conf</code></td><td>sửa</td><td class="num"><span class="plus">+18</span> / <span class="minus">−8</span></td><td>Bỏ <code>[OUTPUT] loki</code>, chỉ còn output <code>http</code> tới ClickHouse (<code>Retry_Limit 10</code>, <code>storage.total_limit_size 256M</code>). Số dòng là của cả file: output <code>http</code>, <code>scheduler.cap 60</code> là phần phase 2 nằm sẵn trên cây (ước theo nội dung diff).</td></tr>
+<tr><td><code>observability/fluent-bit/redact.lua</code></td><td>sửa</td><td class="num"><span class="plus">+2</span> / <span class="minus">−2</span></td><td>Chỉ comment <code>:4-5</code> ("proceed to ClickHouse"); logic không đổi. Toàn bộ là của phase này.</td></tr>
+<tr><td><code>docker-compose.yml</code></td><td>sửa</td><td class="num"><span class="plus">+20</span> / <span class="minus">−27</span></td><td>Xoá service <code>grafana</code> (cổng 3001), volume <code>loki-data</code> và <code>grafana-data</code>, <code>depends_on: loki</code> của fluent-bit (còn <code>clickhouse</code>). Service <code>clickhouse</code> và biến <code>CLICKHOUSE_*</code> trong cùng diff là của phase 2 và 3.</td></tr>
+<tr><td><code>.env.example</code></td><td>sửa</td><td class="num"><span class="plus">+4</span> / <span class="minus">−4</span></td><td>Xoá khối <code>GRAFANA_*</code> (3 khoá + chú thích, 4 dòng). 4 dòng thêm (<code>CLICKHOUSE_*_PASSWORD</code>) là của phase 2.</td></tr>
+<tr><td><code>tests/test_observability_compose.py</code></td><td>sửa</td><td class="num"><span class="plus">+155</span> / <span class="minus">−34</span></td><td>Viết lại assert Loki, Grafana; thêm <code>test_loki_and_grafana_are_gone_from_compose_env_and_the_tree</code> (4 file compose, <code>GRAFANA_</code>, hai thư mục không tồn tại); output fluent-bit <code>== {"http"}</code>; <code>depends_on</code> của fluent-bit <code>== {"clickhouse"}</code>; chuỗi comment mới của <code>redact.lua</code>. Số dòng gồm cả phần phase 2 trên cùng file.</td></tr>
+<tr><td><code>workers/playwright/src/vision-observability.spec.ts</code></td><td>sửa</td><td class="num"><span class="plus">+1</span> / <span class="minus">−1</span></td><td>Chỉ tên test (<code>:12</code>): "carry the log envelope". Toàn bộ của phase này.</td></tr>
+<tr><td><code>benchmark/vision/codex/manifest.json</code></td><td>sửa</td><td class="num"><span class="plus">+3</span> / <span class="minus">−3</span></td><td>Restamp: <b>1 băm là của phase 6</b> (<code>vision-observability.spec.ts</code>). Hai băm còn lại (<code>vision-dashboard.spec.ts</code> của phase 5, <code>ports.py</code> của phase 3) đã nằm sẵn trên cây.</td></tr>
+<tr><td><code>README.md</code></td><td>sửa</td><td class="num"><span class="plus">+8</span> / <span class="minus">−7</span></td><td>Mục log: ClickHouse và tab Log; lệnh <code>docker compose exec -T clickhouse clickhouse-client -q "SELECT ..."</code> thay lệnh <code>wget</code> Loki.</td></tr>
+<tr><td><code>docs/operations.md</code></td><td>sửa</td><td class="num"><span class="plus">+6</span> / <span class="minus">−6</span></td><td>Câu "không dựng truy vấn log từ id" thành "id phiên chỉ truy vấn qua route có kiểm quyền (tab Log)".</td></tr>
+<tr><td><code>docs/vision-agent-operations.md</code></td><td>sửa</td><td class="num"><span class="plus">+21</span> / <span class="minus">−22</span></td><td>Mục "Investigate worker failures in the Log tab"; hai truy vấn LogQL thành <code>clickhouse-client</code>; bỏ nhắc Grafana, Loki.</td></tr>
+<tr><td><code>docs/codex-local-bridge.md</code></td><td>sửa</td><td class="num"><span class="plus">+4</span> / <span class="minus">−3</span></td><td>Truy vấn handoff đổi sang tab Log và <code>clickhouse-client</code> (cột <code>session_id</code>).</td></tr>
+<tr><td><code>docs/adr/052-clickhouse-log-store.md</code></td><td>sửa (file untracked, 102 dòng)</td><td class="num">không có diff git</td><td>Status <code>accepted (2026-12-18)</code>; số đo phase 2 và 3 vào bảng "Measurements"; hệ quả thật; mục "Open until phase 6" thành "Left to the operator". Tạo từ phase 2.</td></tr>
+<tr><td><code>docs/adr/051-log-design.md</code></td><td>sửa</td><td class="num"><span class="plus">+2</span> / <span class="minus">−0</span></td><td>Thêm dòng "Superseded in part by ADR-052" sau tiêu đề, nội dung khác không đổi.</td></tr>
+<tr><td><code>docs/graphs/vision-exploration.md</code>, <code>docs/graphs/README.md</code></td><td>sửa</td><td class="num"><span class="plus">+323</span> / <span class="minus">−253</span> và <span class="plus">+4</span> / <span class="minus">−3</span></td><td>Do <code>hgraph sync --apply</code> sinh lại bảng (số dòng lớn vì cả bảng đổi). <code>docs/graphs/observability-logs.md</code> (untracked, tạo phase 3) sửa một câu "Loki còn chạy song song" thành "kho log cũ đã gỡ".</td></tr>
+<tr><td><code>observability/clickhouse/init.sql:32</code>, <code>tests/test_clickhouse_log_reader.py:284</code></td><td>sửa (untracked)</td><td class="num">không có diff git</td><td>Hai dòng chú thích nhắc Loki, ngoài "File liên quan"; phiên chính duyệt để AC8 chỉ còn danh sách cho phép. Dòng <code>:284</code> bị rút ngắn để hết E501 (lỗi leader bắt).</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nguồn: <code>git -C .../auto-at-ui status --short</code> và <code>git diff --numstat</code> cho các file trong "File liên quan" của phase. <code>git status --short</code> cho nhóm này: 6 file <code> D</code> (loki 2, grafana 4), 16 file <code> M</code> (2 trong số đó là graph của phase 4, 5, xem dưới), 4 mục <code>??</code> (<code>docs/adr/052-clickhouse-log-store.md</code>, <code>docs/graphs/observability-logs.md</code>, <code>observability/clickhouse/</code>, <code>tests/test_clickhouse_log_reader.py</code>). Cây đang bẩn và lẫn thay đổi của phase 2 đến 5 ở các file dùng chung (compose, fluent-bit, test compose, manifest, <code>.env.example</code>); phần của phase 6 được tách ở cột tóm tắt. <code>docs/graphs/vision-dashboard.md</code> và <code>vision-agent-loop.md</code> cũng đang <code> M</code> nhưng là của phase 4, 5, không tính vào phase này. Mọi thứ chưa commit.</p>
+
+<h3>DB</h3>
+<p><span class="badge b-ok">không đụng</span> Postgres và ClickHouse không đổi (<code>init.sql</code> chỉ sửa một dòng chú thích, DDL giữ nguyên). Dữ liệu cũ của Loki và Grafana mất hết, không di trú (đã duyệt từ plan).</p>
+
+<h3>Hạ tầng đã làm (phiên chính, user đồng ý 2026-12-18)</h3>
+<ul>
+<li><code>docker rm -f</code> container <code>loki</code> và <code>grafana</code>.</li>
+<li>Xoá volume <code>auto-at-ui_loki-data</code>, <code>auto-at-ui_grafana-data</code>; xoá image <code>auto-at-loki:local</code>, <code>auto-at-grafana:local</code> (<code>reports/phase-06/ops.md</code>). Volume còn lại: <code>clickhouse-data</code>, <code>fluent-bit-buffer</code> và các volume khác của stack.</li>
+<li>Xoá 3 khoá <code>GRAFANA_*</code> và dòng chú thích ("Local Grafana administrator only") trong <code>.env</code> thật (không in giá trị); còn 0 chỗ nhắc grafana.</li>
+<li>Dựng lại fluent-bit chỉ với output ClickHouse: <code>RestartCount</code> 0, ClickHouse nhận log.</li>
+</ul>
+
+<h3>Test (output thật)</h3>
+<div class="grid">
+<div class="stat"><b>1 lỗi cũ</b><span><code>uv run ruff check .</code>: còn đúng <code>benchmark/vision/accuracy/run.py:292</code> (E501 có từ trước)</span></div>
+<div class="stat"><b>202 passed, 3 skipped</b><span>pytest nhóm phase 6 (G1: compose, clickhouse reader, session logs, vision logs routes, codex bridge benchmark); 3 skip là harness image</span></div>
+<div class="stat"><b>665 passed, 0 skipped</b><span>impact nhóm 4 (22 file), QA chạy lại chia nhỏ</span></div>
+<div class="stat"><b>2285 passed, 38 skipped</b><span>nhóm impact của developer (0 đến 3 và 5; số của developer, QA không chạy lại)</span></div>
+<div class="stat"><b>287 pass</b><span><code>npm test</code> (apps/dashboard), 0 fail</span></div>
+<div class="stat"><b>exit 0</b><span><code>tsc --noEmit</code> và <code>eslint .</code></span></div>
+<div class="stat"><b>103 passed</b><span>Playwright <code>vision-dashboard.spec.ts</code> (hồi quy)</span></div>
+<div class="stat"><b>exit 0</b><span><code>hgraph check</code>: 11 graph, 773 file</span></div>
+<div class="stat"><b>15 / 15 PASS</b><span>drill ClickHouse dừng 30,3 s (phiên chính)</span></div>
+</div>
+<ul>
+<li><b>Skip:</b> 3 skip của G1 là <code>test_codex_bridge_benchmark.py:59</code> và <code>:145</code> x2 ("run in offline harness image"). 38 skip ở nhóm impact (developer) là nền tảng Linux (bridge process, <code>claude -p</code>, flock, symlink), contract refuse payload, <code>RUSTFS_STRESS</code>, <code>CHECKLIST_SAMPLE_XLSX</code>; không skip nào do thiếu Postgres. Đã có từ baseline phase 3.</li>
+<li><b>Impact 4:</b> developer bị <code>timeout</code> hai lần nên chưa có dòng tổng; QA chạy lại chia nhỏ ra 665 passed. Nguyên nhân chậm là <code>test_vision_page_batch.py</code> (82 test, mỗi test 8 đến 20 s), không phải treo.</li>
+<li>Postgres fixture dùng cổng khác 55437 (nằm trong dải loại trừ của Windows), qua plugin <code>pgport_env.py</code>.</li>
+</ul>
+
+<h3>Drill của phiên chính (ClickHouse dừng thật)</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Mốc</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>Dừng ClickHouse</td><td>30,3 s (dừng tại +3,7 s sau khi bắt đầu phát)</td></tr>
+<tr><td>Phát, lưu, trùng</td><td>240 phát = 240 <code>count()</code> = 240 <code>uniqExact(seq)</code>: không mất, không trùng</td></tr>
+<tr><td>fluent-bit</td><td><code>RestartCount</code> 0 trước và sau</td></tr>
+<tr><td><code>/logs</code> khi ClickHouse chết (5 lần)</td><td>503 <code>log_store_unavailable</code>, <code>Retry-After: 5</code>, chậm nhất 2,09 s (ngưỡng &lt; 8 s)</td></tr>
+<tr><td><code>/healthz</code>, GET phiên</td><td>vẫn 200</td></tr>
+<tr><td>Sau khi bật lại</td><td>ClickHouse trả lời sau 13,2 s; <code>/logs</code> 200 sau 0,10 s</td></tr>
+</tbody>
+</table>
+</div>
+<p>Output đầy đủ: <code>qa/phase-06/outage-drill-output.txt</code> (batch <code>drill-6a662e5b</code>).</p>
+
+<h3>Convention</h3>
+<p><span class="badge b-ok">không lệch</span> <code>AGENTS.md</code> và <code>docs/code-standards.md</code> không nhắc Loki hay Grafana nên <b>không có CONVENTION_CHANGE</b>; hai file không bị sửa. Lệch duy nhất là E501 mới của leader (đã sửa).</p>
+
+<h3>Graph</h3>
+<ul>
+<li><code>hgraph sync vision-exploration --apply</code> và <code>sync observability-logs --apply</code>: exit 0. Không có file mã mới nên không cần <code>hgraph add</code>.</li>
+<li><code>hgraph check</code> (toàn repo): <span class="badge b-ok">exit 0</span>, "11 graph, 773 file source / Không có vấn đề". <code>grep -i loki|grafana docs/graphs/*.md</code>: 0.</li>
+</ul>
+
+<h3>Ponytail</h3>
+<p><span class="badge b-ok">không có chặn</span> Không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>, không dependency mới. 1 ghi chú <code>shrink:</code> của leader, giữ: <code>tests/test_observability_compose.py:27-45</code> tự viết <code>_fluent_sections</code> và <code>_env_default</code> để so từng khoá của một <code>[OUTPUT]</code>; chấp nhận được.</p>
+
+<h3>Nợ ghi nhận</h3>
+<div class="note"><b>Không chặn, chưa xử lý. Nói thật:</b>
+<ol>
+<li><b>AC1, độ trễ ingest:</b> p95 = 11,8 s với burst 650 request (vượt ngưỡng 10 s), 1,7 s với tải đều. F-1 là độ trễ của Kiri <code>container.log</code> ở phía trước fluent-bit, đã biết từ phase 2, không phải lỗi mới. Cần quyết AC1 đo theo tải đều hay burst.</li>
+<li><b>AC1, số service:</b> dịch vụ thứ tư <code>codex-bridge</code> có 0 dòng (không có job Claude), nên "mỗi service có ít nhất 1 dòng" chỉ chứng minh cho 3/4 service; ống ghi của bridge chỉ kiểm bằng dòng gieo ở phase 3.</li>
+<li><b>Chưa kiểm được:</b> tạo phiên task-ui mới và "phiên mới có log &lt; 10 s" (hai phiên QA trước hỏng <code>provider_timeout</code>, dự án duy nhất là mongchiton.vn bị cấm chạm); trần buffer 256 MiB (nợ từ phase 2); pytest impact nhóm 0 đến 3 và 5 (98 file) dùng số của developer, QA không chạy lại; trình đọc màn hình thật.</li>
+<li><b>AC9, "skipped = 0" không đạt nguyên văn:</b> 3 skip harness image và 38 skip nền tảng ở nhóm impact của developer (không do thiếu Postgres).</li>
+<li><b>Nợ UX tab Log:</b> lưới 5 cột ở 768 px (<code>log-panel.tsx:39</code>) bóp cột message; cộng 3 mục OPTIONAL của leader phase 5 (<code>halted</code> không có nút Retry, select service lệch sau lọc, nút "Warnings and errors only" hiện với mọi lỗi không-retry).</li>
+<li><b>Hai test cũ của script phase 3 lệch:</b> T25 có ngày cứng (đã thay bằng <code>t25_retention_edge.py</code>: 24 phiên quanh now-30d, 0 lệch) và T33 (quan sát cũ, <code>message</code> tự do không bị lọc, F-2 phase 3). Lỗi của test, không phải sản phẩm.</li>
+<li><b>Chưa commit:</b> toàn bộ nằm trên cây bẩn lẫn nhiều plan (kể cả 6 file xoá <code> D</code>); user quyết phạm vi commit.</li>
+<li>Ngoài ra OPTIONAL của leader: <code>docs/adr/052-clickhouse-log-store.md</code> mục "Left to the operator" còn nói volume, image chưa xoá; nay đã xoá, nên đổi sang quá khứ.</li>
+</ol></div>
+
+<h3>Kết luận cho cả plan</h3>
+<div class="note info"><b>6/6 phase xong.</b> Log của dịch vụ vào ClickHouse, tab Log đọc từ đó, nguyên nhân hỏng lấy từ DB, Loki và Grafana đã gỡ cả trong repo lẫn trên máy. Drill ClickHouse dừng 30 s: không mất, không trùng, 503 đúng hợp đồng. QA cuối PASS với các mục "chưa kiểm được" ở trên. Phần còn mở là quyết định của user (đo AC1 theo tải nào, có làm thử trần buffer và phiên task-ui mới không, phạm vi commit), không còn bước kỹ thuật chặn.</div>
+
+<details>
+<summary>Báo cáo gốc của phase 6</summary>
+<ul>
+<li><code>reports/phase-06/</code>: <code>be-developer-r1.md</code>, <code>leader-r1.md</code>, <code>qa-r1.md</code>, <code>ops.md</code>, <code>ops-todo.md</code>, <code>grep-and-allowlist.md</code>, <code>user-go.md</code>.</li>
+<li>Báo cáo test và bằng chứng QA: <a href="qa/phase-06/test-report.md"><code>qa/phase-06/test-report.md</code></a>, từng case ở <code>qa/phase-06/test-cases.md</code>, drill ở <code>qa/phase-06/outage-drill-output.txt</code>.</li>
+</ul>
+</details>
+</section>
+</main>
+</body>
+</html>

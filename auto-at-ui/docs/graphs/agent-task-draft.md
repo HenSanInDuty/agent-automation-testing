@@ -45,6 +45,8 @@ files:
     role: other
   - path: packages/contracts/src/auto_at/contracts/generation.py
     role: other
+  - path: tests/test_agent_check_source.py
+    role: test
   - path: tests/test_agent_task_consistency.py
     role: test
   - path: tests/test_agent_task_draft.py
@@ -83,9 +85,10 @@ files:
     role: test
   - path: tests/test_vision_verified_text.py
     role: test
-updated: 2026-11-28
+updated: 2026-12-19
 generated_by: hgraph 1.0.0
 ---
+
 
 # Bản nháp test Playwright từ phiên agent-loop (ADR-047)
 
@@ -126,7 +129,7 @@ khi duyệt: `decided_by != provenance.requested_by` (thiếu `requested_by` th�
 Sau duyệt `test_cases.specification` có thêm `contains_test_values: true`. Guard `credentials_in_source`: preflight lỗi của draft loại này
 không tạo `generation_requests` sửa tự do (409), và `POST /runs/{id}/revised-draft` trả 409 `credentials_in_source` cho test case có khoá đó
 (`routes/runs.py`). `agents/shared/evidence.py::build_run_report_evidence_bundle(..., contains_test_values=True)` bỏ mọi excerpt
-(`playwright-output`, `worker-result`) và `review_context` (bản sao source). Nơi gọi hàm đó là `application/reporting_events.py` (graph `vision-exploration`): `ReportingEventProcessor` đọc test case của run và truyền `contains_test_values` từ `specification` (dựng ở `infrastructure/workflows/temporal_worker.py`).
+(`playwright-output`, `worker-result`) và `review_context` (bản sao source). Nơi gọi hàm đó là `application/reporting_events.py` (graph `vision-exploration`): `ReportingEventProcessor` đọc test case của run và truyền `contains_test_values` từ `specification` (dựng ở `infrastructure/workflows/job_worker.py`).
 
 ## Tạo draft (phase 14)
 
@@ -141,7 +144,11 @@ không so giá trị) -> `read_consistency` (phase 09) -> policy: origin allowli
 `assessment_inconsistent` (kèm báo cáo), `origin_not_allowed`, `input_value_not_allowed`, `evidence_expired` (builder báo `evidence_unavailable`),
 các mã của builder (`operation_failed`, `action_outcome_unknown`, `locator_unavailable`, `ephemeral_locator`, `action_unsupported`),
 `idempotency_key_conflict`; 422 `input_value_missing`, `input_value_mismatch`, `input_value_rejected_by_source_policy` (và `source_policy_rejected`,
-`target_url_invalid`, `rendered_source_limit` của renderer, ánh xạ 409), `request_invalid`. Thêm mã mới ở builder hay renderer thì route trả 409 với mã đó.
+`target_url_invalid`, `rendered_source_limit` của renderer, ánh xạ 409), `request_invalid`. 409 `nothing_to_test` (2026-12-07, F-B): chuỗi không có
+bước `click`/`type` và không còn ứng viên `verified_text` nào assert được, nên test chỉ mở trang; `POST` báo trước khi hỏi đồng thuận, `GET .../inputs` báo cùng mã.
+Phiên không chạy hành động nào (agent chỉ đọc trang controller đã mở) giờ là trace KHÔNG có bước và vẫn thành bản nháp `goto` + assertion khi còn ứng viên
+và còn ít nhất một khung hình của phiên; trước đây bị từ chối `evidence_expired`. Assertion trên chữ của trang có từ hai từ trở lên là regex
+`getByText(new RegExp("a\\s*b", "i"))` (F-A; mẫu vẫn là chuỗi JSON của `literal`, một từ thì giữ chuỗi thường): worker ghép chữ của các phần tử con dạng khối bằng dấu cách, còn Playwright so chữ thô của phần tử, nơi không có ký tự nào giữa hai khối. Thêm mã mới ở builder hay renderer thì route trả 409 với mã đó.
 
 Độ dài mong đợi (phase 15b): `routes/vision.py::get_agent_task_draft_inputs` (`GET /api/v1/vision/explorations/{session_id}/test-draft/inputs`, không CSRF,
 `Cache-Control: private, no-store`) gọi `ReadAgentTaskDraftInputs.execute`, dùng cùng `_check_assessment` và `_read_trace` với POST (hai hàm nằm ở mixin
@@ -201,7 +208,7 @@ xem ADR-047 mục Rủi ro.
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-11-28 · `hgraph sync agent-task-draft --apply` để tạo lại.
+Cập nhật: 2026-12-19 · `hgraph sync agent-task-draft --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
@@ -209,8 +216,8 @@ Cập nhật: 2026-11-28 · `hgraph sync agent-task-draft --apply` để tạo l
 | `apps/control-plane/api/v1/routes/generation.py` | entry | — | — |
 | `apps/control-plane/api/v1/routes/runs.py` | entry | — | — |
 | `apps/control-plane/api/v1/routes/vision.py` | entry | `apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_draft.py` | — |
-| `apps/control-plane/application/agent_task_consistency.py` | other | — | `apps/control-plane/application/agent_task_draft.py`<br>`tests/test_agent_task_consistency.py`<br>`tests/test_qa_p09_agent_task_consistency.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
-| `apps/control-plane/application/agent_task_draft.py` | other | `apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_renderer.py` | `tests/test_agent_task_draft.py`<br>`tests/test_agent_task_draft_inputs.py`<br>`apps/control-plane/api/v1/routes/vision.py` |
+| `apps/control-plane/application/agent_task_consistency.py` | other | — | `apps/control-plane/api/v1/routes/vision.py`<br>`apps/control-plane/application/agent_task_draft.py`<br>`tests/test_agent_task_consistency.py`<br>`tests/test_qa_p09_agent_task_consistency.py` |
+| `apps/control-plane/application/agent_task_draft.py` | other | `apps/control-plane/application/agent_task_consistency.py`<br>`apps/control-plane/application/agent_task_renderer.py` | `apps/control-plane/api/v1/routes/vision.py`<br>`tests/test_agent_task_draft.py`<br>`tests/test_agent_task_draft_inputs.py` |
 | `apps/control-plane/application/agent_task_renderer.py` | other | `apps/control-plane/application/vision_source_renderer.py` | `apps/control-plane/application/agent_task_draft.py`<br>`tests/test_agent_task_draft_inputs.py`<br>`tests/test_agent_task_renderer.py`<br>`tests/test_qa_p08_agent_task_trace.py`<br>`tests/test_qa_p11_agent_task_renderer.py`<br>`tests/test_qa_p16_e2e.py` |
 | `apps/control-plane/application/agent_task_trace.py` | other | — | — |
 | `apps/control-plane/application/generation.py` | other | — | — |
@@ -219,10 +226,11 @@ Cập nhật: 2026-11-28 · `hgraph sync agent-task-draft --apply` để tạo l
 | `apps/control-plane/application/vision_source_renderer.py` | other | — | `apps/control-plane/application/agent_task_renderer.py`<br>`tests/test_agent_task_draft_inputs.py`<br>`tests/test_agent_task_renderer.py`<br>`tests/test_qa_p11_agent_task_renderer.py` |
 | `apps/control-plane/domain/agent_task_trace.py` | service | — | — |
 | `apps/control-plane/domain/proposals.py` | service | — | — |
-| `apps/control-plane/domain/verified_text.py` | service | — | `tests/test_agent_task_trace.py`<br>`tests/test_qa_p10_verified_text.py`<br>`tests/test_qa_p15c_fixes.py`<br>`tests/test_vision_verified_text.py` |
+| `apps/control-plane/domain/verified_text.py` | service | — | `tests/test_agent_check_source.py`<br>`tests/test_agent_task_trace.py`<br>`tests/test_qa_p10_verified_text.py`<br>`tests/test_qa_p15c_fixes.py`<br>`tests/test_vision_verified_text.py` |
 | `apps/control-plane/runners/ports.py` | other | — | — |
 | `packages/contracts/src/auto_at/contracts/agent_task_trace.py` | other | — | — |
 | `packages/contracts/src/auto_at/contracts/generation.py` | other | — | — |
+| `tests/test_agent_check_source.py` | test | `apps/control-plane/domain/verified_text.py` | — |
 | `tests/test_agent_task_consistency.py` | test | `apps/control-plane/application/agent_task_consistency.py` | `tests/test_qa_p10_verified_text.py` |
 | `tests/test_agent_task_draft.py` | test | `apps/control-plane/application/agent_task_draft.py`<br>`tests/test_agent_task_trace.py` | `tests/test_agent_task_draft_inputs.py`<br>`tests/test_qa_p15b_draft_inputs.py` |
 | `tests/test_agent_task_draft_e2e.py` | test | `tests/test_agent_task_draft_routes.py` | — |
@@ -245,8 +253,8 @@ Cập nhật: 2026-11-28 · `hgraph sync agent-task-draft --apply` để tạo l
 
 ### Ranh giới (blast radius ra ngoài graph)
 
-- **File ngoài graph đang gọi vào** (5): `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/vision_agent_loop.py`, `apps/control-plane/application/vision_trace_events.py`, `tests/test_vision_handoff.py`, `tests/test_vision_source_renderer.py`
-- **File ngoài graph bị graph này gọi** (33): `apps/control-plane/agents/generation/vision_plan.py`, `apps/control-plane/agents/shared/redaction.py`, `apps/control-plane/agents/shared/runtime.py`, `apps/control-plane/agents/shared/vision_providers.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/reporting_events.py`, `apps/control-plane/application/vision_debug_evidence.py`, `apps/control-plane/application/vision_policy.py`, `apps/control-plane/application/vision_reload.py`, `apps/control-plane/application/vision_replay.py`, `apps/control-plane/application/vision_results.py`, `apps/control-plane/application/vision_screen.py`, `apps/control-plane/application/vision_trajectory.py`, `apps/control-plane/config.py`, `apps/control-plane/domain/entities.py`, `apps/control-plane/domain/vision_task_assessment.py`, `apps/control-plane/infrastructure/artifacts/rustfs.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/persistence/repositories.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/main.py`, `benchmark/task_ui/stability.py`, `packages/contracts/src/auto_at/contracts/agent.py`, `packages/contracts/src/auto_at/contracts/events.py`, `packages/contracts/src/auto_at/contracts/execution.py`, `scripts/run_agent_task_draft_e2e.py`, `tests/test_codex_candidate_service.py`, `tests/test_vision_agent_loop.py`, `tests/test_vision_agent_task_assessment.py`, `tests/vision_trace_fixtures.py`, `workers/playwright/src/observability.ts`
+- **File ngoài graph đang gọi vào** (8): `apps/control-plane/application/checklist_renderer.py`, `apps/control-plane/application/generation_events.py`, `apps/control-plane/application/vision_agent_loop.py`, `apps/control-plane/application/vision_trace_events.py`, `tests/test_qa_debt_f4_nfc.py`, `tests/test_qa_p17_typed_flag.py`, `tests/test_vision_handoff.py`, `tests/test_vision_source_renderer.py`
+- **File ngoài graph bị graph này gọi** (34): `apps/control-plane/agents/generation/vision_plan.py`, `apps/control-plane/agents/shared/redaction.py`, `apps/control-plane/agents/shared/runtime.py`, `apps/control-plane/agents/shared/vision_providers.py`, `apps/control-plane/api/v1/routes/activities.py`, `apps/control-plane/application/reporting.py`, `apps/control-plane/application/reporting_events.py`, `apps/control-plane/application/vision_agent_loop.py`, `apps/control-plane/application/vision_debug_evidence.py`, `apps/control-plane/application/vision_policy.py`, `apps/control-plane/application/vision_reload.py`, `apps/control-plane/application/vision_replay.py`, `apps/control-plane/application/vision_results.py`, `apps/control-plane/application/vision_screen.py`, `apps/control-plane/application/vision_trajectory.py`, `apps/control-plane/config.py`, `apps/control-plane/domain/entities.py`, `apps/control-plane/domain/vision_task_assessment.py`, `apps/control-plane/infrastructure/artifacts/rustfs.py`, `apps/control-plane/infrastructure/observability/logging.py`, `apps/control-plane/infrastructure/persistence/repositories.py`, `apps/control-plane/infrastructure/persistence/session.py`, `apps/control-plane/infrastructure/runners.py`, `apps/control-plane/main.py`, `benchmark/task_ui/stability.py`, `packages/contracts/src/auto_at/contracts/agent.py`, `packages/contracts/src/auto_at/contracts/events.py`, `packages/contracts/src/auto_at/contracts/execution.py`, `scripts/run_agent_task_draft_e2e.py`, `tests/test_codex_candidate_service.py`, `tests/test_vision_agent_loop.py`, `tests/test_vision_agent_task_assessment.py`, `tests/vision_trace_fixtures.py`, `workers/playwright/src/observability.ts`
 
 ```mermaid
 graph LR
@@ -255,76 +263,78 @@ graph LR
   n2["agent_task_draft.py<br/><small>apps/control-plane/application</small>"]
   n3["agent_task_renderer.py<br/><small>apps/control-plane/application</small>"]
   n4["vision_source_renderer.py<br/><small>apps/control-plane/application</small>"]
-  n5["test_agent_task_consistency.py<br/><small>tests</small>"]
-  n6["test_agent_task_draft.py<br/><small>tests</small>"]
-  n7["test_agent_task_trace.py<br/><small>tests</small>"]
-  n8["test_agent_task_draft_e2e.py<br/><small>tests</small>"]
-  n9["test_agent_task_draft_routes.py<br/><small>tests</small>"]
-  n10["test_agent_task_draft_inputs.py<br/><small>tests</small>"]
-  n11["test_agent_task_renderer.py<br/><small>tests</small>"]
-  n12["verified_text.py<br/><small>apps/control-plane/domain</small>"]
-  n13["test_qa_p08_agent_task_trace.py<br/><small>tests</small>"]
-  n14["test_qa_p09_agent_task_consistency.py<br/><small>tests</small>"]
-  n15["test_qa_p10_verified_text.py<br/><small>tests</small>"]
-  n16["test_qa_p11_agent_task_renderer.py<br/><small>tests</small>"]
-  n17["test_qa_p13_review_guards.py<br/><small>tests</small>"]
-  n18["test_agent_task_review_guards.py<br/><small>tests</small>"]
-  n19["test_qa_p15b_draft_inputs.py<br/><small>tests</small>"]
-  n20["test_qa_p15c_fixes.py<br/><small>tests</small>"]
-  n21["test_vision_verified_text.py<br/><small>tests</small>"]
-  n22["test_qa_p16_e2e.py<br/><small>tests</small>"]
-  n23["test_qa_phase14_agent_task_draft.py<br/><small>tests</small>"]
-  n24["evidence.py<br/><small>apps/control-plane/agents/shared</small>"]
-  n25["generation.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n26["runs.py<br/><small>apps/control-plane/api/v1/routes</small>"]
-  n27["agent_task_trace.py<br/><small>apps/control-plane/application</small>"]
-  n28["generation.py<br/><small>apps/control-plane/application</small>"]
-  n29["proposals.py<br/><small>apps/control-plane/application</small>"]
-  n30["vision_handoff.py<br/><small>apps/control-plane/application</small>"]
-  n31["agent_task_trace.py<br/><small>apps/control-plane/domain</small>"]
-  n32["proposals.py<br/><small>apps/control-plane/domain</small>"]
-  n33["ports.py<br/><small>apps/control-plane/runners</small>"]
-  n34["agent_task_trace.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n35["generation.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n36["test_generation_contracts.py<br/><small>tests</small>"]
+  n5["test_agent_check_source.py<br/><small>tests</small>"]
+  n6["verified_text.py<br/><small>apps/control-plane/domain</small>"]
+  n7["test_agent_task_consistency.py<br/><small>tests</small>"]
+  n8["test_agent_task_draft.py<br/><small>tests</small>"]
+  n9["test_agent_task_trace.py<br/><small>tests</small>"]
+  n10["test_agent_task_draft_e2e.py<br/><small>tests</small>"]
+  n11["test_agent_task_draft_routes.py<br/><small>tests</small>"]
+  n12["test_agent_task_draft_inputs.py<br/><small>tests</small>"]
+  n13["test_agent_task_renderer.py<br/><small>tests</small>"]
+  n14["test_qa_p08_agent_task_trace.py<br/><small>tests</small>"]
+  n15["test_qa_p09_agent_task_consistency.py<br/><small>tests</small>"]
+  n16["test_qa_p10_verified_text.py<br/><small>tests</small>"]
+  n17["test_qa_p11_agent_task_renderer.py<br/><small>tests</small>"]
+  n18["test_qa_p13_review_guards.py<br/><small>tests</small>"]
+  n19["test_agent_task_review_guards.py<br/><small>tests</small>"]
+  n20["test_qa_p15b_draft_inputs.py<br/><small>tests</small>"]
+  n21["test_qa_p15c_fixes.py<br/><small>tests</small>"]
+  n22["test_vision_verified_text.py<br/><small>tests</small>"]
+  n23["test_qa_p16_e2e.py<br/><small>tests</small>"]
+  n24["test_qa_phase14_agent_task_draft.py<br/><small>tests</small>"]
+  n25["evidence.py<br/><small>apps/control-plane/agents/shared</small>"]
+  n26["generation.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n27["runs.py<br/><small>apps/control-plane/api/v1/routes</small>"]
+  n28["agent_task_trace.py<br/><small>apps/control-plane/application</small>"]
+  n29["generation.py<br/><small>apps/control-plane/application</small>"]
+  n30["proposals.py<br/><small>apps/control-plane/application</small>"]
+  n31["vision_handoff.py<br/><small>apps/control-plane/application</small>"]
+  n32["agent_task_trace.py<br/><small>apps/control-plane/domain</small>"]
+  n33["proposals.py<br/><small>apps/control-plane/domain</small>"]
+  n34["ports.py<br/><small>apps/control-plane/runners</small>"]
+  n35["agent_task_trace.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n36["generation.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n37["test_generation_contracts.py<br/><small>tests</small>"]
   n0 --> n1
   n0 --> n2
   n2 --> n1
   n2 --> n3
   n3 --> n4
-  n5 --> n1
-  n6 --> n2
-  n6 --> n7
+  n5 --> n6
+  n7 --> n1
+  n8 --> n2
   n8 --> n9
-  n10 --> n2
-  n10 --> n3
-  n10 --> n4
-  n10 --> n6
-  n10 --> n7
-  n11 --> n3
-  n11 --> n4
-  n11 --> n7
-  n7 --> n12
-  n13 --> n7
+  n10 --> n11
+  n12 --> n2
+  n12 --> n3
+  n12 --> n4
+  n12 --> n8
+  n12 --> n9
   n13 --> n3
-  n14 --> n1
-  n15 --> n12
-  n15 --> n5
-  n15 --> n7
-  n16 --> n3
-  n16 --> n4
-  n16 --> n11
+  n13 --> n4
+  n13 --> n9
+  n9 --> n6
+  n14 --> n9
+  n14 --> n3
+  n15 --> n1
+  n16 --> n6
   n16 --> n7
-  n17 --> n18
-  n19 --> n6
-  n19 --> n10
-  n19 --> n7
-  n20 --> n21
+  n16 --> n9
+  n17 --> n3
+  n17 --> n4
+  n17 --> n13
+  n17 --> n9
+  n18 --> n19
+  n20 --> n8
   n20 --> n12
-  n22 --> n3
-  n22 --> n11
-  n23 --> n9
-  n21 --> n12
+  n20 --> n9
+  n21 --> n22
+  n21 --> n6
+  n23 --> n3
+  n23 --> n13
+  n24 --> n11
+  n22 --> n6
 ```
 
 <!-- hgraph:end auto -->

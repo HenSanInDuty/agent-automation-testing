@@ -12,7 +12,7 @@ flowchart TD
     A -->|"Yêu cầu tạo test bằng ngôn ngữ tự nhiên"| G1["Control Plane API"]
     G1 --> G2["Kiểm tra RBAC<br/>origin policy<br/>redact secret/PII<br/>idempotency"]
     G2 --> G3["Lưu Generation Request<br/>state: queued<br/>+ audit + outbox event"]
-    G3 --> G4["Temporal worker / Outbox publisher"]
+    G3 --> G4["Job worker / Outbox publisher"]
     G4 --> G5["Generation Planner Agent"]
     G5 --> G6{"Đầu ra hợp lệ<br/>và an toàn?"}
     G6 -->|"Không"| G7["Đánh dấu generation failed<br/>lý do đã redacted"]
@@ -27,7 +27,7 @@ flowchart TD
 
     %% Deterministic execution
     C1 --> C2["Control Plane lưu Run<br/>TestExecutionRequest<br/>+ audit + outbox event"]
-    C2 --> C3["Temporal Workflow"]
+    C2 --> C3["Dispatch lane<br/>claim + lease trong Postgres"]
     C3 --> C4["Playwright Worker"]
     C4 --> C5["Chạy test xác định<br/>theo revision đã pin"]
     C5 --> C6["TestExecutionResult<br/>passed / failed / errored / skipped"]

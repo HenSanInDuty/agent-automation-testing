@@ -31,7 +31,7 @@ export function ActivityTimeline({ apiUrl, runId, correlationId, live }: {
       .catch(() => undefined);
     refresh();
     if (usesPollingFallback(live, typeof EventSource !== "undefined")) {
-      setConnection("polling");
+      setConnection(live ? "polling" : "complete");
       return;
     }
     const source = new EventSource(

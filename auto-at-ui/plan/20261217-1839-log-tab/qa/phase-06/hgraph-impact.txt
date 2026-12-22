@@ -1,0 +1,325 @@
+IMPACT (depth 2) cho: apps/control-plane/config.py, apps/control-plane/api/v1/router.py, apps/control-plane/infrastructure/persistence/repositories.py
+
+Nó phụ thuộc vào — sửa file dưới đây là sửa nền của nó (19):
+  [1] apps/control-plane/api/v1/routes/activities.py   (graph: vision-exploration)
+  [1] apps/control-plane/api/v1/routes/auth.py
+  [1] apps/control-plane/api/v1/routes/catalog.py
+  [1] apps/control-plane/api/v1/routes/checklist_runs.py   (graph: checklist-upload)
+  [1] apps/control-plane/api/v1/routes/operations.py
+  [1] apps/control-plane/api/v1/routes/platform.py
+  [1] apps/control-plane/api/v1/routes/vision_logs.py   (graph: observability-logs, vision-exploration)
+  [1] apps/control-plane/api/v1/routes/worker_progress.py
+  [1] apps/control-plane/domain/activity.py   (graph: vision-exploration)
+  [1] apps/control-plane/domain/entities.py   (graph: checklist-upload, vision-agent-loop, vision-exploration)
+  [1] apps/control-plane/domain/log_lines.py   (graph: observability-logs, vision-exploration)
+  [1] packages/contracts/src/auto_at/contracts/agent.py   (graph: vision-agent-loop, vision-exploration)
+  [1] packages/contracts/src/auto_at/contracts/execution.py   (graph: checklist-upload, vision-agent-loop, vision-exploration)
+  [2] apps/control-plane/application/authentication.py
+  [2] apps/control-plane/application/checklist_agent_rows.py   (graph: checklist-upload)
+  [2] apps/control-plane/application/checklist_execution.py   (graph: checklist-upload)
+  [2] apps/control-plane/application/session_logs.py   (graph: observability-logs, vision-exploration)
+  [2] apps/control-plane/application/vision_replay.py   (graph: vision-exploration)
+  [2] apps/control-plane/infrastructure/persistence/session.py   (graph: vision-exploration)
+
+Bị phụ thuộc — sửa seed là có thể làm hỏng chỗ này (204):
+  [1] apps/control-plane/agents/shared/openrouter.py   (graph: vision-exploration)
+  [1] apps/control-plane/agents/shared/runtime.py   (graph: checklist-upload, vision-agent-loop, vision-exploration)
+  [1] apps/control-plane/api/v1/dependencies/authorization.py
+  [1] apps/control-plane/api/v1/dependencies/checklists.py   (graph: checklist-upload)
+  [1] apps/control-plane/api/v1/dependencies/generation_policy.py
+  [1] apps/control-plane/api/v1/dependencies/vision.py   (graph: observability-logs, vision-exploration)
+  [1] apps/control-plane/api/v1/routes/activities.py   (graph: vision-exploration)
+  [1] apps/control-plane/api/v1/routes/auth.py
+  [1] apps/control-plane/api/v1/routes/catalog.py
+  [1] apps/control-plane/api/v1/routes/checklist_runs.py   (graph: checklist-upload)
+  [1] apps/control-plane/api/v1/routes/checklists.py   (graph: checklist-upload)
+  [1] apps/control-plane/api/v1/routes/demo.py
+  [1] apps/control-plane/api/v1/routes/generation.py   (graph: agent-task-draft, vision-exploration)
+  [1] apps/control-plane/api/v1/routes/operations.py
+  [1] apps/control-plane/api/v1/routes/proposals.py
+  [1] apps/control-plane/api/v1/routes/runs.py   (graph: agent-task-draft)
+  [1] apps/control-plane/api/v1/routes/vision.py   (graph: agent-task-draft, vision-exploration)
+  [1] apps/control-plane/api/v1/routes/worker_progress.py
+  [1] apps/control-plane/application/checklist_agent_rows.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_analysis_events.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_analysis.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_execution.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_export.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_resolve.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_upload.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/checklist_xlsx.py   (graph: checklist-upload)
+  [1] apps/control-plane/application/codex_bridge.py   (graph: codex-bridge)
+  [1] apps/control-plane/application/generation_events.py
+  [1] apps/control-plane/application/generation.py   (graph: agent-task-draft)
+  [1] apps/control-plane/application/reporting_events.py   (graph: vision-exploration)
+  [1] apps/control-plane/application/triage_events.py
+  [1] apps/control-plane/application/vision_events.py   (graph: vision-exploration)
+  [1] apps/control-plane/application/vision_policy.py   (graph: checklist-upload, vision-exploration)
+  [1] apps/control-plane/application/vision_reload.py   (graph: vision-exploration)
+  [1] apps/control-plane/cli.py
+  [1] apps/control-plane/codex_bridge_cli.py   (graph: codex-bridge)
+  [1] apps/control-plane/infrastructure/artifacts/rustfs.py   (graph: checklist-upload, vision-exploration)
+  [1] apps/control-plane/infrastructure/codex_bridge/doctor.py   (graph: codex-bridge)
+  [1] apps/control-plane/infrastructure/codex_bridge/generation_model.py
+  [1] apps/control-plane/infrastructure/observability/logging.py   (graph: codex-bridge, observability-logs, vision-agent-loop, vision-exploration)
+  [1] apps/control-plane/infrastructure/persistence/codex_bridge_repository.py   (graph: vision-exploration)
+  [1] apps/control-plane/infrastructure/persistence/session.py   (graph: vision-exploration)
+  [1] apps/control-plane/infrastructure/persistence/vision_unit_of_work.py   (graph: vision-exploration)
+  [1] apps/control-plane/infrastructure/vision/model_batch.py   (graph: vision-exploration)
+  [1] apps/control-plane/infrastructure/workflows/temporal_worker.py   (graph: vision-exploration)
+  [1] apps/control-plane/infrastructure/workflows/temporal.py   (graph: checklist-upload)
+  [1] apps/control-plane/infrastructure/workflows/vision_publisher.py   (graph: vision-agent-loop, vision-exploration)
+  [1] apps/control-plane/main.py
+  [1] benchmark/vision/codex/live_canary.py
+  [1] benchmark/vision/codex/offline_suite.py
+  [1] benchmark/vision/gehihi/run_offline.py
+  [1] migrations/env.py
+  [1] plan/20261213-1039-log-redesign/qa/phase-06/s3ro-readonly-probe.py
+  [1] scripts/migrate_minio_to_rustfs.py
+  [1] tests/fixtures/codex_bridge_mount_probe.py
+  [1] tests/test_agent_runtime.py
+  [1] tests/test_agent_task_consistency.py   (graph: agent-task-draft)
+  [1] tests/test_agent_task_draft_inputs.py   (graph: agent-task-draft)
+  [1] tests/test_agent_task_draft_routes.py   (graph: agent-task-draft)
+  [1] tests/test_agent_task_review_guards.py   (graph: agent-task-draft)
+  [1] tests/test_agent_task_trace.py   (graph: agent-task-draft)
+  [1] tests/test_artifact_retention.py
+  [1] tests/test_catalog_routes.py
+  [1] tests/test_checklist_analysis_routes.py   (graph: checklist-upload)
+  [1] tests/test_checklist_bridge.py   (graph: checklist-upload, codex-bridge)
+  [1] tests/test_checklist_execution.py   (graph: checklist-upload)
+  [1] tests/test_checklist_export.py   (graph: checklist-upload)
+  [1] tests/test_checklist_phase1_qa.py   (graph: checklist-upload)
+  [1] tests/test_checklist_phase3_qa.py   (graph: checklist-upload)
+  [1] tests/test_checklist_phase5_qa.py   (graph: checklist-upload)
+  [1] tests/test_checklist_phase7_qa.py   (graph: checklist-upload)
+  [1] tests/test_checklist_routes.py   (graph: checklist-upload)
+  [1] tests/test_checklist_runs_routes.py   (graph: checklist-upload)
+  [1] tests/test_checklist_upload.py   (graph: checklist-upload)
+  [1] tests/test_checklist_xlsx.py   (graph: checklist-upload)
+  [1] tests/test_codex_bridge_benchmark.py
+  [1] tests/test_codex_bridge_end_to_end.py
+  [1] tests/test_codex_bridge_migrations.py
+  [1] tests/test_codex_bridge_qualification.py   (graph: codex-bridge)
+  [1] tests/test_codex_bridge_repository.py   (graph: vision-exploration)
+  [1] tests/test_codex_bridge_service.py
+  [1] tests/test_codex_exploration_integration.py
+  [1] tests/test_codex_generation.py
+  [1] tests/test_config.py
+  [1] tests/test_generation_event_processor.py
+  [1] tests/test_generation_planner.py
+  [1] tests/test_generation_policy_audit.py   (graph: vision-exploration)
+  [1] tests/test_generation_provider_routes.py
+  [1] tests/test_playwright_worker_compose.py
+  [1] tests/test_qa_p09_agent_task_consistency.py   (graph: agent-task-draft)
+  [1] tests/test_qa_p10_verified_text.py   (graph: agent-task-draft, vision-agent-loop)
+  [1] tests/test_qa_p12_policy_audit.py   (graph: vision-exploration)
+  [1] tests/test_qa_p13_review_guards.py   (graph: agent-task-draft)
+  [1] tests/test_qa_p3_page_text_snapshot.py   (graph: vision-agent-loop)
+  [1] tests/test_qa_phase14_agent_task_draft.py   (graph: agent-task-draft)
+  [1] tests/test_qa_r8_agent_evidence.py   (graph: vision-agent-loop)
+  [1] tests/test_reporting_event_processor.py
+  [1] tests/test_reporting_routes.py
+  [1] tests/test_run_report_repository.py
+  [1] tests/test_run_repository.py
+  [1] tests/test_run_routes.py
+  [1] tests/test_rustfs_artifacts.py
+  [1] tests/test_rustfs_operation_storage.py
+  [1] tests/test_rustfs_read_after_write.py
+  [1] tests/test_telemetry.py
+  [1] tests/test_temporal_cancellation.py
+  [1] tests/test_temporal_worker_concurrency.py   (graph: vision-exploration)
+  [1] tests/test_tenant_selection.py
+  [1] tests/test_triage_event_processor.py
+  [1] tests/test_vision_agent_engine_selection.py   (graph: vision-exploration)
+  [1] tests/test_vision_agent_evidence_flags.py   (graph: vision-agent-loop)
+  [1] tests/test_vision_agent_loop.py   (graph: vision-agent-loop, vision-exploration)
+  [1] tests/test_vision_agent_task_assessment.py   (graph: vision-agent-loop)
+  [1] tests/test_vision_event_processor.py   (graph: vision-exploration)
+  [1] tests/test_vision_handoff_repository.py   (graph: vision-exploration)
+  [1] tests/test_vision_live_persistence.py   (graph: vision-exploration)
+  [1] tests/test_vision_locator_pipeline.py
+  [1] tests/test_vision_logs_routes.py   (graph: observability-logs, vision-agent-loop, vision-exploration)
+  [1] tests/test_vision_migration_compatibility.py
+  [1] tests/test_vision_model_batch.py   (graph: vision-exploration)
+  [1] tests/test_vision_operation_repository.py
+  [1] tests/test_vision_operation_transport.py   (graph: vision-exploration)
+  [1] tests/test_vision_page_batch.py
+  [1] tests/test_vision_policy_persistence.py
+  [1] tests/test_vision_policy_routes.py
+  [1] tests/test_vision_policy.py
+  [1] tests/test_vision_progress.py
+  [1] tests/test_vision_provider_integration.py   (graph: vision-exploration)
+  [1] tests/test_vision_provider_submission.py   (graph: vision-exploration)
+  [1] tests/test_vision_reload.py
+  [1] tests/test_vision_results.py
+  [1] tests/test_vision_target_preflight.py
+  [1] tests/test_vision_trajectory_repository.py
+  [1] tests/test_vision_tree_capacity.py   (graph: vision-exploration)
+  [1] tests/test_vision_viewport_scan.py
+  [1] tests/test_worker_progress.py
+  [2] apps/control-plane/agents/reporting/executor.py
+  [2] apps/control-plane/agents/shared/evidence.py   (graph: agent-task-draft)
+  [2] apps/control-plane/agents/shared/gemini.py   (graph: vision-exploration)
+  [2] apps/control-plane/agents/triage/executor.py
+  [2] apps/control-plane/agents/triage/service.py
+  [2] apps/control-plane/agents/vision/executor.py
+  [2] apps/control-plane/api/v1/routes/checklist_export.py   (graph: checklist-upload)
+  [2] apps/control-plane/application/codex_candidates.py   (graph: codex-bridge, vision-agent-loop)
+  [2] apps/control-plane/application/generation_policy.py
+  [2] apps/control-plane/application/reporting.py
+  [2] apps/control-plane/application/triage.py
+  [2] apps/control-plane/application/vision_agent_loop.py   (graph: vision-agent-loop, vision-exploration)
+  [2] apps/control-plane/application/vision_model_batch.py   (graph: vision-agent-loop, vision-exploration)
+  [2] apps/control-plane/application/vision_operations.py   (graph: vision-agent-loop, vision-exploration)
+  [2] apps/control-plane/application/vision_trace_events.py   (graph: vision-exploration)
+  [2] apps/control-plane/application/vision.py   (graph: vision-exploration)
+  [2] apps/control-plane/infrastructure/codex_bridge/claude_process.py   (graph: codex-bridge)
+  [2] apps/control-plane/infrastructure/codex_bridge/process.py   (graph: codex-bridge)
+  [2] apps/control-plane/infrastructure/codex_bridge/spool.py   (graph: codex-bridge)
+  [2] apps/control-plane/infrastructure/observability/__init__.py
+  [2] apps/control-plane/infrastructure/observability/clickhouse.py   (graph: observability-logs, vision-exploration)
+  [2] apps/control-plane/infrastructure/runners.py
+  [2] apps/control-plane/infrastructure/vision_worker.py   (graph: playwright-vision-worker)
+  [2] apps/control-plane/infrastructure/vision/codex_batch.py   (graph: codex-bridge)
+  [2] apps/control-plane/infrastructure/vision/codex_composition.py
+  [2] tests/test_activity.py
+  [2] tests/test_agent_boundaries.py
+  [2] tests/test_agent_loop_bridge_qa.py   (graph: codex-bridge)
+  [2] tests/test_agent_loop_bridge.py   (graph: codex-bridge)
+  [2] tests/test_agent_task_draft_e2e.py   (graph: agent-task-draft)
+  [2] tests/test_agent_task_draft.py   (graph: agent-task-draft)
+  [2] tests/test_agent_task_renderer.py   (graph: agent-task-draft)
+  [2] tests/test_checklist_agent_rows.py   (graph: checklist-upload)
+  [2] tests/test_checklist_checks_dynamic.py   (graph: checklist-upload)
+  [2] tests/test_checklist_phase6_qa.py   (graph: checklist-upload)
+  [2] tests/test_checklist_phase9_qa.py   (graph: checklist-upload)
+  [2] tests/test_checklist_resolve.py   (graph: checklist-upload)
+  [2] tests/test_claude_bridge.py
+  [2] tests/test_clickhouse_log_reader.py   (graph: observability-logs, vision-exploration)
+  [2] tests/test_codex_bridge_process.py
+  [2] tests/test_codex_bridge_spool.py   (graph: codex-bridge)
+  [2] tests/test_codex_candidate_service.py
+  [2] tests/test_codex_generation_reservation.py
+  [2] tests/test_codex_model_batch.py
+  [2] tests/test_dashboard_route_contracts.py
+  [2] tests/test_gemini_vision_model.py
+  [2] tests/test_health.py
+  [2] tests/test_operations_routes.py
+  [2] tests/test_qa_p08_agent_task_trace.py   (graph: agent-task-draft)
+  [2] tests/test_qa_p11_agent_task_renderer.py   (graph: agent-task-draft)
+  [2] tests/test_qa_p15b_draft_inputs.py   (graph: agent-task-draft)
+  [2] tests/test_qa_p15c_fixes.py   (graph: agent-task-draft)
+  [2] tests/test_qa_phase01_edges.py   (graph: vision-exploration)
+  [2] tests/test_qa_r11_agent_loop_prompt.py   (graph: codex-bridge, vision-agent-loop)
+  [2] tests/test_qa_screen_stream.py
+  [2] tests/test_reporting_executor.py
+  [2] tests/test_run_report_contract.py
+  [2] tests/test_transaction_boundary.py
+  [2] tests/test_triage_executor.py
+  [2] tests/test_vision_agent_loop_qa.py   (graph: vision-agent-loop)
+  [2] tests/test_vision_executor.py
+  [2] tests/test_vision_operation_failure_stage.py   (graph: vision-exploration)
+  [2] tests/test_vision_routes.py
+  [2] tests/test_vision_screen.py
+  [2] tests/test_vision_verified_text.py   (graph: agent-task-draft, vision-agent-loop)
+  [2] tests/test_vision_worker_observability.py
+  [2] tests/test_weather_demo.py
+  [2] tests/vision_trace_fixtures.py   (graph: vision-exploration)
+
+Graph phải đọc: docs/graphs/checklist-upload.md, docs/graphs/codex-bridge.md, docs/graphs/observability-logs.md, docs/graphs/vision-agent-loop.md, docs/graphs/vision-exploration.md, docs/graphs/agent-task-draft.md, docs/graphs/playwright-vision-worker.md
+
+⚠ File chưa nằm trong graph nào (93):
+  apps/control-plane/api/v1/routes/auth.py
+  apps/control-plane/api/v1/routes/catalog.py
+  apps/control-plane/api/v1/routes/operations.py
+  apps/control-plane/api/v1/routes/platform.py
+  apps/control-plane/api/v1/routes/worker_progress.py
+  apps/control-plane/application/authentication.py
+  apps/control-plane/api/v1/dependencies/authorization.py
+  apps/control-plane/api/v1/dependencies/generation_policy.py
+  apps/control-plane/api/v1/routes/demo.py
+  apps/control-plane/api/v1/routes/proposals.py
+  apps/control-plane/application/generation_events.py
+  apps/control-plane/application/triage_events.py
+  apps/control-plane/cli.py
+  apps/control-plane/main.py
+  benchmark/vision/codex/live_canary.py
+  benchmark/vision/codex/offline_suite.py
+  benchmark/vision/gehihi/run_offline.py
+  migrations/env.py
+  plan/20261213-1039-log-redesign/qa/phase-06/s3ro-readonly-probe.py
+  scripts/migrate_minio_to_rustfs.py
+  tests/fixtures/codex_bridge_mount_probe.py
+  tests/test_agent_runtime.py
+  tests/test_catalog_routes.py
+  tests/test_codex_bridge_benchmark.py
+  tests/test_codex_bridge_end_to_end.py
+  tests/test_codex_bridge_migrations.py
+  tests/test_codex_bridge_service.py
+  tests/test_codex_exploration_integration.py
+  tests/test_codex_generation.py
+  tests/test_config.py
+  tests/test_generation_event_processor.py
+  tests/test_generation_planner.py
+  tests/test_generation_provider_routes.py
+  tests/test_playwright_worker_compose.py
+  tests/test_reporting_event_processor.py
+  tests/test_reporting_routes.py
+  tests/test_run_report_repository.py
+  tests/test_run_repository.py
+  tests/test_run_routes.py
+  tests/test_rustfs_artifacts.py
+  tests/test_rustfs_operation_storage.py
+  tests/test_rustfs_read_after_write.py
+  tests/test_telemetry.py
+  tests/test_temporal_cancellation.py
+  tests/test_tenant_selection.py
+  tests/test_triage_event_processor.py
+  tests/test_vision_locator_pipeline.py
+  tests/test_vision_migration_compatibility.py
+  tests/test_vision_page_batch.py
+  tests/test_vision_policy.py
+  tests/test_vision_policy_persistence.py
+  tests/test_vision_policy_routes.py
+  tests/test_vision_progress.py
+  tests/test_vision_reload.py
+  tests/test_vision_target_preflight.py
+  tests/test_vision_viewport_scan.py
+  tests/test_worker_progress.py
+  apps/control-plane/infrastructure/codex_bridge/generation_model.py
+  tests/test_artifact_retention.py
+  tests/test_vision_operation_repository.py
+  tests/test_vision_results.py
+  tests/test_vision_trajectory_repository.py
+  tests/test_vision_executor.py
+  apps/control-plane/agents/reporting/executor.py
+  apps/control-plane/agents/triage/executor.py
+  apps/control-plane/agents/triage/service.py
+  apps/control-plane/agents/vision/executor.py
+  apps/control-plane/application/generation_policy.py
+  apps/control-plane/application/reporting.py
+  apps/control-plane/application/triage.py
+  tests/test_agent_boundaries.py
+  tests/test_claude_bridge.py
+  tests/test_codex_candidate_service.py
+  tests/test_gemini_vision_model.py
+  tests/test_reporting_executor.py
+  tests/test_run_report_contract.py
+  tests/test_triage_executor.py
+  tests/test_activity.py
+  tests/test_vision_routes.py
+  apps/control-plane/infrastructure/runners.py
+  apps/control-plane/infrastructure/vision/codex_composition.py
+  apps/control-plane/infrastructure/observability/__init__.py
+  tests/test_codex_bridge_process.py
+  tests/test_codex_model_batch.py
+  tests/test_health.py
+  tests/test_vision_worker_observability.py
+  tests/test_transaction_boundary.py
+  tests/test_dashboard_route_contracts.py
+  tests/test_operations_routes.py
+  tests/test_qa_screen_stream.py
+  tests/test_vision_screen.py
+  tests/test_weather_demo.py
+  tests/test_codex_generation_reservation.py

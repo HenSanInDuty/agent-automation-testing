@@ -18,7 +18,9 @@ Contract decisions (phase 08):
   adding a dropped one would.
 * Controller `setup` operations (navigate/refresh/wait outside every step) are NOT steps: the
   trace starts from `target_url`. Actions the batch skipped after an early stop have no operation
-  id and are not steps either.
+  id and are not steps either. A session in which no action ran (a read-only check of the opened
+  page) is therefore a trace with NO steps; it is still a trace as long as a frame of the session
+  is retained.
 * `back` and `close_popup` have no stable Playwright equivalent, so a session using them is
   refused (`action_unsupported`) instead of silently producing a shorter chain.
 * A session whose chain is not complete (a `worker_result_mismatch` step, an `explore` operation
@@ -193,7 +195,10 @@ class AgentTaskTrace(_Closed):
     target_url: str = Field(min_length=1, max_length=2000)
     intent_hash: Fingerprint
     task_assessment: AgentTaskAssessmentCopy
-    steps: tuple[AgentTaskTraceStep, ...] = Field(min_length=1)
+    # Empty for a session whose agent only read the page the controller opened (no action ran):
+    # the trace is then `target_url` plus the assessment (F-B). Whether that is enough for a test
+    # is the renderer's rule (`nothing_to_test`).
+    steps: tuple[AgentTaskTraceStep, ...]
     trace_hash: Fingerprint
 
     def compute_hash(self) -> str:

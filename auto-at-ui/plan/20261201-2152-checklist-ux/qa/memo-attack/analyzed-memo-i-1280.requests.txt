@@ -1,0 +1,26 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,623,1227,659 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+WIDTH attention-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=877 pageHeight=22038
+COVER row-unsaved-19 box(left,top,right,bottom)=790,2277,877,2300 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-12 box(left,top,right,bottom)=790,1517,877,1540 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,623,1227,659 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+WIDTH file-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=963 pageHeight=22038
+WIDTH file-r12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2011 pageHeight=22038
+WIDTH file-r19 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2771 pageHeight=22038
+COVER button:Save changes (3) box(left,top,right,bottom)=1084,623,1227,659 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+COVER row-unsaved-19 box(left,top,right,bottom)=790,382,877,405 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER row-unsaved-12 box(left,top,right,bottom)=790,2444,877,2467 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-1 box(left,top,right,bottom)=790,1248,877,1271 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (3) box(left,top,right,bottom)=1084,623,1227,659 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+WIDTH back-top document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=877 pageHeight=22067
+WIDTH back-r12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2906 pageHeight=22067
+WIDTH back-r1 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1710 pageHeight=22067
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=1710 pageHeight=22067

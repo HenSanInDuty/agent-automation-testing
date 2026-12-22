@@ -1,0 +1,34 @@
+<clickhouse>
+  <!-- Logs go to the console only, so Docker's json-file driver (10m x 3, like every service) bounds them
+       and no log volume is needed. `warning` follows ADR-051: infrastructure does not log at info. -->
+  <logger>
+    <level>warning</level>
+    <log remove="1"/>
+    <errorlog remove="1"/>
+    <console>1</console>
+  </logger>
+
+  <!-- Memory: measured at 115-139 MiB idle with these. Do NOT set background_pool_size: the server then
+       fails to start (BAD_ARGUMENTS on number_of_free_entries_in_pool_to_execute_mutation). -->
+  <mark_cache_size>134217728</mark_cache_size>
+  <uncompressed_cache_size>0</uncompressed_cache_size>
+  <max_server_memory_usage_to_ram_ratio>0.5</max_server_memory_usage_to_ram_ratio>
+
+  <!-- No system.*_log tables: nothing reads them and they cost memory and disk. -->
+  <query_log remove="1"/>
+  <query_thread_log remove="1"/>
+  <query_views_log remove="1"/>
+  <part_log remove="1"/>
+  <text_log remove="1"/>
+  <trace_log remove="1"/>
+  <metric_log remove="1"/>
+  <asynchronous_metric_log remove="1"/>
+  <session_log remove="1"/>
+  <opentelemetry_span_log remove="1"/>
+  <processors_profile_log remove="1"/>
+  <asynchronous_insert_log remove="1"/>
+  <error_log remove="1"/>
+  <backup_log remove="1"/>
+  <blob_storage_log remove="1"/>
+  <crash_log remove="1"/>
+</clickhouse>

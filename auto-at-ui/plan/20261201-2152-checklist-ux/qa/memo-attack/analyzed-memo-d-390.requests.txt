@@ -1,0 +1,17 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+COVER button:Save changes (1) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+WIDTH edited document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83338
+WIDTH discarded document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10224 pageHeight=83485
+COVER 1 unsaved change box(left,top,right,bottom)=33,703,357,723 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (1) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+COVER row-unsaved-13 box(left,top,right,bottom)=58,535,145,558 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH one document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83338
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83338

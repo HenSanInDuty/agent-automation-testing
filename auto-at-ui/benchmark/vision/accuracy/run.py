@@ -280,11 +280,27 @@ class Loop:
             if result.get("pages"):  # only sessions with a persisted inventory (ADR-040 A3)
                 retain_json(path.parent / "inventory.json",
                             inventory_document(session_id, result["pages"]))
+            self.retain_panels(iteration, path.parent, items)
             write_json(destination, evidence)
             data["state"] = state
             data["reason"] = safe_code(result.get("completion_reason"))
             write_json(path, data, replace=True)
             return evidence
+
+    def retain_panels(self, iteration, folder, items):
+        """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
+        reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+        for item in items:
+            if item.get("panel", {}).get("availability") != "retained":
+                continue
+            try:
+                content = self.frame(iteration, item["panel"])
+                with (folder / f"panel-{item['id']}.png").open("xb") as stream:
+                    stream.write(content)
+            except FileExistsError:
+                continue
+            except Exception:  # noqa: BLE001 - supplementary evidence only
+                continue
 
     def trace(self, base, session_id):
         """Raw trace rows and locators of a terminal session (read-only GET, paginated)."""

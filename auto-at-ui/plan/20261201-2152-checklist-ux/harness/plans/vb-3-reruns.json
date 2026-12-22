@@ -1,0 +1,10 @@
+[
+  { "scene": "resolved-approver-notread", "tag": "vb-open", "do": "clickid:next-step-primary;;wait:600;;covertext:Approve this plan?;;covertext:After you approve, the checks may run on;;covertext:rows are checked automatically, on desktop and on mobile;;cover:button:Cancel;;view:as-opened" },
+  { "scene": "resolved-approver", "tag": "vb-open-clean", "do": "clickid:next-step-primary;;wait:600;;covertext:Approve this plan?;;cover:button:Cancel;;view:as-opened" },
+  { "scene": "resolved-approver-notread", "tag": "vb-show", "do": "click:button:Show the 158 automatic checks;;wait:400;;view:show-checks;;scroll:group:Filter rows;;view:show-checks-rows" },
+  { "scene": "resolved-approver-notread", "tag": "vb-fix", "do": "click:button:Review the 3 rows that need a fix;;wait:600;;view:fix-sheet;;click:button:Next row;;wait:400;;view:fix-sheet-next" },
+  { "scene": "resolved-reviewer-notread", "tag": "vb2", "do": "clickid:next-step-primary;;wait:400;;check:Run these 5 rows anyway;;dialogclick:button:Approve plan;;wait:900;;scrolltop;;view:approved-cannot-run;;scroll:tab:Results;;click:tab:Results;;wait:300;;view:approved-results" },
+  { "scene": "resolved-author", "tag": "vb-clip", "do": "clickid:next-step-primary;;wait:400;;view:copied;;clip" },
+  { "scene": "approved-cannot-run", "tag": "vb-clip", "do": "clickid:next-step-primary;;wait:400;;view:copied;;clip" },
+  { "scene": "resolved-approver-real", "tag": "vb", "do": "view:top;;scroll:group:Filter rows;;view:rows;;scrolltop;;clickid:next-step-primary;;wait:500;;view:approve" }
+]

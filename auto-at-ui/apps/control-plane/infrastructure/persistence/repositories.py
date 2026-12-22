@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from auto_at.contracts.agent import ProposalKind, RunReport, RunReportStatus
+from auto_at.contracts.events import EventType
 from auto_at.contracts.execution import RunStatus, TestExecutionRequest, TestExecutionResult
 from auto_at.contracts.generation import VisionPlanningSource, vision_generation_key
 from auto_at.contracts.vision import (
@@ -29,7 +30,15 @@ from domain.entities import (
     VisualReplayFrameRecord,
     VisualTrajectoryEdgeRecord,
 )
-from domain.runs import AuditEvent, OutboxEvent, RunLifecycleStatus, TestRun
+from domain.log_lines import LOG_MAX_SCOPE_IDS
+from domain.runs import (
+    DISPATCH_FAILURE_REASONS,
+    AuditEvent,
+    ClaimedRunEvent,
+    OutboxEvent,
+    RunLifecycleStatus,
+    TestRun,
+)
 from domain.vision import VisualSessionLease, VisualSessionScope, validate_operation_transition
 from sqlalchemy import CursorResult, or_, select, update
 from sqlalchemy.orm import Session
@@ -40,6 +49,7 @@ from infrastructure.persistence.models import (
     ApprovalModel,
     ArtifactModel,
     AuditEventModel,
+    CodexBridgeJobModel,
     ConfigurationModel,
     GeneratedTestDecisionModel,
     GeneratedTestDraftModel,
@@ -457,6 +467,59 @@ class SqlAlchemyRunRepository:
         if cast(CursorResult[object], self._session.execute(statement)).rowcount != 1:
             raise ConcurrentRunUpdateError("test run was updated by another transaction")
 
+    def fail_dispatch(self, run: TestRun, reason_code: str, now: datetime) -> None:
+        """End a never-dispatched run as `errored`; the reason lives on a `dispatch/errored`
+        activity event written in the same transaction (a run has no reason column).
+
+        Calling again for a run already errored for the same reason does nothing.
+        """
+        if run.status is RunLifecycleStatus.ERRORED and self._dispatch_failure_recorded(
+            run, reason_code
+        ):
+            return
+        expected_version = run.version
+        run.fail_dispatch(reason_code)
+        statement = (
+            update(TestRunModel)
+            .where(
+                TestRunModel.id == run.id,
+                TestRunModel.tenant_id == run.tenant_id,
+                TestRunModel.version == expected_version,
+            )
+            .values(status=run.status.value, version=run.version)
+        )
+        if cast(CursorResult[object], self._session.execute(statement)).rowcount != 1:
+            raise ConcurrentRunUpdateError("test run was updated by another transaction")
+        SqlAlchemyActivityEventRepository(self._session).append(
+            ActivityEvent.create(
+                tenant_id=run.tenant_id,
+                run_id=run.id,
+                correlation_id=run.correlation_id,
+                source="workflow",
+                stage="dispatch",
+                status="errored",
+                safe_summary=DISPATCH_FAILURE_REASONS[reason_code],
+                occurred_at=now,
+                metadata={"reason_code": reason_code},
+            )
+        )
+
+    def _dispatch_failure_recorded(self, run: TestRun, reason_code: str) -> bool:
+        return (
+            self._session.scalar(
+                select(ActivityEventModel.id)
+                .where(
+                    ActivityEventModel.tenant_id == run.tenant_id,
+                    ActivityEventModel.run_id == run.id,
+                    ActivityEventModel.stage == "dispatch",
+                    ActivityEventModel.status == "errored",
+                    ActivityEventModel.event_metadata["reason_code"].as_string() == reason_code,
+                )
+                .limit(1)
+            )
+            is not None
+        )
+
     @staticmethod
     def _to_domain(model: TestRunModel) -> TestRun:
         result = None if model.result is None else TestExecutionResult.model_validate(model.result)
@@ -487,18 +550,7 @@ class SqlAlchemyOutboxEventRepository:
             OutboxEventModel.idempotency_key == idempotency_key,
         )
         model = self._session.scalar(statement)
-        if model is None:
-            return None
-        return OutboxEvent(
-            id=model.id,
-            tenant_id=model.tenant_id,
-            event_type=model.event_type,
-            schema_version=model.schema_version,
-            correlation_id=model.correlation_id,
-            causation_id=model.causation_id,
-            idempotency_key=model.idempotency_key,
-            payload=model.payload,
-        )
+        return None if model is None else self._to_domain(model)
 
     def append(self, event: OutboxEvent) -> None:
         self._session.add(
@@ -517,32 +569,130 @@ class SqlAlchemyOutboxEventRepository:
         self._session.flush()
 
     def list_unpublished(self, limit: int) -> list[OutboxEvent]:
+        """Events for `PublishOutbox`. Run-request events are excluded: the dispatch lane leases
+        them (claim_next_run_event), and this `FOR UPDATE` must not lock or starve them."""
         statement = (
             select(OutboxEventModel)
-            .where(OutboxEventModel.published_at.is_(None))
+            .where(
+                OutboxEventModel.published_at.is_(None),
+                OutboxEventModel.event_type != EventType.TEST_RUN_REQUESTED.value,
+            )
             .order_by(OutboxEventModel.id)
             .limit(limit)
             .with_for_update(skip_locked=True)
         )
-        return [
-            OutboxEvent(
-                id=model.id,
-                tenant_id=model.tenant_id,
-                event_type=model.event_type,
-                schema_version=model.schema_version,
-                correlation_id=model.correlation_id,
-                causation_id=model.causation_id,
-                idempotency_key=model.idempotency_key,
-                payload=model.payload,
-            )
-            for model in self._session.scalars(statement)
-        ]
+        return [self._to_domain(model) for model in self._session.scalars(statement)]
 
     def mark_published(self, event_id: UUID, published_at: datetime) -> None:
         self._session.execute(
             update(OutboxEventModel)
             .where(OutboxEventModel.id == event_id, OutboxEventModel.published_at.is_(None))
             .values(published_at=published_at)
+        )
+
+    def claim_next_run_event(
+        self, worker_id: str, lease_seconds: int, now: datetime
+    ) -> ClaimedRunEvent | None:
+        """Lease the oldest due `test.run.requested.v1` event to `worker_id`, or return None.
+
+        The row lock only lives for this statement; ownership afterwards is the lease, so the
+        caller must commit right away. A lease that has run out makes the event claimable again.
+        """
+        oldest_due = (
+            select(OutboxEventModel.id)
+            .where(
+                OutboxEventModel.event_type == EventType.TEST_RUN_REQUESTED.value,
+                OutboxEventModel.published_at.is_(None),
+                or_(
+                    OutboxEventModel.lease_expires_at.is_(None),
+                    OutboxEventModel.lease_expires_at < now,
+                ),
+                or_(
+                    OutboxEventModel.next_attempt_at.is_(None),
+                    OutboxEventModel.next_attempt_at <= now,
+                ),
+            )
+            .order_by(OutboxEventModel.created_at, OutboxEventModel.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        row = self._session.execute(
+            update(OutboxEventModel)
+            .where(OutboxEventModel.id == oldest_due)
+            .values(
+                claimed_by=worker_id,
+                lease_expires_at=now + timedelta(seconds=lease_seconds),
+                attempts=OutboxEventModel.attempts + 1,
+            )
+            .returning(OutboxEventModel.__table__)
+            .execution_options(synchronize_session=False)
+        ).one_or_none()
+        if row is None:
+            return None
+        return ClaimedRunEvent(self._to_domain(row), row.attempts, row.created_at)
+
+    def renew_lease(
+        self, event_id: UUID, worker_id: str, lease_seconds: int, now: datetime
+    ) -> bool:
+        """Extend the lease; False once another worker took the event or it was completed.
+
+        An expired lease nobody has re-claimed yet is still renewable: ownership is `claimed_by`.
+        """
+        return self._update_owned(
+            event_id, worker_id, lease_expires_at=now + timedelta(seconds=lease_seconds)
+        )
+
+    def complete(self, event_id: UUID, worker_id: str, now: datetime) -> bool:
+        """Finish dispatch (`published_at`) and drop the lease; no-op unless `worker_id` owns it.
+
+        `attempts` and `last_error` stay as the record of what happened.
+        """
+        return self._update_owned(
+            event_id, worker_id, published_at=now, claimed_by=None, lease_expires_at=None
+        )
+
+    def release_for_retry(
+        self, event_id: UUID, worker_id: str, next_attempt_at: datetime, error_type: str
+    ) -> bool:
+        """Drop the lease and make the event due again at `next_attempt_at`.
+
+        `error_type` is an exception class name (ADR-051); a message is rejected, not stored.
+        """
+        if not error_type.isidentifier() or len(error_type) > 200:
+            raise ValueError("error_type must be an exception class name")
+        return self._update_owned(
+            event_id,
+            worker_id,
+            claimed_by=None,
+            lease_expires_at=None,
+            next_attempt_at=next_attempt_at,
+            last_error=error_type,
+        )
+
+    def _update_owned(self, event_id: UUID, worker_id: str, **values: object) -> bool:
+        statement = (
+            update(OutboxEventModel)
+            .where(
+                OutboxEventModel.id == event_id,
+                OutboxEventModel.claimed_by == worker_id,
+                OutboxEventModel.published_at.is_(None),
+            )
+            .values(**values)
+        )
+        return cast(CursorResult[object], self._session.execute(statement)).rowcount == 1
+
+    @staticmethod
+    def _to_domain(model: Any) -> OutboxEvent:
+        return OutboxEvent(
+            id=model.id,
+            tenant_id=model.tenant_id,
+            event_type=model.event_type,
+            schema_version=model.schema_version,
+            correlation_id=model.correlation_id,
+            causation_id=model.causation_id,
+            idempotency_key=model.idempotency_key,
+            payload=model.payload,
         )
 
 
@@ -584,6 +734,38 @@ class SqlAlchemyArtifactRepository:
             )
         )
         self._session.flush()
+
+    def list_expired(self, before: datetime, limit: int) -> list[ArtifactRecord]:
+        statement = (
+            select(ArtifactModel)
+            .where(
+                ArtifactModel.retention_until.is_not(None), ArtifactModel.retention_until <= before
+            )
+            .order_by(ArtifactModel.retention_until, ArtifactModel.id)
+            .limit(limit)
+        )
+        return [
+            ArtifactRecord(
+                id=model.id,
+                tenant_id=model.tenant_id,
+                run_id=model.run_id,
+                kind=model.kind,
+                uri=model.uri,
+                checksum=model.checksum,
+                size=model.size,
+                content_type=model.content_type,
+                retention_until=model.retention_until,
+            )
+            for model in self._session.scalars(statement)
+        ]
+
+    def delete_expired(self, tenant_id: str, artifact_id: UUID) -> bool:
+        result = self._session.execute(
+            ArtifactModel.__table__.delete().where(
+                ArtifactModel.id == artifact_id, ArtifactModel.tenant_id == tenant_id
+            )
+        )
+        return bool(result.rowcount)
 
 
 class SqlAlchemyProposalRepository:
@@ -869,38 +1051,6 @@ class SqlAlchemyConfigurationRepository:
         else:
             model.value = value
         self._session.flush()
-
-    def list_expired(self, before: datetime, limit: int) -> list[ArtifactRecord]:
-        statement = (
-            select(ArtifactModel)
-            .where(
-                ArtifactModel.retention_until.is_not(None), ArtifactModel.retention_until <= before
-            )
-            .order_by(ArtifactModel.retention_until, ArtifactModel.id)
-            .limit(limit)
-        )
-        return [
-            ArtifactRecord(
-                id=model.id,
-                tenant_id=model.tenant_id,
-                run_id=model.run_id,
-                kind=model.kind,
-                uri=model.uri,
-                checksum=model.checksum,
-                size=model.size,
-                content_type=model.content_type,
-                retention_until=model.retention_until,
-            )
-            for model in self._session.scalars(statement)
-        ]
-
-    def delete_expired(self, tenant_id: str, artifact_id: UUID) -> bool:
-        result = self._session.execute(
-            ArtifactModel.__table__.delete().where(
-                ArtifactModel.id == artifact_id, ArtifactModel.tenant_id == tenant_id
-            )
-        )
-        return bool(result.rowcount)
 
 
 class SqlAlchemyVisualTraceRepository:
@@ -1283,6 +1433,16 @@ class SqlAlchemyVisualTraceRepository:
             ).order_by(VisualAgentStepModel.step_index)
         ))
 
+    def frame(self, scope: VisualSessionScope, frame_id: UUID) -> VisualOperationFrameRecord | None:
+        """Return one frame (tombstones included) of the session, or None."""
+        row = self._session.scalar(
+            select(VisualOperationFrameModel).where(
+                *self._scope(VisualOperationFrameModel, scope),
+                VisualOperationFrameModel.id == frame_id,
+            )
+        )
+        return None if row is None else self._frame_record(row)
+
     def snapshot(self, scope: VisualSessionScope) -> dict[str, tuple]:
         """Return detached contracts, including frame tombstones, from one DB snapshot."""
         from auto_at.contracts.vision_coverage import VisualPageInventory
@@ -1453,6 +1613,31 @@ class SqlAlchemyVisionRepository:
                 VisualExplorationSessionModel.id == session_id,
             )
         )
+
+    def log_scope_ids(self, tenant_id: str, session_id: UUID) -> tuple[list[str], list[str]]:
+        """Operation and bridge job ids of one session: the ids its log lines carry (ADR-052).
+
+        Newest first, at most `LOG_MAX_SCOPE_IDS` of each; read-only.
+        """
+        operations = self._session.scalars(
+            select(VisualOperationModel.id)
+            .where(
+                VisualOperationModel.tenant_id == tenant_id,
+                VisualOperationModel.session_id == session_id,
+            )
+            .order_by(VisualOperationModel.sequence.desc())
+            .limit(LOG_MAX_SCOPE_IDS)
+        )
+        jobs = self._session.scalars(
+            select(CodexBridgeJobModel.job_id)
+            .where(
+                CodexBridgeJobModel.tenant_id == tenant_id,
+                CodexBridgeJobModel.session_id == session_id,
+            )
+            .order_by(CodexBridgeJobModel.request_sequence.desc())
+            .limit(LOG_MAX_SCOPE_IDS)
+        )
+        return [str(value) for value in operations], [str(value) for value in jobs]
 
     def get_by_key(self, tenant_id: str, key: str) -> VisualExplorationSessionModel | None:
         return self._session.scalar(

@@ -2,10 +2,13 @@ import { createServer, type IncomingMessage } from "node:http";
 
 import { executeRequest, preflightPlaywrightTestSource } from "./execute.js";
 import { executionContext, logEvent } from "./observability.js";
+import { openVisionDisplay } from "./vision-display.js";
 import { visualHttpHandler } from "./vision-http.js";
 
 const port = Number(process.env.PORT ?? "7100");
-const handleVisual = visualHttpHandler(process.env.ARTIFACT_ROOT ?? "/artifacts", () => process.env.VISION_WORKER_SECRET);
+// `VISION_LIVE_DISPLAY=xvfb`: agent sessions run a headed browser on a private virtual display (needs Xvfb).
+const handleVisual = visualHttpHandler(process.env.ARTIFACT_ROOT ?? "/artifacts", () => process.env.VISION_WORKER_SECRET,
+  process.env.VISION_LIVE_DISPLAY === "xvfb" ? () => openVisionDisplay(process.env) : undefined);
 const activeExecutions = new Map<string, AbortController>();
 const cancelledRuns = new Set<string>();
 
@@ -32,6 +35,7 @@ function reportProgress(payload: ProgressPayload, tenantId: string | undefined, 
 }
 
 createServer(async (request, response) => {
+  const received = performance.now();
   const url = request.url ?? "";
   if (url.startsWith("/visual-explorations")) {
     await handleVisual(request, response);
@@ -74,7 +78,7 @@ createServer(async (request, response) => {
         (stage, status, summary) => reportProgress(payload, tenantId, stage, status, summary),
       );
       reportProgress(payload, tenantId, "terminal", result.status, "Worker returned its deterministic result.");
-      logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: result.status });
+      logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: result.status, duration_ms: Math.round(performance.now() - received) });
       response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(result));
     } finally {
       activeExecutions.delete(payload.run_id);

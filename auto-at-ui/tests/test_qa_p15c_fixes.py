@@ -243,7 +243,7 @@ def test_f2_02_text_only_the_earlier_observation_showed_is_not_a_candidate(
     disposable_database, monkeypatch,
 ):
     worker = ChangingPageWorker([[("status", "2 viec, 1 da xong")], [("status", "3 viec, 1 da xong")]])
-    result = task_result(checks=(("c", "met", 'from "2 viec, 1 da xong" to "3 viec, 1 da xong"'),))
+    result = task_result(source="page_text", checks=(("c", "met", 'from "2 viec, 1 da xong" to "3 viec, 1 da xong"'),))
     run = run_agent(disposable_database, monkeypatch, [step(click("1:1")), result], worker=worker)
     assert ended(run) == "agent_done"
     assert _verified(run) == {
@@ -256,7 +256,7 @@ def test_f2_03_last_observation_without_page_text_leaves_no_candidate(
 ):
     # The last observation is a bare screenshot / page with no text: nothing may be verified.
     worker = ChangingPageWorker([[("status", "2 viec, 1 da xong")], []])
-    result = task_result(checks=(("c", "met", 'earlier "2 viec, 1 da xong"'),))
+    result = task_result(source="page_text", checks=(("c", "met", 'earlier "2 viec, 1 da xong"'),))
     run = run_agent(disposable_database, monkeypatch, [step(click("1:1")), result], worker=worker)
     assert ended(run) == "agent_done"
     stored = _verified(run)
@@ -269,7 +269,7 @@ def test_f2_04_text_in_the_middle_observation_only_is_dropped_over_three_observa
 ):
     worker = ChangingPageWorker([[("status", "first")], [("status", "middle only")],
                                  [("status", "final")]])
-    result = task_result(checks=(("c", "met", 'saw "first", "middle only" and "final"'),))
+    result = task_result(source="page_text", checks=(("c", "met", 'saw "first", "middle only" and "final"'),))
     run = run_agent(disposable_database, monkeypatch,
                     [step(click("1:1")), step(click("1:1")), result], worker=worker)
     assert ended(run) == "agent_done"
@@ -282,7 +282,7 @@ def test_f2_05_text_present_in_both_first_and_last_observation_is_still_a_candid
 ):
     worker = ChangingPageWorker([[("heading", "Todo list"), ("status", "2 viec")],
                                  [("heading", "Todo list"), ("status", "3 viec")]])
-    result = task_result(checks=(("c", "met", 'heading "Todo list" and "3 viec"'),))
+    result = task_result(source="page_text", checks=(("c", "met", 'heading "Todo list" and "3 viec"'),))
     run = run_agent(disposable_database, monkeypatch, [step(click("1:1")), result], worker=worker)
     assert {item["text"] for item in _verified(run)["items"]} == {"Todo list", "3 viec"}
 
@@ -291,7 +291,7 @@ def test_f2_06_a_one_turn_session_verifies_against_its_only_observation(
     disposable_database, monkeypatch,
 ):
     run = loop_run(disposable_database, monkeypatch,
-                   [task_result(checks=(("c", "met", 'page says "Xin chào, demo"'),))],
+                   [task_result(source="page_text", checks=(("c", "met", 'page says "Xin chào, demo"'),))],
                    [("heading", "Xin chào, demo")])
     assert ended(run) == "agent_done"
     assert _verified(run)["items"] == [{"kind": "heading", "text": "Xin chào, demo", "check_index": 0}]
@@ -301,7 +301,7 @@ def test_f2_07_login_success_regression_unicode_greeting_after_the_click_is_a_ca
     disposable_database, monkeypatch,
 ):
     worker = ChangingPageWorker([[("heading", "Đăng nhập")], [("heading", "Xin chào, demo")]])
-    result = task_result(checks=(
+    result = task_result(source="page_text", checks=(
         ("Greeting", "met", 'the page shows "Xin chào, demo"'),
         ("Form gone", "met", 'no more "Đăng nhập" heading'),
     ))
@@ -316,7 +316,7 @@ def test_f2_08_search_results_regression_result_text_after_the_search_is_a_candi
 ):
     worker = ChangingPageWorker([[("heading", "Tìm kiếm")],
                                  [("paragraph", "Balo laptop"), ("status", "1 kết quả")]])
-    result = task_result(checks=(("Result", "met", 'list has "Balo laptop"; "Áo thun cotton" is gone'),))
+    result = task_result(source="page_text", checks=(("Result", "met", 'list has "Balo laptop"; "Áo thun cotton" is gone'),))
     run = run_agent(disposable_database, monkeypatch, [step(click("1:1")), result], worker=worker)
     stored = _verified(run)
     assert [item["text"] for item in stored["items"] if item["kind"] == "paragraph"] == ["Balo laptop"]
@@ -327,7 +327,7 @@ def test_f2_09_a_not_met_check_still_makes_no_candidate_after_the_change(
     disposable_database, monkeypatch,
 ):
     run = loop_run(disposable_database, monkeypatch,
-                   [task_result(checks=(("c", "not_met", 'wanted "final"'),))],
+                   [task_result(source="page_text", checks=(("c", "not_met", 'wanted "final"'),))],
                    [("status", "final")])
     assert _verified(run)["items"] == []
 

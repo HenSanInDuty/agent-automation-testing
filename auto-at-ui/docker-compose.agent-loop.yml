@@ -2,17 +2,24 @@
 #   docker compose -f docker-compose.yml -f docker-compose.codex.yml -f docker-compose.agent-loop.yml up -d
 # It enables the agent_loop engine on both services that read the flag and adds the local
 # deterministic target http://task-target:7300 (benchmarks/targets/task-ui).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   control-plane:
     environment:
       VISION_AGENT_LOOP_ENABLED: "true"
 
-  temporal-worker:
+  job-worker:
     environment:
       VISION_AGENT_LOOP_ENABLED: "true"
 
   # Same default network as benchmark-target and playwright-worker.
   task-target:
+    logging: *default-logging
     build: ./benchmarks/targets/task-ui
     expose:
       - "7300"

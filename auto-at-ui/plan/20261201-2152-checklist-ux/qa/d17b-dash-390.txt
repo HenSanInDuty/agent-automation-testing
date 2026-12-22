@@ -1,0 +1,83 @@
+
+Running 74 tests using 1 worker
+
+[1A[2K[1/74] src\checklist-dashboard.spec.ts:81:5 › 390x844 › every state shows its own next step and does not overflow
+[1A[2K[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/74] src\checklist-dashboard.spec.ts:104:5 › 390x844 › plan: the confirmation names Claude, the model and the row count, then progress and the table follow
+[1A[2K[3/74] src\checklist-dashboard.spec.ts:140:5 › 390x844 › a refused analysis says which condition failed and where to turn it on
+[1A[2K[4/74] src\checklist-dashboard.spec.ts:152:5 › 390x844 › editing a class answers within 200 ms, saves only the changed row and keeps unsaved edits through a poll
+[1A[2K[5/74] src\checklist-dashboard.spec.ts:198:5 › 390x844 › matched elements are read, polled until done and labelled per row
+[1A[2K[6/74] src\checklist-dashboard.spec.ts:214:5 › 390x844 › an old row without an automatic check is labelled as such
+[1A[2K[7/74] src\checklist-dashboard.spec.ts:223:5 › 390x844 › rows needing a description fix are labelled and the filters narrow the table
+[1A[2K[8/74] src\checklist-dashboard.spec.ts:241:5 › 390x844 › every select, input and button in a table names its row
+[1A[2K[9/74] src\checklist-dashboard.spec.ts:251:5 › 390x844 › a row opens with its words, an editor built from its own keys, and the matched element as plain text
+[1A[2K[10/74] src\checklist-dashboard.spec.ts:285:5 › 390x844 › approve: the dialog summarises the plan and the decision carries the plan hash
+[1A[2K[11/74] src\checklist-dashboard.spec.ts:306:5 › 390x844 › approval refused because the approver is an author (second person required)
+[1A[2K[12/74] src\checklist-dashboard.spec.ts:321:5 › 390x844 › approval refused because the plan changed offers a reload
+[1A[2K[13/74] src\checklist-dashboard.spec.ts:332:5 › 390x844 › approval answered with 404 says the role does not allow it
+[1A[2K[14/74] src\checklist-dashboard.spec.ts:340:5 › 390x844 › rows not found are listed and can be run on purpose
+[1A[2K[15/74] src\checklist-dashboard.spec.ts:357:5 › 390x844 › run, follow the progress, read the matrix, filter it and run the failed batches again
+[1A[2K[16/74] src\checklist-dashboard.spec.ts:416:5 › 390x844 › while running, rows cannot be edited and progress is shown
+[1A[2K[17/74] src\checklist-dashboard.spec.ts:426:5 › 390x844 › a refused run or edit is worded
+[1A[2K[18/74] src\checklist-dashboard.spec.ts:444:5 › 390x844 › loading, no access and server failure have words
+[1A[2K[19/74] src\checklist-dashboard.spec.ts:473:5 › 390x844 › safety: opening the page in any state sends no POST and no PUT
+[1A[2K[20/74] src\checklist-dashboard.spec.ts:490:5 › 390x844 › safety: planning ends with the search box unticked and no search starts
+[1A[2K[21/74] src\checklist-dashboard.spec.ts:506:5 › 390x844 › D3: with the box ticked, one search starts by itself when planning ends
+[1A[2K[22/74] src\checklist-dashboard.spec.ts:518:5 › 390x844 › D3: a valid tick found on a cold load in state analyzed starts nothing and is dropped
+[1A[2K[23/74] src\checklist-dashboard.spec.ts:531:7 › 390x844 › safety: a save in state analyzed sends one PUT and no POST
+[1A[2K[24/74] src\checklist-dashboard.spec.ts:531:7 › 390x844 › safety: a save in state resolved sends one PUT and no POST
+[1A[2K[25/74] src\checklist-dashboard.spec.ts:547:7 › 390x844 › D3 safety: a tick of another requester starts no search when planning ends
+[1A[2K[26/74] src\checklist-dashboard.spec.ts:547:7 › 390x844 › D3 safety: a tick 31 minutes old starts no search when planning ends
+[1A[2K[27/74] src\checklist-dashboard.spec.ts:559:5 › 390x844 › D3: the same page with a fresh tick of the right requester starts exactly one search
+[1A[2K[28/74] src\checklist-dashboard.spec.ts:567:5 › 390x844 › coming back: a search that finished while the person was away shows step 4 and sends no POST
+[1A[2K[29/74] src\checklist-dashboard.spec.ts:590:5 › 390x844 › author (second person required): cannot approve, is told to ask a second person, and can walk the rows that need a fix
+[1A[2K[30/74] src\checklist-dashboard.spec.ts:606:5 › 390x844 › approver who may edit (second person required): rows are locked until asked, the card offers the automatic checks, saving warns
+[1A[2K[31/74] src\checklist-dashboard.spec.ts:624:5 › 390x844 › roles: a person who cannot decide or run is not offered the step
+[1A[2K[32/74] src\checklist-dashboard.spec.ts:640:7 › 390x844 › role Reviewer in state resolved: the rows are locked and there is no way to unlock them
+[1A[2K[33/74] src\checklist-dashboard.spec.ts:640:7 › 390x844 › role Reviewer in state approved: the rows are locked and there is no way to unlock them
+[1A[2K[34/74] src\checklist-dashboard.spec.ts:640:7 › 390x844 › role Reviewer in state done: the rows are locked and there is no way to unlock them
+[1A[2K[35/74] src\checklist-dashboard.spec.ts:652:5 › 390x844 › approve and run: one decision, then one run with an empty body, and the Results tab
+[1A[2K[36/74] src\checklist-dashboard.spec.ts:664:5 › 390x844 › approve fallback: a 409 with more rows makes the dialog list all of them and the next request carries all
+[1A[2K[37/74] src\checklist-dashboard.spec.ts:684:5 › 390x844 › approve fallback: a 422 drops the rows the server does not hold from the list
+[1A[2K[38/74] src\checklist-dashboard.spec.ts:701:5 › 390x844 › readiness: Claude not allowed to receive text blocks planning until it is fixed and checked again
+[1A[2K[39/74] src\checklist-dashboard.spec.ts:713:5 › 390x844 › failed planning is worded and offers Try again
+[1A[2K[40/74] src\checklist-dashboard.spec.ts:720:5 › 390x844 › plan tab: overview filters, sentences, search, order, notes and the page filter
+[1A[2K[41/74] src\checklist-dashboard.spec.ts:745:5 › 390x844 › plan tab: a file that names several pages shows the note and the page filter
+[1A[2K[42/74] src\checklist-dashboard.spec.ts:756:5 › 390x844 › bulk: select the rows that need a look, change them to by hand and save at once
+[1A[2K[43/74] src\checklist-dashboard.spec.ts:775:5 › 390x844 › unsaved bar: discard, a row with a gap, and a row that stays where it is while it is edited
+[1A[2K[44/74] src\checklist-dashboard.spec.ts:796:5 › 390x844 › rows keep every edit and every tick when other rows change
+[1A[2K[45/74] src\checklist-dashboard.spec.ts:852:5 › 390x844 › row sheet: Next and Previous keep the edit, Save all sends it, and the exact text way sends only text
+[1A[2K[46/74] src\checklist-dashboard.spec.ts:874:5 › 390x844 › row sheet: a network check picks the request from a list and keeps its other settings
+[1A[2K[47/74] src\checklist-dashboard.spec.ts:890:5 › 390x844 › results: run everything again asks first, then sends an empty body
+[1A[2K[48/74] src\checklist-dashboard.spec.ts:901:5 › 390x844 › results: the enlarged screenshot, the plan of a row and a verdict that adds up
+[1A[2K[49/74] src\checklist-dashboard.spec.ts:920:7 › 390x844 › stacked layout: the first row and a result stay inside the screen
+[1A[2K[50/74] src\checklist-dashboard.spec.ts:931:5 › 390x844 › page not read: listed apart, one box for both groups, the decision carries both
+[1A[2K[51/74] src\checklist-dashboard.spec.ts:947:5 › 390x844 › page not read: the row says so and says nothing has to change
+[1A[2K[52/74] src\checklist-dashboard.spec.ts:955:5 › 390x844 › results hidden: after an edit from done the plan tab is active and no matrix is shown
+[1A[2K[53/74] src\checklist-dashboard.spec.ts:971:5 › 390x844 › AI limit: the approval says how many AI rows the server will take
+[1A[2K[54/74] src\checklist-dashboard.spec.ts:988:5 › 390x844 › long file name, long platform reason and an incomplete row stay inside their boxes
+[1A[2K[55/74] src\checklist-dashboard.spec.ts:1006:5 › 390x844 › plan dialog (second person required): a person who may approve is told that planning makes them an author
+[1A[2K[56/74] src\checklist-dashboard.spec.ts:1018:5 › 390x844 › D16 a: an author who may approve sees the approve card, not the hand-over
+[1A[2K[57/74] src\checklist-dashboard.spec.ts:1031:5 › 390x844 › D16 b1: the author approves with Approve only: one decision with the current plan hash, the page moves to step 5
+[1A[2K[58/74] src\checklist-dashboard.spec.ts:1050:5 › 390x844 › D16 b2: the author approves with Approve and run the checks: the decision, then exactly one run
+[1A[2K[59/74] src\checklist-dashboard.spec.ts:1063:5 › 390x844 › D16 c: nobody is told about becoming an author, and the rows of state resolved are not locked for that reason
+[1A[2K[60/74] src\checklist-dashboard.spec.ts:1085:5 › 390x844 › D16 c2: an approved plan says the approval is cancelled without naming a second person
+[1A[2K[61/74] src\checklist-dashboard.spec.ts:1096:5 › 390x844 › D16 d: the wording of both modes
+[1A[2K[62/74] src\checklist-dashboard.spec.ts:1120:5 › 390x844 › D16 e: an older server (the fields left out) behaves as the strict mode
+[1A[2K[63/74] src\checklist-dashboard.spec.ts:1132:5 › 390x844 › D16 e2: strict mode, the same checklist: the author gets the hand-over card
+[1A[2K[64/74] src\checklist-dashboard.spec.ts:1139:5 › 390x844 › D16 f: a role that cannot approve gets the waiting card in both modes
+[1A[2K[65/74] src\checklist-dashboard.spec.ts:1155:5 › 390x844 › D16 g: in the default mode the mock does not refuse an author (reviewerIsAuthor has no effect)
+[1A[2K[66/74] src\checklist-dashboard.spec.ts:1172:5 › 390x844 › D17 a: the Why by hand filter shows the rows of one reason, Clear filters resets it and a change clears the ticks
+[1A[2K[67/74] src\checklist-dashboard.spec.ts:1199:5 › 390x844 › D17 a2: the Why by hand filter is not offered when no row is by hand
+[1A[2K[68/74] src\checklist-dashboard.spec.ts:1208:5 › 390x844 › D17 b: bulk to AI suggestion writes the look-only task, leaves out a row that asks to press a refused button, and saves what the bar showed
+[1A[2K[69/74] src\checklist-dashboard.spec.ts:1231:5 › 390x844 › D17 b2: a bulk task keeps its own double quotes out of the name
+[1A[2K[70/74] src\checklist-dashboard.spec.ts:1244:5 › 390x844 › D17 c: a refused task names the word and tells how to fix it, Save stays off until it looks only
+[1A[2K[71/74] src\checklist-dashboard.spec.ts:1265:5 › 390x844 › D17 d: a task that names a button without quotes but starts with a looking verb is accepted in the sheet
+[1A[2K[72/74] src\checklist-dashboard.spec.ts:1283:5 › 390x844 › D17 d2: a credential assignment is refused even inside quotes
+[1A[2K[73/74] src\checklist-dashboard.spec.ts:1292:5 › 390x844 › D17 e: the new filter, the bar and the refusal do not make the page scroll sideways
+[1A[2K[74/74] src\checklist-dashboard.spec.ts:1316:5 › 390x844 › D17 f: the mock refuses a refused task like the server (422 plan_rejected, agent_task_mutating) and the page words it
+[1A[2K  Slow test file: src\checklist-dashboard.spec.ts (5.1m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  74 passed (5.2m)

@@ -1,0 +1,30 @@
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+help: Replace with format specifiers
+
+E501 Line too long (107 > 100)
+  --> plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:101
+   |
+77 |                     val = v.text
+78 |                 if val is not None and str(val).strip() != "":
+79 |                     cells.append("%s=%s" % (c.get("r"), str(val).replace("\r", "").replace("\n", " \\n ")))
+   |                                                                                                     ^^^^^^^
+80 |             if cells:
+81 |                 print(" | ".join(cells))
+   |
+
+E501 Line too long (101 > 100)
+   --> tests\test_checklist_phase3_qa.py:188:101
+    |
+188 | @pytest.mark.parametrize(("rows", "sizes"), [(1, [1]), (35, [35]), (36, [35, 1]), (71, [35, 35, 1])])
+    |                                                                                                     ^
+189 | def test_qa_batch_boundaries(world, rows, sizes):
+190 |     checklist_id = make_checklist(world, rows=rows)
+    |
+
+Found 12 errors.
+[*] 1 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

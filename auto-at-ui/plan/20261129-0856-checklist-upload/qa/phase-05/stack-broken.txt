@@ -1,0 +1,36 @@
+checklist 12d1fe54-a868-4ceb-89b9-fb7277f15ded
+analysis completed None
+plan_hash 3e3442d6c3fb0b78fc40e9cdea53fe8857472ccacd49cd1c1325c2dbba2b3a3d
+post twice: same run ids = True runs = 10 batches = 10
+resolve completed resolved 61s run_ids ['6708193e-1be0-43ca-9ca9-5f9d425624a4', 'd7474157-b4a2-447a-910c-fb39e34cc6f0', '196cc7e7-2700-4a8f-a95e-a28e3650d734', '50845fb5-44ba-43dd-bf02-f9bbf709ca87', '0bd0c8e8-58b4-4f7c-b04e-fb904e9ec744', 'b90f23f9-41f1-4573-a095-e751b6399e7c', 'bd1462a6-9ded-4e96-8e3d-ea90938e7fee', '5dee1aa0-c063-406c-bcd7-ce0c2edf512a', '16868964-7947-4a56-9ea2-981c484d160c', '545aafd3-f9d3-461a-b6a1-80760179b059']
+OK  logo-visible           desktop got 1 want 1 img 
+OK  logo-visible           mobile got 1 want 1 img 
+OK  logo-cursor            desktop got 1 want 1 a 
+OK  logo-cursor            mobile got {'count': None, 'reason': 'not_applicable'} want {'count': None, 'reason': 'not_applicable'} None 
+OK  menu-products          desktop got 1 want 1 a Sản phẩm
+OK  menu-products          mobile got 1 want 1 a Sản phẩm
+OK  menu-promotions        desktop got 0 want 0 None 
+OK  menu-promotions        mobile got 0 want 0 None 
+OK  menu-hover-style       desktop got 1 want 1 a Sản phẩm
+OK  menu-hover-style       mobile got {'count': None, 'reason': 'not_applicable'} want {'count': None, 'reason': 'not_applicable'} None 
+OK  download-ios-href      desktop got 1 want 1 a Tải trên App Store
+OK  download-ios-href      mobile got 1 want 1 a Tải trên App Store
+OK  download-android-href  desktop got 0 want 0 None 
+OK  download-android-href  mobile got 0 want 0 None 
+OK  download-ios-blank     desktop got 1 want 1 a Tải trên App Store
+OK  download-ios-blank     mobile got 1 want 1 a Tải trên App Store
+OK  fanpage-blank          desktop got 1 want 1 a Fanpage
+OK  fanpage-blank          mobile got 1 want 1 a Fanpage
+OK  late-banner            desktop got 1 want 1 button Ưu đãi hôm nay
+OK  late-banner            mobile got 1 want 1 button Ưu đãi hôm nay
+OK  two-matches            desktop got 2 want 2 None 
+OK  two-matches            mobile got 2 want 2 None 
+OK  absent-element         desktop got 0 want 0 None 
+OK  absent-element         mobile got 0 want 0 None 
+OK  seo-description        desktop got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+OK  seo-description        mobile got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+OK  seo-title              desktop got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+OK  seo-title              mobile got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+OK  url-slug               desktop got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+OK  url-slug               mobile got 1 want 1 page Checklist lỗi - Cửa hàng mẫu
+resolve mismatches: 0

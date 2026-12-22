@@ -54,10 +54,10 @@ class ArtifactPolicy(BaseModel):
     trace_on_failure: bool = True
     video_on_failure: bool = True
     screenshot_on_failure: bool = True
-    # Visual evidence is retained for successful runs by default so reviewers can
-    # inspect what the browser actually did, not merely its terminal verdict.
-    trace_on_success: bool = True
-    video_on_success: bool = True
+    # A passing run keeps its closing screenshot; the trace and video (about 4 MB a run) are
+    # kept only for a failing run unless the caller turns them on for success explicitly.
+    trace_on_success: bool = False
+    video_on_success: bool = False
     screenshot_on_success: bool = True
     retain_days: int = Field(default=30, ge=1, le=3650)
 

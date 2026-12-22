@@ -291,7 +291,7 @@ def test_allowed_hosts_are_bounded_and_the_worst_prompt_fits_the_request_cap():
         tenant_id=obs.tenant_id, project_id=obs.project_id, session_id=obs.session_id,
         fencing_token=1, observation_id=obs.observation_id, snapshot_id=obs.snapshot_id,
         state_fingerprint=SHA, job_id=uuid4(), bridge_id=uuid4(), correlation_id=uuid4(),
-        request_sequence=1, prompt_version="agent-loop-v4", stage="dom",
+        request_sequence=1, prompt_version="agent-loop-v5", stage="dom",
         created_at=datetime.now(UTC), deadline=datetime.now(UTC) + timedelta(seconds=60),
         consent=consent, consent_hash=content_hash(consent),
         inputs=dict(dom_sha256=SHA, dom_bytes=100, schema_sha256=SHA, schema_bytes=100),
@@ -687,7 +687,7 @@ def test_three_steps_reach_agent_done_with_a_complete_step_log(disposable_databa
     # Only the newest snapshot reaches the model; earlier refs are gone.
     snapshot = run.exchange.calls[1]["agent_context"].snapshot
     assert set(re.findall(r"^(\d+):", snapshot, re.M)) == {"2"}
-    assert all(c["prompt_version"] == "agent-loop-v4" for c in run.exchange.calls)
+    assert all(c["prompt_version"] == "agent-loop-v5" for c in run.exchange.calls)
     assert len(run.exchange.calls) == 3 and run.worker.closed
     # Every acted control carries its DOM binding; nothing restores or replays.
     assert {op.purpose for op in run.operations} <= {"setup", "explore"}

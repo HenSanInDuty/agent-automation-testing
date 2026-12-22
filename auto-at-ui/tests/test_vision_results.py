@@ -442,3 +442,78 @@ def test_result_links_follow_scoped_request_draft_run_and_report(
             if report_status == "pending"
             else "unavailable"
         )
+
+
+def _stages(factory, scope):
+    from infrastructure.persistence.models import ActivityEventModel
+    from sqlalchemy import select
+
+    with factory() as reader:
+        return list(reader.execute(select(
+            ActivityEventModel.stage, ActivityEventModel.event_metadata
+        ).where(ActivityEventModel.visual_exploration_session_id == scope.session_id)))
+
+
+def test_transient_operation_statuses_are_not_written_to_the_timeline(trace_database):
+    factory, scope, uow, lease, _ = trace_database
+    complete_operation(uow, lease, operation(scope))
+    rows = _stages(factory, scope)
+    stages = [stage for stage, _ in rows]
+    assert "operation.prepared" not in stages and "operation.executing" not in stages
+    completed = [meta for stage, meta in rows if stage == "operation.completed"]
+    assert len(completed) == 1
+    assert isinstance(completed[0]["duration_ms"], int) and completed[0]["duration_ms"] >= 0
+
+
+def test_session_lifecycle_emits_one_started_and_one_finished_log(trace_database, caplog):
+    import logging
+
+    factory, scope, uow, lease, _ = trace_database
+    with factory.begin() as db:
+        from infrastructure.persistence.models import VisualExplorationSessionModel
+
+        db.get(VisualExplorationSessionModel, scope.session_id).state = "queued"
+    with caplog.at_level(logging.INFO):
+        uow.running(lease, "prompt-v1")
+        complete_operation(uow, lease, operation(scope))
+        assert uow.finish(lease) == "completed"
+    events = [r for r in caplog.records if getattr(r, "event", "").startswith("vision.session.")]
+    assert [r.event for r in events] == ["vision.session.started", "vision.session.finished"]
+    started, finished = events
+    assert started.session_id == finished.session_id == str(scope.session_id)
+    assert finished.state == "completed" and finished.duration_ms >= 0
+    assert finished.operation_count >= 1
+
+
+def test_read_frame_loads_one_frame_and_writes_no_audit(result_client, trace_database, monkeypatch):
+    from infrastructure.persistence.models import AuditEventModel
+    from infrastructure.persistence.repositories import SqlAlchemyVisualTraceRepository
+    from sqlalchemy import func, select
+
+    client, base, root = result_client
+    factory, _, _, _, _ = trace_database
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("snapshot must not be loaded to read one frame")
+
+    monkeypatch.setattr(SqlAlchemyVisualTraceRepository, "snapshot", boom)
+
+    def reads():
+        with factory() as db:
+            return db.scalar(select(func.count()).select_from(AuditEventModel).where(
+                AuditEventModel.action == "vision.operation_frame_read"))
+
+    before = reads()
+    path = base + f"/operation-frames/{root.actual_before_frame_id}"
+    assert client.get(path).status_code == 200
+    assert client.get(path).content == b"synthetic-frame"
+    assert client.get(base + f"/operation-frames/{uuid4()}").status_code == 404
+    assert reads() == before
+
+
+def test_read_frame_rejects_a_frame_whose_bytes_fail_the_checksum(result_client, trace_database):
+    client, base, root = result_client
+    _, _, _, _, store = trace_database
+    for key in store.frames:
+        store.frames[key] = b"tampered-bytes!"
+    assert client.get(base + f"/operation-frames/{root.actual_before_frame_id}").status_code == 404

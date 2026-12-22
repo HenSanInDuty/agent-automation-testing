@@ -1,0 +1,75 @@
+{
+ "requests_sent": 650,
+ "requests_non200": 0,
+ "playwright_probe": [
+  "404",
+  "404",
+  "404"
+ ],
+ "W1": {
+  "from": "2026-12-18T15:23:52+00:00",
+  "to": "2026-12-18T15:23:57+00:00",
+  "per_service": {
+   "auto-at-control-plane": {
+    "file_count": 650,
+    "clickhouse_count": 650,
+    "diff": 0
+   },
+   "auto-at-playwright-worker": {
+    "file_count": 3,
+    "clickhouse_count": 3,
+    "diff": 0
+   },
+   "auto-at-temporal-worker": {
+    "file_count": 0,
+    "clickhouse_count": 0,
+    "diff": 0
+   },
+   "auto-at-codex-bridge": {
+    "file_count": 0,
+    "clickhouse_count": 0,
+    "diff": 0
+   }
+  }
+ },
+ "W2": {
+  "from": "2026-12-18T14:24:00+00:00",
+  "to": "2026-12-18T15:23:57+00:00",
+  "per_service": {
+   "auto-at-control-plane": {
+    "file_count": 1326,
+    "clickhouse_count": 1326,
+    "diff": 0
+   },
+   "auto-at-playwright-worker": {
+    "file_count": 20,
+    "clickhouse_count": 20,
+    "diff": 0
+   },
+   "auto-at-temporal-worker": {
+    "file_count": 9,
+    "clickhouse_count": 9,
+    "diff": 0
+   },
+   "auto-at-codex-bridge": {
+    "file_count": 0,
+    "clickhouse_count": 0,
+    "diff": 0
+   }
+  }
+ },
+ "latency_W1": {
+  "rows": 650,
+  "ts_fallback": 0,
+  "p50_ms": 645,
+  "p95_ms": 11773,
+  "max_ms": 11879
+ },
+ "redaction": {
+  "row_found": true,
+  "leaks": [],
+  "body": "{\"service\":\"qa-p6\",\"timestamp\":\"2026-12-18T15:22:33.000+00:00\",\"level\":\"info\",\"event\":\"qa.redact\",\"message\":\"call with Bearer [REDACTED] end\",\"token\":\"[REDACTED]\",\"api_key\":\"[REDACTED]\",\"seq\":1,\"environment\":\"local\",\"Authorization\":\"[REDACTED]\"}",
+  "real_rows_with_unredacted_bearer": 0
+ },
+ "all_ok_except_service_presence": false
+}

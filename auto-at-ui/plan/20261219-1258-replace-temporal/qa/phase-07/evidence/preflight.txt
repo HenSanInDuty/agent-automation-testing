@@ -1,0 +1,33 @@
+=== preflight  host 2026-12-19T17:51:42Z  db now 2026-12-19 17:51:42.343857+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 5 seconds ago
+benchmark-target    running   Up About an hour
+claude-bridge       running   Up About an hour
+clickhouse          running   Up About an hour (healthy)
+control-plane       running   Up About a minute (healthy)
+dashboard           running   Up About an hour
+fluent-bit          running   Up About an hour
+job-worker          running   Up About a minute
+playwright-worker   running   Up About an hour
+postgres            running   Up About an hour (healthy)
+redis               running   Up About an hour (healthy)
+rustfs              running   Up About an hour
+rustfs-init         exited    Exited (0) 5 seconds ago
+spool-init          exited    Exited (0) 5 seconds ago
+task-target         running   Up About an hour
+CHECK PASS  docker engine answers  [expected: ok | actual: ok]
+CHECK PASS  service postgres running  [expected: running | actual: running]
+CHECK PASS  service control-plane running  [expected: running | actual: running]
+CHECK PASS  service job-worker running  [expected: running | actual: running]
+CHECK PASS  service playwright-worker running  [expected: running | actual: running]
+CHECK PASS  service task-target running  [expected: running | actual: running]
+CHECK PASS  service clickhouse running  [expected: running | actual: running]
+CHECK PASS  service fluent-bit running  [expected: running | actual: running]
+CHECK PASS  control-plane /healthz  [expected: 200 | actual: 200]
+CHECK PASS  alembic head  [expected: c7d9e1f3a5b8 | actual: c7d9e1f3a5b8]
+CHECK PASS  no container named temporal*  [expected: 0 | actual: 0]
+CHECK PASS  no undispatched run events waiting  [expected: 0 | actual: 0]
+CHECK PASS  project id resolved  [expected: ok | actual: ok]
+INFO        project id: ec127ce0-520c-4102-97d9-3669954fbed0
+INFO        RUN_DISPATCH_MAX_CONCURRENT_RUNS in job-worker (empty line = default 2): 
+--- containers whose name contains temporal (none expected)

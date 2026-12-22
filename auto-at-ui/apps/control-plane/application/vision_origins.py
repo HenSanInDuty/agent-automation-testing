@@ -17,11 +17,15 @@ class RecordVisualOrigins:
         except Exception:
             self._event("origin.observation_unavailable", "origin.observation_unavailable")
             return
+        fresh = {}
         for item in observed.items:
             key = sha256(f"{item.request_kind}:{item.origin}".encode()).hexdigest()
-            self._event("origin.observed", f"origin:{key}", {
-                "origin": item.origin, "request_kind": item.request_kind,
-            })
+            if f"origin:{key}" not in self.seen:
+                fresh[f"origin:{key}"] = {"origin": item.origin, "request_kind": item.request_kind}
+        if fresh:
+            digest = sha256("\n".join(sorted(fresh)).encode()).hexdigest()
+            self._event("origin.observed", f"origins:{digest}", {"origins": list(fresh.values())})
+            self.seen.update(fresh)
         if observed.truncated:
             self._event("origin.observations_limited", "origin.observations_limited")
 

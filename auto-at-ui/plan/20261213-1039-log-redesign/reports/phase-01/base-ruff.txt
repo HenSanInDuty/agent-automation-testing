@@ -1,0 +1,13 @@
+E501 Line too long (104 > 100)
+   --> benchmark\vision\accuracy\run.py:292:101
+    |
+290 |     def retain_panels(self, iteration, folder, items):
+291 |         """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
+292 |         reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+    |                                                                                                     ^^^^
+293 |         for item in items:
+294 |             if item.get("panel", {}).get("availability") != "retained":
+    |
+
+Found 1 error.
+exit=1

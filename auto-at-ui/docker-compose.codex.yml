@@ -1,4 +1,13 @@
 # Opt-in local overlay. See docs/codex-local-bridge.md before starting it.
+
+# Same log-file bound as docker-compose.yml; anchors do not cross files. Only the services first
+# declared here need it, the others inherit it from the base file.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   control-plane:
     environment: &codex-producer
@@ -17,7 +26,7 @@ services:
         bind:
           create_host_path: false
 
-  temporal-worker:
+  job-worker:
     environment: *codex-producer
     volumes:
       - type: bind
@@ -27,6 +36,7 @@ services:
           create_host_path: false
 
   codex-bridge:
+    logging: *default-logging
     profiles: [codex]
     image: auto-at-codex-bridge:0.164.0
     build:
@@ -67,6 +77,7 @@ services:
   # Same bridge protocol, `claude -p` engine. Run either codex-bridge or claude-bridge,
   # never both: they share one bridge ID and spool. See docs/claude-local-bridge.md.
   claude-bridge:
+    logging: *default-logging
     profiles: [claude]
     image: auto-at-claude-bridge:2.1.328
     build:
@@ -83,7 +94,9 @@ services:
     mem_limit: 1g
     cpus: 1.0
     stop_grace_period: 10s
-    restart: "no"
+    # Comes back by itself after a Docker or WSL restart and after a crash. `docker compose stop
+    # claude-bridge` (for example to switch to codex-bridge) keeps it stopped, also across restarts.
+    restart: unless-stopped
     networks: [codex-egress]
     environment:
       <<: *codex-producer

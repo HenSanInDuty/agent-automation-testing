@@ -1,5 +1,6 @@
 """Fenced short transactions; never retain an ORM session across browser/model awaits."""
 
+import logging
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import replace
@@ -24,6 +25,7 @@ from domain.vision import VISION_MODEL_FAILURE_REASONS, VisualSessionLease, Visu
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from infrastructure.observability.logging import log_event
 from infrastructure.persistence.codex_bridge_repository import SqlAlchemyCodexBridgeJobRepository
 from infrastructure.persistence.models import (
     VisualActionProposalModel,
@@ -41,6 +43,8 @@ from infrastructure.persistence.repositories import (
     SqlAlchemyVisualTraceRepository,
 )
 from infrastructure.persistence.session import transactional_session
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -135,6 +139,11 @@ class SqlAlchemyVisualTraceUnitOfWork:
                 record.state, record.updated_at = "running", datetime.now(UTC)
                 # Submit owns provenance; starting historical work must not rewrite it.
                 self._progress(session, lease, "started", "started")
+                log_event(
+                    _LOGGER, logging.INFO, "vision.session.started", "Vision session started.",
+                    session_id=record.id, correlation_id=record.correlation_id,
+                    mode=record.exploration_engine,
+                )
             return self._detached(record)
 
     def finish(self, lease, reason=None, *, handoff=None, intent=None, handoff_reason=None,
@@ -230,6 +239,14 @@ class SqlAlchemyVisualTraceUnitOfWork:
                     correlation_id=record.correlation_id,
                 )
             )
+            fields = {"reason_code": reason} if reason else {}
+            log_event(
+                _LOGGER, logging.INFO, "vision.session.finished", "Vision session finished.",
+                session_id=record.id, correlation_id=record.correlation_id, state=record.state,
+                duration_ms=max(0, int((datetime.now(UTC) - record.created_at).total_seconds()
+                                       * 1000)),
+                operation_count=max(0, record.next_operation_sequence - 1), **fields,
+            )
             return record.state
 
     def proposals(self, lease, state_id, candidates):
@@ -262,13 +279,6 @@ class SqlAlchemyVisualTraceUnitOfWork:
                     )
                 )
                 repository.add_trajectory_edge(edge)
-                self._progress(
-                    session,
-                    lease,
-                    "edge.proposed",
-                    f"edge.proposed:{edge.id}",
-                    {"action_sequence": sequence, "action_kind": safe_action["kind"]},
-                )
 
     def finish_edge(self, lease, edge):
         with transactional_session(self._factory) as session:
@@ -375,14 +385,13 @@ class SqlAlchemyVisualTraceUnitOfWork:
                 saved = repository.save_operation(lease, operation)
             with failure_stage("db_observe"):
                 self._observe(session, lease, saved, checkpoint, semantic_change, duration_ms)
-            if locator:
-                stage = "locator.verified" if locator.status == "verified" else "locator.unresolved"
+            if locator and locator.status != "verified":
                 with failure_stage("db_progress"):
                     self._progress(
                         session,
                         lease,
-                        stage,
-                        f"{stage}:{operation.id}",
+                        "locator.unresolved",
+                        f"locator.unresolved:{operation.id}",
                         {"operation_id": str(operation.id)},
                     )
             return saved
@@ -396,6 +405,10 @@ class SqlAlchemyVisualTraceUnitOfWork:
             return saved
 
     def _observe(self, session, lease, operation, checkpoint, semantic_change, duration_ms):
+        # `prepared` and `executing` are transient: the operation table already shows them, so they
+        # are not written to the activity timeline.
+        if operation.status in {"prepared", "executing"}:
+            return
         stage = f"operation.{operation.status}"
         self._progress(
             session,
@@ -406,10 +419,9 @@ class SqlAlchemyVisualTraceUnitOfWork:
                 "operation_id": str(operation.id),
                 "operation_sequence": operation.sequence,
                 "purpose": operation.purpose,
+                "duration_ms": max(0, int(duration_ms)),
             },
         )
-        if operation.status in {"prepared", "executing"}:
-            return
         repository = SqlAlchemyVisualTraceRepository(session)
         legacy = SqlAlchemyVisionRepository(session)
         child = None

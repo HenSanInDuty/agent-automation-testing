@@ -1,0 +1,45 @@
+distinct values parsed: 41 unique: 41
+OLD:text | agent_done => The agent finished its exploration goal. Retained steps remain available; this is not a test verdict.
+OLD:text | agent_stopped => The agent stopped because it found no safe action to continue. Retained steps remain available.
+OLD:text | bridge_io_error => The Codex bridge could not exchange a request safely. Exploration stopped.
+OLD:text | bridge_malformed_output => Codex returned an invalid proposal. No action was taken from that response.
+OLD:text | bridge_model_unavailable => The selected Codex model is unavailable for the existing account.
+OLD:text | bridge_offline => The Codex bridge is disconnected. Start the bridge, then reload to create a new session.
+OLD:text | bridge_policy_revoked => The Codex request stopped because its transfer permission changed or expired.
+OLD:text | bridge_provider_unavailable => Codex could not complete the request. Check account access, quota and service availability.
+OLD:text | bridge_stale_result => The page or session changed while Codex was working. The result was discarded.
+OLD:none | capture_or_action_failed => Exploration stopped because a browser action or page capture did not finish and no more specific cause was recorded. Earlier evidence is saved; reload to start a new session.
+OLD:text | dom_observation_unavailable => The browser could not read the page controls. Saved screenshots remain available; reload to start a new session.
+OLD:text | dom_snapshot_limit => The session reached its page observation limit. Saved controls and screenshots remain available.
+OLD:none | download_unsupported => Exploration stopped because the page started a file download. Downloads are cancelled and never saved, so the session could not continue. Reload to start a new session.
+OLD:text | exploration_call_limit => Partial exploration: the model-call budget was reached. Some controls or page regions remain unchecked; retained actions are not a full-site test result.
+OLD:text | exploration_coverage_incomplete => Partial exploration: some controls were skipped, rejected or remain unchecked. Review the retained evidence and page inventory.
+OLD:text | image_delivery_auth_required => Exploration stopped because Google Drive authorization must be renewed. An administrator must reconnect image delivery, then start a new exploration. Button coverage is incomplete.
+OLD:text | initial_capture_failed => Vision could not capture the opened page. Exploration stopped before requesting model actions. Use Reload to start a new session.
+OLD:text | model_output_invalid => The Vision model returned an invalid response or coordinates. No action was taken from that response.
+OLD:text | model_unavailable => The Vision model is unavailable. Retained evidence remains available.
+OLD:none | observed => observed
+OLD:none | operation_unavailable => Exploration stopped because a browser operation could not be completed or read back. A sent action is never repeated. Earlier evidence is saved; reload to start a new session.
+OLD:text | origin_blocked => The action would leave the project's allowed origins, so it was skipped.
+OLD:text | policy_disabled => Exploration stopped because its policy or consent was disabled or changed.
+OLD:text | provider_billing_required => The Vision provider requires billing for this request. Exploration stopped; no provider fallback was attempted.
+OLD:text | provider_timeout => The Vision provider did not respond within the allowed time. Exploration stopped.
+OLD:text | provider_unavailable => The Vision provider or selected model is unavailable.
+OLD:text | session_timeout => The exploration time limit was reached. The last saved screen is shown. Use Reload to start a new session.
+OLD:none | settle_timeout => Exploration stopped because the page kept changing or loading and never became stable before the deadline. Earlier evidence is saved; reload to try again.
+OLD:text | state_changed_during_observation => The page changed while its controls were being read. No action was taken from that observation. Reload to try again.
+OLD:none | state_changed_during_prepare => Exploration stopped because the page changed while an action was being prepared, so the action was not run. Reload to try again.
+OLD:text | state_mismatch => The page changed after its saved screenshot. Exploration stopped before using stale targets. Reload to capture the current page.
+OLD:text | state_restore_failed => Vision could not restore the recorded page state, so exploration stopped. Check the rejected operations below for the underlying cause.
+OLD:text | step_timeout => This step exceeded its time limit. Earlier evidence is saved; an interrupted click is not repeated automatically.
+OLD:none | unsafe_replay => Exploration ended with incomplete coverage because going back to an earlier page would have meant repeating an action that is not safe to repeat. Earlier evidence is saved.
+OLD:none | vision model is unavailable => Exploration stopped because the Vision model returned no usable action. This session was recorded by an older version.
+OLD:none | vision model returned an invalid action => Exploration stopped because the Vision model returned an invalid action. No action was taken from that response.
+OLD:none | vision model returned an invalid candidate batch => Exploration stopped because the Vision model request failed, or its response contained candidate actions that could not be used. No action was taken from that step.
+OLD:none | visual exploration is unavailable => Exploration stopped by an unexpected error. No more specific cause was recorded. This session was recorded by an older version.
+OLD:none | visual_exploration_unavailable => Exploration stopped by an unexpected error, or because the session was interrupted while it was running. No more specific cause was recorded. Earlier evidence is saved; reload to start a new session.
+OLD:none | worker_result_mismatch => Exploration stopped because the browser worker's result for an action did not match what had been requested or recorded, so it was discarded. Reload to start a new session.
+OLD:text | worker_state_unavailable => The browser session was interrupted and cannot be resumed. The last saved screen is shown. Use Reload to start a new session; previous evidence is preserved.
+SUMMARY total=41 empty_now=0 generic_now=0 old_without_text=13
+unknown mock: "future mock code xyz"
+null/undefined/blank: undefined undefined undefined undefined

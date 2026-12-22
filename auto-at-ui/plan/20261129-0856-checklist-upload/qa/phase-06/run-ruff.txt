@@ -1,0 +1,3 @@
+plan\20261129-0856-checklist-upload\reports\survey\input\dump_xlsx.py:79:101: E501 Line too long (107 > 100)
+Found 11 errors.
+[*] 1 fixable with the `--fix` option (5 hidden fixes can be enabled with the `--unsafe-fixes` option).

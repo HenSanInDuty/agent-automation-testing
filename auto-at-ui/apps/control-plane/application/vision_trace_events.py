@@ -919,9 +919,6 @@ class VisionTraceEventProcessor:
                 if matches and browser_parent == branch.path[-1]:
                     current = branch
                     return
-                self.uow.progress(
-                    operations.lease, "state.restore_started", f"restore:{sequence + 1}"
-                )
                 if (frozen_input and not matches
                         and cursor.result.operation.after_page_id != active_page):
                     # A closed popup's URL/scroll says nothing about its opener.

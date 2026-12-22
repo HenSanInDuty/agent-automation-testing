@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { ControlPlaneError, deleteOperationFrames, deleteVisualReplayFrames, getVisualLocators, getVisualTrace, getVisionResult } from "../generation-api";
 import type { VisualExploration, VisualLocator, VisualTrace, VisionResult, VisionProgressActivity } from "../generation-types";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Code, Disclosure, Notice } from "./agent-ui";
 import { ConfirmDialog } from "./confirm-dialog";
+import { LogPanel } from "./log-panel";
 import { VisionLocatorCatalog } from "./vision-locator-catalog";
 import { selectedOperation, shouldPollVisionResult } from "./vision-operation-model";
 import { VisionOperationLedger } from "./vision-operation-ledger";
@@ -16,6 +18,7 @@ import { VisionTaskAssessmentPanel } from "./vision-task-assessment";
 import { VisionLiveScreen } from "./vision-live-screen";
 import { VisionProgressTimeline } from "./vision-progress-timeline";
 import { VisionPageInventoryList } from "./vision-page-inventory";
+import { visionFailureLine } from "./vision-progress-timeline-model";
 
 export function VisionSessionDetail({ apiUrl, session, canDelete, onActivity }: { apiUrl: string; session: VisualExploration; canDelete: boolean; onActivity: () => void }) {
   const [result, setResult] = useState<VisionResult | null>(null);
@@ -38,6 +41,13 @@ export function VisionSessionDetail({ apiUrl, session, canDelete, onActivity }: 
   const [deletion, setDeletion] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const reportRef = useRef<HTMLDetailsElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState<"progress" | "log">("progress");
+  // When the session was seen to stop (the log tab's one last load is timed from it); unknown for a session that was already over when the page opened.
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  const wasLive = useRef(live);
+  useEffect(() => { if (wasLive.current && !live) setEndedAt(Date.now()); wasLive.current = live; }, [live]);
   const expanded = useRef(false);
   const extraRequests = useRef(new Set<AbortController>());
   useEffect(() => () => { extraRequests.current.forEach((abort) => abort.abort()); }, []);
@@ -96,17 +106,25 @@ export function VisionSessionDetail({ apiUrl, session, canDelete, onActivity }: 
     {result ? <VisionResultSummary result={result} apiUrl={apiUrl} compact /> : !error && <p role="status" className="text-sm text-muted-foreground">Loading exploration result…</p>}
     {error && <Notice tone="warning" role="alert">{error}</Notice>}
     <VisionPageInventoryList pages={trace?.pages ?? []} live={live} onSelect={(id) => { setFollow(false); setSelected(id); }} />
-    <a className="justify-self-start text-sm font-medium text-primary underline-offset-4 hover:underline" href={`#vision-report-${session.id}`} onClick={() => { if (reportRef.current) reportRef.current.open = true; }}>View exploration report</a>
+    <div className="flex flex-wrap gap-x-5 gap-y-1 justify-self-start">
+      <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`#vision-report-${session.id}`} onClick={() => { if (reportRef.current) reportRef.current.open = true; }}>View exploration report</a>
+      {session.trace_version === "v4" && <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={`#vision-log-${session.id}`} onClick={() => { setDetailTab("log"); if (detailsRef.current) detailsRef.current.open = true; }}>View session log</a>}
+    </div>
     <Disclosure ref={reportRef} title="Exploration report">
       {result && <VisionResultSummary result={result} apiUrl={apiUrl} />}
     </Disclosure>
-    <Disclosure title="Technical details" bodyClassName="space-y-5">
+    <Disclosure ref={detailsRef} id={`vision-log-${session.id}`} title="Technical details" bodyClassName="space-y-5" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
       <div className="grid gap-1.5 text-sm">
         <p>Session: <Code>{session.id}</Code></p>
         <p>Session provider: {visionProviderLabel(session.provider)} · Model: <Code>{session.model}</Code></p>
         <p>Correlation: <Code>{session.correlation_id}</Code></p>
       </div>
-      {session.trace_version === "v4" && <VisionProgressTimeline apiUrl={apiUrl} sessionId={session.id} live={live} onActivity={onActivity} onProgress={setProgress} />}
+      {session.trace_version === "v4" && <Tabs value={detailTab} onValueChange={(value) => setDetailTab(value as "progress" | "log")}>
+        <TabsList aria-label="Technical detail views"><TabsTrigger value="progress">Progress</TabsTrigger><TabsTrigger value="log">Log</TabsTrigger></TabsList>
+        {/* The timeline feeds `progress` and `live` for the whole page, so it stays mounted (only hidden) while the Log tab is selected. */}
+        <TabsContent value="progress" forceMount className="data-[state=inactive]:hidden"><VisionProgressTimeline apiUrl={apiUrl} sessionId={session.id} live={live} failureReason={visionFailureLine(session.state, completionReason)} onActivity={onActivity} onProgress={setProgress} /></TabsContent>
+        <TabsContent value="log"><LogPanel apiUrl={apiUrl} sessionId={session.id} sessionState={session.state} live={live} finishedAt={endedAt} detailsOpen={detailsOpen} /></TabsContent>
+      </Tabs>}
       {trace?.trace_version === "v4" && <VisionLocatorCatalog items={catalog} hasMore={more} onMore={() => void loadMore()} />}
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setRefresh((value) => value + 1)}>Refresh saved result</Button>{canDelete && trace?.items.length ? <Button type="button" variant="destructive" size="sm" onClick={() => setDeletion("all")}>Delete all evidence</Button> : null}</div>
     </Disclosure>

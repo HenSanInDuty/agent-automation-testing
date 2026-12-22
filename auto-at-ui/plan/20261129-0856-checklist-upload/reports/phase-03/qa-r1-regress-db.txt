@@ -1,0 +1,3 @@
+D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\tests\test_codex_bridge_benchmark.py:41: AssertionError: assert '66452ba7ffe6...d18dfbf1acaf5' == 'e07c769b5f8e...62e2819085af8'
+FAILED tests/test_codex_bridge_benchmark.py::test_offline_manifest_provenance_and_explicit_live_boundary
+1 failed, 571 passed, 33 skipped, 2904 deselected, 50 warnings in 247.80s (0:04:07)

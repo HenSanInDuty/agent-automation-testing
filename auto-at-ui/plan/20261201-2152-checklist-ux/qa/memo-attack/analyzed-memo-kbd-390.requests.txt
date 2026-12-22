@@ -1,0 +1,15 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+WIDTH kbd document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10606 pageHeight=83723
+COVER 2 rows selected box(left,top,right,bottom)=54,-8902,158,-8876 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-12 box(left,top,right,bottom)=58,18,145,41 | top-left=under header.sticky.top-0.z-20 | top-right=under span.truncate.font-medium | middle=under span.truncate.font-medium | bottom-left=under header.sticky.top-0.z-20 | bottom-right=under span.truncate.font-medium
+COVER row-unsaved-13 box(left,top,right,bottom)=58,444,145,467 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (2) box(left,top,right,bottom)=33,723,357,759 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10606 pageHeight=83723

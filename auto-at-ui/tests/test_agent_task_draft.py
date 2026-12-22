@@ -205,6 +205,62 @@ def test_a_chain_without_a_type_step_needs_no_flag_and_carries_no_values():
     assert provenance["owned_test_target"] is False  # the flag as it was when the draft was made
 
 
+def goto_only_rows(*texts):
+    """The controller opened the page and the agent read it without any action; `texts` are the
+    page texts its assessment quoted (a heading each)."""
+    rows = Rows()
+    rows.op("navigate", purpose="setup")
+    rows.steps.append(SimpleNamespace(step_index=1, operation_ids=[], actions=[],
+                                      stop_reason="agent_done"))
+    verified = {
+        "items": [{"kind": "heading", "text": text, "check_index": 0} for text in texts],
+        "dropped": 0, "truncated": False,
+    }
+    rows.assessment = stored_assessment() | {"verified_text": verified}
+    return rows
+
+
+def goto_only_world(*texts, **options):
+    rows = goto_only_rows(*texts)
+    return World(rows, session=rows.session(task_assessment=rows.assessment), **options)
+
+
+def test_a_session_without_any_action_but_with_a_clean_text_becomes_a_draft():
+    world = goto_only_world("Cẩm nang du lịch", owned=False)
+    result = world.create(())
+    source = result.draft.playwright_test_source
+    assert result.created is True and source.count("expect(") == 1
+    assert 'getByText(new RegExp("C\\u1ea9m\\\\s*nang\\\\s*du\\\\s*l\\u1ecbch", "i"))' in source
+    assert ".click()" not in source and ".fill(" not in source
+    validate_playwright_test_source(source)
+    provenance = result.draft.provenance
+    assert provenance["contains_test_values"] is False
+    assert (len(world.generations.requests), len(world.generations.drafts),
+            len(world.audits.events)) == (1, 1, 2)
+
+
+@pytest.mark.parametrize(
+    "texts", [(), ("Order process finished",)], ids=["no text quoted", "text the policy refuses"]
+)
+def test_a_session_without_any_action_and_without_a_text_to_assert_has_nothing_to_test(texts):
+    world = goto_only_world(*texts)
+    assert world.refusal(()).code == "nothing_to_test"
+
+
+def test_nothing_to_test_is_reported_before_the_consistency_is_asked():
+    world = goto_only_world(peers=["achieved", "achieved", "achieved", "not_achieved"])
+    assert world.refusal(()).code == "nothing_to_test"  # not `assessment_inconsistent`
+    split = ["achieved", "achieved", "achieved", "not_achieved"]
+    with_text = goto_only_world("Cẩm nang", peers=split)
+    assert with_text.refusal(()).code == "assessment_inconsistent"  # something to test: asked next
+
+
+def test_nothing_to_test_does_not_depend_on_the_values_the_requester_sends():
+    world = goto_only_world()
+    for values in ((), ["x"], VALUES):
+        assert world.refusal(values).code == "nothing_to_test"
+
+
 def test_the_draft_exists_only_as_a_request_a_draft_and_two_audits():
     world = World()
     world.create()

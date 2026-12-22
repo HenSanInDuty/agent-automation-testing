@@ -1,0 +1,34 @@
+== durations of the QA r1 scoring + resolve runs (checklists 27bbd9f0 correct, bfe67e87 broken), seconds
+              checklist               |      purpose      | runs | max_s | min_s | errored 
+--------------------------------------+-------------------+------+-------+-------+---------
+ 27bbd9f0-a232-422b-ba39-6b017d80e888 | checklist_resolve |   10 |  17.2 |   3.8 |       0
+ 27bbd9f0-a232-422b-ba39-6b017d80e888 | checklist_score   |   10 |  18.7 |   8.1 |       0
+ bfe67e87-9d40-4eab-a0c5-545c418760f8 | checklist_resolve |   10 |  14.7 |   5.7 |       0
+ bfe67e87-9d40-4eab-a0c5-545c418760f8 | checklist_score   |   10 |  23.7 |   6.9 |       0
+(4 rows)
+
+== any run in the last 3h errored, unfinished, or over 60 s
+                  id                  | status  |      purpose      |  s   |          created_at           
+--------------------------------------+---------+-------------------+------+-------------------------------
+ a619b1df-6073-446a-8367-ed8b7418920a | errored | checklist_resolve | 65.1 | 2026-11-29 14:20:12.333923+00
+(1 row)
+
+== triage / report events on the QA checklists' runs
+ count 
+-------
+     0
+(1 row)
+
+== blocked_external_origins of QA score runs
+ b  | count 
+----+-------
+ [] |    20
+(1 row)
+
+== plan_snapshot of the two QA approvals
+             checklist_id             | approved | decided_by  | hash_ok | n_rows |     acc     |      model      | sha 
+--------------------------------------+----------+-------------+---------+--------+-------------+-----------------+-----
+ 27bbd9f0-a232-422b-ba39-6b017d80e888 | t        | p6-reviewer | t       |     15 | [12, 13]    | claude-opus-5-5 | 
+ bfe67e87-9d40-4eab-a0c5-545c418760f8 | t        | p6-reviewer | t       |     15 | [5, 12, 13] | claude-opus-5-5 | 
+(2 rows)
+

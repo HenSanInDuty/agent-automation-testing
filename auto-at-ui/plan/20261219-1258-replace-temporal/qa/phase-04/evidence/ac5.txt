@@ -1,0 +1,68 @@
+=== ac5  host 2026-12-19T14:34:52Z  db now 2026-12-19 14:34:53.108653+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up 9 hours
+claude-bridge       running   Up 9 hours
+clickhouse          running   Up 9 hours (healthy)
+control-plane       running   Up 20 minutes (healthy)
+dashboard           running   Up 9 hours
+fluent-bit          running   Up 9 hours
+playwright-worker   running   Up 13 seconds
+postgres            running   Up 2 days (healthy)
+redis               running   Up 2 days (healthy)
+rustfs              running   Up 2 days
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up 9 hours
+temporal-worker     running   Up About a minute
+### stop the worker, create a run, make its request not match the run, start the worker
+ Container auto-at-ui-temporal-worker-1 Stopping 
+ Container auto-at-ui-temporal-worker-1 Stopped 
+run: 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7
+seed command (only this run's event):
+  UPDATE outbox_events SET payload = jsonb_set(payload,'{request,run_id}', to_jsonb(gen_random_uuid()::text)) WHERE event_type='test.run.requested.v1' AND payload->>'run_id'='5c4a6fe7-ad41-45aa-94a1-d0893594f4e7';
+
+--- event after seeding
+             event_run_id             |            request_run_id            | attempts | published_at 
+--------------------------------------+--------------------------------------+----------+--------------
+ 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7 | 9467012a-8a51-4bfc-893b-77e0adf0a24a |        0 | 
+(1 row)
+
+ Container auto-at-ui-temporal-worker-1 Starting 
+ Container auto-at-ui-temporal-worker-1 Started 
+
+--- test_runs row of 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7
+ status  | version |          created_at           | result_status | summary 
+---------+---------+-------------------------------+---------------+---------
+ errored |       2 | 2026-12-19 14:34:53.916646+00 |               | 
+(1 row)
+
+
+--- activity events of 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7
+      t       |    source     |     stage      | status  |               metadata               
+--------------+---------------+----------------+---------+--------------------------------------
+ 14:34:53.923 | control_plane | run.created    | queued  | {}
+ 14:34:53.928 | control_plane | browser.todo.1 | queued  | {"step_index": 1}
+ 14:34:53.930 | control_plane | browser.todo.2 | queued  | {"step_index": 2}
+ 14:34:57.627 | workflow      | dispatch       | errored | {"reason_code": "dispatch_rejected"}
+(4 rows)
+
+
+--- outbox rows of 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7
+      event_type       | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        1 |            |                  |                 |            | 2026-12-19 14:34:57.627342+00 | 2026-12-19 14:34:53.911242+00
+(1 row)
+
+
+--- docker compose logs temporal-worker | grep 5c4a6fe7-ad41-45aa-94a1-d0893594f4e7 | grep -E 'run.dispatch|run.retry'
+{"timestamp":"2026-12-19T14:34:57.626983+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.dispatch.rejected","message":"The run dispatch failed with an error another attempt cannot fix.","run_id":"5c4a6fe7-ad41-45aa-94a1-d0893594f4e7","error_type":"ValueError"}
+{"timestamp":"2026-12-19T14:34:57.647588+00:00","level":"warning","service":"auto-at-temporal-worker","environment":"local","event":"run.dispatch.errored","message":"The run ended errored before any runner verdict.","run_id":"5c4a6fe7-ad41-45aa-94a1-d0893594f4e7","reason_code":"dispatch_rejected"}
+CHECK PASS  AC5 run errored  [expected: errored|true | actual: errored|true]
+CHECK PASS  AC5 attempts = 1 (zero retries), published_at set  [expected: 1|true | actual: 1|true]
+CHECK PASS  AC5 no lease left on the row  [expected: | | actual: |]
+CHECK PASS  AC5 reason code dispatch_rejected (exactly one dispatch/errored event)  [expected: 1|dispatch_rejected | actual: 1|dispatch_rejected]
+CHECK PASS  AC5 nothing was sent: no dispatch/running, no completed  [expected: 0|0 | actual: 0|0]
+CHECK PASS  AC5 playwright never saw the run  [expected: 0 | actual: 0]
+CHECK PASS  AC5 no row held by anyone (claimed and unpublished run events)  [expected: 0 | actual: 0]
+INFO        RunStateError: unit level only (tests/test_run_dispatch.py: test_a_terminal_error_ends_the_run_errored_without_any_retry[RunStateError], test_a_terminal_error_for_a_run_that_already_ended_only_completes_the_event)

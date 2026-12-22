@@ -374,7 +374,9 @@ class DecideGeneratedDraft:
                     target_type=TargetType.WEB_UI,
                     target_url=request.target_url,
                     runner_config=runner_config,
-                    artifact_policy=ArtifactPolicy(),
+                    # Exception to "trace only when the run fails": the reviewer's verification
+                    # run keeps its trace on success so the browser's actions can be inspected.
+                    artifact_policy=ArtifactPolicy(trace_on_success=True),
                 )
             )
             draft.linked_test_case_id, draft.linked_run_id = test_case_id, run.id

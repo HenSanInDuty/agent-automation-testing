@@ -1,0 +1,14 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+GET /api/v1/test-generations/projects/00000000-0000-4000-8000-0000000000a1/policy
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+POST /api/v1/checklists/uploads
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844
+CSS-INJECTED [data-slot=dialog-content] form{grid-template-columns:minmax(0,1fr)}  (every picture and line after this shows a TRIED FIX, not the product)
+WIDTH tried-fix document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844
+WIDTH tried-fix-end document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=844

@@ -189,7 +189,9 @@ def build_agent_task_trace(
         if operation.purpose == "explore" and operation.id not in seen:
             # An executed action that no step recorded: the chain is not complete.
             raise AgentTaskTraceRefused("evidence_unavailable", operation_id=operation.id)
-    if not built:
+    if not built and not live_frames:
+        # No action ran, so no step vouches for a frame: at least one frame of the session (what
+        # the controller opened and the agent read) must still be retained.
         raise AgentTaskTraceRefused("evidence_unavailable")
     try:
         return AgentTaskTrace.seal(

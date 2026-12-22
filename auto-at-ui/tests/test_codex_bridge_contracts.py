@@ -250,13 +250,15 @@ def test_page_text_rejects_sensitive_or_unbounded_text(text):
 
 def test_page_text_bounds_items_kinds_and_total_bytes():
     with pytest.raises(ValueError):
-        observation(page_text=[{"kind": "paragraph", "text": "a"}] * 25)
+        observation(page_text=[{"kind": "paragraph", "text": "a"}] * 49)
     with pytest.raises(ValueError):
         observation(page_text=[{"kind": "link", "text": "a"}])
     with pytest.raises(ValueError):
         observation(page_text=[{"kind": "paragraph", "text": "a", "value": "x"}])
-    ok = [{"kind": "paragraph", "text": "a" * 160}] * 25
-    observation(page_text=ok[:24])  # 24 * 160 = 3840 bytes, within the 4096 cap
+    ok = [{"kind": "paragraph", "text": "a" * 80}] * 49
+    observation(page_text=ok[:48])  # 48 * 80 = 3840 bytes, within the 4096 cap and the 48-item cap
+    with pytest.raises(ValueError, match="byte limit"):
+        observation(page_text=[{"kind": "paragraph", "text": "a" * 160}] * 27)  # 4320 bytes
     wide = [{"kind": "paragraph", "text": "ế" * 160}] * 10  # 3 bytes each: 4800 bytes
     with pytest.raises(ValueError, match="byte limit"):
         observation(page_text=wide)

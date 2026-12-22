@@ -56,8 +56,10 @@ def obs(page_text=(), names=()):
     )
 
 
-def met(evidence, expectation="Result is shown", status="met"):
-    return AgentTaskCheck(expectation=expectation, status=status, evidence=evidence)
+def met(evidence, expectation="Result is shown", status="met", source="page_text"):
+    return AgentTaskCheck(
+        expectation=expectation, status=status, evidence=evidence, source=source,
+    )
 
 
 def seen_of(*observations):
@@ -323,8 +325,8 @@ def loop(disposable_database, monkeypatch, outputs, page_text=(), **kw):
 def test_p10_criterion5_same_model_calls_and_observes_with_and_without_candidates(
     disposable_database, monkeypatch,
 ):
-    quoting = task_result(checks=(("Msg", "met", 'status "Buy milk"'),))
-    plain = task_result(checks=(("Msg", "met", "status Buy milk"),))
+    quoting = task_result(source="page_text", checks=(("Msg", "met", 'status "Buy milk"'),))
+    plain = task_result(source="page_text", checks=(("Msg", "met", "status Buy milk"),))
     a = loop(disposable_database, monkeypatch, [step(click("1:1")), quoting],
              [("status", "Buy milk")])
     b = loop(disposable_database, monkeypatch, [step(click("1:1")), plain],
@@ -344,7 +346,7 @@ def test_p10_criterion5_same_model_calls_and_observes_with_and_without_candidate
 
 
 def test_p10_criterion5_retry_path_is_unchanged_with_candidates(disposable_database, monkeypatch):
-    quoting = task_result(checks=(("Msg", "met", 'status "Buy milk"'),))
+    quoting = task_result(source="page_text", checks=(("Msg", "met", 'status "Buy milk"'),))
     run = loop(disposable_database, monkeypatch,
                ["bridge_stale_result", step(click("1:1")), quoting], [("status", "Buy milk")])
     assert ended(run) == "agent_done" and len(run.exchange.calls) == 3
@@ -357,7 +359,10 @@ def test_p10_text_seen_in_an_earlier_step_still_counts_after_the_page_changed(
 ):
     # The loop remembers every observation, not only the last one: its page text is constant here,
     # so use two quotes and assert both come from the union.
-    result = task_result(checks=(("Msg", "met", 'status "Buy milk" and heading "Todo"'),))
+    result = task_result(
+        source="page_text",
+        checks=(("Msg", "met", 'status "Buy milk" and heading "Todo"'),),
+    )
     run = loop(disposable_database, monkeypatch, [step(click("1:1")), result],
                [("status", "Buy milk"), ("heading", "Todo")])
     assert sorted(i["text"] for i in run.record.task_assessment["verified_text"]["items"]) == [
@@ -376,7 +381,7 @@ def test_p10_bare_stop_and_step_limit_carry_no_candidate_key(disposable_database
 
 
 def test_p10_not_met_check_in_the_loop_stores_no_candidate(disposable_database, monkeypatch):
-    result = task_result(status="not_achieved",
+    result = task_result(status="not_achieved", source="page_text",
                          checks=(("Msg", "not_met", 'status "Buy milk" missing'),))
     run = loop(disposable_database, monkeypatch, [step(click("1:1")), result],
                [("status", "Buy milk")])
@@ -392,7 +397,7 @@ def test_p10_a_typed_password_never_reaches_verified_text_but_a_visible_typed_to
     A sensitive typed value cannot: the worker filters it out of page text and control names."""
     secret = "S3cretValue-QA-p10"
     todo = "Viết báo cáo QA"
-    result = task_result(checks=(
+    result = task_result(source="page_text", checks=(
         ("Todo listed", "met", f'status "{todo}"'),
         ("Password echoed", "met", f'field "{secret}" was typed'),
     ))
@@ -409,7 +414,9 @@ def test_p10_a_typed_password_never_reaches_verified_text_but_a_visible_typed_to
 def test_p10_the_stored_assessment_has_no_raw_page_text_only_matched_segments(
     disposable_database, monkeypatch,
 ):
-    result = task_result(checks=(("Msg", "met", 'paragraph shows "warranty 12"'),))
+    result = task_result(
+        source="page_text", checks=(("Msg", "met", 'paragraph shows "warranty 12"'),),
+    )
     run = loop(disposable_database, monkeypatch, [step(click("1:1")), result],
                [("paragraph", "Overview: warranty 12 months. Unrelated sentence QA-RAW-77")])
     dumped = json.dumps(run.record.task_assessment, ensure_ascii=False)
@@ -419,7 +426,7 @@ def test_p10_the_stored_assessment_has_no_raw_page_text_only_matched_segments(
 
 
 def test_p10_the_result_view_returns_the_stored_verified_text(disposable_database, monkeypatch):
-    result = task_result(checks=(("Msg", "met", 'status "Buy milk"'),))
+    result = task_result(source="page_text", checks=(("Msg", "met", 'status "Buy milk"'),))
     run = loop(disposable_database, monkeypatch, [step(click("1:1")), result],
                [("status", "Buy milk")])
     principal = Principal("reader", {run.scope.tenant_id: frozenset({Role.TENANT_ADMIN})}, {})
@@ -435,7 +442,7 @@ def test_p10_the_result_view_returns_the_stored_verified_text(disposable_databas
 
 
 def test_p10_the_http_result_route_returns_the_new_key(disposable_database, monkeypatch):
-    result = task_result(checks=(("Msg", "met", 'status "Buy milk"'),))
+    result = task_result(source="page_text", checks=(("Msg", "met", 'status "Buy milk"'),))
     run = loop(disposable_database, monkeypatch, [step(click("1:1")), result],
                [("status", "Buy milk")])
     principal = Principal("reader", {run.scope.tenant_id: frozenset({Role.TENANT_ADMIN})}, {})

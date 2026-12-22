@@ -38,7 +38,8 @@ The agent loop becomes the engine for task testing. The planner is unchanged and
 
 **1. A session ends with an advisory task assessment.** The agent output family gains `AgentTaskResult`
 (`outcome: "task_result"`, status `achieved | not_achieved | blocked`, a summary, and up to 12 checks, each an
-expectation with `met | not_met | not_checked` and evidence). The planner family (`CodexOutput`,
+expectation with `met | not_met | not_checked` and evidence; since prompt `agent-loop-v5` also an optional `source`
+`page_text | screenshot | action`, see ADR-047 F6). The planner family (`CodexOutput`,
 `codex-dom-v11`) gains nothing and its schema hash does not change. `domain/vision_task_assessment.py` turns
 every natural end into one record stored in `visual_exploration_sessions.task_assessment`:
 
@@ -135,14 +136,21 @@ bytes, its hash and `codex-dom-v11` do not change (a test pins the hash against 
 - Taken: elements with role `alert` or `status`, headings (`h1`-`h6`, `role=heading`) and `<p>`, from the main
   document, in that priority and then document order. A heading or paragraph inside an alert/status region is part
   of that item. Since 2026-11-28 (ADR-047 F4) list items (`li`, `role=listitem`, kind `item`) are taken too, with the
-  lowest priority (after alert/status, headings and paragraphs, so they cannot push those out of the 24-item cap),
+  low priority (after alert/status, headings and paragraphs, so they cannot push those out of the 48-item cap),
   and an `li` inside `nav`, `header`, `footer`, `menu` or `role` navigation/menu/menubar/banner/contentinfo is
-  skipped so a site menu cannot fill the cap. The caps, the filter and the kind-less observation bytes are unchanged
+  skipped so a site menu cannot fill the cap. Since 2026-12-07 a last group takes any other block of text (a footer
+  `div` of `span`s such as "Hotline: ..."): for each rendered text node that is not inside a control (`a`, `button`,
+  `label`, `summary`, field, `role` button/link/tab/menuitem/option/checkbox/radio/switch/textbox/combobox,
+  contenteditable), a covered element above, or `script`/`style`/`noscript`/`template`/`svg`/`canvas`/`iframe`/
+  `object`/`video`/`audio`/`aria-hidden`, the nearest non-inline ancestor yields ONE item of kind `paragraph` holding its
+  own inline run (a block-level child is not descended into and yields its own item). Page chrome is not skipped for
+  this group, it comes after `li`, and it has its own budget of 400 text nodes (more sets `page_text_truncated`).
+  The caps, the filter and the kind-less observation bytes are unchanged
   (`render_snapshot` already prints `kind "text"`, so an item line reads `item "..."`; prompt `agent-loop-v4` unchanged).
   Never taken: field values (`input`, `textarea`, `select`, contenteditable), button text, text
   hidden by `display`, `visibility`, `opacity`, `hidden` or `aria-hidden`, 1px screen-reader-only text, text parked
   off the page edge, `script`/`style`, `title`/`alt`, and anything inside an iframe or shadow root.
-- Caps (`PAGE_TEXT_*` in `codex_bridge.py` and `vision-dom.ts`, kept equal): 24 items, 160 characters per item (a
+- Caps (`PAGE_TEXT_*` in `codex_bridge.py` and `vision-dom.ts`, kept equal): 48 items (24 before 2026-12-07), 160 characters per item (a
   longer text is cut and ends with "…"), 4096 UTF-8 bytes in total. More items or bytes than that set
   `page_text_truncated`; the observation's own 65 536-byte cap drops page text first, never controls.
 - Filter: the same one as an element name (`validate_locator_value` in Python, `safeLocatorValue` in the worker; no

@@ -1,4 +1,4 @@
-"""`agent-loop-v4` prompt: block order, cache prefix, redaction, injection containment."""
+"""`agent-loop-v5` prompt: block order, cache prefix, redaction, injection containment."""
 
 import json
 import os
@@ -105,7 +105,7 @@ def test_different_memory_changes_nothing_before_the_history_block():
 
 
 def test_prompt_version_matches_the_readme_row():
-    assert PROMPT_VERSION == "agent-loop-v4"
+    assert PROMPT_VERSION == "agent-loop-v5"
     rows = [line for line in README.read_text(encoding="utf-8").splitlines()
             if line.startswith("| `agent_loop.py`")]
     assert len(rows) == 1 and f"`{PROMPT_VERSION}`" in rows[0]
@@ -215,7 +215,7 @@ def test_page_block_is_labeled_with_stage_and_ref_prefix():
 
 def test_v4_reads_page_text_before_asking_for_a_screenshot():
     text = " ".join(INSTRUCTIONS.split())
-    assert PROMPT_VERSION == "agent-loop-v4"
+    assert PROMPT_VERSION == "agent-loop-v5"
     assert 'section headed "page text"' in text
     assert "Use that section to check expectations about messages, titles, counters" in text
     assert "Do not ask for one when the page text already shows" in text

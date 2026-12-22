@@ -2,6 +2,7 @@ export const navigationItems = [
   { href: "/", label: "Overview" },
   { href: "/runs", label: "Runs" },
   { href: "/projects", label: "Projects & Tests" },
+  { href: "/checklists", label: "Checklists" },
   { href: "/agent", label: "Agent workspace" },
   { href: "/reviews", label: "Reviews" },
   { href: "/admin", label: "Admin" },

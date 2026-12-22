@@ -1,0 +1,15 @@
+{
+  "requestsWhilePending20s": 1,
+  "startsMs": [
+    0,
+    21040,
+    36040,
+    51040
+  ],
+  "gapsMs": [
+    21040,
+    15000,
+    15000
+  ],
+  "maxInflight": 1
+}

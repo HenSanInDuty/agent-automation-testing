@@ -1,0 +1,10 @@
+{
+  "detectedStopAtMsFromBase": 3750,
+  "requestsBeforeStopDetected": 1,
+  "requestsAfterStopWithin20s": 1,
+  "delaysAfterStopDetectedMs": [
+    8000
+  ],
+  "totalAfter60sMore": 2,
+  "network": 2
+}

@@ -1,0 +1,23 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+COVER 8 rows selected box(left,top,right,bottom)=517,372,621,398 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER Tick rows to change several at once. box(left,top,right,bottom)=531,340,762,366 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH cleared-r190 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=20877 pageHeight=22012
+COVER 1 row selected box(left,top,right,bottom)=531,244,624,270 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 2 rows selected box(left,top,right,bottom)=531,-19719,635,-19693 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 3 rows selected box(left,top,right,bottom)=531,-19719,635,-19693 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 4 rows selected box(left,top,right,bottom)=531,-19719,635,-19693 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 5 rows selected box(left,top,right,bottom)=531,-19719,635,-19693 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 6 rows selected box(left,top,right,bottom)=531,-20134,634,-20108 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 7 rows selected box(left,top,right,bottom)=531,-20134,633,-20108 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 8 rows selected box(left,top,right,bottom)=531,-20134,635,-20108 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH eight-bar document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=906 pageHeight=22110
+WIDTH eight-r193 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=21302 pageHeight=22110
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=21302 pageHeight=22110

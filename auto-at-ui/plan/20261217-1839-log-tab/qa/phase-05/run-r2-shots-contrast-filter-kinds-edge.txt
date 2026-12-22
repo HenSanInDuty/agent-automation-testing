@@ -1,0 +1,61 @@
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+Running 48 tests using 1 worker
+
+[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  ok 1 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 400px light (5.2s)
+  ok 2 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 768px light (2.5s)
+  ok 3 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 1280px light (2.3s)
+  ok 4 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] fields-open 400px light (2.3s)
+  ok 5 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-arriving 400px light (2.1s)
+  ok 6 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-none-stored 400px light (2.3s)
+  ok 7 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-expired 400px light (2.2s)
+  ok 8 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-filtered 400px light (2.2s)
+  ok 9 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 400px light (2.2s)
+  ok 10 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 768px light (2.0s)
+  ok 11 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 1280px light (2.2s)
+  ok 12 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] denied 400px light (2.0s)
+  ok 13 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] truncated 400px light (2.3s)
+  ok 14 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] refresh-failed 400px light (4.4s)
+  ok 15 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] loading 400px light (2.2s)
+  ok 16 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 400px dark (2.1s)
+  ok 17 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 768px dark (2.2s)
+  ok 18 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] lines 1280px dark (2.3s)
+  ok 19 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] fields-open 400px dark (2.4s)
+  ok 20 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-arriving 400px dark (2.1s)
+  ok 21 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-none-stored 400px dark (2.2s)
+  ok 22 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-expired 400px dark (2.2s)
+  ok 23 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] empty-filtered 400px dark (2.1s)
+  ok 24 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 400px dark (2.2s)
+  ok 25 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 768px dark (2.1s)
+  ok 26 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] 503 1280px dark (2.3s)
+  ok 27 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] denied 400px dark (2.2s)
+  ok 28 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] truncated 400px dark (2.2s)
+  ok 29 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] refresh-failed 400px dark (4.3s)
+  ok 30 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:191:7 › [shots] loading 400px dark (2.2s)
+  ok 31 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session running (2.3s)
+  ok 32 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session completed (2.3s)
+  ok 33 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session failed (2.3s)
+  ok 34 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session expired (2.2s)
+  ok 35 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:218:28 › [kinds] session not-v4 (3.3s)
+  ok 36 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:245:5 › [kinds] the link View session log opens Technical details on the Log tab (v4, running) (2.0s)
+  ok 37 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (light) (2.0s)
+  ok 38 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:491:53 › [contrast] level labels and row text meet 4.5:1 (dark) (2.0s)
+  ok 39 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:537:5 › [filter] level, service, Vietnamese search, Clear filters and the Showing N of M count (8.7s)
+  ok 40 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:578:5 › [filter] Copy NDJSON copies exactly the lines on screen, in order, with their fields (2.0s)
+  ok 41 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:606:5 › [filter] Copy failure is reported without breaking the panel (1.8s)
+  ok 42 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:615:5 › [filter] truncated page: Warnings and errors only asks the server for min_level=warn (no after), Load all levels undoes it (2.0s)
+  ok 43 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:637:5 › [edge] 403 on refresh clears the lines, says so, stops asking; a 503 on the first load shows Retry and recovers (12.5s)
+  ok 44 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:653:5 › [edge] network failure (no reply) on the first load shows a retryable message (2.0s)
+  ok 45 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:665:5 › [edge] 504 and unknown 500 messages, 422 is not retryable (5.4s)
+  ok 46 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:676:5 › [edge] 1000 lines render in a few seconds and the page keeps working; the very long line stays inside 400 px (3.5s)
+  ok 47 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:699:53 › [edge] disabled Copy NDJSON looks disabled (light, 400px) (2.5s)
+  ok 48 ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts:699:53 › [edge] disabled Copy NDJSON looks disabled (dark, 400px) (2.4s)
+
+  Slow test file: ..\..\plan\20261217-1839-log-tab\qa\phase-05\log-tab-qa.spec.ts (2.2m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  48 passed (2.5m)

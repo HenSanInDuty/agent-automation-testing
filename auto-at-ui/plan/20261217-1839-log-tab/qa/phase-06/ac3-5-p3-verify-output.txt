@@ -1,0 +1,43 @@
+PASS T01 right tenant: 200, session_id echoed, no-store | status=200 returned=596 cc=None
+PASS T02 API items equal the independent SQL oracle (ts, event) on S1 | api=596 oracle=596
+PASS T03 items sorted ascending by (timestamp, id)
+PASS T03b window.from/to = created-30s / updated+120s | {'from': '2026-12-12T17:45:31.985Z', 'to': '2026-12-12T17:48:02.499Z'}
+PASS T03c ids unique (two identical lines get distinct ids) | settled=2
+PASS T04 tenant khac / service principal / id la: 404, body giong nhau tung byte | {'other tenant': 404, 'service principal': 404, 'unknown id': 404, 'unknown id + other tenant': 404} body=b'{"detail":"Visual exploration not found."}' cache={'private, no-store'}
+PASS T05 id khong phai UUID: 422 | [422, 422, 422, 422]
+PASS T06 ClickHouse SelectQuery counter: 0 queries during 4x404 + 4x422 (delta 1 = the counter read itself) | delta=1
+PASS T06b positive control: one 200 call adds exactly 1 SelectQuery (delta 2 = call + counter read) | delta=2
+PASS T07 AC4 scan of 596 lines: keys within allow-list (set), values scalar, event regex | n=596 bad_keys=[] bad_vals=0 bad_evt=[]
+PASS T08 no api.request.completed, no tenant_id/project_id/Bearer//api/v1//body/path/trace in any string, no noise lines | leaks=[]
+PASS T09 >=1 vision.operation.failure_stage and >=1 line with a bridge job_id | failure_stage=1 bridge=5
+PASS T09b service prefix auto-at- removed | ['qa-p3-bridge', 'qa-p3-playwright', 'qa-p3-temporal']
+PASS T10 default limit = 500 (response has at most 500; truncated iff oracle > 500) | returned=500 truncated=True oracle=596
+PASS T11-1 limit=1 -> 200 | 200
+PASS T11-1000 limit=1000 -> 200 | 200
+PASS T11-0 limit=0 -> 422 | 422
+PASS T11-1001 limit=1001 -> 422 | 422
+PASS T11--1 limit=-1 -> 422 | 422
+PASS T11-abc limit='abc' -> 422 | 422
+PASS T11- limit='' -> 422 | 422
+PASS T12 limit=1: 1 item = newest line, truncated true | 2026-12-12T17:47:55.000Z
+PASS T13 limit == 596 lines available: truncated false, all lines
+PASS T14 limit == 595: truncated true, the NEWEST 595 kept (oldest dropped), ascending | returned=595
+PASS T16 S4 has 1001 lines (the extra one, seq 1000, sits mid-window): limit=1000 -> truncated true, the oldest (seq 0) dropped, 1000 lines ascending by ts | returned=1000 truncated=True first=[1, 2] last=[998, 999] ms=163
+PASS T20 after (mid window) moves start later to after-5s; lines before it absent | from=2026-12-12T17:47:11.985Z returned=207
+PASS T21 after earlier than start never moves start back (window.from unchanged, same lines) | {'from': '2026-12-12T17:45:31.985Z', 'to': '2026-12-12T17:48:02.499Z'}
+PASS T22 after later than end: 200, items [], no ClickHouse call | delta=1
+PASS T23 after unparseable -> 422 | 422
+PASS T24 session older than 30 days (real, Sep 2026): 200, items [], retention_exceeded true | status=200 {'items': [], 'returned': 0, 'truncated': False, 'window': {'from': '2026-09-01T11:27:38.767Z', 'to': '2026-09-01T11:27:38.767Z'}, 'retention_hours': 720, 'retention_exceeded': True}
+FAIL T25 retention boundary (real sessions Nov 17-18): retention_exceeded flips exactly where updated+120s < now-30d | cutoff~2026-11-18 15:25 [('2026-11-17 04:22:25', True, 200), ('2026-11-17 04:41:50', True, 200), ('2026-11-17 04:42:52', True, 200), ('2026-11-17 04:58:26', True, 200), ('2026-11-17 05:27:06', True, 200), ('2026-11-17 14:46:54', True, 200), ('2026-11-17 15:29:54', True, 200), ('2026-11-17 23:47:03',
+PASS T26 retention_hours = 720 | 720
+PASS T30 S3: owner-mismatch line (session_id of another session, op id of this one) dropped | events=['vision.test.control', 'vision.test.hostile', 'vision.test.normal', 'vision.test.unicode']
+PASS T31 S3 unicode message cut to 300 chars, Vietnamese intact | 300
+PASS T32 S3 ANSI/newline/tab cleaned, string field cut to 200, nested field dropped | msg='red line break tab' fields=['reason', 'state', 'stage']
+FAIL T33 OBSERVATION: free-text message with tenant_id/project_id/Bearer//api/v1/ is passed through (message is not scrubbed; only fields are allow-listed) | message returned verbatim containing ['tenant_id', 'project_id', 'Bearer', '/api/v1/']: 'Request POST /api/v1/vision/explorations failed for tenant_id=abc project_id=xyz Authorization: Bearer [REDACTED]'
+PASS T34 limit=4 on exactly 4 valid lines (+1 defensively dropped row): truncated must be false | returned=4 truncated=False
+PASS T40 min_level=warn: only warn/warning/error, count equals filtered full list | levels=['error', 'warn', 'warning'] returned=32 expect=32
+PASS T41-warn min_level='warning' -> 422
+PASS T41-INFO min_level='INFO' -> 422
+PASS T41-x' O min_level="x' OR 1=1 --" -> 422
+PASS T50 response time ms, S1 default limit (10 calls) | min=111 median=125 max=167 | S3 (5 calls) median=75 | first-call limit1000 S1 496
+RESULT FAIL T25,T33 40/42

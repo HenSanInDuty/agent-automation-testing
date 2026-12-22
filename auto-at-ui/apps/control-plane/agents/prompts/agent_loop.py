@@ -18,7 +18,7 @@ from auto_at.contracts.codex_bridge import (
 
 from agents.shared.redaction import REDACTED, redact_value
 
-PROMPT_VERSION = "agent-loop-v4"
+PROMPT_VERSION = "agent-loop-v5"
 SCHEMA_HEADER = "## RESPONSE SCHEMA"
 TASK_HEADER = "## TASK AND LIMITS"
 HISTORY_HEADER = "## MEMORY AND RECENT STEPS"
@@ -126,10 +126,16 @@ Finishing
     rejected by the platform, a login or other precondition is absent).
   - summary: at most 1000 characters, facts only, what you did and what you saw.
   - checks: one entry per expectation of the task (at most 12), each with expectation, status
-    (met, not_met or not_checked) and evidence: what the snapshot or screenshot showed, naming
-    the control or text. Use not_checked when you could not observe it; never guess met, and
-    never report not_met only because a text is absent from the page text or the snapshot:
-    when the page text is cut or withheld, read the screenshot first.
+    (met, not_met or not_checked), evidence: what the snapshot or screenshot showed, naming
+    the control or text, and source: where that evidence came from. Use not_checked when you
+    could not observe it; never guess met, and never report not_met only because a text is
+    absent from the page text or the snapshot: when the page text is cut or withheld, read the
+    screenshot first.
+  - source is required for every check: page_text only when the text you quote in evidence
+    appears word for word in the page text or in a control name of the current snapshot;
+    screenshot when you saw it only in the screenshot, even if the same words also appear
+    elsewhere on the page; action for the result of an action, a URL or a state, or for
+    something you did not do (for example, "no button was pressed").
 - For a task that covers a whole page: Do not return a result while the starting page still
   shows "more below: yes" or controls outside the snapshot that you have not scrolled to;
   scroll first. After scrolling no longer reveals new controls, that is covered.

@@ -1,0 +1,39 @@
+du: B:/: No such file or directory
+batch=out12-1797517151 baseline: rc=0 rss=15.22MiB  buf_kb= start=21:19:11
+loki_before=41 at 21:19:32
+STOPPED 21:19:34
+du: B:/: No such file or directory
+min=1 rc=0 rss=17.16MiB  buf_kb= loki=165 t=21:20:36
+du: B:/: No such file or directory
+min=2 rc=0 rss=16.18MiB  buf_kb= loki=169 t=21:21:37
+du: B:/: No such file or directory
+min=3 rc=0 rss=15.84MiB  buf_kb= loki=169 t=21:22:38
+du: B:/: No such file or directory
+min=4 rc=0 rss=16.59MiB  buf_kb= loki=169 t=21:23:40
+du: B:/: No such file or directory
+min=5 rc=0 rss=15.96MiB  buf_kb= loki=169 t=21:24:41
+du: B:/: No such file or directory
+min=6 rc=0 rss=16.63MiB  buf_kb= loki=775 t=21:25:43
+du: B:/: No such file or directory
+min=7 rc=0 rss=17.21MiB  buf_kb= loki=895 t=21:26:44
+du: B:/: No such file or directory
+min=8 rc=0 rss=17.12MiB  buf_kb= loki=1005 t=21:27:45
+du: B:/: No such file or directory
+min=9 rc=0 rss=16.12MiB  buf_kb= loki=1073 t=21:28:47
+du: B:/: No such file or directory
+min=10 rc=0 rss=16.45MiB  buf_kb= loki=1073 t=21:29:48
+du: B:/: No such file or directory
+min=11 rc=0 rss=16.68MiB  buf_kb= loki=1073 t=21:30:50
+du: B:/: No such file or directory
+min=12 rc=0 rss=16.38MiB  buf_kb= loki=1499 t=21:31:51
+fluent-bit drop lines:
+STARTED 21:31:51
+ch health=healthy after 7s
+first new row in CH 0s after healthy
+emitter state: 
+running
+emitted=1800 final: 920	920	1	1640 loki=1640
+0	41 12	32 13	48 14	58 15	60 16	60 17	60 18	60 19	60 20	60 21	60 22	60 23	60 24	60 25	60 26	60 27	21 
+du: B:/: No such file or directory
+final rc=0 rss=15.37MiB  buf_kb=
+DONE

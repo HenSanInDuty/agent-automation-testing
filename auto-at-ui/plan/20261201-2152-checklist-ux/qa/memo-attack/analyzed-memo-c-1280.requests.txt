@@ -1,0 +1,20 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=22012
+COVER row-unsaved-12 box(left,top,right,bottom)=790,2379,877,2402 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-13 box(left,top,right,bottom)=790,2501,877,2524 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER button:Save changes (2) box(left,top,right,bottom)=1083,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH two-r12 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=2946 pageHeight=22104 | toast-over-unsaved-bar=no
+WIDTH two-r13 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3068 pageHeight=22104 | toast-over-unsaved-bar=no
+COVER row-unsaved-14 box(left,top,right,bottom)=790,505,877,528 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (3) box(left,top,right,bottom)=1084,655,1227,691 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER 2 rows selected box(left,top,right,bottom)=531,-1962,635,-1936 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+WIDTH three-r13 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3068 pageHeight=22117 | toast-over-unsaved-bar=no
+WIDTH three-r14 document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3190 pageHeight=22117 | toast-over-unsaved-bar=no
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=3190 pageHeight=22117 | toast-over-unsaved-bar=no

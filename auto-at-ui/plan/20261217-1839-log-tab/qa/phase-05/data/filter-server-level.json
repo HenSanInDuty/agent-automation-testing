@@ -1,0 +1,4 @@
+{
+  "first": "?limit=1000",
+  "second": "?limit=1000&min_level=warn"
+}

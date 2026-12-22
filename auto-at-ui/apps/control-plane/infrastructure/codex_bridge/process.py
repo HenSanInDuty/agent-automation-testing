@@ -20,6 +20,7 @@ from pydantic import ValidationError
 
 from infrastructure.codex_bridge.catalogue import CATALOGUE_PATH, INSTRUCTIONS_PATH
 from infrastructure.codex_bridge.spool import _plain
+from infrastructure.observability.logging import log_event
 
 # Qualification must inspect both top-level tools and input.additional_tools.
 # 0.163.0 still advertises Code Mode tools with its host disabled and omits
@@ -234,21 +235,25 @@ class CodexProcess:
                 output=output, actual_model=reader.actual_model, usage=reader.usage,
             )
         except ProcessRejected as exc:
-            logging.getLogger(__name__).warning("Codex rejection: %s", json.dumps({
-                "job_id": str(request.job_id), "phase": phase, "code": exc.code,
-            }))
+            log_event(
+                logging.getLogger(__name__), logging.WARNING, "codex.process.rejected",
+                "Codex process rejected.",
+                job_id=str(request.job_id), phase=phase, code=exc.code,
+            )
             return BridgeProcessResult(failure_code=exc.code)
         except (ValueError, ValidationError, BrokenPipeError, ConnectionResetError) as exc:
             # Keep only library error categories, never model output or exception text.
-            logging.getLogger(__name__).warning("Codex invalid response: %s", json.dumps({
-                "job_id": str(request.job_id), "phase": phase,
-                "error_type": type(exc).__name__,
-                "output_bytes": len(data) if phase == "output" else None,
-                "json_error_offset": exc.pos if isinstance(exc, json.JSONDecodeError) else None,
-                "json_error_line": exc.lineno if isinstance(exc, json.JSONDecodeError) else None,
-                "json_error_column": exc.colno if isinstance(exc, json.JSONDecodeError) else None,
-                "fenced": phase == "output" and data.lstrip().startswith(b"```"),
-                "validation_paths": [
+            log_event(
+                logging.getLogger(__name__), logging.WARNING, "codex.process.invalid_response",
+                "Codex response was not a valid proposal.",
+                job_id=str(request.job_id), phase=phase,
+                error_type=type(exc).__name__,
+                output_bytes=len(data) if phase == "output" else None,
+                json_error_offset=exc.pos if isinstance(exc, json.JSONDecodeError) else None,
+                json_error_line=exc.lineno if isinstance(exc, json.JSONDecodeError) else None,
+                json_error_column=exc.colno if isinstance(exc, json.JSONDecodeError) else None,
+                fenced=phase == "output" and data.lstrip().startswith(b"```"),
+                validation_paths=[
                     [part if isinstance(part, int) or part in {
                         "result", "outcome", "candidates", "kind", "element_id", "x", "y",
                         "text", "delta_y", "duration_ms", "confidence", "expected_outcome",
@@ -258,10 +263,10 @@ class CodexProcess:
                     for e in exc.errors(include_input=False, include_context=False,
                                         include_url=False)[:10]
                 ] if isinstance(exc, ValidationError) else [],
-                "validation_types": sorted({e["type"] for e in exc.errors(include_input=False,
+                validation_types=sorted({e["type"] for e in exc.errors(include_input=False,
                     include_context=False, include_url=False)}) if isinstance(exc, ValidationError)
                     else [],
-            }))
+            )
             return BridgeProcessResult(failure_code="bridge_malformed_output")
         except OSError:
             return BridgeProcessResult(failure_code="bridge_io_error")

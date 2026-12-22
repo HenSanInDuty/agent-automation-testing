@@ -1,0 +1,3 @@
+[
+  { "scene": "resolved-hidden", "tag": "25c", "do": "scroll:tab:Results;;click:tab:Results;;wait:300;;view:shot" }
+]

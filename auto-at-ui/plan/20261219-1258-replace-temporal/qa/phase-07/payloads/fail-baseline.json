@@ -1,0 +1,14 @@
+{
+  "project_id": "__PROJECT_ID__",
+  "test_case_id": "qa-p2-evidence-fail",
+  "target_type": "web_ui",
+  "target_url": "http://task-target:7300/todos",
+  "runner_config": {
+    "browser": "chromium",
+    "step_timeout_ms": 3000,
+    "steps": [
+      { "action": "goto", "url": "http://task-target:7300/todos" },
+      { "action": "expect_text", "text": "Dòng chữ này không tồn tại trên trang QA-P2-XYZ" }
+    ]
+  }
+}

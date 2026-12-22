@@ -1,0 +1,156 @@
+{
+  "widths": [
+    {
+      "step": "01-list",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "01-list",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "02-map",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "02-map",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "03-parsed",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "03-parsed",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "04-analyse-confirm",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "04-analyse-confirm",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "05-after-analyse-click",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "05-after-analyse-click",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "06-analysed-or-failed",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "06-analysed-or-failed",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "07-analysis-failed",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "07-analysis-failed",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "08-row-sheet-parsed",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "08-row-sheet-parsed",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "09-analysis-failed-again",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "09-analysis-failed-again",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    },
+    {
+      "step": "10-not-found",
+      "viewport": "desktop",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "ok": true
+    },
+    {
+      "step": "10-not-found",
+      "viewport": "mobile",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "ok": true
+    }
+  ],
+  "net": [
+    "create POST /api/v1/checklists/uploads -> 201",
+    "create POST /api/v1/checklists -> 201",
+    "analyse POST /api/v1/checklists/85d56474-0557-4c6f-80df-712896f556d2/analysis -> 202",
+    "failview POST /api/v1/checklists/85d56474-0557-4c6f-80df-712896f556d2/analysis -> 202",
+    "notfound GET /api/v1/checklists/00000000-0000-4000-8000-000000000000/rows -> 404",
+    "notfound GET /api/v1/checklists/00000000-0000-4000-8000-000000000000 -> 404"
+  ],
+  "checklistId": "85d56474-0557-4c6f-80df-712896f556d2",
+  "failText": "The last analysis failed\nReason: bridge model unavailable. You can analyse again.",
+  "failText2": "The last analysis failed\nReason: bridge model unavailable. You can analyse again.",
+  "notFoundText": "CHECKLIST\n\nChecklist\n\nThis checklist could not be shown.\n\nBack to checklists\nNot available\nYou do not have access to this, or it does not exist."
+}

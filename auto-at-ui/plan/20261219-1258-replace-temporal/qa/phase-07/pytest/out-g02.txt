@@ -1,0 +1,103 @@
+........................................................................ [ 10%]
+................ssss.................................................... [ 21%]
+........................................................................ [ 32%]
+........................................................................ [ 43%]
+.................s...................................................... [ 53%]
+........................................................................ [ 64%]
+............F........................................................... [ 75%]
+........................................................................ [ 86%]
+........................................................................ [ 97%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+___ test_twenty_calls_of_ten_actions_run_inside_the_worker_budget_then_stop ___
+
+disposable_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55800/vision_trace_9050906c48334e85a55c70636f8c05c0)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F519029D60>
+
+    def test_twenty_calls_of_ten_actions_run_inside_the_worker_budget_then_stop(
+        disposable_database, monkeypatch,
+    ):
+        run = run_agent(disposable_database, monkeypatch, [step(*[wait() for _ in range(10)])])
+>       assert run.error is None and ended(run) == "agent_step_limit"
+                                     ^^^^^^^^^^
+
+tests\test_vision_agent_loop.py:900: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+run = <test_vision_agent_loop.Session object at 0x000001F518F9A3F0>
+
+    def ended(run):
+        """ADR-046: a natural end is `completed`, and its reason lives in the task assessment."""
+>       assert run.record.state == "completed" and run.record.safe_failure_reason is None
+E       AssertionError: assert ('unavailable' == 'completed'
+E         
+E         - completed
+E         + unavailable)
+
+tests\test_vision_agent_loop.py:655: AssertionError
+---------------------------- Captured stderr call -----------------------------
+WARNI [application.vision_operations] Vision operation outcome could not be proven.
+------------------------------ Captured log call ------------------------------
+WARNING  application.vision_operations:vision_operations.py:171 Vision operation outcome could not be proven.
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:49
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:49: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_qa_p13_review_guards.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:49
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:49: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass
+
+apps\control-plane\domain\runs.py:49
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:49: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    class TestCaseModel(TenantRecord, Base):
+
+tests/test_vision_agent_engine_selection.py::test_migration_adds_engine_and_step_table_and_downgrade_removes_only_them
+tests/test_vision_agent_engine_selection.py::test_migration_adds_engine_and_step_table_and_downgrade_removes_only_them
+tests/test_vision_agent_engine_selection.py::test_migration_adds_engine_and_step_table_and_downgrade_removes_only_them
+tests/test_vision_agent_engine_selection.py::test_migration_adds_engine_and_step_table_and_downgrade_removes_only_them
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [4] tests\test_qa_p3_page_text_snapshot.py:219: contract refuses this payload before it can reach the renderer
+SKIPPED [1] tests\test_rustfs_read_after_write.py:103: set RUSTFS_STRESS=1 to stress the pinned RustFS image
+1 failed, 662 passed, 5 skipped, 16 warnings in 612.04s (0:10:12)
+exit=1

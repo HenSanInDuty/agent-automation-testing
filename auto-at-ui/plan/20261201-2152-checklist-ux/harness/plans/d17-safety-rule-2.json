@@ -1,0 +1,5 @@
+[
+  { "scene": "analyzed-d17", "tag": "a", "do": "select:Why by hand=agent_task_mutating;;check:Select all 6 rows shown;;scrolltext:Showing 6 of 196 rows;;view:filter" },
+  { "scene": "analyzed-d17", "tag": "b", "do": "select:Why by hand=agent_task_mutating;;check:Select all 6 rows shown;;select:Change to=agent;;click:button:Apply to 6 rows;;measure:bar;;scrolltext:Showing 1 of 196 rows;;view:bar" },
+  { "scene": "analyzed-d17", "tag": "c", "do": "click:button:Open row 17;;fill:What should the AI agent try?, row 17=Register an account;;wait:300;;view:sheet" }
+]

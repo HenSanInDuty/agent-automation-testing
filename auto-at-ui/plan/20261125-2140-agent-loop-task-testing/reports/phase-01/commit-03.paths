@@ -1,0 +1,11 @@
+auto-at-ui/apps/dashboard/app/components/status-badge.tsx
+auto-at-ui/apps/dashboard/app/components/vision-result-summary.tsx
+auto-at-ui/apps/dashboard/app/components/vision-session-detail.tsx
+auto-at-ui/apps/dashboard/app/components/vision-task-assessment-model.test.ts
+auto-at-ui/apps/dashboard/app/components/vision-task-assessment-model.ts
+auto-at-ui/apps/dashboard/app/components/vision-task-assessment.tsx
+auto-at-ui/apps/dashboard/app/generation-dashboard.tsx
+auto-at-ui/apps/dashboard/app/generation-types.ts
+auto-at-ui/apps/dashboard/app/vision-dashboard.tsx
+auto-at-ui/benchmark/vision/codex/manifest.json
+auto-at-ui/workers/playwright/src/vision-dashboard.spec.ts

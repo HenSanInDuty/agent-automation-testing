@@ -1,0 +1,13 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+COVER button:Save changes (1) box(left,top,right,bottom)=33,779,357,815 | top-left=seen | top-right=seen | middle=seen | bottom-left=under nextjs-portal | bottom-right=seen
+WIDTH task-in-row document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10295 pageHeight=83334
+WIDTH task-kept document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10295 pageHeight=83334
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10295 pageHeight=83334

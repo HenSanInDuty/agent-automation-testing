@@ -1,0 +1,127 @@
+
+Running 39 tests using 4 workers
+
+[1A[2K[1/39] src\qa-screen-stream.spec.ts:112:1 › HTTP: framing, auth, scope, unknown session, viewer limit, disconnect and session close
+[1A[2Ksrc\qa-screen-stream.spec.ts:112:1 › HTTP: framing, auth, scope, unknown session, viewer limit, disconnect and session close
+{"timestamp":"2026-12-13T12:40:37.730Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"session_open","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":349}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:37.832Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_prepare","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","operation_id":"6e6a3efb-363e-4dc4-9941-5b404a24ac68","operation_status":"prepared","outcome_code":null,"action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":85}
+
+[1A[2K[2/39] src\run-gate.spec.ts:16:1 › never runs more callers than the limit and lets every waiter through
+[1A[2K[3/39] src\execute-results.spec.ts:23:1 › maps passed, failed, timed out, skipped and interrupted tests
+[1A[2K[4/39] src\execute-results.qa.spec.ts:22:1 › QA-U01 error_message boundary: 500 stays, 501 and 5000 cut to 500, empty message stays empty
+[1A[2K[5/39] src\execute-results.spec.ts:41:1 › reports a test that passed after a retry as flaky with its retry count
+[1A[2K[6/39] src\execute-results.spec.ts:49:1 › walks nested describe blocks and keeps both records of a duplicated title
+[1A[2K[7/39] src\execute-results.qa.spec.ts:31:1 › QA-U02 exactly 200 tests is not truncated; 201 drops the last record and its attachment mapping
+[1A[2K[8/39] src\execute-results.spec.ts:57:1 › carries annotations with and without a description
+[1A[2K[9/39] src\execute-results.spec.ts:68:1 › cuts 201 tests to 200 and flags it; cuts long error messages to 500 characters
+[1A[2K[10/39] src\execute-results.spec.ts:79:1 › names attachment kinds after the test, slugged and numbered when they repeat
+[1A[2K[11/39] src\execute-results.qa.spec.ts:43:1 › QA-U03 hostile attachment names and titles cannot inject path characters into a kind
+[1A[2K[12/39] src\execute-results.qa.spec.ts:55:1 › QA-U04 attachments from every retry attempt are mapped; status/error come from the last attempt
+[1A[2K  1) src\execute-results.spec.ts:79:1 › names attachment kinds after the test, slugged and numbered when they repeat 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m{"kind": "vi-du-ang-nhap-r7@mobile-screenshot-2", "name": "screenshot"}[39m
+    Received: [31mundefined[39m
+
+       95 |   expect(tests[2].attachments[0].kind).toBe("playwright-output-2");
+       96 |   for (const t of tests) for (const a of t.attachments) expect(a.kind).toMatch(/^[a-z0-9@-]+$/);
+    >  97 |   expect(byPath.get("/w/test-results/b/shot.png")).toBe(tests[1].attachments[0]);
+          |                                                    ^
+       98 |   expect(JSON.stringify(tests)).not.toContain("/w/test-results");
+       99 | });
+      100 |
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\execute-results.spec.ts:97:52
+
+
+[1A[2K[13/39] src\run-gate.spec.ts:36:1 › a waiter takes the slot as soon as one is released, in arrival order
+[1A[2K[14/39] src\execute-results.qa.spec.ts:65:1 › QA-U05 a test that failed after retries is reported failed, not flaky
+[1A[2K[15/39] src\execute-results.qa.spec.ts:70:1 › QA-U06 title-less / non-string title and an all-symbol title still yield a safe record
+[1A[2K[16/39] src\run-gate.spec.ts:51:1 › a waiter that exceeds the wait is refused as busy and leaves the queue
+[1A[2K[17/39] src\execute-results.qa.spec.ts:92:1 › QA-R01 real run: skipped, duplicated title across describes, unicode title, retry-then-pass flaky
+[1A[2K[18/39] src\execute-results.qa.spec.ts:125:1 › QA-R02 real run: a path attachment is published safely and never leaks a file outside the output dir
+[1A[2K[19/39] src\execute-results.qa.spec.ts:145:1 › QA-R03 real run: a test over the 65 s ceiling is killed; no tests key, deterministic failed result
+[1A[2K[20/39] src\execute-results.qa.spec.ts:163:1 › QA-R04 real run: policy-violating source still returns the policy result without tests
+[1A[2K[21/39] src\execute-results.qa.spec.ts:170:1 › QA-R05 real run: an inline (body) attachment is recorded in no artifact and does not break the run
+[1A[2K[22/39] src\run-gate.spec.ts:60:1 › aborting a waiter removes it from the queue without consuming a slot
+[1A[2K[23/39] src\run-gate.spec.ts:73:1 › releasing twice does not free a second slot
+[1A[2K[24/39] src\run-gate.spec.ts:83:1 › reads the limit from WORKER_MAX_CONCURRENT_RUNS and defaults to 2
+[1A[2K[25/39] src\run-gate.spec.ts:96:1 › a run that cannot get a slot in time returns an infrastructure error, not a policy block
+[1A[2K[26/39] src\run-gate.spec.ts:112:1 › cancelling a run that is still waiting removes it from the queue
+[1A[2K[27/39] src\run-gate.spec.ts:130:1 › preflight is not gated: it answers while every execution slot is held
+[1A[2K{"timestamp":"2026-12-13T12:40:38.815Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_execute","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","operation_id":"6e6a3efb-363e-4dc4-9941-5b404a24ac68","operation_status":"completed","outcome_code":"observed","action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":978}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.823Z","level":"warn","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at authentication: authentication_failed.","method":"GET","stage":"authentication","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":401,"duration_ms":1,"code":"authentication_failed","error_type":"authentication_error"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.827Z","level":"warn","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at authentication: authentication_failed.","method":"GET","stage":"authentication","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":401,"duration_ms":0,"code":"authentication_failed","error_type":"authentication_error"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.833Z","level":"warn","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at live_screen_stream: scope_mismatch.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":422,"duration_ms":1,"code":"scope_mismatch","error_type":"contract_rejection"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.847Z","level":"warn","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at live_screen_stream: stale_fencing_token.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":422,"duration_ms":1,"code":"stale_fencing_token","error_type":"contract_rejection"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.855Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at live_screen_stream: session_unavailable.","method":"GET","stage":"live_screen_stream","session_id":"e6f563e1-45bb-44e7-ae6e-daba34483ba1","status_code":422,"duration_ms":1,"code":"session_unavailable","error_type":"contract_rejection"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.862Z","level":"warn","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at routing: route_not_found.","method":"POST","stage":"routing","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":404,"duration_ms":0}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:38.963Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_rejected","message":"Vision worker request rejected at live_screen_stream: session_busy.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":422,"duration_ms":1,"code":"session_busy","error_type":"contract_rejection"}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:39.621Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"DELETE","stage":"session_close","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":68}
+
+[1A[2K[28/39] src\run-gate.spec.ts:141:1 › a failed run frees its slot
+[1A[2K{"timestamp":"2026-12-13T12:40:39.990Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":512}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:39.990Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":506}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:39.990Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":499}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:39.990Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"GET","stage":"live_screen_stream","session_id":"bf3c43b8-0201-4f7a-b9de-7560cec9a99b","status_code":200,"duration_ms":495}
+
+[1A[2K[29/39] src\run-gate.spec.ts:148:1 › infrastructure results are errored, carry their kind and never claim a policy block
+[1A[2K[30/39] src\run-gate.spec.ts:156:1 › the 65 s ceiling and spawn/launch failures are infrastructure errors; other errors are not
+[1A[2K[31/39] src\qa-screen-stream.spec.ts:167:1 › HTTP: stopped viewers stop the screencast, so a fresh viewer after all left gets a new first frame
+[1A[2K[32/39] src\execute-results.spec.ts:101:1 › returns undefined, without throwing, for a missing or corrupt report
+[1A[2K[33/39] src\execute-results.spec.ts:147:1 › a three-test spec yields three records, annotations, per-test artifacts and a failing verdict
+[1A[2K[34/39] src\execute-results.spec.ts:165:1 › a one-test spec keeps the legacy artifact kinds and does not publish the JSON report
+[1A[2Ksrc\qa-screen-stream.spec.ts:167:1 › HTTP: stopped viewers stop the screencast, so a fresh viewer after all left gets a new first frame
+{"timestamp":"2026-12-13T12:40:40.272Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"session_open","session_id":"b6ec960c-ad43-485f-8109-93d8bec4a563","status_code":200,"duration_ms":255}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:40.359Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_prepare","session_id":"b6ec960c-ad43-485f-8109-93d8bec4a563","operation_id":"1bf540e6-cdf2-48fe-9d40-e6ecaf5c6604","operation_status":"prepared","outcome_code":null,"action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":83}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:41.307Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_execute","session_id":"b6ec960c-ad43-485f-8109-93d8bec4a563","operation_id":"1bf540e6-cdf2-48fe-9d40-e6ecaf5c6604","operation_status":"completed","outcome_code":"observed","action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":946}
+
+[1A[2K[35/39] src\qa-screen-stream.spec.ts:182:1 › HTTP: a changing page is capped near 20 frames per second
+[1A[2Ksrc\qa-screen-stream.spec.ts:182:1 › HTTP: a changing page is capped near 20 frames per second
+{"timestamp":"2026-12-13T12:40:43.175Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"session_open","session_id":"5e23eb60-55cb-4e7c-a6be-1a686b580782","status_code":200,"duration_ms":216}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:43.259Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_prepare","session_id":"5e23eb60-55cb-4e7c-a6be-1a686b580782","operation_id":"c2a0ce7d-9431-4e42-bf04-7884ddd18732","operation_status":"prepared","outcome_code":null,"action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":79}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:44.229Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_execute","session_id":"5e23eb60-55cb-4e7c-a6be-1a686b580782","operation_id":"c2a0ce7d-9431-4e42-bf04-7884ddd18732","operation_status":"completed","outcome_code":"observed","action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":968}
+
+[1A[2KQA animated page: 4.0 frames/s
+
+[1A[2K[36/39] src\qa-screen-stream.spec.ts:198:1 › HTTP: a still page sends a keepalive about every 2 s
+[1A[2Ksrc\qa-screen-stream.spec.ts:198:1 › HTTP: a still page sends a keepalive about every 2 s
+{"timestamp":"2026-12-13T12:40:48.563Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"session_open","session_id":"58536504-581f-4e3f-a6f5-47d452862c63","status_code":200,"duration_ms":231}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:48.668Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_prepare","session_id":"58536504-581f-4e3f-a6f5-47d452862c63","operation_id":"91e86ffc-2365-4e8e-a797-9a45b6b3cd83","operation_status":"prepared","outcome_code":null,"action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":101}
+
+[1A[2K{"timestamp":"2026-12-13T12:40:49.618Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"vision.request_completed","message":"Vision worker request completed.","method":"POST","stage":"operation_execute","session_id":"58536504-581f-4e3f-a6f5-47d452862c63","operation_id":"91e86ffc-2365-4e8e-a797-9a45b6b3cd83","operation_status":"completed","outcome_code":"observed","action_kind":"navigate","purpose":"setup","operation_sequence":1,"status_code":200,"duration_ms":948}
+
+[1A[2KQA still page: 3 frames in 7.0s
+
+[1A[2K[37/39] src\qa-screen-stream.spec.ts:239:3 › watching does not change what a prepare/execute click does (/still)
+[1A[2Ksrc\qa-screen-stream.spec.ts:239:3 › watching does not change what a prepare/execute click does (/still)
+QA click /still: [{"status":"completed","code":"observed","clicked":true,"sequence":2},{"status":"completed","code":"observed","clicked":true,"sequence":2}]
+
+[1A[2K[38/39] src\qa-screen-stream.spec.ts:239:3 › watching does not change what a prepare/execute click does (/anim)
+[1A[2Ksrc\qa-screen-stream.spec.ts:239:3 › watching does not change what a prepare/execute click does (/anim)
+QA click /anim: [{"status":"completed","code":"observed","clicked":true,"sequence":2},{"status":"completed","code":"observed","clicked":true,"sequence":2}]
+
+[1A[2K[39/39] src\qa-screen-stream.spec.ts:263:1 › a viewer that leaves, and a page that closes by itself, both end the cast without hanging the session
+[1A[2K  Slow test file: src\qa-screen-stream.spec.ts (30.9s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  1 failed
+    src\execute-results.spec.ts:79:1 › names attachment kinds after the test, slugged and numbered when they repeat 
+  7 skipped
+  31 passed (33.5s)

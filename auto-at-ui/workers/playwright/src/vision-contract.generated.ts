@@ -1661,7 +1661,7 @@ export const visionSchemas: Record<string, unknown> = {
         "items": {
           "$ref": "#/$defs/CodexPageTextItem"
         },
-        "maxItems": 24,
+        "maxItems": 48,
         "title": "Page Text",
         "type": "array"
       },

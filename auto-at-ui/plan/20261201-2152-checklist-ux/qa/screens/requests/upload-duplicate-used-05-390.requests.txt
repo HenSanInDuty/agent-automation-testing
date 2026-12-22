@@ -1,0 +1,12 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+GET /api/v1/test-generations/projects/00000000-0000-4000-8000-0000000000a1/policy
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+POST /api/v1/checklists/uploads
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+WIDTH shot document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=2101

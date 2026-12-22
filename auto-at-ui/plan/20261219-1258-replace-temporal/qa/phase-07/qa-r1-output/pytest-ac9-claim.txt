@@ -1,0 +1,110 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Scripts\python.exe
+rootdir: D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui
+configfile: pyproject.toml
+plugins: anyio-4.14.2, langsmith-0.10.6, asyncio-0.26.0
+asyncio: mode=Mode.STRICT, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 77 items
+
+tests/test_outbox_claim.py::test_claim_takes_the_oldest_requested_event_first PASSED [  1%]
+tests/test_outbox_claim.py::test_claim_breaks_a_created_at_tie_by_id PASSED [  2%]
+tests/test_outbox_claim.py::test_claim_only_takes_run_requested_events PASSED [  3%]
+tests/test_outbox_claim.py::test_claim_records_the_owner_lease_and_attempt PASSED [  5%]
+tests/test_outbox_claim.py::test_an_event_with_a_live_lease_is_not_claimed_again PASSED [  6%]
+tests/test_outbox_claim.py::test_an_expired_lease_makes_the_event_claimable_and_counts_the_attempt PASSED [  7%]
+tests/test_outbox_claim.py::test_a_seeded_dead_claim_is_taken_over_after_its_lease PASSED [  9%]
+tests/test_outbox_claim.py::test_renew_lease_extends_only_for_the_owner PASSED [ 10%]
+tests/test_outbox_claim.py::test_renew_lease_is_false_once_another_worker_took_the_expired_event PASSED [ 11%]
+tests/test_outbox_claim.py::test_an_expired_lease_nobody_took_stays_renewable_by_its_owner PASSED [ 12%]
+tests/test_outbox_claim.py::test_renew_lease_is_false_after_complete_or_for_an_unknown_event PASSED [ 14%]
+tests/test_outbox_claim.py::test_release_for_retry_delays_the_next_claim PASSED [ 15%]
+tests/test_outbox_claim.py::test_release_for_retry_by_a_worker_that_lost_the_event_changes_nothing PASSED [ 16%]
+tests/test_outbox_claim.py::test_last_error_keeps_the_class_name_and_never_a_message PASSED [ 18%]
+tests/test_outbox_claim.py::test_complete_sets_published_at_and_the_event_is_never_claimed_again PASSED [ 19%]
+tests/test_outbox_claim.py::test_complete_by_a_worker_that_is_not_the_owner_does_nothing PASSED [ 20%]
+tests/test_outbox_claim.py::test_complete_keeps_the_last_error_of_the_failed_attempts PASSED [ 22%]
+tests/test_outbox_claim.py::test_two_claim_loops_never_receive_the_same_event PASSED [ 23%]
+tests/test_outbox_claim.py::test_concurrent_claimers_split_several_events_without_overlap PASSED [ 24%]
+tests/test_outbox_claim.py::test_a_claim_is_not_blocked_by_publish_outbox_holding_other_rows PASSED [ 25%]
+tests/test_outbox_claim.py::test_list_unpublished_never_returns_run_requested_events_in_any_state PASSED [ 27%]
+tests/test_outbox_claim.py::test_a_backlog_of_run_requests_does_not_starve_the_other_lanes PASSED [ 28%]
+tests/test_outbox_claim.py::test_append_leaves_a_new_event_unclaimed_and_oldest_first PASSED [ 29%]
+tests/test_outbox_claim.py::test_fail_dispatch_marks_the_run_errored_with_a_safe_reason[runner_unavailable] PASSED [ 31%]
+tests/test_outbox_claim.py::test_fail_dispatch_marks_the_run_errored_with_a_safe_reason[dispatch_deadline_exceeded] PASSED [ 32%]
+tests/test_outbox_claim.py::test_fail_dispatch_marks_the_run_errored_with_a_safe_reason[dispatch_rejected] PASSED [ 33%]
+tests/test_outbox_claim.py::test_fail_dispatch_is_idempotent_for_the_same_reason PASSED [ 35%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_to_replace_a_different_reason PASSED [ 36%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_a_run_that_already_has_an_outcome[passed] PASSED [ 37%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_a_run_that_already_has_an_outcome[failed] PASSED [ 38%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_a_run_that_already_has_an_outcome[cancelled] PASSED [ 40%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_a_run_that_already_has_an_outcome[skipped] PASSED [ 41%]
+tests/test_outbox_claim.py::test_fail_dispatch_refuses_an_errored_run_that_has_a_runner_verdict PASSED [ 42%]
+tests/test_outbox_claim.py::test_fail_dispatch_rejects_an_unknown_reason PASSED [ 44%]
+tests/test_outbox_claim.py::test_fail_dispatch_with_a_stale_version_raises_and_changes_nothing PASSED [ 45%]
+tests/test_outbox_claim.py::test_domain_fail_dispatch_moves_a_queued_run_to_errored PASSED [ 46%]
+tests/test_outbox_claim.py::test_the_dispatchable_index_serves_the_claim_query_on_a_large_table PASSED [ 48%]
+tests/test_outbox_claim.py::test_migration_adds_and_removes_the_claim_columns_and_keeps_old_rows PASSED [ 49%]
+tests/test_outbox_claim.py::test_the_model_and_the_migrated_schema_agree_on_the_claim_columns PASSED [ 50%]
+tests/test_qa_p01_outbox_claim.py::test_qa_lease_expiring_exactly_now_is_not_yet_claimable_but_one_microsecond_later_is PASSED [ 51%]
+tests/test_qa_p01_outbox_claim.py::test_qa_next_attempt_at_equal_to_now_is_claimable PASSED [ 53%]
+tests/test_qa_p01_outbox_claim.py::test_qa_zero_second_lease_is_reclaimable_right_after_but_not_at_the_same_instant PASSED [ 54%]
+tests/test_qa_p01_outbox_claim.py::test_qa_a_lease_that_is_both_expired_and_delayed_waits_for_the_later_of_the_two PASSED [ 55%]
+tests/test_qa_p01_outbox_claim.py::test_qa_worker_id_of_exactly_100_characters_works_and_101_is_refused_without_side_effects PASSED [ 57%]
+tests/test_qa_p01_outbox_claim.py::test_qa_vietnamese_worker_ids_are_matched_exactly PASSED [ 58%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[] PASSED [ 59%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[ ] PASSED [ 61%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[Runner Error] PASSED [ 62%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[RuntimeError: boom] PASSED [ 63%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[a.b] PASSED [ 64%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[http://x/execute] PASSED [ 66%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[x\n] PASSED [ 67%]
+tests/test_qa_p01_outbox_claim.py::test_qa_last_error_rejects_anything_that_is_not_a_bare_class_name[0Error] PASSED [ 68%]
+tests/test_qa_p01_outbox_claim.py::test_qa_a_second_release_overwrites_last_error_with_the_new_class_name PASSED [ 70%]
+tests/test_qa_p01_outbox_claim.py::test_qa_operations_on_one_event_never_touch_another_workers_event PASSED [ 71%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[test.run.cancelled.v1] PASSED [ 72%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[agent.triage.requested.v1] PASSED [ 74%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[agent.run_report.requested.v1] PASSED [ 75%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[agent.test_generation.requested.v1] PASSED [ 76%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[agent.visual_exploration.requested.v1] PASSED [ 77%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[agent.checklist_analysis.requested.v1] PASSED [ 79%]
+tests/test_qa_p01_outbox_claim.py::test_qa_claim_operations_do_not_complete_or_claim_other_lanes[proposal.review-branch.requested.v1] PASSED [ 80%]
+tests/test_qa_p01_outbox_claim.py::test_qa_two_claimers_racing_for_an_expired_lease_produce_exactly_one_new_owner PASSED [ 81%]
+tests/test_qa_p01_outbox_claim.py::test_qa_six_claimers_draining_a_queue_get_every_event_exactly_once_oldest_first PASSED [ 83%]
+tests/test_qa_p01_outbox_claim.py::test_qa_concurrent_claim_and_complete_by_the_old_owner_cannot_resurrect_a_lost_event PASSED [ 84%]
+tests/test_qa_p01_outbox_claim.py::test_qa_two_workers_failing_the_same_run_at_once_write_exactly_one_outcome PASSED [ 85%]
+tests/test_qa_p01_outbox_claim.py::test_qa_fail_dispatch_with_a_run_read_before_a_cancel_does_not_overwrite_the_cancel PASSED [ 87%]
+tests/test_qa_p01_outbox_claim.py::test_qa_cancel_after_fail_dispatch_with_a_stale_run_is_rejected_and_run_stays_errored PASSED [ 88%]
+tests/test_qa_p01_outbox_claim.py::test_qa_fail_dispatch_and_its_activity_event_roll_back_together PASSED [ 89%]
+tests/test_qa_p01_outbox_claim.py::test_qa_fail_dispatch_does_not_fabricate_a_result_or_touch_other_runs PASSED [ 90%]
+tests/test_qa_p01_outbox_claim.py::test_qa_every_other_event_type_is_still_listed_and_claim_columns_do_not_hide_them PASSED [ 92%]
+tests/test_qa_p01_outbox_claim.py::test_qa_list_unpublished_limit_counts_only_non_requested_events PASSED [ 93%]
+tests/test_qa_p01_outbox_claim.py::test_qa_mark_published_still_finishes_other_lanes_and_they_leave_the_list PASSED [ 94%]
+tests/test_qa_p01_outbox_claim.py::test_qa_get_by_idempotency_key_still_returns_requested_events_with_every_field PASSED [ 96%]
+tests/test_qa_p01_outbox_claim.py::test_qa_migration_keeps_legacy_rows_and_legacy_unpublished_runs_are_claimable_after PASSED [ 97%]
+tests/test_qa_p01_outbox_claim.py::test_qa_migrated_outbox_schema_has_no_drift_against_the_models PASSED [ 98%]
+tests/test_qa_p01_outbox_claim.py::test_qa_head_is_unique_and_chains_from_the_previous_head PASSED [100%]
+
+============================== warnings summary ===============================
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_outbox_claim.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_outbox_claim.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_qa_p01_outbox_claim.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_qa_p01_outbox_claim.py)
+    class TestRunModel(TenantRecord, Base):
+
+tests/test_outbox_claim.py: 6 warnings
+tests/test_qa_p01_outbox_claim.py: 6 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 77 passed, 16 warnings in 106.17s (0:01:46) =================

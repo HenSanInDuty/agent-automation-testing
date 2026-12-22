@@ -52,7 +52,7 @@ E2E_CONTAINER = "auto-at-ui-task-target-e2e"
 HEALTHY_CONTAINER = rts.DEFAULT_CONTAINER
 NETWORK = "auto-at-ui_default"
 IMAGE = "auto-at-ui-task-target"
-LOG_CONTAINERS = ("auto-at-ui-control-plane-1", "auto-at-ui-temporal-worker-1",
+LOG_CONTAINERS = ("auto-at-ui-control-plane-1", "auto-at-ui-job-worker-1",
                   "auto-at-ui-playwright-worker-1", "auto-at-ui-claude-bridge-1")
 TERMINAL_RUN = frozenset({"passed", "failed", "errored", "skipped", "cancelled"})
 

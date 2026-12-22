@@ -163,3 +163,60 @@ test("slow drift is compared to the quiet-window reference, not the previous sam
   expect(result.settled).toBe(false);
   expect(log).toMatchObject({ reason: "state_kept_changing" });
 });
+
+// 2026-12-13, mongchiton.vn home page (agent session `state_mismatch` after a scroll): the selected character card
+// carries a ring on `::after` that rotates for ever. The ring sweeps over one corner of the next card, so that card's
+// corner hit probe flipped on nearly every sample, with the page clock stopped too. ADR 042 rule C: a corner probe
+// that missed the control because a presentation-only animated element sat there is not a change.
+const sweptNeighbourHtml = (after: string, keyframes = "@keyframes spin{to{rotate:360deg}}") => `<!doctype html><style>
+  body{margin:0;background:#fff}
+  .card{position:absolute;top:60px;width:100px;height:100px;display:block;background:#ccd}
+  #first{left:20px;z-index:2}#second{left:130px;z-index:1}
+  #first::after{content:"";position:absolute;top:38px;height:24px;background:#c40;${after}}
+  ${keyframes}
+</style><a class="card" id="first" href="#a">A</a><a class="card" id="second" href="#b">B</a>`;
+// The bar is 200 px long around the first card's centre: it reaches the second card's left corners, never its centre.
+const ring = "left:-50px;width:200px;animation:spin 1200ms linear infinite";
+const secondCard = async (page: Page) => (await inspectState(page, true)).privateInteractions[1];
+
+test("a ring spinning on one control that sweeps a corner of its neighbour is not a change", async ({ page }) => {
+  await page.setContent(sweptNeighbourHtml(ring));
+  await seek(page, 0);
+  const level = await inspectState(page, true);
+  expect((await secondCard(page)).hit).toEqual([true, true, true, true, true]);
+  await seek(page, 100); // 30 degrees: the bar lies on the lower left corner of the second card
+  const tilted = await inspectState(page, true);
+  expect(tilted.privateInteractions[1]).toMatchObject({ hit: [true, true, true, false, true], cover: [false, false, false, true, false] });
+  expect(tilted.fingerprint).not.toBe(level.fingerprint); // the published hash stays exact
+  expect(equivalentState(level, tilted)).toBe(true);
+  expect(equivalentState(tilted, level)).toBe(true);
+});
+
+test("a page with such a ring settles while the ring keeps turning", async ({ page }) => {
+  await page.setContent(sweptNeighbourHtml(ring));
+  const { result, log } = await settleWithLog(page, 5000, 800);
+  expect(result.settled).toBe(true);
+  expect(log).toBeNull();
+});
+
+test("the covered-corner exemption needs a presentation-only infinite animation and never covers the centre", async ({ page }) => {
+  // A bar that is not animated and now lies on the corner: something was put on the control.
+  await page.setContent(sweptNeighbourHtml("left:-50px;width:200px"));
+  const still = await snapshotPair(page, () => page.addStyleTag({ content: "#first::after{rotate:30deg}" }).then(() => undefined));
+  expect(still).toEqual({ unchanged: true, equivalent: false });
+  // A longer ring reaches the centre of the neighbour, where a click would land.
+  await page.setContent(sweptNeighbourHtml("left:-80px;width:260px;animation:spin 1200ms linear infinite"));
+  await seek(page, 300);
+  const upright = await inspectState(page, true);
+  await seek(page, 0);
+  expect((await secondCard(page)).hit[0]).toBe(false);
+  expect(equivalentState(upright, await inspectState(page, true))).toBe(false);
+  // A bar that slides over the corner (translate) is a moving thing, not a decoration.
+  await page.setContent(sweptNeighbourHtml("left:-150px;top:78px;width:200px;animation:slide 1200ms linear infinite",
+    "@keyframes slide{to{transform:translateX(120px)}}"));
+  await seek(page, 0);
+  const away = await inspectState(page, true);
+  await seek(page, 1100);
+  expect((await secondCard(page)).hit).toEqual([true, true, true, false, true]);
+  expect(equivalentState(away, await inspectState(page, true))).toBe(false);
+});

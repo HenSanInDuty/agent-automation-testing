@@ -1,0 +1,8 @@
+GET /api/v1/auth/me
+GET /api/v1/projects
+GET /api/v1/auth/tenants
+GET /api/v1/projects
+GET /api/v1/checklists
+GET /api/v1/test-generations/projects/00000000-0000-4000-8000-0000000000a1/policy
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers

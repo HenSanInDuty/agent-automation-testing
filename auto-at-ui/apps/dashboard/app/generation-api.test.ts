@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getVisualTrace, getOperationFrameBlob } from "./generation-api.ts";
 import { getVisionProviders } from "./generation-api.ts";
+import { getVisionLog } from "./generation-api.ts";
+import { logErrorMessage } from "./components/log-model.ts";
 
 test("provider catalogue and confirmation preserve API shape and structured errors", async () => {
   const original = globalThis.fetch;
@@ -300,6 +302,111 @@ test("a decision sends the disposable-account confirmation only when it was give
       { approved: true, reason: null, acknowledge_disposable_credentials: true },
       { approved: false, reason: "no" },
     ]);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+const logSessionId = "6f1d2c9e-3b4a-4c5d-8e7f-0a1b2c3d4e5f";
+// Shape of `GET /vision/explorations/{id}/logs` as `tests/test_vision_logs_routes.py` asserts it (keys of the page, of `window` and of each line).
+const logPage = {
+  session_id: logSessionId,
+  items: [
+    { id: "3f2a9c1d5b7e8a40", timestamp: "2026-12-17T10:00:01.250Z", level: "info", service: "auto-at-playwright-worker", event: "vision.request_completed", message: "Vision worker request completed.", fields: { stage: "a" } },
+    { id: "9b8c7d6e5f4a3b2c", timestamp: "2026-12-17T10:00:02.500Z", level: "warn", service: "control-plane", event: "vision.operation.failure_stage", message: "Operation failed.", fields: { failure_stage: "merge", outcome_code: "prepare_unavailable", attempt: 2, retried: false, detail: null } },
+  ],
+  returned: 2, truncated: false, window: { from: "2026-12-17T09:59:30.000Z", to: "2026-12-17T10:02:00.000Z" }, retention_hours: 720, retention_exceeded: false,
+};
+
+test("getVisionLog sends only the options that were set, URL-encoded, as a plain credentialed GET", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: { url: string; init: RequestInit }[] = [];
+  globalThis.fetch = async (input, init) => { calls.push({ url: String(input), init: init ?? {} }); return new Response(JSON.stringify(logPage)); };
+  try {
+    assert.deepEqual(await getVisionLog("http://control-plane", logSessionId), logPage);
+    assert.equal(calls[0].url, `http://control-plane/api/v1/vision/explorations/${logSessionId}/logs`);
+    await getVisionLog("http://control-plane", logSessionId, { limit: undefined, after: "", minLevel: undefined });
+    assert.equal(calls[1].url, calls[0].url, "unset and empty options add no query");
+    await getVisionLog("http://control-plane", logSessionId, { limit: 1000, after: "2026-12-17T10:00:01.250Z", minLevel: "warn" });
+    const url = new URL(calls[2].url);
+    assert.equal(url.pathname, `/api/v1/vision/explorations/${logSessionId}/logs`);
+    assert.equal(url.searchParams.get("limit"), "1000");
+    assert.equal(url.searchParams.get("after"), "2026-12-17T10:00:01.250Z");
+    assert.equal(url.searchParams.get("min_level"), "warn");
+    assert.match(calls[2].url, /after=2026-12-17T10%3A00%3A01\.250Z/, "the colons are encoded");
+    await getVisionLog("http://control-plane", logSessionId, { after: "2026-12-17T10:00:00+07:00" });
+    assert.equal(new URL(calls[3].url).searchParams.get("after"), "2026-12-17T10:00:00+07:00", "a plus sign survives as a plus sign, not a space");
+    assert.equal(new URL(calls[3].url).searchParams.has("limit"), false, "limit is not sent when it is not set");
+    await getVisionLog("http://control-plane", "a/b?c", { minLevel: "error" });
+    assert.equal(new URL(calls[4].url).pathname, "/api/v1/vision/explorations/a%2Fb%3Fc/logs", "the session id is encoded into one path segment");
+    for (const call of calls) {
+      assert.equal(call.init.method, undefined);
+      assert.equal(call.init.credentials, "include");
+      assert.equal(call.init.cache, "no-store");
+      const headers = new Headers(call.init.headers);
+      assert.equal(headers.get("Accept"), "application/json");
+      assert.equal(headers.has("X-CSRF-Token") || headers.has("Idempotency-Key"), false);
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("getVisionLog refusals keep the status and detail.code, and nothing else of the body", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    const cases: [number, unknown, string | undefined][] = [
+      [503, { detail: { code: "log_store_unavailable" } }, "log_store_unavailable"],
+      [504, { detail: { code: "log_store_timeout" } }, "log_store_timeout"],
+      [503, { detail: { code: "log_query_too_heavy" } }, "log_query_too_heavy"],
+      [503, { detail: { code: "log_store_unconfigured" } }, "log_store_unconfigured"],
+      [503, { detail: { code: "log_store_misconfigured" } }, "log_store_misconfigured"],
+      [404, { detail: "Visual exploration not found." }, undefined],
+      [422, { detail: [{ type: "uuid_parsing", loc: ["path", "session_id"], msg: "Input should be a valid UUID", input: "x" }] }, undefined],
+    ];
+    for (const [status, body, code] of cases) {
+      globalThis.fetch = async () => new Response(JSON.stringify(body), { status, headers: { "Retry-After": "5" } });
+      await assert.rejects(getVisionLog("http://control-plane", logSessionId), (error: unknown) => {
+        assert.ok(error instanceof ControlPlaneError);
+        assert.equal(error.status, status);
+        assert.equal(error.code, code);
+        const known = logErrorMessage(error.status, error.code);
+        assert.ok(known.message.length > 0);
+        assert.equal(known.retry, status === 503 || status === 504 ? code === "log_store_unavailable" || code === "log_store_timeout" : false);
+        return true;
+      });
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("getVisionLog survives an error answer without a JSON body and passes a network failure through", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const status of [502, 503, 504]) {
+      globalThis.fetch = async () => new Response("<html>Bad gateway</html>", { status, headers: { "Content-Type": "text/html" } });
+      await assert.rejects(getVisionLog("http://control-plane", logSessionId), (error: unknown) => error instanceof ControlPlaneError && error.status === status && error.code === undefined && error.detail === undefined && error.message === "The control plane rejected this request.");
+    }
+    globalThis.fetch = async () => new Response("", { status: 503 });
+    await assert.rejects(getVisionLog("http://control-plane", logSessionId), (error: unknown) => error instanceof ControlPlaneError && error.status === 503);
+    globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    await assert.rejects(getVisionLog("http://control-plane", logSessionId), (error: unknown) => error instanceof TypeError && !(error instanceof ControlPlaneError));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("getVisionLog hands its signal to fetch and an already-cancelled call ends as an abort", async () => {
+  const originalFetch = globalThis.fetch;
+  const seen: (AbortSignal | null | undefined)[] = [];
+  globalThis.fetch = async (_input, init) => {
+    seen.push(init?.signal);
+    if (init?.signal?.aborted) throw init.signal.reason;
+    return new Response(JSON.stringify(logPage));
+  };
+  try {
+    const live = new AbortController();
+    await getVisionLog("http://control-plane", logSessionId, { signal: live.signal });
+    assert.equal(seen[0], live.signal);
+    const cancelled = new AbortController();
+    cancelled.abort();
+    await assert.rejects(getVisionLog("http://control-plane", logSessionId, { signal: cancelled.signal }), (error: unknown) => error instanceof DOMException && error.name === "AbortError");
+    assert.equal(seen[1], cancelled.signal);
+    await getVisionLog("http://control-plane", logSessionId);
+    assert.equal(seen[2], undefined, "no signal when none is given");
   } finally { globalThis.fetch = originalFetch; }
 });
 

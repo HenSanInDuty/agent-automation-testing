@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thay Temporal bằng hàng đợi trong Postgres</title>
+<meta name="claude:search" content="Trang phạm vi và luồng của một kế hoạch phần mềm: bỏ Temporal khỏi hệ thống kiểm thử tự động và gửi các lần chạy test bằng hàng đợi trong Postgres. Có năm việc cần người đọc quyết, tiêu chí nghiệm thu, danh sách file bị ảnh hưởng, luồng dữ liệu trước và sau, và chia phase. Trình bày dạng một cột đọc, bảng và các bước đánh số.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, decisions first, tables for scan, a numbered strip for the data path. */
+:root {
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --ink: #1d2421;
+  --muted: #5b6862;
+  --line: #d9dfdb;
+  --accent: #0b6e5c;
+  --accent-soft: #e0f1ec;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd6;
+  --danger: #a32a2a;
+  --danger-soft: #f8e1e1;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --surface: #1a211e; --ink: #e5ebe8; --muted: #9aa8a1; --line: #2c3631;
+    --accent: #4fc3a8; --accent-soft: #17332c; --warn: #e5b04e; --warn-soft: #34290f;
+    --danger: #ee8a8a; --danger-soft: #3a1c1c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --ink: #e5ebe8; --muted: #9aa8a1; --line: #2c3631;
+  --accent: #4fc3a8; --accent-soft: #17332c; --warn: #e5b04e; --warn-soft: #34290f;
+  --danger: #ee8a8a; --danger-soft: #3a1c1c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body); }
+.wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 80px; display: grid; gap: 36px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0; text-wrap: balance; font-weight: 600; }
+h2 { font-size: 19px; margin: 0 0 12px; text-wrap: balance; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+h2 .tag { font: 500 12px var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 4px; }
+h3 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; }
+p { margin: 0 0 10px; max-width: 72ch; }
+ul, ol { margin: 0 0 10px; padding-left: 22px; max-width: 80ch; }
+li { margin: 3px 0; }
+code { font: 13px var(--font-mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; word-break: break-word; }
+pre { font: 12.5px/1.5 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; margin: 8px 0 12px; }
+pre code { background: none; padding: 0; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.pill { display: inline-block; font: 500 12px var(--font-body); padding: 2px 9px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.na { background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; color: var(--muted); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.card.decide { border-left: 4px solid var(--warn); }
+.decide ol { padding-left: 20px; }
+.decide li { margin: 12px 0; }
+.rec { display: block; margin-top: 4px; color: var(--accent); font-size: 14px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; background: var(--accent-soft); color: var(--ink); }
+tr:last-child td { border-bottom: 0; }
+td.grp { background: var(--bg); font-weight: 600; }
+.op { font: 500 11px var(--font-mono); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.op.new { background: var(--accent-soft); color: var(--accent); }
+.op.mod { background: var(--warn-soft); color: var(--warn); }
+.op.del { background: var(--danger-soft); color: var(--danger); }
+.flow { display: grid; gap: 8px; margin: 10px 0 16px; }
+.step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); font: 600 13px var(--font-mono); display: grid; place-items: center; }
+.step .b { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.step .b b { display: block; }
+.step .b span { color: var(--muted); font-size: 13.5px; }
+.side { margin-left: 38px; border-left: 3px solid var(--line); padding: 2px 0 2px 12px; color: var(--muted); font-size: 13.5px; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.crit { counter-reset: c; list-style: none; padding: 0; display: grid; gap: 8px; }
+.crit li { counter-increment: c; display: grid; grid-template-columns: 38px 1fr; gap: 10px; margin: 0; }
+.crit li::before { content: "AC" counter(c); font: 500 12px var(--font-mono); color: var(--accent); padding-top: 3px; }
+.ok { color: var(--accent); font-weight: 500; }
+.no { color: var(--warn); font-weight: 500; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .kv { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header>
+  <h1>Thay Temporal bằng hàng đợi trong Postgres</h1>
+  <div class="meta">
+    <span class="pill">Chờ bạn duyệt</span>
+    <span>2026-12-19</span>
+    <span>Khảo sát: <code>reports/survey/be-developer.md</code> (365 dòng, mọi khẳng định có <code>file:line</code>)</span>
+  </div>
+</header>
+
+<div class="na">Không áp dụng: <b>C</b> (không thêm trường dữ liệu ngoài cột của B và khoá env ở D), <b>G</b> (không đổi giao diện: dashboard không nhắc Temporal), <b>H</b> (luồng ở E đủ đọc, không cần sơ đồ riêng).</div>
+
+<section class="card">
+  <h2><span class="tag">Tóm tắt</span>Điều khảo sát tìm ra</h2>
+  <ul>
+    <li><b>Temporal chỉ làm đúng một việc:</b> chạy activity <code>dispatch_test_run</code> cho event <code>test.run.requested.v1</code> (<code>definitions.py:23-50</code>, <code>temporal.py:42-123</code>). Triage, báo cáo, generation, vision, checklist analysis, retention <b>đã chạy bằng vòng asyncio + outbox Postgres</b>, không qua Temporal (<code>temporal_worker.py:87-219</code>). Bỏ Temporal nghĩa là chuyển một lane.</li>
+    <li><b>Thứ Temporal cho mà code còn lại không tự làm:</b> hàng đợi bền có giới hạn đồng thời, retry có backoff, timeout từ phía server kể cả khi worker chết, và giao diện lịch sử cổng 8080. Chống trùng và hủy thực ra do DB và HTTP <code>/cancel</code> đảm nhiệm (<code>runs.py:412-413</code>, <code>:200-203</code>, <code>temporal.py:169-170</code>).</li>
+    <li><b>Hôm nay có ba lỗ hổng thật, không phải do tôi thêm:</b> (1) worker chết giữa run thì run đứng <code>queued</code> tới khi Temporal hết 600 giây rồi chạy lại; (2) hết retry hoặc quá deadline thì <b>không ai ghi kết quả</b>, run đứng <code>queued</code> mãi (<code>definitions.py:39-50</code>); (3) <code>non_retryable_error_types=["ValueError"]</code> khớp đúng tên lớp, nên <code>RunStateError</code>, <code>ValidationError</code>... vẫn bị retry 3 lần (<code>definitions.py:48</code>).</li>
+    <li><b>Run không bao giờ ở trạng thái <code>running</code>:</b> chỉ có khai báo, không ai gán (<code>domain/runs.py:~16</code>). Mọi run chưa xong là <code>queued</code>. Phương án khuyến nghị không đổi điều này.</li>
+    <li><b>Redis đang chạy nhưng không có dòng code nào dùng</b> (<code>redis_url</code> chỉ khai báo, <code>uv.lock</code> không có thư viện redis). Ngoài phạm vi, tôi chỉ ghi lại.</li>
+  </ul>
+</section>
+
+<section class="card decide" id="K">
+  <h2><span class="tag">K</span>Năm việc cần bạn quyết</h2>
+  <ol>
+    <li><b>Run hết retry hoặc quá deadline có được ghi <code>errored</code> kèm lý do an toàn (<code>runner_unavailable</code> / <code>dispatch_deadline_exceeded</code>) không?</b> Hôm nay run kẹt <code>queued</code> mãi và dashboard cứ báo "đang chờ". Ghi <code>errored</code> là thay đổi hành vi có ích, nhưng <code>RecordDeterministicResult</code> chỉ nhận kết quả do runner quan sát (<code>domain/runs.py</code> docstring; <code>AGENTS.md:12</code>), nên sẽ thêm đường riêng <code>fail_dispatch(run, reason)</code> không tạo kết quả giả.
+      <span class="rec">Đề xuất: có. <code>errored</code> không phải pass nên không vi phạm "không lặng lẽ cho qua lỗi".</span></li>
+    <li><b>Cắt hẳn sang cơ chế mới, hay chạy song song hai bên một thời gian?</b> Song song nghĩa là cả hai cùng dispatch một run (chạy trùng) trừ khi thêm cờ chọn bên.
+      <span class="rec">Đề xuất: cắt hẳn. Phase 3 thay lane, phase 4 gỡ hạ tầng; mỗi phase tự revert được bằng git.</span></li>
+    <li><b>Lỗi nào được retry?</b> (a) Giữ đúng hành vi hôm nay: mọi lỗi trừ <code>ValueError</code> trơn đều retry. (b) Tường minh theo ý định "chỉ lỗi hạ tầng": chỉ <code>RunnerUnavailableError</code>, <code>ConcurrentRunUpdateError</code>, lỗi DB/mạng được retry; <code>ValueError</code> và <code>LookupError</code> cùng họ không retry.
+      <span class="rec">Đề xuất: (b), ghi vào ADR-053. Runner trả <code>failed</code> vẫn không bao giờ bị retry (không đổi).</span></li>
+    <li><b>Đổi tên <code>temporal-worker</code> và các khoá <code>TEMPORAL_*</code> không?</b> Process này sẽ chạy publisher 6 loại event, dispatch run và hai job retention, nên cái tên sẽ nói sai. Giá: 1 service + 3 overlay compose, tên container trong <code>scripts/run_agent_task_draft_e2e.py:55</code>, khoảng 12 file docs, lệnh <code>docker compose logs -f temporal-worker</code> bạn đang gõ, log cũ trong ClickHouse mang tên cũ tối đa 30 ngày; khoá env đổi tên thì <code>TEMPORAL_*</code> trong <code>.env</code> thật của bạn sẽ bị bỏ qua lặng lẽ (về mặc định).
+      <span class="rec">Đề xuất: đổi, nhưng ở một phase riêng sau khi dispatch mới đã chạy ổn (phase 5), tên <code>job-worker</code>, khoá <code>RUN_DISPATCH_*</code>. Không đổi thư mục <code>workflows/</code>. Nếu bạn muốn giữ tên cũ: bỏ phase 5, ghi rõ trong ADR.</span></li>
+    <li><b>Duyệt sửa <code>AGENTS.md:76</code> và <code>:82</code> (và <code>docs/code-standards.md:15</code>)?</b> Dòng 76 liệt kê "managed-vs-self-hosted Temporal" trong những lựa chọn phải hỏi bạn; dòng 82 còn nói "Temporal, database migrations, authentication... chưa làm" (đã lỗi thời cả phần migrations). File này cần bạn duyệt mới được sửa.
+      <span class="rec">Đề xuất: duyệt, chỉ bỏ chữ Temporal ở 76 và sửa 82 cho đúng hiện trạng.</span></li>
+  </ol>
+  <p style="margin-top:12px;color:var(--muted);font-size:13.5px"><b>Mặc định tôi đã chọn, nói nếu muốn đổi:</b> phương án A (xem E), không thêm trạng thái <code>running</code> (nó đổi hành vi <code>cancel_queued</code> và cần sửa dashboard); lease 60 giây, gia hạn mỗi 20 giây; giữ <code>source="workflow"</code> trong activity event để không đổi contract dashboard đang đọc; không làm màn hình dashboard mới cho hàng đợi (<code>attempts</code>, <code>last_error</code> nằm trong Postgres và mỗi lần thử có một activity event); không chặn <code>/execute</code> trùng ở Playwright worker (nợ đã có sẵn, ghi lại, không làm); không gỡ Redis; xoá volume <code>temporal-postgres-data</code> và image Temporal chỉ sau khi hỏi lại bạn ngay trước lệnh.</p>
+</section>
+
+<section id="A">
+  <h2><span class="tag">A</span>Contract</h2>
+  <dl class="kv card">
+    <dt>Outcome</dt><dd>(1) Stack không còn Temporal server, UI, <code>temporal-postgres</code> và SDK <code>temporalio</code>. (2) Run test vẫn được gửi, retry, hủy, giới hạn đồng thời và phục hồi khi worker chết, với trạng thái nằm trong Postgres. (3) Run không bao giờ kẹt <code>queued</code> vô hạn.</dd>
+    <dt>Constraints</dt><dd>Giữ hành vi: retry chỉ cho lỗi hạ tầng; không retry kết quả chức năng do runner báo; chống gửi trùng theo <code>run_id</code>; trần đồng thời hiện là 2; deadline 1 200 giây. Postgres là nguồn sự thật. Không dependency mới (gỡ một). Theo <code>AGENTS.md</code>: layer một chiều, <code>config.py</code> là nơi duy nhất đọc env, đổi hành vi kèm test. Không production, không <code>localhost:1000</code>.</dd>
+    <dt>Non-goals</dt><dd>Không đổi contract <code>TestExecutionRequest/Result</code>, route HTTP, schema event <code>test.run.*.v1</code>. Không đổi logic vision, checklist, retention (chỉ chỗ chúng chung process). Không thêm trạng thái <code>running</code>. Không đổi Playwright worker. Không gỡ Redis. Không di trú lịch sử Temporal.</dd>
+  </dl>
+  <h3>Acceptance criteria</h3>
+  <ol class="crit">
+    <li><b>Gỡ sạch.</b> <code>docker compose config -q</code> (đủ 4 file <code>-f</code> + <code>--profile claude</code>) exit 0 và không còn service/volume tên <code>temporal*</code>; <code>temporalio</code> không còn trong <code>pyproject.toml</code> và <code>uv.lock</code>; <code>grep -rIl -i temporal</code> (loại <code>.git node_modules .venv .next plan benchmark qa tmp</code>) chỉ trả ADR lịch sử trong danh sách cho phép ghi ở <code>reports/phase-07/</code>.</li>
+    <li><b>Đường chính.</b> Tạo run qua API trên stack local: về trạng thái cuối trong dưới 10 giây (runner nhanh), cùng verdict như trước; có activity event <code>dispatch</code> và <code>completed</code>; dòng outbox có <code>attempts=1</code> và <code>published_at</code> khác null.</li>
+    <li><b>Đồng thời.</b> 6 run cùng lúc với trần 2: tại mọi thời điểm không quá 2 run đang ở bước gửi (đo bằng mốc <code>dispatch</code> và <code>completed</code> của activity event), cả 6 về trạng thái cuối.</li>
+    <li><b>Retry hạ tầng.</b> Dừng <code>playwright-worker</code>, tạo run: đúng 3 lần thử cách nhau theo backoff (1 s rồi 2 s, trần 30 s), mỗi lần có một activity event mang <code>metadata.attempt</code>; run kết thúc <code>errored</code> với lý do <code>runner_unavailable</code>. Runner trả <code>failed</code> thì <code>attempts=1</code>, không retry.</li>
+    <li><b>Lỗi không retry.</b> Với <code>ValueError</code> hoặc <code>RunStateError</code> trong lúc gửi: 0 lần retry, dòng outbox kết thúc, không để lại dòng "đang giữ".</li>
+    <li><b>Deadline.</b> Run đã quá 1 200 giây kể từ <code>requested_at</code> khi được nhận: không gửi sang runner, ghi <code>errored</code> với <code>dispatch_deadline_exceeded</code>.</li>
+    <li><b>Hủy.</b> Hủy run đang <code>queued</code> chưa được nhận: không bao giờ gửi, HTTP <code>/cancel</code> tới Playwright được gọi đúng <code>run_id</code>. Hủy khi đang chạy: run <code>cancelled</code> và kết quả muộn không ghi đè (như <code>runs.py:203</code>). Hủy hai lần không lỗi.</li>
+    <li><b>Phục hồi.</b> <code>docker kill</code> process worker giữa lúc một run đang chạy, bật lại: run về trạng thái cuối <b>đúng một lần</b> (một kết quả, một activity event <code>completed</code>), <code>attempts=2</code>, thời gian từ lúc kill tới lúc nhận lại không quá lease + 30 giây.</li>
+    <li><b>Không nhận trùng.</b> Hai vòng dispatch chạy cùng lúc trên cùng DB Postgres thật: mỗi event được nhận đúng một lần (test với Postgres fixture, <code>skipped = 0</code>).</li>
+    <li><b>Lane khác không đổi.</b> Event triage, báo cáo, generation, vision, checklist analysis vẫn được publish; một phiên vision v4 chạy qua tới trạng thái cuối trên stack local; log của process worker vẫn vào ClickHouse.</li>
+    <li><b>Migration.</b> <code>alembic upgrade head</code> rồi <code>downgrade e2a4c6d8f0b1</code> rồi <code>upgrade head</code> trên DB tạm đều xong; <code>alembic heads</code> trả đúng 1 dòng.</li>
+    <li><b>Chất lượng.</b> <code>uv run ruff check .</code> chỉ còn lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code>; pytest các file mới/sửa của plan và các file trong <code>hgraph impact</code> của <code>config.py</code>, <code>runs.py</code>, <code>repositories.py</code> đều chạy được với <code>skipped = 0</code> (trừ 3 test đã biết "run in offline harness image"); <code>hgraph check</code> exit 0 và mọi file mới có trong graph.</li>
+    <li><b>Tài liệu.</b> <code>docs/adr/053-...</code> tồn tại (ghi nghĩa mới của <code>published_at</code>, lease, phân loại lỗi); ADR-002-local-temporal được đánh dấu Superseded; <code>README.md</code> không còn hướng dẫn nào dùng Temporal.</li>
+  </ol>
+</section>
+
+<section id="B">
+  <h2><span class="tag">B</span>Database</h2>
+  <div class="table-scroll"><table>
+    <tr><th>Bảng</th><th>Thay đổi</th><th>Chi tiết</th></tr>
+    <tr><td><code>outbox_events</code> (Postgres chính)</td><td><span class="op mod">ALTER</span></td><td>ADD <code>created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP</code>; <code>attempts int NOT NULL DEFAULT 0</code>; <code>claimed_by varchar(100) NULL</code>; <code>lease_expires_at timestamptz NULL</code>; <code>next_attempt_at timestamptz NULL</code>; <code>last_error varchar(200) NULL</code> (chỉ tên lớp lỗi, theo ADR-051). Index một phần <code>ix_outbox_events_dispatchable ON (created_at) WHERE published_at IS NULL AND event_type = 'test.run.requested.v1'</code>.</td></tr>
+    <tr><td><code>test_runs</code></td><td>không đổi schema</td><td>Chỉ thêm đường ghi <code>errored</code> khi hết retry/quá deadline (câu K1).</td></tr>
+  </table></div>
+  <dl class="kv card" style="margin-top:12px">
+    <dt>Migration</dt><dd>File mới <code>migrations/versions/&lt;12 hex&gt;_outbox_claim_lease.py</code>, <code>down_revision = "e2a4c6d8f0b1"</code> (head hiện tại).</dd>
+    <dt>Rollback</dt><dd><code>alembic downgrade e2a4c6d8f0b1</code>: bỏ index rồi bỏ 6 cột. Mất số đếm attempt, chấp nhận được.</dd>
+    <dt>Backfill</dt><dd>Không cần: cột mới đều có default hoặc nullable. <code>created_at</code> của dòng cũ là lúc chạy ALTER, không ai dùng cho dòng đã publish.</dd>
+    <dt>Lock</dt><dd>PG 17: ADD COLUMN default hằng chỉ đổi metadata; CREATE INDEX khoá ghi bảng này dưới 1 giây nếu bảng nhỏ. <b>Số dòng chưa đo</b>; phase 1 đo trước khi chạy.</dd>
+    <dt>Ai khác đọc</dt><dd><code>PublishOutbox</code> và <code>publish_vision_once</code> qua <code>list_unpublished</code>/<code>mark_published</code>; <code>CreateRun</code>, <code>CancelRun</code>, triage, report qua <code>get_by_idempotency_key</code>; <code>checklist_repository.py:381</code>; <code>repositories.py:1427</code> đọc <code>published_at IS NULL</code> của event <code>run-report:*</code> để hiện trạng thái báo cáo "đang chờ". <b>Không đổi nghĩa <code>published_at</code> của event không phải run.</b></dd>
+    <dt>Nghĩa mới</dt><dd>Với <code>test.run.requested.v1</code>, <code>published_at</code> đổi từ "đã giao cho Temporal" thành "đã xử lý xong hoặc bị bỏ". Ghi trong ADR-053.</dd>
+  </dl>
+</section>
+
+<section id="D">
+  <h2><span class="tag">D</span>File bị ảnh hưởng</h2>
+  <p>Ladder: không tạo file nào mà chưa tìm chỗ tái dùng. Thân activity <code>dispatch_test_run</code>, <code>DispatchRun</code>, <code>RecordDeterministicResult</code>, <code>VerifiedArtifactPromotion</code>, <code>HttpPlaywrightTransport</code> (kể cả <code>cancel</code>), <code>FOR UPDATE SKIP LOCKED</code> (<code>repositories.py:527</code>) được <b>tái dùng nguyên xi</b>. Không dependency mới.</p>
+  <div class="table-scroll"><table>
+    <tr><th>File</th><th></th><th>Lý do / Ladder</th><th>Phase</th></tr>
+    <tr><td colspan="4" class="grp">Code sản phẩm (BE)</td></tr>
+    <tr><td><code>migrations/versions/…_outbox_claim_lease.py</code></td><td><span class="op new">tạo</span></td><td>Cột claim/lease. Chưa có chỗ nào để tái dùng (bảng chưa có cột nào như vậy).</td><td>1</td></tr>
+    <tr><td><code>infrastructure/persistence/models.py</code></td><td><span class="op mod">sửa</span></td><td><code>OutboxEventModel</code> +6 cột (<code>:672-682</code>).</td><td>1</td></tr>
+    <tr><td><code>infrastructure/persistence/repositories.py</code></td><td><span class="op mod">sửa</span></td><td>+4 hàm trên <code>SqlAlchemyOutboxEventRepository</code>: <code>claim_next_run_event</code>, <code>renew_lease</code>, <code>complete</code>, <code>release_for_retry</code>; thêm <code>fail_dispatch</code> cho run (K1).</td><td>1</td></tr>
+    <tr><td><code>domain/ports.py</code></td><td><span class="op mod">sửa</span></td><td>Mở rộng <code>OutboxEventRepository</code>; thay <code>WorkflowStarter</code> (<code>:358-363</code>) bằng port chỉ có <code>cancel_run</code>.</td><td>1</td></tr>
+    <tr><td><code>infrastructure/workflows/run_dispatch.py</code></td><td><span class="op new">tạo</span></td><td>Vòng claim, gia hạn lease, phân loại lỗi, backoff, deadline; thân activity chuyển từ <code>temporal.py:42-123</code>. Không thể nhét vào <code>PublishOutbox</code>: nó chạy tuần tự và <code>await</code> từng event kể cả phiên vision vài phút (<code>runs.py:453-488</code>), một phiên dài sẽ chặn mọi run. Phải là task asyncio riêng.</td><td>2</td></tr>
+    <tr><td><code>config.py</code></td><td><span class="op mod">sửa</span></td><td>Thêm khoá mới (lease, gia hạn, trần, deadline, retry), đổi <code>checklist_deadline_seconds</code> sang khoá mới (<code>:190-193</code>); phase 4 xoá khoá Temporal cũ (<code>:176-188</code>).</td><td>2, 4</td></tr>
+    <tr><td><code>application/runs.py</code></td><td><span class="op mod">sửa</span></td><td><code>PublishOutbox</code> bỏ <code>start_run</code>, chỉ còn cancel và các event khác (<code>:425-489</code>); thêm use-case ghi <code>errored</code> khi dispatch thất bại.</td><td>3</td></tr>
+    <tr><td><code>infrastructure/workflows/temporal_worker.py</code></td><td><span class="op mod">sửa</span></td><td>Bỏ <code>Client.connect</code>/<code>Worker</code>; chạy lane dispatch cạnh publisher và hai job retention.</td><td>3</td></tr>
+    <tr><td><code>infrastructure/workflows/temporal.py</code>, <code>definitions.py</code></td><td><span class="op del">xoá</span></td><td>Thân đã chuyển sang <code>run_dispatch.py</code>.</td><td>3</td></tr>
+    <tr><td colspan="4" class="grp">Hạ tầng</td></tr>
+    <tr><td><code>docker-compose.yml</code></td><td><span class="op mod">sửa</span></td><td>Bỏ <code>temporal</code>, <code>temporal-ui</code>, <code>temporal-postgres</code>, volume <code>temporal-postgres-data</code>, env <code>TEMPORAL_*</code> ở <code>control-plane</code> (<code>:36-39</code>, <code>:56-57</code>, API không dùng) và <code>temporal-worker</code>.</td><td>4</td></tr>
+    <tr><td><code>.env.example</code>, <code>pyproject.toml</code>, <code>uv.lock</code></td><td><span class="op mod">sửa</span></td><td>Bỏ khối Temporal (<code>:121-138</code>) và <code>temporalio</code> (<code>pyproject.toml:21</code>); <code>uv lock</code> cần mạng.</td><td>4</td></tr>
+    <tr><td><code>docker-compose.codex.yml</code>, <code>.agent-loop.yml</code>, <code>.spool-volume.yml</code></td><td><span class="op mod">sửa</span></td><td>Chỉ khi đổi tên service (câu K4).</td><td>5</td></tr>
+    <tr><td colspan="4" class="grp">Test</td></tr>
+    <tr><td><code>tests/test_outbox_claim.py</code>, <code>tests/test_run_dispatch.py</code></td><td><span class="op new">tạo</span></td><td>Claim/lease trên Postgres thật; retry, deadline, cancel, lease hết hạn, đồng thời với đồng hồ giả.</td><td>1, 2</td></tr>
+    <tr><td><code>tests/test_temporal_cancellation.py</code>, <code>test_temporal_worker_concurrency.py</code></td><td><span class="op mod">viết lại</span></td><td>Giữ ý nghĩa, đổi đối tượng kiểm; đổi tên file cho khỏi nói sai.</td><td>3</td></tr>
+    <tr><td><code>tests/test_workflow_definitions.py</code></td><td><span class="op del">xoá</span></td><td>Chính sách retry chuyển sang <code>test_run_dispatch.py</code>.</td><td>3</td></tr>
+    <tr><td><code>tests/test_outbox_publishing.py</code>, <code>test_checklist_analyzer.py</code>, <code>test_telemetry.py</code></td><td><span class="op mod">sửa</span></td><td>Chữ ký <code>PublishOutbox</code> và <code>publish_forever</code> (bỏ <code>client</code>); đổi import.</td><td>3</td></tr>
+    <tr><td><code>tests/test_checklist_execution.py</code></td><td><span class="op mod">sửa</span></td><td>Đổi tên khoá <code>temporal_max_concurrent_runs</code> (<code>:235,239</code>) cùng lúc <code>config.py</code> đổi ở phase 2.</td><td>2</td></tr>
+    <tr><td><code>tests/test_observability_compose.py</code></td><td><span class="op mod">sửa</span></td><td>Bỏ kiểm <code>LOG_LEVEL</code> của service <code>temporal</code> (<code>:144</code>).</td><td>4</td></tr>
+    <tr><td colspan="4" class="grp">Tài liệu và graph</td></tr>
+    <tr><td><code>docs/adr/053-postgres-run-dispatch.md</code></td><td><span class="op new">tạo</span></td><td>Thay ADR-002-local-temporal. Không có ADR nào tái dùng được: đây là quyết định mới.</td><td>6</td></tr>
+    <tr><td><code>docs/adr/002-local-temporal-workflow-backend.md</code></td><td><span class="op mod">sửa</span></td><td>Đánh dấu Superseded, không xoá. <b>Không sửa</b> <code>002-generated-test-authority.md</code> (test <code>test_qa_p13_review_guards.py:422</code> bám từng chữ).</td><td>6</td></tr>
+    <tr><td><code>README.md</code>, <code>docs/operations.md</code>, <code>architecture*.md</code>, <code>system-flow.*</code>, <code>vision-agent-operations.md</code>, <code>claude-/codex-local-bridge.md</code>, ADR 005, 038, 040, 041, 044, 047, 049, 051, graph liên quan</td><td><span class="op mod">sửa</span></td><td>Bỏ hướng dẫn dùng Temporal; ADR lịch sử chỉ thêm ghi chú, không viết lại. Chi tiết dòng trong khảo sát mục 2g.</td><td>6</td></tr>
+    <tr><td><code>AGENTS.md</code>, <code>docs/code-standards.md</code></td><td><span class="op mod">sửa</span></td><td><b>Chỉ khi bạn duyệt (K5).</b></td><td>6</td></tr>
+  </table></div>
+</section>
+
+<section id="E">
+  <h2><span class="tag">E</span>Luồng dữ liệu</h2>
+  <h3>Hôm nay</h3>
+  <p style="color:var(--muted)">API tạo run + outbox (một transaction) → <code>publish_forever</code> mỗi 1 s → <code>start_workflow</code> id <code>auto-at-run-{run_id}</code> → server Temporal → worker activity (2 luồng) → Playwright worker → ghi kết quả. Retry, timeout và phục hồi nằm ở server Temporal.</p>
+  <h3>Sau thay đổi (phương án A)</h3>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><div class="b"><b>POST /api/v1/runs</b><span>Không đổi: <code>TestRun(queued)</code> + <code>OutboxEvent test.run.requested.v1</code> trong một transaction (<code>runs.py:85-172</code>). Entry point đồng bộ, transaction commit ở đây.</span></div></div>
+    <div class="step"><div class="n">2</div><div class="b"><b>Lane dispatch (task asyncio riêng, N = trần đồng thời)</b><span>Mỗi task lặp: <code>claim</code> = một câu <code>UPDATE … WHERE id = (SELECT … WHERE published_at IS NULL AND (lease_expires_at IS NULL OR lease_expires_at &lt; now()) AND (next_attempt_at IS NULL OR next_attempt_at &lt;= now()) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING …</code>. Đặt <code>claimed_by</code>, <code>lease_expires_at = now()+60 s</code>, <code>attempts+1</code>. Khoá hàng chỉ giữ trong câu lệnh này, rồi nhả; quyền sở hữu nằm ở lease.</span></div></div>
+    <div class="side">Một task gia hạn lease mỗi 20 giây trong khi gửi. Worker chết thì lease hết hạn, và chính câu <code>claim</code> nhặt lại dòng đó: không cần tiến trình reaper riêng.</div>
+    <div class="step"><div class="n">3</div><div class="b"><b>Gửi</b><span><code>DispatchRun</code> (từ chối run đã kết thúc, <code>runs.py:412</code>) → <code>HttpPlaywrightTransport.execute</code> trong <code>asyncio.to_thread</code> → artifact promotion → <code>RecordDeterministicResult</code> (idempotent khi kết quả y hệt, <code>:201-202</code>) → activity event → tạo outbox triage/report. Một transaction cho phần ghi, như <code>temporal.py:56-122</code>.</span></div></div>
+    <div class="step"><div class="n">4</div><div class="b"><b>Kết thúc một lần thử</b><span><b>Xong</b> → <code>complete</code>: đặt <code>published_at</code>. <b>Lỗi hạ tầng</b> (<code>RunnerUnavailableError</code>, <code>ConcurrentRunUpdateError</code>, lỗi DB/mạng) → <code>release_for_retry</code> với <code>next_attempt_at = now + min(1·2^(n-1), 30) s</code>, <code>last_error</code> = tên lớp. <b>Lỗi không retry</b> (<code>ValueError</code>, <code>LookupError</code> cùng họ) hoặc <b>hết 3 lần</b> hoặc <b>quá deadline</b> (<code>requested_at</code> + 1 200 s, tính cả thời gian chờ slot) → <code>fail_dispatch</code> ghi run <code>errored</code> + lý do an toàn, rồi <code>complete</code>.</span></div></div>
+    <div class="step"><div class="n">5</div><div class="b"><b>Hủy</b><span>Không đổi ở <code>CancelRun</code> (<code>runs.py:359-371</code>). <code>PublishOutbox</code> vẫn xử event <code>test.run.cancelled.v1</code>, nay chỉ còn gọi HTTP <code>/cancel</code> (bỏ nửa Temporal). Run đã <code>cancelled</code> thì bước 3 từ chối gửi và bước 4 <code>complete</code> luôn.</span></div></div>
+  </div>
+  <dl class="kv card">
+    <dt>Biến đổi shape</dt><dd>Payload event giữ nguyên; thêm 6 cột điều khiển bên cạnh, không vào payload.</dd>
+    <dt>Side effect</dt><dd>Activity event mỗi lần thử (có <code>metadata.attempt</code>, <code>source="workflow"</code>); log <code>run.retry</code> từ lần 2.</dd>
+    <dt>Đồng bộ / bất đồng bộ</dt><dd>Lane dispatch bất đồng bộ, độc lập với <code>PublishOutbox</code>; I/O chặn chạy trong thread pool cỡ N.</dd>
+    <dt>Giữ nguyên</dt><dd>Cổng 2 slot ở Playwright worker (<code>run-gate.ts</code>) vẫn là lớp đồng thời thứ hai; hai con số phải căn khớp như README đã ghi.</dd>
+  </dl>
+  <h3>Hai phương án đã loại, để bạn kiểm</h3>
+  <div class="table-scroll"><table>
+    <tr><th></th><th>A (đề xuất)</th><th>B: thêm <code>running</code> thật trên <code>test_runs</code></th><th>C: Redis làm hàng đợi</th></tr>
+    <tr><td>Dependency mới</td><td>không (gỡ 1)</td><td>không</td><td>có (<code>redis</code> hoặc <code>arq</code>)</td></tr>
+    <tr><td>Nguồn sự thật</td><td>Postgres</td><td>Postgres</td><td>Postgres + Redis, phải đối soát</td></tr>
+    <tr><td>Thấy "đang chạy"</td><td>qua <code>claimed_by</code> của outbox</td><td>qua <code>status=running</code></td><td>khó</td></tr>
+    <tr><td>Đụng domain/API/dashboard</td><td>không</td><td>có; đổi <code>cancel_queued</code> (<code>checklist_execution.py:195-210</code>), <code>checklist_resolve.py:330</code>, <code>repositories.py:1427-1435</code></td><td>không</td></tr>
+    <tr><td>Rủi ro</td><td>trung bình</td><td>cao hơn: đụng nhiều bề mặt đã có test</td><td>cao, trái ràng buộc</td></tr>
+  </table></div>
+  <p style="margin-top:8px">A không chặn B: cột lease nằm ở outbox, thêm <code>running</code> sau này không đổi cơ chế claim. Một lựa chọn phụ (<code>LISTEN/NOTIFY</code> để thay polling 1 giây) tôi bỏ ở lượt này.</p>
+  <h3>Mất so với Temporal</h3>
+  <p>Giao diện lịch sử cổng 8080; hẹn giờ bền tổng quát; replay và versioning workflow. Không tính năng nào trong số này đang được code dùng. Bù lại: <code>attempts</code>, <code>claimed_by</code>, <code>lease_expires_at</code>, <code>next_attempt_at</code>, <code>last_error</code> xem được bằng một câu SELECT, và phục hồi worker chết nhanh hơn (60 giây thay vì 600 giây).</p>
+</section>
+
+<section id="F">
+  <h2><span class="tag">F</span>Luồng nghiệp vụ</h2>
+  <dl class="kv card">
+    <dt>Actor</dt><dd>Người dùng tạo run; worker dispatch; Playwright worker.</dd>
+    <dt>Tiền điều kiện</dt><dd>Run <code>queued</code> và một dòng outbox <code>test.run.requested.v1</code> chưa <code>published_at</code>.</dd>
+    <dt>Rẽ nhánh</dt><dd>(a) runner trả <code>passed/failed/skipped/errored</code> → ghi đúng như runner báo, không retry. (b) runner không với tới được → retry tối đa 3 lần. (c) lỗi logic <code>ValueError</code>-họ → dừng ngay, <code>errored</code>. (d) run đã <code>cancelled</code> → bỏ. (e) quá deadline → <code>errored</code>. (f) worker chết → lease hết hạn → nhận lại.</dd>
+    <dt>Đường lỗi</dt><dd>Mọi đường lỗi kết thúc ở một trạng thái cuối trong DB, không còn đường "kẹt <code>queued</code>". Lý do chỉ là mã an toàn (<code>runner_unavailable</code>, <code>dispatch_deadline_exceeded</code>, <code>dispatch_rejected</code>), không chứa stack hay URL.</dd>
+    <dt>Hậu điều kiện</dt><dd>Run có đúng một kết quả; dòng outbox có <code>published_at</code>; <code>attempts</code> cho biết số lần thử.</dd>
+    <dt>Biên</dt><dd>Worker bị treo nhưng chưa chết: lease có thể hết hạn trong lúc nó vẫn gửi. Chặn bằng: gia hạn lease phải thành công trước khi ghi kết quả, và ghi kết quả vẫn idempotent. <b>Nguy cơ còn lại</b> (đã có từ hôm nay): lần chạy cũ ở Playwright không bị dừng khi retry nên có thể chạy trùng song song; ghi thành nợ, không sửa ở plan này.</dd>
+  </dl>
+</section>
+
+<section id="I">
+  <h2><span class="tag">I</span>Chia phase đề xuất</h2>
+  <div class="table-scroll"><table>
+    <tr><th>#</th><th>Phase</th><th>Owner</th><th>Phụ thuộc</th><th>QA</th><th>Xong khi</th></tr>
+    <tr><td>1</td><td>Schema và repository claim/lease</td><td>be-developer</td><td>—</td><td>bắt buộc (đụng DB)</td><td>Migration lên/xuống/lên trên DB tạm; test claim trên Postgres thật, hai người claim không trùng; <code>alembic heads</code> = 1.</td></tr>
+    <tr><td>2</td><td>Lõi dispatch (chưa nối vào process)</td><td>be-developer</td><td>1</td><td>bỏ</td><td><code>test_run_dispatch.py</code> xanh: retry, không retry, deadline, hủy, lease hết hạn, đồng thời, đồng hồ giả.</td></tr>
+    <tr><td>3</td><td>Nối vào worker, cắt Temporal khỏi code Python</td><td>be-developer</td><td>2</td><td>bỏ</td><td>Không file Python nào import <code>temporalio</code>; toàn bộ pytest của các file bị ảnh hưởng xanh.</td></tr>
+    <tr><td>4</td><td>Gỡ Temporal khỏi stack, thử sống</td><td>be-developer</td><td>3</td><td>bắt buộc</td><td>Phiên chính dựng lại stack không còn 3 container Temporal; AC 2 đến 10 chạy trên stack local, gồm <code>docker kill</code> worker giữa run.</td></tr>
+    <tr><td>5</td><td>Đổi tên service và khoá env <i>(tuỳ chọn, K4)</i></td><td>be-developer</td><td>4</td><td>bỏ</td><td>Compose 4 file <code>config -q</code> exit 0; test và script dùng tên mới.</td></tr>
+    <tr><td>6</td><td>ADR-053, tài liệu, graph</td><td>be-developer-junior</td><td>5</td><td>bỏ</td><td><code>hgraph check</code> exit 0; <code>grep temporal</code> chỉ còn danh sách cho phép.</td></tr>
+    <tr><td>7</td><td>Hồi quy cuối</td><td>qa</td><td>6</td><td>bắt buộc (cuối)</td><td>Toàn bộ 13 tiêu chí ở A.</td></tr>
+  </table></div>
+  <p style="margin-top:8px">Mỗi file thuộc một phase, trừ ngoại lệ có chủ ý: <code>config.py</code> (phase 2 thêm khoá mới và phase 4 xoá khoá cũ, sửa các đoạn khác nhau; lý do: giữ code chạy được giữa hai phase). Thứ tự giữ nhánh chạy được sau mỗi phase: phase 3 là lúc cắt (K2), nên phase 3 và 4 nên cook liền nhau. Rebuild container, dừng thử worker và dọn volume do phiên chính làm, không giao agent nền.</p>
+</section>
+
+<section id="J">
+  <h2><span class="tag">J</span>Convention và graph</h2>
+  <ul>
+    <li><b>Convention:</b> <code>AGENTS.md</code> (qua <code>docs/code-standards.md</code>, chỉ là chỉ mục): layer một chiều <code>main / config / api / application / domain / infrastructure</code>; <code>config.py</code> là nơi duy nhất đọc env; đổi hành vi phải kèm test; mục "Boundaries requiring user direction" (<code>:76</code>) nhắc Temporal, xem K5. Không chỗ nào phải lệch convention.</li>
+    <li><b>Layer:</b> <code>application/</code> hiện không import <code>temporalio</code> và vẫn vậy; lõi dispatch nằm ở <code>infrastructure/workflows/</code>, nó chỉ phụ thuộc port. Thư mục giữ tên <code>workflows/</code> (đổi thêm khoảng 10 file import và 2 graph, không đáng).</li>
+    <li><b>Graph phải đọc:</b> <code>vision-exploration</code>, <code>checklist-upload</code>, <code>playwright-vision-worker</code>, <code>observability-logs</code>, <code>codex-bridge</code>. <b>Phải sửa:</b> <code>hgraph rm checklist-upload temporal.py</code>; <code>hgraph rm vision-exploration temporal_worker.py</code> nếu đổi tên; <code>hgraph add</code> file mới; <code>hgraph sync --apply</code>. File mới của dispatch chưa có graph: đề xuất lập graph <code>run-dispatch</code> (<code>hgraph new</code>) vì sau thay đổi đây là một cụm riêng. Chạy <code>hgraph check</code> không có <code>--changed</code> (cây có thể còn bẩn).</li>
+  </ul>
+</section>
+
+<section id="K2">
+  <h2><span class="tag">K</span>Rủi ro còn treo</h2>
+  <ul>
+    <li><b>Race gia hạn/hết hạn lease</b> là chỗ dễ sai nhất. Giảm bằng test đồng hồ giả và phép thử <code>docker kill</code> ở phase 4.</li>
+    <li><b>Số dòng <code>outbox_events</code> chưa đo.</b> Bảng không bao giờ bị xoá (ADR-047:517). Phase 1 đo trước khi chọn kiểu index. Event <code>proposal.review-branch.requested.v1</code> không có consumer nên luôn nằm trong top 100 chưa publish: index một phần ở trên lọc theo loại event nên không bị nó làm nhiễu lane dispatch.</li>
+    <li><b>Chưa kiểm bằng chạy thật:</b> chính sách dùng lại workflow id mặc định của Temporal (chỉ để biết lớp chống trùng thứ hai hôm nay yếu cỡ nào; không ảnh hưởng thiết kế mới vì lớp 1 và 3 là của repo).</li>
+    <li><b>Hành vi người dùng đổi:</b> <code>.env</code> thật có khoá <code>TEMPORAL_*</code>; sau khi đổi tên chúng bị bỏ qua và dùng mặc định. Tôi không đọc <code>.env</code> thật.</li>
+  </ul>
+</section>
+
+<section id="L">
+  <h2><span class="tag">L</span>Lược bỏ (YAGNI)</h2>
+  <p><b>Đã bỏ khỏi thiết kế</b> (bạn không yêu cầu, dễ bị làm thêm):</p>
+  <ul>
+    <li>Bỏ trạng thái <code>running</code> thật — thêm khi cần hiện "đang chạy" trên dashboard (phương án B).</li>
+    <li>Bỏ <code>LISTEN/NOTIFY</code> — thêm khi 1 giây trễ polling thành vấn đề.</li>
+    <li>Bỏ màn hình dashboard cho hàng đợi dispatch — thêm khi chỉ SELECT và activity event không đủ.</li>
+    <li>Bỏ chặn <code>/execute</code> trùng ở Playwright worker — thêm khi chạy trùng sau khi worker chết gây hại thật; hôm nay đã có sẵn.</li>
+    <li>Bỏ gỡ Redis, bỏ đổi tên thư mục <code>workflows/</code>, bỏ di trú lịch sử Temporal.</li>
+  </ul>
+  <p><b>Đề nghị cắt</b> (bạn có yêu cầu nhưng khảo sát thấy thừa): <b>không có.</b> Cụ thể, <code>temporal_enabled</code> và <code>runner_dispatch_enabled</code> là cờ chết không ai đọc (<code>config.py:176</code>, <code>:167</code>); tôi xoá <code>temporal_enabled</code> cùng khối Temporal (nằm trong yêu cầu), còn <code>runner_dispatch_enabled</code> để nguyên vì không thuộc Temporal.</p>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76907 | past-the-edge: tr.border-b.transition-colors.has-aria-expanded:bg-muted/50 left=41 right=919
+WIDTH top document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=76907 | past-the-edge: tr.border-b.transition-colors.has-aria-expanded:bg-muted/50 left=41 right=919
+WIDTH lock document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1205 pageHeight=76907 | past-the-edge: tr.border-b.transition-colors.has-aria-expanded:bg-muted/50 left=41 right=919
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=1205 pageHeight=76907 | past-the-edge: tr.border-b.transition-colors.has-aria-expanded:bg-muted/50 left=41 right=919

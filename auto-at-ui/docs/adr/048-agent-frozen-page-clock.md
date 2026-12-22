@@ -67,8 +67,18 @@ the error codes are untouched):
    but only after it has stopped every frame (6 of 6 local pages with a child frame document threw; an empty script-created iframe did not; on every one all frames
    were frozen afterwards). The
    worker accepts that error only when it then reads `Date.now()` of every frame twice, 250 ms apart, and all values
-   are equal (`pageClockStopped`). Any other error (for example a late navigation destroying the execution context
-   the time was read from) is retried up to four attempts, 100 ms apart, within `session.deadline`, and then thrown.
+   are equal (`pageClockCheck`). A check that is not "stopped", or any other error (for example a late navigation
+   destroying the execution context the time was read from), is retried 100 ms apart for up to five seconds
+   (`CLOCK_STOP_MS`) within `session.deadline`, and then thrown. The limit was four attempts until 2026-12-12.
+   Measured that day on mongchiton: a stopped clock (`pauseAt` done, main frame) still runs the timers it owed, in
+   16 ms steps at about real-time speed. When the worker is short of CPU the page clock falls behind real time
+   during the operation, so that backlog lasts seconds. With a live screen viewer on the one-CPU worker every
+   session needed 3 to 10 checks and 4 of 9 ended `initial_capture_failed` under the four-attempt limit (2 of 7
+   still failed with the five-second limit while the host was busy); without a viewer a session needed up to
+   three. With two CPUs and a viewer, 5 of 6 sessions needed at most three checks and all six passed. Hence the
+   worker container's `cpus: 2.0`. What each failed check saw is logged as `stop_checks` (counts, main or child
+   frame, milliseconds moved) on `vision.clock.freeze_failed`, and on `vision.clock.stop_retried` when a stop
+   needed more than two checks.
    A fake stop time far enough ahead for every frame was rejected: it would fire timers of the frames that are behind.
 
 Contract: `required_capabilities` of `VisualWorkerOpen` accepts the new literal (`max_length` 12); the TypeScript

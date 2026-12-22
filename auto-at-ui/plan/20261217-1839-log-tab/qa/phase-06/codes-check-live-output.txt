@@ -1,0 +1,47 @@
+ 20 x state_changed_during_observation => The page changed while its controls were being read. No action was taken from that observation. Reload to try again.
+ 18 x initial_capture_failed => Vision could not capture the opened page. Exploration stopped before requesting model actions. Use Reload to start a new session.
+ 17 x unsafe_replay => Exploration ended with incomplete coverage because going back to an earlier page would have meant repeating an action that is not safe to repeat. Earlier evidence is saved.
+ 13 x bridge_model_unavailable => The selected Codex model is unavailable for the existing account.
+ 13 x visual_exploration_unavailable => Exploration stopped by an unexpected error, or because the session was interrupted while it was running. No more specific cause was recorded. Earlier evidence is saved; reload to start a new session.
+ 11 x bridge_stale_result => The page or session changed while Codex was working. The result was discarded.
+  9 x bridge_offline => The Codex bridge is disconnected. Start the bridge, then reload to create a new session.
+  9 x exploration_coverage_incomplete => Partial exploration: some controls were skipped, rejected or remain unchecked. Review the retained evidence and page inventory.
+  9 x state_mismatch => The page changed after its saved screenshot. Exploration stopped before using stale targets. Reload to capture the current page.
+  9 x state_restore_failed => Vision could not restore the recorded page state, so exploration stopped. Check the rejected operations below for the underlying cause.
+  4 x bridge_io_error => The Codex bridge could not exchange a request safely. Exploration stopped.
+  4 x bridge_malformed_output => Codex returned an invalid proposal. No action was taken from that response.
+  4 x operation_unavailable => Exploration stopped because a browser operation could not be completed or read back. A sent action is never repeated. Earlier evidence is saved; reload to start a new session.
+  4 x session_timeout => The exploration time limit was reached. The last saved screen is shown. Use Reload to start a new session.
+  4 x worker_state_unavailable => The browser session was interrupted and cannot be resumed. The last saved screen is shown. Use Reload to start a new session; previous evidence is preserved.
+  3 x capture_or_action_failed => Exploration stopped because a browser action or page capture did not finish and no more specific cause was recorded. Earlier evidence is saved; reload to start a new session.
+  3 x model_output_invalid => The Vision model returned an invalid response or coordinates. No action was taken from that response.
+  3 x provider_timeout => The Vision provider did not respond within the allowed time. Exploration stopped.
+  3 x visual exploration is unavailable => Exploration stopped by an unexpected error. No more specific cause was recorded. This session was recorded by an older version.
+  2 x dom_observation_unavailable => The browser could not read the page controls. Saved screenshots remain available; reload to start a new session.
+  2 x provider_unavailable => The Vision provider or selected model is unavailable.
+  2 x settle_timeout => Exploration stopped because the page kept changing or loading and never became stable before the deadline. Earlier evidence is saved; reload to try again.
+  2 x vision model returned an invalid candidate batch => Exploration stopped because the Vision model request failed, or its response contained candidate actions that could not be used. No action was taken from that step.
+  1 x agent_done => The agent finished its exploration goal. Retained steps remain available; this is not a test verdict.
+  1 x agent_stopped => The agent stopped because it found no safe action to continue. Retained steps remain available.
+  1 x bridge_policy_revoked => The Codex request stopped because its transfer permission changed or expired.
+  1 x bridge_provider_unavailable => Codex could not complete the request. Check account access, quota and service availability.
+  1 x dom_snapshot_limit => The session reached its page observation limit. Saved controls and screenshots remain available.
+  1 x download_unsupported => Exploration stopped because the page started a file download. Downloads are cancelled and never saved, so the session could not continue. Reload to start a new session.
+  1 x exploration_call_limit => Partial exploration: the model-call budget was reached. Some controls or page regions remain unchecked; retained actions are not a full-site test result.
+  1 x image_delivery_auth_required => Exploration stopped because Google Drive authorization must be renewed. An administrator must reconnect image delivery, then start a new exploration. Button coverage is incomplete.
+  1 x model_unavailable => The Vision model is unavailable. Retained evidence remains available.
+  1 x observed => observed
+  1 x origin_blocked => The action would leave the project's allowed origins, so it was skipped.
+  1 x policy_disabled => Exploration stopped because its policy or consent was disabled or changed.
+  1 x provider_billing_required => The Vision provider requires billing for this request. Exploration stopped; no provider fallback was attempted.
+  1 x state_changed_during_prepare => Exploration stopped because the page changed while an action was being prepared, so the action was not run. Reload to try again.
+  1 x step_timeout => This step exceeded its time limit. Earlier evidence is saved; an interrupted click is not repeated automatically.
+  1 x vision model is unavailable => Exploration stopped because the Vision model returned no usable action. This session was recorded by an older version.
+  1 x vision model returned an invalid action => Exploration stopped because the Vision model returned an invalid action. No action was taken from that response.
+  1 x worker_result_mismatch => Exploration stopped because the browser worker's result for an action did not match what had been requested or recorded, so it was discarded. Reload to start a new session.
+SUMMARY distinct=41 sessions=186 empty=0 generic=0
+unknown code: "future mock code xyz"
+(node:12792) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/apps/dashboard/app/components/vision-provider-model.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\dashboard\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,17 @@
+2 apps/control-plane/api/v1/routes/vision_logs.py
+2 apps/control-plane/application/session_logs.py
+3 apps/control-plane/domain/log_lines.py
+3 apps/control-plane/infrastructure/observability/clickhouse.py
+1 apps/dashboard/app/components/log-model.test.ts
+1 apps/dashboard/app/components/log-model.ts
+1 apps/dashboard/app/components/log-panel.tsx
+1 docs/adr/052-clickhouse-log-store.md
+0 docs/graphs/observability-logs.md
+0 observability/clickhouse/config.xml
+0 observability/clickhouse/Dockerfile
+1 observability/clickhouse/init.sql
+0 observability/clickhouse/users.xml
+3 tests/test_clickhouse_log_reader.py
+2 tests/test_session_logs.py
+3 tests/test_vision_logs_routes.py
+1 workers/playwright/src/vision-stop-reasons.spec.ts

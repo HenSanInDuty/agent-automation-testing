@@ -1,5 +1,6 @@
 # Đây là file để chạy fastapi, đồng thời chỉ khai báo route name lớn cho toàn bộ các api
 import logging
+import time
 from uuid import UUID, uuid4
 
 from api.v1.router import router as v1_router
@@ -52,6 +53,23 @@ def prometheus_metrics() -> str:
     return metrics.prometheus()
 
 
+def _route_template(request: Request) -> str:
+    """Full path pattern of the matched route, e.g. `/api/v1/runs/{run_id}`.
+
+    `scope["route"].path` lacks the `include_router` prefix, so the pattern is rebuilt from the
+    real path. Parameters sit at the tail, so values are matched from the right: a prefix segment
+    that equals a parameter value is never mistaken for it.
+    """
+    if request.scope.get("route") is None:
+        return "unmatched"
+    pending = [(str(value), name) for name, value in request.path_params.items()]
+    segments = request.url.path.split("/")
+    for index in range(len(segments) - 1, -1, -1):
+        if pending and segments[index] == pending[-1][0]:
+            segments[index] = "{" + pending.pop()[1] + "}"
+    return "/".join(segments)
+
+
 @app.middleware("http")
 async def correlation_trace(request: Request, call_next):
     """Propagate correlation data into logs/traces and all HTTP responses."""
@@ -61,17 +79,34 @@ async def correlation_trace(request: Request, call_next):
         correlation_id = uuid4()
     context = trace_context(correlation_id, request.headers.get("traceparent"))
     metrics.increment("api_request")
+    started = time.perf_counter()
     try:
         response = await call_next(request)
+        # For a streaming response this is the time until the headers are returned.
+        if request.url.path != "/healthz" or response.status_code >= 400:
+            log_event(
+                logger,
+                logging.INFO,
+                "api.request.completed",
+                "HTTP request completed.",
+                method=request.method,
+                route=_route_template(request),
+                path=request.url.path,
+                status_code=response.status_code,
+                duration_ms=int((time.perf_counter() - started) * 1000),
+            )
+    except Exception as error:
         log_event(
             logger,
-            logging.INFO,
-            "api.request.completed",
-            "HTTP request completed.",
-            status_code=response.status_code,
+            logging.ERROR,
+            "api.request.failed",
+            "HTTP request failed.",
+            method=request.method,
+            route=_route_template(request),
+            path=request.url.path,
+            duration_ms=int((time.perf_counter() - started) * 1000),
+            error_type=type(error).__name__,
         )
-    except Exception:
-        log_event(logger, logging.ERROR, "api.request.failed", "HTTP request failed.")
         response = JSONResponse(status_code=500, content={"detail": "Internal server error."})
     finally:
         reset_trace_context()

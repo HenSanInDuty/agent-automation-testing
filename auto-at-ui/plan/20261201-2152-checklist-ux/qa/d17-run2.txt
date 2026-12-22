@@ -1,0 +1,17 @@
+
+Running 8 tests using 1 worker
+
+[1A[2K[1/8] src\checklist-dashboard.spec.ts:1244:5 › 1280x720 › D17 c: a refused task names the word and tells how to fix it, Save stays off until it looks only
+[1A[2K[2m[WebServer] [22m [33m[1m⚠[22m[39m Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/8] src\checklist-dashboard.spec.ts:1265:5 › 1280x720 › D17 d: a task that names a button without quotes but starts with a looking verb is accepted in the sheet
+[1A[2K[3/8] src\checklist-dashboard.spec.ts:1283:5 › 1280x720 › D17 d2: a credential assignment is refused even inside quotes
+[1A[2K[4/8] src\checklist-dashboard.spec.ts:1292:5 › 1280x720 › D17 e: the new filter, the bar and the refusal do not make the page scroll sideways
+[1A[2K[5/8] src\checklist-dashboard.spec.ts:1244:5 › 390x844 › D17 c: a refused task names the word and tells how to fix it, Save stays off until it looks only
+[1A[2K[6/8] src\checklist-dashboard.spec.ts:1265:5 › 390x844 › D17 d: a task that names a button without quotes but starts with a looking verb is accepted in the sheet
+[1A[2K[7/8] src\checklist-dashboard.spec.ts:1283:5 › 390x844 › D17 d2: a credential assignment is refused even inside quotes
+[1A[2K[8/8] src\checklist-dashboard.spec.ts:1292:5 › 390x844 › D17 e: the new filter, the bar and the refusal do not make the page scroll sideways
+[1A[2K  Slow test file: src\checklist-dashboard.spec.ts (27.5s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  8 passed (36.2s)

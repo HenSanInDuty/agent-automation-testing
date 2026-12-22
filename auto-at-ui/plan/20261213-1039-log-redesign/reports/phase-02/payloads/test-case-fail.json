@@ -1,0 +1,7 @@
+{
+  "id": "qa-p2-evidence-fail",
+  "name": "QA phase 2 - evidence default, failing run",
+  "target_type": "web_ui",
+  "revision": "qa2fail0123456789",
+  "specification": {}
+}

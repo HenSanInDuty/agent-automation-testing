@@ -1,0 +1,24 @@
+
+Running 19 tests using 1 worker
+
+  ✓  1 contract.spec.ts:20:1 › accepts the shared web UI request fixture (13ms)
+  ✓  2 contract.spec.ts:27:1 › accepts the shared passed result fixture (8ms)
+  ✓  3 contract.spec.ts:34:1 › rejects a request with an unsupported contract version (8ms)
+  ✓  4 contract.spec.ts:40:1 › normalizes the supported Web UI configuration (6ms)
+  ✓  5 contract.spec.ts:50:1 › rejects an unsafe or malformed Web UI step (12ms)
+  ✓  6 contract.spec.ts:57:1 › accepts the shared v1 generated Playwright source request fixture (13ms)
+  ✓  7 contract.spec.ts:64:1 › accepts the all-websites wildcard for generated source (4ms)
+  ✓  8 contract.spec.ts:72:1 › accepts the traceparent POST /runs stamps on a generated-source run (phase 15c F1) (942ms)
+  ✓  9 contract.spec.ts:85:1 › still rejects a malformed traceparent or any other unknown key (8ms)
+  ✓  10 contract.spec.ts:93:1 › rejects an invalid generated-source mode (3ms)
+  ✓  11 contract.spec.ts:98:1 › rejects generated source with a mismatched hash or prohibited import (2ms)
+  ✓  12 contract.spec.ts:106:1 › uses the TypeScript AST to reject direct network APIs (3ms)
+  ✓  13 contract.spec.ts:115:1 › accepts the generated-source shapes a checklist renderer emits (953ms)
+  ✓  14 contract.spec.ts:143:1 › returns a normal v1 policy-blocked result before browser startup (9ms)
+  ✓  15 contract.spec.ts:153:1 › preflights generated source without launching a browser or producing a verdict (1.0s)
+  ✓  16 contract.spec.ts:159:1 › preflight rejects TypeScript that the pinned runner cannot load (5ms)
+  ✓  17 contract.spec.ts:169:1 › runs generated source with the browser bundled in the worker image (2.4s)
+  ✓  18 contract.spec.ts:198:1 › generated-source config keeps trace and video only on failure unless the policy turns them on (8ms)
+  ✓  19 contract.spec.ts:209:1 › stops before launching a browser when the run was already cancelled (4ms)
+
+  19 passed (7.5s)

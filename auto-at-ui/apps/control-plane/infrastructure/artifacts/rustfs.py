@@ -3,6 +3,7 @@
 import hashlib
 from time import sleep
 from urllib.parse import urlparse
+from uuid import UUID
 
 import boto3
 from botocore.config import Config
@@ -16,6 +17,13 @@ OPERATION_FRAME_READ_RETRY_DELAYS = (0.05, 0.15, 0.3, 0.6)
 
 class ArtifactStorageError(RuntimeError):
     """Safe storage failure: never surface provider diagnostics to callers."""
+
+
+def checklist_source_key(tenant_id: str, upload_id: UUID) -> str:
+    """The only key an uploaded checklist file may live under."""
+    if not tenant_id or "/" in tenant_id or ".." in tenant_id:
+        raise ValueError("checklist storage key is invalid")
+    return f"tenants/{tenant_id}/checklists/{upload_id}/source.bin"
 
 
 class RustFSArtifactStore:
@@ -221,6 +229,59 @@ class RustFSArtifactStore:
             self._client.delete_object(Bucket=self._bucket, Key=frame.storage_key)
         except (BotoCoreError, ClientError) as error:
             raise ArtifactStorageError("visual replay deletion failed") from error
+
+    def put_checklist_source(
+        self, tenant_id: str, upload_id: UUID, content: bytes, checksum: str
+    ) -> str:
+        """Store an uploaded checklist file under its own key, head-verified; returns the key."""
+        key = checklist_source_key(tenant_id, upload_id)
+        if hashlib.sha256(content).hexdigest() != checksum:
+            raise ValueError("checklist source checksum verification failed")
+        try:
+            self._ensure_bucket()
+            self._client.put_object(
+                Bucket=self._bucket,
+                Key=key,
+                Body=content,
+                ContentType="application/octet-stream",
+                Metadata={"sha256": checksum},
+            )
+            head = self._client.head_object(Bucket=self._bucket, Key=key)
+        except (BotoCoreError, ClientError, KeyError) as error:
+            raise ArtifactStorageError("checklist source upload failed") from error
+        if (
+            head.get("ContentLength") != len(content)
+            or head.get("Metadata", {}).get("sha256") != checksum
+        ):
+            raise ArtifactStorageError("checklist source upload verification failed")
+        return key
+
+    def read_checklist_source(
+        self, tenant_id: str, upload_id: UUID, size: int, checksum: str
+    ) -> bytes:
+        key = checklist_source_key(tenant_id, upload_id)
+        try:
+            head = self._client.head_object(Bucket=self._bucket, Key=key)
+            if (
+                head.get("ContentLength") != size
+                or head.get("Metadata", {}).get("sha256") != checksum
+            ):
+                raise ValueError("checklist source checksum verification failed")
+            body = self._client.get_object(Bucket=self._bucket, Key=key)["Body"]
+            content = body.read(size + 1)
+        except (BotoCoreError, ClientError, KeyError) as error:
+            raise ArtifactStorageError("checklist source read failed") from error
+        if len(content) != size or hashlib.sha256(content).hexdigest() != checksum:
+            raise ValueError("checklist source checksum verification failed")
+        return content
+
+    def delete_checklist_source(self, tenant_id: str, upload_id: UUID) -> None:
+        try:
+            self._client.delete_object(
+                Bucket=self._bucket, Key=checklist_source_key(tenant_id, upload_id)
+            )
+        except (BotoCoreError, ClientError) as error:
+            raise ArtifactStorageError("checklist source deletion failed") from error
 
     def list_keys(self, tenant_id: str, run_id) -> list[str]:
         prefix = f"tenants/{tenant_id}/runs/{run_id}/"

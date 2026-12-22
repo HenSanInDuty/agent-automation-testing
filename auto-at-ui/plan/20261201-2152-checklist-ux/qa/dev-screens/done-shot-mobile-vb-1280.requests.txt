@@ -1,0 +1,19 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/results
+GET /api/v1/vision/policy
+GET /api/v1/vision/providers
+GET /api/v1/runs/00000000-0000-4000-8000-0000000000d1/artifacts/00000000-0000-4000-8000-0000000000f1
+GET /api/v1/runs/00000000-0000-4000-8000-0000000000d1/artifacts/00000000-0000-4000-8000-0000000000f1
+WIDTH open document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=0 pageHeight=1678
+WIDTH thumb document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=958 pageHeight=1678
+WIDTH enlarged document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=958 pageHeight=1678
+IMG Large screenshot of row 4 on mobile natural=390x844 shown=844x1827 box=844x538 box-scrolls=yes window=1280x720
+COVER Row 4 on mobile (390x844): Pass box(left,top,right,bottom)=217,55,1063,73 | top-left=seen | top-right=under button[dialog-close].absolute.top-4.right-4 | middle=seen | bottom-left=seen | bottom-right=seen
+COVER Open in a new tab box(left,top,right,bottom)=217,645,333,665 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+WIDTH final document.documentElement.scrollWidth=1280 window.innerWidth=1280 sideways=no scrollY=958 pageHeight=1678

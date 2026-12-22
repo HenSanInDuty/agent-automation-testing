@@ -1,0 +1,60 @@
+
+
+[1A[2K[54/59] src/contract.spec.ts:159:1 › preflight rejects TypeScript that the pinned runner cannot load
+[1A[2K  12) src/contract.spec.ts:159:1 › preflight rejects TypeScript that the pinned runner cannot load ─
+
+    Error: ENOENT: no such file or directory, open '/packages/contracts/fixtures/execution-v1/request.playwright-test-source.json'
+
+      15 |
+      16 | async function fixture(name: string): Promise<unknown> {
+    > 17 |   return JSON.parse(await readFile(fileURLToPath(new URL(name, fixtures)), "utf8"));
+         |                     ^
+      18 | }
+      19 |
+      20 | test("accepts the shared web UI request fixture", async () => {
+        at fixture (/worker/src/contract.spec.ts:17:21)
+        at /worker/src/contract.spec.ts:160:19
+
+
+[1A[2K[55/59] src/contract.spec.ts:169:1 › runs generated source with the browser bundled in the worker image
+[1A[2K[56/59] src/contract.spec.ts:198:1 › generated-source config keeps trace and video only on failure unless the policy turns them on
+[1A[2K[57/59] src/contract.spec.ts:209:1 › stops before launching a browser when the run was already cancelled
+[1A[2K  13) src/contract.spec.ts:209:1 › stops before launching a browser when the run was already cancelled 
+
+    Error: ENOENT: no such file or directory, open '/packages/contracts/fixtures/execution-v1/request.web-ui.json'
+
+      15 |
+      16 | async function fixture(name: string): Promise<unknown> {
+    > 17 |   return JSON.parse(await readFile(fileURLToPath(new URL(name, fixtures)), "utf8"));
+         |                     ^
+      18 | }
+      19 |
+      20 | test("accepts the shared web UI request fixture", async () => {
+        at fixture (/worker/src/contract.spec.ts:17:21)
+        at /worker/src/contract.spec.ts:210:19
+
+
+[1A[2Ksrc/execute-results.qa.spec.ts:145:1 › QA-R03 real run: a test over the 65 s ceiling is killed; no tests key, deterministic failed result
+QA-R03 elapsed ms: [33m65063[39m status: errored keys: browser,source_hash,policy_blocked,infra_error,infra_reason,evidence
+
+[1A[2K[58/59] src/execute-results.qa.spec.ts:163:1 › QA-R04 real run: policy-violating source still returns the policy result without tests
+[1A[2K[59/59] src/execute-results.qa.spec.ts:170:1 › QA-R05 real run: an inline (body) attachment is recorded in no artifact and does not break the run
+[1A[2K  Slow test file: src/execute-results.qa.spec.ts (1.6m)
+  Slow test file: src/execute-results.spec.ts (29.6s)
+  Slow test file: src/observability.spec.ts (20.8s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  13 failed
+    src/contract.spec.ts:20:1 › accepts the shared web UI request fixture ──────────────────────────
+    src/contract.spec.ts:27:1 › accepts the shared passed result fixture ───────────────────────────
+    src/contract.spec.ts:40:1 › normalizes the supported Web UI configuration ──────────────────────
+    src/contract.spec.ts:50:1 › rejects an unsafe or malformed Web UI step ─────────────────────────
+    src/contract.spec.ts:57:1 › accepts the shared v1 generated Playwright source request fixture ──
+    src/contract.spec.ts:72:1 › accepts the traceparent POST /runs stamps on a generated-source run (phase 15c F1) 
+    src/contract.spec.ts:85:1 › still rejects a malformed traceparent or any other unknown key ─────
+    src/contract.spec.ts:115:1 › accepts the generated-source shapes a checklist renderer emits ────
+    src/contract.spec.ts:143:1 › returns a normal v1 policy-blocked result before browser startup ──
+    src/contract.spec.ts:153:1 › preflights generated source without launching a browser or producing a verdict 
+    src/contract.spec.ts:159:1 › preflight rejects TypeScript that the pinned runner cannot load ───
+    src/contract.spec.ts:209:1 › stops before launching a browser when the run was already cancelled 
+    src/execute-results.spec.ts:165:1 › a one-test spec keeps the legacy artifact kinds and does not publish the JSON report 
+  46 passed (1.8m)

@@ -1,0 +1,46 @@
+{
+ "sid_prefix": "14fb1e85",
+ "requests": [
+  "/api/v1/vision/policy",
+  "/api/v1/vision/providers",
+  "/api/v1/projects",
+  "/api/v1/vision/explorations/<sid>",
+  "/api/v1/test-generations/provider",
+  "/api/v1/vision/explorations/<sid>/consistency",
+  "/api/v1/vision/explorations/<sid>/activities",
+  "/api/v1/vision/explorations/<sid>/result",
+  "/api/v1/vision/explorations/<sid>/trace",
+  "/api/v1/vision/explorations/<sid>/locators",
+  "/api/v1/vision/explorations",
+  "/api/v1/vision/explorations/<sid>/actions",
+  "/api/v1/vision/explorations/<sid>/trajectory",
+  "/api/v1/vision/explorations/<sid>/replay-frames",
+  "/api/v1/test-generations/projects/8f2d5531-f00d-4ce9-981e-f4b626657818/policy",
+  "/api/v1/vision/explorations/<sid>/operation-frames/38f51b8a-4994-49fd-8df6-a778b4dc7a74",
+  "/api/v1/vision/explorations/<sid>/logs"
+ ],
+ "logCalls": [
+  "/api/v1/vision/explorations/<sid>/logs?limit=1000"
+ ],
+ "steps": [
+  {
+   "step": "opened",
+   "logCallsBeforeTab": 0
+  },
+  {
+   "step": "tabs",
+   "tabCount": 4,
+   "tabNames": [
+    "Playwright test",
+    "Vision Agent",
+    "Progress",
+    "Log"
+   ]
+  },
+  {
+   "step": "after-click-log-tab",
+   "logCalls": 1,
+   "text": "Agent\n\nWatch the website and follow each browser action.\n\nPlaywright test\nVision Agent\nProject-MCT\nTask not achieved (page finding)\nHistory\nNew exploration\nReload\nTest draft\nTurn this task into a Playwright test. A different person must review it before it runs; only that run gives a pass or fail verdict.\n20 of 20 sessions of this task have an assessment.\nResults: achieved 19 · not achieved 1.\nAgreement: 95% reported achieved (the required agreement is 90%).\n\nAgreement counts how often sessions repeated the same status. It reduces random noise only; sessions can agree on a wrong status, so thi"
+  }
+ ]
+}

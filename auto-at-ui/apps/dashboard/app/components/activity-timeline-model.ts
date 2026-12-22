@@ -1,6 +1,7 @@
 import type { Activity } from "../run-api";
 
-export type TimelineConnectionState = "connecting" | "live" | "polling";
+/** "complete" = the list was loaded once because the run is not live; nothing is polled. */
+export type TimelineConnectionState = "connecting" | "live" | "polling" | "complete";
 
 export function orderedActivities(events: Activity[]): Activity[] {
   return [...events].sort((left, right) => (
@@ -9,6 +10,7 @@ export function orderedActivities(events: Activity[]): Activity[] {
 }
 
 export function timelineConnectionLabel(connection: TimelineConnectionState): string {
+  if (connection === "complete") return "Saved activity";
   if (connection === "live") return "Live updates connected";
   if (connection === "polling") return "Reconnecting - polling fallback active";
   return "Connecting to live updates";

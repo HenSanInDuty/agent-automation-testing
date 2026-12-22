@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiến độ thay Temporal</title>
+<meta name="claude:search" content="Trang tiến độ của kế hoạch thay Temporal bằng hàng đợi dispatch trong Postgres: bảng trạng thái 7 phase và báo cáo chi tiết từng phase đã làm xong (diff, migration, test, graph, kết luận review và QA). Bố cục dạng báo cáo kỹ thuật một cột, có bảng và thẻ trạng thái. Còn gọi là progress report hay bảng theo dõi phase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Layout: một cột đọc 980px, mục lục ngang trên cùng, mỗi phase một <section id="phase-NN"> đặt sau bảng trạng thái. */
+  :root {
+    --bg: #f6f8f8;
+    --surface: #ffffff;
+    --ink: #17252b;
+    --muted: #5a6b72;
+    --line: #d9e1e3;
+    --accent: #0b6b72;
+    --accent-soft: #dff1f2;
+    --good: #1c7a3f;
+    --good-soft: #def3e5;
+    --warn: #8a5a00;
+    --warn-soft: #fbefd0;
+    --crit: #a32626;
+    --crit-soft: #f9dede;
+    --pending: #5a6b72;
+    --pending-soft: #e8eded;
+    --code-bg: #eef2f3;
+    --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10191c;
+      --surface: #172327;
+      --ink: #e4eef0;
+      --muted: #94a8ae;
+      --line: #2b3b40;
+      --accent: #5cc4cc;
+      --accent-soft: #17343a;
+      --good: #6fd08f;
+      --good-soft: #17341f;
+      --warn: #e8bd62;
+      --warn-soft: #382c10;
+      --crit: #f08a8a;
+      --crit-soft: #3b1b1b;
+      --pending: #94a8ae;
+      --pending-soft: #223237;
+      --code-bg: #1d2c31;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #10191c;
+    --surface: #172327;
+    --ink: #e4eef0;
+    --muted: #94a8ae;
+    --line: #2b3b40;
+    --accent: #5cc4cc;
+    --accent-soft: #17343a;
+    --good: #6fd08f;
+    --good-soft: #17341f;
+    --warn: #e8bd62;
+    --warn-soft: #382c10;
+    --crit: #f08a8a;
+    --crit-soft: #3b1b1b;
+    --pending: #94a8ae;
+    --pending-soft: #223237;
+    --code-bg: #1d2c31;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .page { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; display: flex; flex-direction: column; gap: 32px; }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.25; margin: 0; }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 21px; font-weight: 700; }
+  h3 { font-size: 16px; font-weight: 600; }
+  p { margin: 0; max-width: 72ch; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { margin: 0; background: var(--code-bg); padding: 12px 14px; border-radius: 6px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  ul, ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+  header.top { display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 13px; }
+  .meta span b { color: var(--ink); font-weight: 600; }
+  .lead { color: var(--muted); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+  .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .l { font-size: 12.5px; color: var(--muted); }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.done { color: var(--good); background: var(--good-soft); }
+  .pill.pending { color: var(--pending); background: var(--pending-soft); }
+  .pill.warn { color: var(--warn); background: var(--warn-soft); }
+  .pill.crit { color: var(--crit); background: var(--crit-soft); }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.r, th.r { text-align: right; }
+  tr.phase-done td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+  tr.phase-pending td:first-child { box-shadow: inset 3px 0 0 var(--line); }
+  tfoot td { font-weight: 600; background: var(--code-bg); }
+  .add { color: var(--good); }
+  .del { color: var(--crit); }
+
+  section.phase { display: flex; flex-direction: column; gap: 24px; }
+  .phase-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 8px; border-top: 3px solid var(--accent); }
+  .block { display: flex; flex-direction: column; gap: 10px; }
+  .block > h3 { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .card h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; }
+  .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .callout.good { border-left-color: var(--good); background: var(--good-soft); }
+  dl.kv { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; }
+  dl.kv dt { color: var(--muted); }
+  dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .small { font-size: 13px; color: var(--muted); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; }
+  @media (max-width: 480px) { dl.kv { grid-template-columns: 1fr; } dl.kv dt { margin-top: 6px; } }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <h1>Thay Temporal bằng hàng đợi trong Postgres</h1>
+    <p class="lead">Trang tiến độ của plan <code>20261219-1258-replace-temporal</code>. Hướng thay là hàng đợi dispatch nằm trong bảng <code>outbox_events</code> của Postgres, nhận việc bằng claim kèm lease. Phase xong thì thêm một section bên dưới.</p>
+    <div class="meta">
+      <span>Tạo plan <b>2026-12-19</b></span>
+      <span>Trạng thái plan <b>in_progress</b></span>
+      <span>Nhánh <b>feat/agent-live-display</b>, nền <code>fc11b15</code></span>
+      <span>Cây làm việc <b>chưa commit</b></span>
+    </div>
+    <nav class="toc" aria-label="Mục lục">
+      <a href="#trang-thai">Trạng thái 7 phase</a>
+      <a href="#phase-01">Phase 1</a>
+      <a href="#phase-02">Phase 2</a>
+      <a href="#phase-03">Phase 3</a>
+      <a href="#phase-04">Phase 4</a>
+      <a href="#phase-05">Phase 5</a>
+      <a href="#phase-06">Phase 6</a>
+      <a href="#phase-07">Phase 7</a>
+    </nav>
+  </header>
+
+  <section id="trang-thai" class="block">
+    <h2>Trạng thái 7 phase</h2>
+    <div class="tiles">
+      <div class="tile"><span class="v">7 / 7</span><span class="l">phase đã xong</span></div>
+      <div class="tile"><span class="v">0</span><span class="l">phase còn pending</span></div>
+      <div class="tile"><span class="v">3</span><span class="l">phase bắt buộc QA (1, 4 và 7)</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Tên</th><th>Owner</th><th>Phụ thuộc</th><th>QA</th><th>Trạng thái</th></tr>
+        </thead>
+        <tbody>
+          <tr class="phase-done"><td class="num">1</td><td><a href="#phase-01">Schema và repository claim/lease</a></td><td>be-developer</td><td>không</td><td>bắt buộc</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">2</td><td><a href="#phase-02">Lõi dispatch (chưa nối vào process)</a></td><td>be-developer</td><td class="num">1</td><td>bỏ</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">3</td><td><a href="#phase-03">Nối vào worker, cắt Temporal khỏi code Python</a></td><td>be-developer</td><td class="num">2</td><td>bỏ</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">4</td><td><a href="#phase-04">Gỡ Temporal khỏi stack, thử sống</a></td><td>be-developer</td><td class="num">3</td><td>bắt buộc</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">5</td><td><a href="#phase-05">Đổi tên service và module thành <code>job-worker</code></a></td><td>be-developer</td><td class="num">4</td><td>bỏ</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">6</td><td><a href="#phase-06">ADR-053, tài liệu, graph</a></td><td>be-developer</td><td class="num">5</td><td>bỏ</td><td><span class="pill done">completed</span></td></tr>
+          <tr class="phase-done"><td class="num">7</td><td><a href="#phase-07">Hồi quy cuối</a></td><td>be-developer (sửa lỗi) + qa</td><td class="num">6</td><td>bắt buộc (cuối)</td><td><span class="pill done">completed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Plan nên cook phase 1, 2, 3 liền nhau và phase 3, 4 liền nhau. Từ phase 1 trở đi, không rebuild stack cho tới phase 4.</p>
+  </section>
+
+  <!-- ===================== PHASE 1 ===================== -->
+  <section id="phase-01" class="phase">
+    <div class="phase-head">
+      <h2>Phase 1: Schema và repository claim/lease</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA PASS, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Thêm nền lưu trữ cho hàng đợi dispatch: 6 cột mới trên <code>outbox_events</code>, bốn thao tác claim, gia hạn, hoàn tất và nhả, cùng một đường ghi run <code>errored</code> khi dispatch thất bại. Chưa nối vào process nào và chưa đụng Temporal.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td>Migration, model, repository, domain, 39 test</td><td><code>reports/phase-01/be-developer-r1.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Đọc diff, đánh giá logic claim/lease, convention, graph</td><td><code>reports/phase-01/leader-r1.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>38 test bổ sung, migration up/down/up, hồi quy DB</td><td><code>reports/phase-01/qa-r1.md</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git status --short</code> và <code>git diff --numstat</code> trong <code>auto-at-ui</code>, bỏ thư mục <code>plan/</code>. File mới đếm bằng <code>wc -l</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>apps/control-plane/domain/ports.py</code></td><td>sửa</td><td class="r num add">17</td><td class="r num del">1</td><td>Thêm <code>RunRepository.fail_dispatch</code> và bốn phương thức claim vào <code>OutboxEventRepository</code>. <code>WorkflowStarter</code> không đụng.</td></tr>
+            <tr><td><code>apps/control-plane/domain/runs.py</code></td><td>sửa</td><td class="r num add">32</td><td class="r num del">0</td><td><code>TestRun.fail_dispatch</code>, ba hằng mã lý do, bảng <code>DISPATCH_FAILURE_REASONS</code> và dataclass <code>ClaimedRunEvent</code>.</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/persistence/models.py</code></td><td>sửa</td><td class="r num add">23</td><td class="r num del">1</td><td><code>OutboxEventModel</code> thêm 6 cột và index một phần, khớp migration.</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/persistence/repositories.py</code></td><td>sửa</td><td class="r num add">176</td><td class="r num del">28</td><td>Bốn hàm claim/lease, <code>fail_dispatch</code>, <code>list_unpublished</code> loại event requested, <code>_to_domain</code> dùng chung thay ba bản sao.</td></tr>
+            <tr><td><code>docs/graphs/README.md</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Một dòng số file và ngày do <code>hgraph add</code> tự cập nhật.</td></tr>
+            <tr><td><code>docs/graphs/vision-exploration.md</code></td><td>sửa</td><td class="r num add">225</td><td class="r num del">201</td><td>Do <code>hgraph add</code> sinh lại. Diff lớn vì tool đánh số lại các node, phần thêm thật chỉ là các file mới.</td></tr>
+            <tr><td><code>migrations/versions/c7d9e1f3a5b8_outbox_claim_lease.py</code></td><td>tạo</td><td class="r num add">54</td><td class="r num del">&ndash;</td><td>Migration 6 cột và index một phần, có <code>downgrade</code>.</td></tr>
+            <tr><td><code>tests/test_outbox_claim.py</code></td><td>tạo</td><td class="r num add">707</td><td class="r num del">&ndash;</td><td>39 test của developer trên Postgres thật, gồm tranh chấp claim đồng thời.</td></tr>
+            <tr><td><code>tests/test_qa_p01_outbox_claim.py</code></td><td>tạo</td><td class="r num add">614</td><td class="r num del">&ndash;</td><td>38 test bổ sung của QA: biên lease, xả hàng đợi nhiều thread, race với cancel.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng</td><td class="r num add">1849</td><td class="r num del">232</td><td>Net <span class="num">+1617</span> dòng: code sản phẩm <span class="num">+272</span> (302 thêm, 30 bớt, gồm migration), test <span class="num">+1321</span>, graph <span class="num">+24</span>.</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Cây làm việc cũng có thư mục <code>plan/20261219-1258-replace-temporal/</code> chưa theo dõi, không tính ở trên. Leader xác nhận không có file nào ngoài danh sách phase file, trừ hai file graph là hệ quả hợp lệ của <code>hgraph add</code>.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Migration</h4>
+          <p><code>migrations/versions/c7d9e1f3a5b8_outbox_claim_lease.py</code>, <code>down_revision = "e2a4c6d8f0b1"</code>. <code>alembic heads</code> trả đúng 1 dòng.</p>
+        </div>
+        <div class="card">
+          <h4>Rollback</h4>
+          <pre><code>alembic downgrade e2a4c6d8f0b1</code></pre>
+          <p class="small">Bỏ index rồi bỏ 6 cột. Mất số đếm attempt, chấp nhận được.</p>
+        </div>
+        <div class="card">
+          <h4>DB local <code>auto_at</code></h4>
+          <p>Đã migrate ngày 2026-12-19 với sự duyệt của user, exit 0, revision hiện tại <code>c7d9e1f3a5b8</code> (<code>reports/phase-01/ops.md</code>).</p>
+        </div>
+        <div class="card">
+          <h4>Kích thước bảng</h4>
+          <p>2485 dòng, 0 dòng chưa publish, nên dùng <code>CREATE INDEX</code> thường, không cần <code>CONCURRENTLY</code>. Có 7 run đang <code>queued</code>, thuộc việc phase 4.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cột mới trên <code>outbox_events</code></th><th>Kiểu</th><th>Null</th><th>Mặc định</th></tr></thead>
+          <tbody>
+            <tr><td><code>created_at</code></td><td>timestamptz</td><td>NOT NULL</td><td><code>CURRENT_TIMESTAMP</code></td></tr>
+            <tr><td><code>attempts</code></td><td>integer</td><td>NOT NULL</td><td><code>0</code></td></tr>
+            <tr><td><code>lease_expires_at</code></td><td>timestamptz</td><td>NULL</td><td>không</td></tr>
+            <tr><td><code>next_attempt_at</code></td><td>timestamptz</td><td>NULL</td><td>không</td></tr>
+            <tr><td><code>last_error</code></td><td>varchar(200)</td><td>NULL</td><td>không, chỉ lưu tên lớp lỗi</td></tr>
+            <tr><td><code>claimed_by</code></td><td>varchar(100)</td><td>NULL</td><td>không</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Index một phần <code>ix_outbox_events_dispatchable</code> trên <code>(created_at)</code> với điều kiện <code>published_at IS NULL AND event_type = 'test.run.requested.v1'</code>. EXPLAIN trên 12 000 dòng requested cho thấy planner dùng index này, không Seq Scan.</p>
+      <div class="callout">
+        <b>Nơi ghi lý do <code>errored</code>:</b> không cần cột mới trên <code>test_runs</code>. Mã lý do nằm ở activity event <code>source="workflow", stage="dispatch", status="errored"</code> với <code>metadata.reason_code</code>, do <code>SqlAlchemyRunRepository.fail_dispatch</code> ghi cùng transaction với việc đổi trạng thái (<code>repositories.py:470-505</code>). Cột <code>result</code> giữ NULL.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">467</span><span class="l">test instance QA đã chạy</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">fail</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">skip (nhóm phase 1)</span></div>
+        <div class="tile"><span class="v">77</span><span class="l">passed sau format lại: 39 dev + 38 QA</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>Developer, <code>tests/test_outbox_claim.py</code></td><td class="num">39 passed, skipped 0, 47,24 s</td></tr>
+            <tr><td>QA bổ sung, <code>tests/test_qa_p01_outbox_claim.py</code></td><td class="num">38 passed, chạy 5 lần đều xanh, không flaky</td></tr>
+            <tr><td>QA, bốn file phiên chính yêu cầu (outbox_publishing, run_routes, checklist_analyzer, activity)</td><td class="num">36 passed</td></tr>
+            <tr><td>QA, hồi quy DB nhóm B (15 file)</td><td class="num">151 passed</td></tr>
+            <tr><td>QA, hồi quy DB nhóm C (9 file)</td><td class="num">203 passed</td></tr>
+            <tr><td><b>Tổng QA</b></td><td class="num"><b>467 pass, 0 fail, 0 skip</b></td></tr>
+            <tr><td>Phiên chính, sau khi format lại, <code>tests/test_outbox_claim.py tests/test_qa_p01_outbox_claim.py</code></td><td class="num"><b>77 passed</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Developer kiểm test có răng: bỏ <code>.with_for_update(skip_locked=True)</code> khỏi câu claim thì hai test đồng thời fail (<code>assert 4 == 3</code>, hai worker nhận cùng một event). Đã khôi phục.</li>
+        <li>Migration up, down, up chạy bằng alembic CLI trên DB tạm, đều exit 0, <code>alembic heads</code> một dòng. Dữ liệu legacy 80 dòng giữ nguyên qua chuỗi này.</li>
+        <li><code>tests/test_run_routes.py::test_create_run_commits_run_audit_and_outbox_atomically</code> fail ở báo cáo developer vì DB local chưa migrate, pass lại sau khi phiên chính migrate.</li>
+        <li><code>uv run ruff check .</code> chỉ còn lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501).</li>
+        <li>Chưa chạy hết 128 file baseline (tốn 8 đến 39 phút mỗi nhóm). QA chạy 31 file chạm outbox, <code>TestRun</code> hoặc <code>repositories.py</code>. Phase 7 chạy hết.</li>
+      </ul>
+      <p>
+        Tài liệu QA:
+        <a href="qa/phase-01/test-cases.md">qa/phase-01/test-cases.md</a> (62 dòng case, đều PASS),
+        <a href="qa/phase-01/test-report.md">qa/phase-01/test-report.md</a>.
+      </p>
+      <div class="card">
+        <h4>Baseline trước khi cook (phiên chính)</h4>
+        <ul>
+          <li><a href="reports/phase-01/test-baseline.md">reports/phase-01/test-baseline.md</a>: 128 file, 4 nhóm chạy song song. Có 41 test instance skip sẵn có ở 10 file (bridge chỉ chạy trong container Linux, một vài cần biến môi trường). Có 1 flake theo tải: <code>tests/test_vision_agent_loop.py::test_twenty_calls_of_ten_actions_run_inside_the_worker_budget_then_stop</code>, fail khi chạy song song, pass khi chạy riêng.</li>
+          <li><a href="reports/phase-01/verdict-baseline.md">reports/phase-01/verdict-baseline.md</a>: hai run mẫu trên stack Temporal, một <code>passed</code>, một <code>failed</code>, kèm dãy activity event để so sánh sau khi cắt Temporal.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Theo <code>AGENTS.md</code> (qua <code>docs/code-standards.md</code>), mục <i>Code organization rules</i>. Leader đọc diff và kết luận khớp, không có <code>CONVENTION_ISSUE</code>. Domain không import infrastructure (<code>domain/runs.py</code> chỉ thêm <code>datetime</code>), port nằm ở <code>domain/ports.py</code>, truy vấn có tham số, hành vi mới kèm test.</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Lệnh đã chạy</dt><dd><code>hgraph add vision-exploration</code> cho các file mới. Graph có migration, <code>tests/test_outbox_claim.py</code>, <code>tests/test_qa_p01_outbox_claim.py</code>, và <code>packages/contracts/src/auto_at/contracts/events.py</code> (thêm vì <code>repositories.py</code> nay import <code>EventType</code>).</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;Không có vấn đề&rdquo;</dd>
+        <dt><code>hgraph check --changed</code></dt><dd><span class="pill warn">exit 1</span> chỉ do false positive đã biết: cây chưa commit nên đường dẫn mang tiền tố <code>auto-at-ui/</code>, báo nhầm <code>ports.py</code>, <code>models.py</code>, <code>repositories.py</code> là chưa thuộc graph.</dd>
+        <dt>Chưa thuộc graph nào</dt><dd><code>apps/control-plane/domain/runs.py</code>. Phase 2 thêm vào graph <code>run-dispatch</code> khi tạo graph đó.</dd>
+      </dl>
+      <p class="small">Developer không chạy <code>hgraph sync --apply</code> vì tool muốn bỏ <code>models.py</code> và migration khỏi graph (không có cạnh import tới), việc đó làm mất file thuộc phạm vi.</p>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Leader không có mục <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>, và không có dependency mới.</li>
+        <li>Hai ghi chú <code>shrink:</code> (leader không yêu cầu đổi):
+          <ul>
+            <li><code>repositories.py:682</code>, <code>_to_domain(model: Any)</code> nhận cả model ORM lẫn Row nên mất kiểu. Có thể dùng một Protocol nhỏ. Việc gộp ba bản sao dựng <code>OutboxEvent</code> làm một là lợi ròng.</li>
+            <li><code>repositories.py:661</code>, guard <code>isidentifier()</code> trong <code>release_for_retry</code> là phòng thủ theo ADR-051, giữ nguyên để thông điệp lỗi không lọt vào <code>last_error</code>.</li>
+          </ul>
+        </li>
+        <li>Leader còn ghi chú nhỏ về <code>tests/test_outbox_claim.py</code> (702 dòng, 39 test, không cắt vì phần lớn phục vụ tiêu chí phase file).</li>
+        <li>Báo cáo developer không có comment <code>ponytail:</code> mới, và grep trong các file phase 1 chỉ thấy hai comment cũ ở file không thuộc diff.</li>
+        <li>Net so với diff: code sản phẩm <span class="num">+272</span> dòng, test <span class="num">+1321</span> dòng, graph <span class="num">+24</span> dòng.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Đã đi qua các cách xen kẽ giữa hai worker: worker mất lease không ghi đè được worker mới vì mọi thao tác sau claim đều kiểm <code>claimed_by</code>. Ghi nhận <code>ruff format --check</code> báo 18 file cần format, bản HEAD cũng không qua, là nợ có sẵn.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill done">PASS</span> <span class="small">hành vi</span></p>
+          <p>Không có FAIL. Việc còn lại cho phiên chính là một lệnh <code>hgraph add vision-exploration tests/test_qa_p01_outbox_claim.py</code>, hiện graph đã có file này.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <b>Treo lại:</b> docstring model và comment trong repository nhắc ADR-053 nhưng ADR đó chưa tồn tại (<code>docs/adr</code> dừng ở 052). Phase 6 phải tạo, nếu không comment bị treo.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 2, lõi dispatch</h3>
+      <p>Viết lõi dispatch chưa nối vào process, thêm graph <code>run-dispatch</code> (kèm <code>domain/runs.py</code>) và các khoá <code>RUN_DISPATCH_*</code>. Phase 2 cần biết bốn chỗ lệch so với phase file (developer, mục 3), leader đã chấp nhận cả bốn.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Chỗ lệch phase file</th><th>Hệ quả cho phase 2</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td><code>fail_dispatch(run, reason_code, now)</code> có thêm tham số <code>now</code>.</td><td>Truyền đồng hồ của worker.</td></tr>
+            <tr><td class="num">2</td><td><code>renew_lease</code>, <code>complete</code>, <code>release_for_retry</code> trả <code>bool</code>.</td><td>False nghĩa là mất quyền sở hữu, xem điều kiện 1 bên dưới.</td></tr>
+            <tr><td class="num">3</td><td>Quyền sở hữu là <code>claimed_by == worker AND published_at IS NULL</code>, không kiểm lease hết hạn.</td><td>An toàn vì claim mới đổi <code>claimed_by</code> nguyên tử. Muốn nghiêm hơn thì thêm <code>lease_expires_at &gt; now</code> vào <code>_update_owned</code> và sửa một test.</td></tr>
+            <tr><td class="num">4</td><td><code>worker_id</code> phải khác nhau cho mỗi task claim.</td><td>Sinh id kèm uuid mỗi lần claim, xem điều kiện 2.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="block">
+        <h3>Hai điều kiện của leader cho phase 2</h3>
+        <ol>
+          <li>Khi <code>renew_lease</code>, <code>complete</code> hoặc <code>release_for_retry</code> trả False, phase 2 phải có hành vi rõ: dừng gia hạn, không ghi tiếp, rollback <code>fail_dispatch</code> nếu <code>complete</code> trả False trong cùng transaction. Nên thành tiêu chí chấp nhận của phase 2.</li>
+          <li>Sinh <code>worker_id</code> kèm uuid cho mỗi lần claim và có một test đánh đúng chỗ này, vì hai task cùng id sẽ ghi đè nhau mà không báo lỗi.</li>
+        </ol>
+      </div>
+      <p class="small">Hai điều khác từ báo cáo: phase 2 phải đọc lại run từ DB ngay trước khi gọi <code>fail_dispatch</code> (run đã kết thúc do runner thì chỉ <code>complete</code>, nếu không sẽ nhận <code>RunStateError</code>), và <code>claim_next_run_event</code> phải commit ngay sau khi gọi.</p>
+    </div>
+
+    <div class="block">
+      <h3>Môi trường</h3>
+      <ul>
+        <li>Postgres fixture là container <code>agent-task-fixture-postgres</code> không publish cổng. Cổng 55437 nằm trong dải loại trừ của Windows (55358 đến 55457) nên một proxy trên host (<code>pgproxy.py</code>) nghe cổng <b>55800</b> và chuyển vào container qua <code>docker exec nc</code>.</li>
+        <li>Plugin pytest <code>pgredirect</code> đổi <code>:55437/</code> thành <code>:55800/</code> trong <code>sqlalchemy.create_engine</code>. Chạy test thêm <code>-p pgredirect</code> và <code>PYTHONPATH</code> trỏ tới thư mục chứa plugin. Bản sao hai file ở <code>reports/phase-01/pgproxy.py.txt</code> và <code>pgredirect.py.txt</code>.</li>
+        <li>Nếu proxy chết thì test cần DB bị skip (<code>-rs</code> hiện &ldquo;isolated PostgreSQL fixture unavailable&rdquo;). Phiên chính bật lại.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 2 ===================== -->
+  <section id="phase-02" class="phase">
+    <div class="phase-head">
+      <h2>Phase 2: Lõi dispatch (chưa nối vào process)</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA bỏ theo plan, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Viết lõi thay Temporal bằng code Python thuần trên các port của phase 1: vòng claim, gửi, gia hạn lease, phân loại lỗi, backoff, deadline và hủy. Chưa nối vào <code>temporal_worker.py</code> và chưa xoá gì của Temporal. Thêm 8 khoá <code>RUN_DISPATCH_*</code> vào <code>Settings</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td><code>run_dispatch.py</code>, khoá config, 71 test, graph <code>run-dispatch</code></td><td><code>reports/phase-02/be-developer-r1.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Đọc diff, đối chiếu từng mục &ldquo;Unit test phải viết&rdquo;, chạy lại 104 test, ruff, hgraph</td><td><code>reports/phase-02/leader-r1.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Bỏ theo plan (<code>qa: skip</code>)</td><td>không có</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git diff --stat</code>, <code>git status --short</code> trong repo gốc; file mới đếm bằng <code>wc -l</code>. Chỉ tính file của phase 2, không tính <code>plan/</code> và file phase 1.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/run_dispatch.py</code></td><td>tạo</td><td class="r num add">503</td><td class="r num del">&ndash;</td><td><code>classify</code>, <code>backoff_seconds</code>, <code>dispatch_one_attempt</code>, <code>DispatchLane</code>, <code>HttpRunCanceller</code>, <code>Clock</code>/<code>SystemClock</code>.</td></tr>
+            <tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="r num add">21</td><td class="r num del">2</td><td>8 khoá <code>run_dispatch_*</code>, validator lease/gia hạn, <code>checklist_deadline_seconds</code> đọc khoá mới, sửa một comment đổi tên khoá. Khoá <code>temporal_*</code> còn nguyên.</td></tr>
+            <tr><td><code>tests/test_run_dispatch.py</code></td><td>tạo</td><td class="r num add">1103</td><td class="r num del">&ndash;</td><td>71 test trên Postgres thật, đồng hồ giả, transport giả.</td></tr>
+            <tr><td><code>tests/test_checklist_execution.py</code></td><td>sửa</td><td class="r num add">3</td><td class="r num del">2</td><td>Đổi <code>temporal_max_concurrent_runs=</code> thành <code>run_dispatch_max_concurrent_runs=</code> (dòng 235, 239), tách một dòng vì E501.</td></tr>
+            <tr><td><code>docs/graphs/run-dispatch.md</code></td><td>tạo</td><td class="r num add">184</td><td class="r num del">&ndash;</td><td>Graph mới, 19 file.</td></tr>
+            <tr><td><code>docs/graphs/README.md</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">0</td><td>Một dòng bảng cho graph <code>run-dispatch</code> do <code>hgraph new</code> sinh.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng</td><td class="r num add">1815</td><td class="r num del">4</td><td>Net <span class="num">+1811</span> dòng: code sản phẩm <span class="num">+522</span> (524 thêm, 2 bớt), test <span class="num">+1104</span>, graph <span class="num">+185</span>.</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Dòng <code>docs/graphs/README.md</code> tách được: <code>git diff</code> của file này gồm 2 thêm, 1 bớt, trong đó dòng <code>vision-exploration</code> (78 thành 82 file) là của phase 1, chỉ dòng <code>run-dispatch</code> là của phase 2. Leader xác nhận diff phase 2 chỉ gồm sáu file trên, không đụng <code>temporal.py</code>, <code>definitions.py</code>, <code>temporal_worker.py</code>, <code>application/runs.py</code> và file phase 1.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng. Phase này dùng sáu cột <code>outbox_events</code> của phase 1, không có migration, không chạm DB local.</p>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">104</span><span class="l">passed: 71 dispatch + 33 checklist</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">skip (nhóm phase 2)</span></div>
+        <div class="tile"><span class="v">3044</span><span class="l">passed, nhóm test của <code>config.py</code></span></div>
+        <div class="tile"><span class="v">1</span><span class="l">fail, có sẵn từ phase 1</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td><code>tests/test_run_dispatch.py</code> + <code>tests/test_checklist_execution.py</code> (developer, Postgres fixture qua proxy <code>:55800</code>)</td><td class="num">104 passed, 2 warnings, 58,22 s, không có dòng SKIPPED</td></tr>
+            <tr><td>Cùng lệnh, leader chạy lại</td><td class="num">104 passed, 2 warnings, 58,00 s, không có dòng SKIPPED</td></tr>
+            <tr><td>Test của <code>config.py</code> theo <code>hgraph impact</code> (128 file, 13 nhóm)</td><td class="num"><b>3044 passed, 41 skipped, 1 failed</b></td></tr>
+            <tr><td><code>tests/test_vision_page_batch.py</code> (82 test)</td><td class="num">Chưa chạy hết: quá 530 s hai lần, không test nào fail. Để phase 7.</td></tr>
+            <tr><td><code>uv run ruff check .</code></td><td class="num">1 lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>41 skip đều nằm trong danh sách 41 test instance của <a href="reports/phase-01/test-baseline.md">reports/phase-01/test-baseline.md</a> (bridge cần container Linux, <code>CHECKLIST_SAMPLE_XLSX</code>, harness image, <code>RUSTFS_STRESS</code>). Không skip nào do fixture Postgres.</li>
+        <li>1 fail: <code>tests/test_codex_bridge_benchmark.py:41</code>, manifest <code>benchmark/vision/codex/manifest.json</code> băm <code>apps/control-plane/domain/ports.py</code> lệch từ khi phase 1 đổi file này. Developer so băm hơn 70 nguồn trong manifest, chỉ <code>ports.py</code> lệch. Phase 3 sửa <code>ports.py</code> lần nữa nên restamp một lần sau phase 3.</li>
+        <li>Mọi test <code>temporal_*</code> (<code>test_temporal_worker_concurrency</code>, <code>test_temporal_cancellation</code>, <code>test_telemetry</code>, <code>test_workflow_definitions</code>) vẫn pass vì khoá cũ còn nguyên.</li>
+        <li>Developer kiểm test có răng bằng đột biến, đã khôi phục từng lần: bỏ <code>lease_fence</code> thì <code>test_a_worker_that_lost_its_lease_writes_no_result</code> đỏ; gọi <code>cancel</code> thẳng trên event loop thì <code>test_the_lease_is_renewed_while_a_cancel_call_hangs</code> đỏ; đưa <code>ValueError</code> vào bảng retryable thì 19 test đỏ. Leader không chạy lại đột biến.</li>
+        <li>Đồng hồ giả <code>FakeClock</code>, không <code>sleep</code> thật để chờ backoff hay lease.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Không lệch. Theo <code>AGENTS.md</code> (qua <code>docs/code-standards.md</code>), leader kết luận khớp, không có <code>CONVENTION_ISSUE</code>. Đã tuân: <code>run_dispatch.py</code> nhận <code>Settings</code>, không <code>os.environ</code> và không <code>import os</code> (grep rỗng), <code>config.py</code> là nơi duy nhất đọc env; layer một chiều, không <code>temporalio</code>, <code>application/</code> không bị sửa; log theo ADR-051 qua <code>log_event</code>, chỉ ghi <code>type(error).__name__</code> (có test <code>test_an_error_log_carries_the_class_only_never_the_message</code>); đổi hành vi kèm test.</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Graph mới</dt><dd><code>run-dispatch</code>, 19 file, entry <code>run_dispatch.py</code>. Có thêm <code>tests/test_run_dispatch.py</code>, và nhập tay <code>application/runs.py</code>, <code>domain/runs.py</code>, <code>domain/ports.py</code> vì hgraph không dò được import của chúng.</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;12 graph, 778 file source. Không có vấn đề.&rdquo;</dd>
+        <dt><code>hgraph check --changed</code></dt><dd><span class="pill warn">exit 1</span> chỉ do false positive đã biết (tiền tố <code>auto-at-ui/</code> khi cây chưa commit): báo <code>config.py</code>, <code>ports.py</code>, <code>runs.py</code>, <code>models.py</code>, <code>repositories.py</code>, <code>test_checklist_execution.py</code> là chưa thuộc graph. <code>hgraph which</code> xác nhận <code>config.py</code> thuộc 6 graph kể cả <code>run-dispatch</code>.</dd>
+        <dt>Không vào graph</dt><dd><code>models.py</code> không đưa vào <code>run-dispatch</code> (không có cạnh import tới graph), vẫn ở <code>vision-exploration</code>.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Một comment <code>ponytail:</code> trong <code>run_dispatch.py</code> (khoảng dòng 208 đến 218, trước <code>activities.append(... stage="completed")</code>): verdict <code>skipped</code> của runner ghi ở run nguyên văn, còn activity event <code>completed</code> ghi <code>status="info"</code>, vì <code>domain/activity.py:13</code> <code>_STATUSES</code> không có <code>skipped</code> và <code>ActivityEvent.create</code> sẽ ném <code>ValueError</code>. Comment nêu cách gỡ; có test khoá hành vi.</li>
+        <li><code>lease_fence</code> thêm vào <code>dispatch_one_attempt</code> (tham số keyword, mặc định <code>None</code>, chữ ký 4 tham số của phase file vẫn gọi được): renewer không dừng được thread đang gửi, nên chốt chặn thật là kiểm lease ngay trong transaction ghi kết quả, mất lease thì ném <code>LeaseLostError</code> và không ghi gì. Leader chấp nhận.</li>
+        <li><code>last_error</code> của lần thử cuối không ghi trực tiếp (phase 1 không cho <code>complete</code> nhận tham số này) nhưng vẫn còn từ <code>release_for_retry</code> ở lần 1 và 2, nên sau lần 3 vẫn là <code>RunnerUnavailableError</code>, <code>attempts=3</code>. Leader xác nhận tiêu chí 4 đạt được. Chỉ các nhánh chưa từng release (terminal, hết lượt ngay lần đầu, quá deadline lúc nhận) để <code>last_error</code> trống.</li>
+        <li>Leader không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code> và không có dependency mới. Hai ghi chú <code>shrink:</code> không phải lỗi: <code>Clock</code> Protocol + <code>SystemClock</code> (plan bắt buộc nhận <code>Clock</code>), và vòng retry hai lần ở <code>_finish_failed</code> bắt <code>ConcurrentRunUpdateError</code> khi hủy chen ngang.</li>
+      </ul>
+      <div class="card">
+        <h4>Gợi ý OPTIONAL của leader (không chặn)</h4>
+        <ul>
+          <li>Mỗi bước dùng executor mặc định của asyncio (<code>min(32, cpu+4)</code> thread). Khi <code>run_dispatch_max_concurrent_runs</code> lớn (tối đa 10) trên máy ít nhân, các thread gửi (tối đa 90 s) có thể chiếm hết pool, renewer phải xếp hàng. Ở N=2 mặc định không xảy ra. Phase 3 nên cân nhắc <code>ThreadPoolExecutor</code> riêng cỡ 2N+2 cho lane.</li>
+          <li><code>OSError</code> là retryable khá rộng: <code>FileNotFoundError</code> khi đọc artifact (<code>runners.py:128,212</code>) sẽ gửi lại run đã chạy xong. Temporal cũ retry mọi lỗi trừ <code>ValueError</code> nên không tệ hơn trước. Chỉ ghi nhận.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Lệch so với phase file</h3>
+      <p>Developer ghi 7 chỗ lệch hoặc bổ sung, leader chấp nhận cả: (1) tham số <code>lease_fence</code>; (2) phương thức tên <code>cancel_run</code>, khớp <code>WorkflowStarter.cancel_run</code> để phase 3 nối; (3) mất lease giữa chừng thì lane không huỷ lần thử mà chờ thread chạy hết (trần là socket 90 s) rồi fence chặn ghi, giữ đúng trần đồng thời N; (4) kiểm thêm <code>request.run_id == payload.run_id</code>, sai thì <code>ValueError</code> terminal; (5) run đã kết thúc khi được nhận thì bắt ở transaction đầu, trước khi ghi <code>dispatch/running</code>; (6) <code>last_error</code> như nêu ở mục Ponytail; (7) <code>fail_dispatch</code> bắt <code>ConcurrentRunUpdateError</code> và đọc lại một lần. Về hai điều kiện của leader ở phase 1: báo cáo developer ghi mỗi vòng có <code>worker_id</code> riêng kèm uuid theo tiến trình, và khi <code>complete</code> trả False thì không ghi gì (<code>_finish_failed</code> gọi <code>complete</code> trước, cùng transaction với <code>fail_dispatch</code>). Leader xác nhận cách làm <code>_finish_failed</code>; báo cáo leader không nêu riêng test cho <code>worker_id</code>.</p>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Phân loại lỗi đúng bảng K3 (<code>ValueError</code> và <code>LookupError</code> xét trước, lỗi lạ là terminal); mọi lệnh gọi mạng đi qua <code>to_thread</code>; catch-all quanh <code>run_once</code>; test phủ đủ mọi mục &ldquo;Unit test phải viết&rdquo;. Nợ có sẵn: <code>test_codex_bridge_benchmark.py:41</code> lệch manifest từ phase 1.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill pending">bỏ</span></p>
+          <p>Plan đặt <code>qa: skip</code> cho phase 2. QA bắt buộc ở phase 4 và 7.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <b>Câu hỏi mở cho user:</b> giữ ánh xạ verdict <code>skipped</code> thành activity status <code>info</code>, hay thêm <code>skipped</code> vào <code>_STATUSES</code> ở <code>apps/control-plane/domain/activity.py:13</code> (file ngoài phạm vi plan)? Không chặn phase 2. Mặc định nếu không trả lời: giữ <code>info</code>. Bối cảnh: Temporal cũ chết đúng chỗ này khi runner trả <code>skipped</code>, run kẹt <code>queued</code> mãi (lỗi có sẵn); giữ ánh xạ thì dashboard thấy event <code>completed</code>/<code>info</code> kèm verdict <code>skipped</code> trên run.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 3, nối vào worker</h3>
+      <p>Nối <code>DispatchLane</code> và <code>HttpRunCanceller</code> vào worker, cắt Temporal khỏi code Python và thu hẹp <code>WorkflowStarter</code> (đụng <code>domain/ports.py</code>). Việc cần nhớ:</p>
+      <ul>
+        <li>Restamp <code>benchmark/vision/codex/manifest.json</code> sau khi <code>ports.py</code> đổi xong, để <code>test_codex_bridge_benchmark.py:41</code> xanh lại.</li>
+        <li>Cân nhắc executor riêng cỡ 2N+2 cho lane khi nhiều lane cùng dùng <code>to_thread</code>.</li>
+        <li><code>temporal_worker.py:225</code> còn dùng <code>temporal_max_concurrent_runs</code> trong khi hạn chờ checklist đã theo <code>run_dispatch_max_concurrent_runs</code>; hai khoá chỉ lệch nhau nếu ai chỉnh một trong hai, phase 3 xử lý.</li>
+        <li>Chạy hết <code>tests/test_vision_page_batch.py</code> (quá chậm để chạy trong phase 2) muộn nhất ở phase 7.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 3 ===================== -->
+  <section id="phase-03" class="phase">
+    <div class="phase-head">
+      <h2>Phase 3: Nối vào worker, cắt Temporal khỏi code Python</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA bỏ theo plan, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Process worker chạy <code>DispatchLane</code> của phase 2 thay Temporal, và không file Python nào của sản phẩm hay test còn import <code>temporalio</code>. <code>PublishOutbox</code> không còn gọi <code>start_run</code>; port <code>WorkflowStarter</code> thu hẹp thành <code>RunCanceller</code> chỉ còn <code>cancel_run</code>. Đây là bước <b>cắt</b> (K2): từ đây không còn đường nào đưa run tới Temporal. Container Temporal vẫn còn trong compose nhưng không ai dùng, phase 4 gỡ.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td>Sửa <code>ports.py</code>, <code>runs.py</code>, <code>temporal_worker.py</code>; xoá 3 file; viết lại hoặc sửa 5 test; cập nhật 3 graph</td><td><code>reports/phase-03/be-developer-r1.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Đối chiếu 6 trọng tâm (event requested và cancelled, <code>main()</code>, grep <code>temporalio</code>, test, graph, ponytail), chạy lại 64 test, ruff, hgraph</td><td><code>reports/phase-03/leader-r1.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Bỏ theo plan (<code>qa: skip</code>)</td><td>không có</td></tr>
+            <tr><td>Restamp manifest</td><td>phiên chính</td><td>Đổi 1 dòng băm <code>domain/ports.py</code> trong <code>benchmark/vision/codex/manifest.json</code>. Việc này ngoài phạm vi developer.</td><td>không có báo cáo riêng</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h4>Lỗi và vấn đề đã giải quyết</h4>
+          <p>Trước phase này, container và worker còn phụ thuộc Temporal để đưa run đi: <code>PublishOutbox</code> gọi <code>start_run</code> qua <code>temporalio</code>, <code>temporal_worker.py</code> kết nối <code>Client</code> và chạy <code>Worker</code>. Giờ worker nhận <code>test.run.requested.v1</code> bằng <code>DispatchLane</code> (claim có lease trong Postgres), và <code>publish_forever</code> chỉ còn lo các loại event khác cộng việc hủy qua HTTP <code>/cancel</code>. Không còn <code>settings.temporal_*</code> nào được đọc trong <code>apps/</code>, nên phase 4 xoá khoá và container an toàn.</p>
+        </div>
+        <div class="card">
+          <h4>Vì sao chọn cách này</h4>
+          <p>Lane claim/lease trong Postgres đã có từ phase 1 và 2, nên phase 3 chỉ <b>nối và cắt</b>, không viết thêm cơ chế mới: không file, lớp hay dependency mới, tái dùng <code>DispatchLane</code> và <code>HttpRunCanceller</code>. K2 quy định không chạy song song hai đường (Temporal và lane) cho cùng một run, vì event requested bị cả hai đánh dấu sẽ làm mất hoặc chạy trùng. Cắt dứt khoát ở một phase rồi gỡ stack ở phase 4 an toàn hơn để hai đường cùng sống.</p>
+        </div>
+        <div class="card">
+          <h4>Thay đổi đang nằm ở đâu</h4>
+          <p>Toàn bộ <b>chưa commit</b>, nằm trên cây làm việc của máy local, nhánh <code>feat/agent-live-display</code>. <b>Chưa rebuild stack</b>: các container cũ vẫn chạy build cũ, còn nói chuyện với Temporal, cho tới phase 4. Chưa migration, chưa chạm DB local.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git status --short</code>, <code>git diff --numstat</code> và <code>git diff --stat</code> trong repo gốc, bỏ thư mục <code>plan/</code>; file xoá đếm số dòng bản HEAD bằng <code>git show HEAD:... | wc -l</code>, file untracked đếm bằng <code>wc -l</code>. File dùng chung với phase 1-2 được tách bằng cách trừ số của các phase trước, ghi chú ở từng dòng.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>apps/control-plane/application/runs.py</code></td><td>sửa</td><td class="r num add">8</td><td class="r num del">17</td><td><code>PublishOutbox</code>: tham số thứ hai <code>workflows</code> đổi thành <code>canceller</code> (<code>RunCanceller</code>, vẫn ở vị trí thứ hai), bỏ nhánh <code>start_run</code>, bỏ phép <code>sorted</code> theo <code>event_order</code>. Event requested rơi vào <code>else: continue</code>. File này chỉ phase 3 sửa.</td></tr>
+            <tr><td><code>apps/control-plane/domain/ports.py</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">3</td><td><code>WorkflowStarter</code> thành <code>RunCanceller</code>, bỏ <code>start_run</code>. Tách từ cộng dồn 18/4 trừ phần phase 1 (17/1), nên là số suy ra, không đọc trực tiếp.</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/temporal_worker.py</code></td><td>sửa</td><td class="r num add">21</td><td class="r num del">37</td><td>Bỏ <code>temporalio</code>, <code>build_worker</code>, <code>ThreadPoolExecutor</code>. <code>publish_forever(settings)</code> không còn <code>client</code>, dùng <code>HttpRunCanceller</code> và <code>run_dispatch_poll_interval_seconds</code>. <code>main()</code> chạy 4 task (lane, publisher, 2 retention) bằng <code>gather</code>.</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/temporal.py</code></td><td>xoá</td><td class="r num add">&ndash;</td><td class="r num del">170</td><td><code>TemporalWorkflowStarter</code> và phần nối Client.</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/definitions.py</code></td><td>xoá</td><td class="r num add">&ndash;</td><td class="r num del">50</td><td>Định nghĩa workflow Temporal. Chưa từng thuộc graph nào.</td></tr>
+            <tr><td><code>tests/test_outbox_publishing.py</code></td><td>sửa</td><td class="r num add">126</td><td class="r num del">62</td><td>Viết lại: requested không bao giờ được <code>PublishOutbox</code> nhận, cancel đi qua <code>canceller</code>, repository thật trên Postgres, một vòng <code>publish_forever</code> thật.</td></tr>
+            <tr><td><code>tests/test_telemetry.py</code></td><td>sửa</td><td class="r num add">57</td><td class="r num del">11</td><td><code>publish_forever(Settings())</code>; thêm test vòng lỗi không giết vòng sau; test lỗi promotion trỏ <code>run_dispatch.dispatch_one_attempt</code>.</td></tr>
+            <tr><td><code>tests/test_temporal_cancellation.py</code></td><td>sửa</td><td class="r num add">51</td><td class="r num del">62</td><td>Giữ tên file (phase 5 đổi). HTTP <code>/cancel</code> đúng <code>run_id</code>, hủy hai lần không lỗi, đường <code>PublishOutbox</code> tới <code>HttpRunCanceller</code>; bỏ phần <code>WorkflowAlreadyStartedError</code>.</td></tr>
+            <tr><td><code>tests/test_temporal_worker_concurrency.py</code></td><td>sửa</td><td class="r num add">71</td><td class="r num del">17</td><td>Giữ tên file. Số vòng claim của lane bằng <code>run_dispatch_max_concurrent_runs</code> (1, 2, 4, 10), <code>Settings</code> từ chối 0 và 11, <code>main()</code> dựng đúng 4 task và huỷ cả bốn.</td></tr>
+            <tr><td><code>tests/test_checklist_analyzer.py</code></td><td>sửa</td><td class="r num add">10</td><td class="r num del">10</td><td>Chữ ký <code>PublishOutbox</code> mới; test &ldquo;run vẫn được publish khi analysis chờ&rdquo; đổi nghĩa thành &ldquo;analysis được xử lý, run request để lại cho lane&rdquo;.</td></tr>
+            <tr><td><code>tests/test_workflow_definitions.py</code></td><td>xoá</td><td class="r num add">&ndash;</td><td class="r num del">57</td><td>Test định nghĩa workflow, mất cùng <code>definitions.py</code>.</td></tr>
+            <tr><td><code>docs/graphs/checklist-upload.md</code></td><td>sửa</td><td class="r num add">206</td><td class="r num del">213</td><td><code>hgraph rm</code> <code>temporal.py</code> nên đánh số lại node mermaid; sửa chữ <code>TEMPORAL_MAX_CONCURRENT_RUNS</code> thành <code>RUN_DISPATCH_MAX_CONCURRENT_RUNS</code> và bỏ <code>temporal.py</code> khỏi mục &ldquo;Ngoài graph&rdquo;. File này chỉ phase 3 sửa.</td></tr>
+            <tr><td><code>docs/graphs/vision-exploration.md</code></td><td>sửa</td><td class="r num add">2</td><td class="r num del">2</td><td>Phần của phase 3: cập nhật số dòng <code>temporal_worker.py</code> (<code>:114-130</code>, <code>:80</code>, <code>:183-212</code>) và sync. Số suy ra từ cộng dồn 227/203 trừ phase 1 (225/201); phần lớn con số lớn của file là từ phase 1.</td></tr>
+            <tr><td><code>docs/graphs/run-dispatch.md</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Untracked nên không có diff. 184 dòng ở phase 2, nay 208 dòng (net +24): sync thêm <code>temporal_worker.py</code> và hai test, sửa đoạn &ldquo;chưa nối&rdquo; trong mô tả.</td></tr>
+            <tr><td><code>docs/graphs/README.md</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Dòng <code>checklist-upload</code>: 130 thành 129 file, ngày 2026-12-19. Tách từ cộng dồn 3/2 trừ phase 1 (1/1) và phase 2 (1/0).</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng (không tính manifest và <code>run-dispatch.md</code>)</td><td class="r num add">554</td><td class="r num del">712</td><td>Net <span class="num">&minus;158</span> dòng. Chia ra: code sản phẩm <span class="num">&minus;247</span> (30 thêm, 277 bớt), test <span class="num">+96</span> (315 thêm, 219 bớt), graph <span class="num">&minus;7</span> (209 thêm, 216 bớt). Cộng <code>run-dispatch.md</code> net +24 thì net toàn phase là <span class="num">&minus;134</span>.</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Tổng +/&minus; là phép cộng các dòng ở trên; các số của <code>ports.py</code>, <code>vision-exploration.md</code> và <code>README.md</code> là số suy ra bằng phép trừ nên có thể lệch vài dòng so với diff phase 3 đứng riêng. Các <code>M</code> còn lại trong <code>git status</code> (<code>config.py</code>, <code>domain/runs.py</code>, <code>models.py</code>, <code>repositories.py</code>, <code>test_checklist_execution.py</code>, migration, test phase 1-2) là phase 1-2, không tính ở đây. Leader xác nhận <code>git status</code> có 26 mục, đều thuộc danh sách phase 3 hoặc phase 1-2; <code>config.py</code>, compose, <code>pyproject.toml</code>, <code>uv.lock</code> không bị phase 3 sửa.</p>
+      <div class="callout warn">
+        <b>Ngoài phạm vi developer:</b> <code>benchmark/vision/codex/manifest.json</code> (+1/&minus;1) do phiên chính restamp: dòng băm <code>apps/control-plane/domain/ports.py</code> đổi từ <code>00c67372&hellip;</code> thành <code>2a55a1c0&hellip;</code>. Developer chỉ ghi nhận test đỏ vì băm lệch và để phiên chính xử lý.
+      </div>
+      <p class="small">Dòng +/&minus; ở hai file graph <code>checklist-upload.md</code> và <code>vision-exploration.md</code> lên tới vài trăm (leader đo 419 và 430 dòng cộng dồn khi bỏ qua CR cuối dòng) vì <code>hgraph</code> sinh lại và đánh số lại các node mermaid khi gỡ <code>temporal.py</code> và sync, cùng bảng phụ thuộc được sắp lại. Phần chữ viết tay chỉ vài dòng. Leader kết luận hợp lệ, không phải nhiễu do tay.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng. Không migration, không chạm DB local <code>auto_at</code>. Test dùng DB tạm của fixture <code>disposable_database</code>.</p>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">420</span><span class="l">passed, nhóm chính, skip 0</span></div>
+        <div class="tile"><span class="v">117</span><span class="l">passed, nhóm phụ, trước restamp</span></div>
+        <div class="tile"><span class="v">64</span><span class="l">passed, leader chạy lại</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">fail sau restamp ở file benchmark</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>Nhóm chính (developer): <code>test_outbox_publishing</code>, <code>test_checklist_analyzer</code>, <code>test_telemetry</code>, <code>test_temporal_cancellation</code>, <code>test_temporal_worker_concurrency</code>, <code>test_artifact_retention</code>, <code>test_vision_agent_loop</code>, <code>test_vision_live_persistence</code>, <code>test_checklist_agent_rows</code>, <code>test_run_dispatch</code>, <code>test_outbox_claim</code>, <code>test_qa_p01_outbox_claim</code>, <code>test_clickhouse_log_reader</code></td><td class="num"><b>420 passed</b>, 19 warnings, 505,86 s (8 phút 25 giây), không có dòng SKIPPED</td></tr>
+            <tr><td>Nhóm phụ (developer): <code>test_agent_boundaries</code>, <code>test_config</code>, <code>test_run_use_cases</code>, <code>test_run_routes</code>, <code>test_observability_compose</code>, <code>test_codex_bridge_benchmark</code>, <code>test_checklist_execution</code>, <code>test_qa_p13_review_guards</code></td><td class="num">117 passed, 3 skipped, <b>1 failed</b>, 6 warnings, 32,44 s</td></tr>
+            <tr><td>Test đỏ của nhóm phụ: <code>test_codex_bridge_benchmark.py::test_offline_manifest_provenance_and_explicit_live_boundary</code></td><td>Do manifest băm <code>domain/ports.py</code> lệch. Phiên chính restamp.</td></tr>
+            <tr><td><code>tests/test_codex_bridge_benchmark.py</code>, sau restamp</td><td class="num"><b>7 passed, 3 skipped</b></td></tr>
+            <tr><td>Leader chạy lại: <code>test_outbox_publishing</code>, <code>test_checklist_analyzer</code>, <code>test_telemetry</code>, <code>test_temporal_cancellation</code>, <code>test_temporal_worker_concurrency</code>, <code>test_artifact_retention</code></td><td class="num"><b>64 passed</b> trong 6,07 s, không có dòng SKIPPED</td></tr>
+            <tr><td>QA</td><td>Bỏ theo plan (<code>qa: skip</code>)</td></tr>
+            <tr><td><code>uv run ruff check .</code></td><td class="num">1 lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>3 skip của nhóm phụ đều là test đã biết của <code>test_codex_bridge_benchmark.py</code> (dòng 59 và 145, &ldquo;run in offline harness image&rdquo;), cũng là 3 skip còn lại sau restamp.</li>
+        <li><code>tests/test_vision_page_batch.py</code> không chạy trong phase này theo chỉ dẫn (quá chậm), để phase 7.</li>
+        <li>Leader không chạy lại nhóm lớn (<code>vision_agent_loop</code>, <code>vision_live_persistence</code>, <code>checklist_agent_rows</code>...), vì các file đó không bị diff phase 3 chạm tới; tin theo kết quả 420 passed của developer.</li>
+        <li>Developer kiểm test có răng: thêm tạm nhánh <code>elif event_type == TEST_RUN_REQUESTED: pass</code> vào <code>PublishOutbox</code> thì 3 test đỏ (<code>test_publisher_never_takes_a_requested_run_even_when_it_is_handed_one</code>, <code>test_publisher_leaves_other_event_types_unpublished</code>, <code>test_an_analysis_event_is_handled_and_a_waiting_run_request_is_left_to_the_dispatch_lane</code>). Đã gỡ đột biến.</li>
+        <li>Một vòng <code>publish_forever</code> thật chạy trong test (không client, không khoá <code>temporal_*</code>, repository và bộ xử lý thật, DB thật), không <code>AttributeError</code>: đúng điều kiện để phase 4 xoá khoá an toàn.</li>
+        <li>Bỏ phần test cũ của <code>Worker</code>, <code>ThreadPoolExecutor</code>, <code>WorkflowAlreadyStartedError</code> và thứ tự requested-trước-cancelled cùng với code bị xoá. Trần đồng thời thật (peak 2, đối chứng 6) vẫn nằm ở <code>test_run_dispatch.py</code> của phase 2; test mới chỉ kiểm số vòng claim.</li>
+        <li>Báo cáo developer ghi dòng STATUS &ldquo;118 test xanh&rdquo; còn thân báo cáo ghi 117 passed và 1 failed; trang này dùng số ở thân báo cáo.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Không lệch. Theo <code>AGENTS.md</code> (qua <code>docs/code-standards.md</code>), leader kết luận khớp. Layer một chiều: <code>application/runs.py</code> chỉ import <code>domain.ports</code>, <code>RunCanceller</code> nằm ở domain. <code>config.py</code> vẫn là nơi duy nhất đọc env: <code>temporal_worker.py</code> chỉ đọc <code>settings.run_dispatch_*</code>. Đổi hành vi kèm test.</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Đã cập nhật</dt><dd><code>checklist-upload</code> (<code>hgraph rm</code> <code>temporal.py</code> cùng sửa chữ), <code>run-dispatch</code> (sync cùng sửa đoạn &ldquo;chưa nối&rdquo;), <code>vision-exploration</code> (sync cùng sửa số dòng). <code>definitions.py</code> chưa từng thuộc graph nào.</dd>
+        <dt>File nguồn mới</dt><dd>Không có ở phase 3, nên không có gì phải thêm vào graph. <code>temporal_worker.py</code> nay thuộc <code>run-dispatch</code> và <code>vision-exploration</code>; <code>test_temporal_cancellation.py</code> và <code>test_temporal_worker_concurrency.py</code> thuộc <code>run-dispatch</code>.</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;12 graph, 775 file source. Không có vấn đề.&rdquo; Cả developer và leader đều chạy (không <code>--changed</code>).</dd>
+        <dt>Cách sửa chữ graph</dt><dd><span class="pill warn">lệch quy tắc</span> xem mục &ldquo;Điểm lệch quy tắc&rdquo; bên dưới.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Không có comment <code>ponytail:</code> mới: báo cáo developer ghi rõ không thêm, báo cáo leader không nêu thêm.</li>
+        <li>Không file, helper, lớp hay dependency mới. Phần giảm: bỏ phép <code>sorted</code> theo <code>event_order</code> trong <code>PublishOutbox</code> (trước chỉ để đưa requested lên trước cancelled, giờ không còn requested), bỏ <code>build_worker</code> và <code>ThreadPoolExecutor</code>.</li>
+        <li>Bỏ <code>sorted</code> là an toàn: cancelled có thể đi trước khi lane nhận requested, nhưng <code>dispatch_one_attempt</code> ném <code>ValueError</code> khi run đã kết thúc, phân loại TERMINAL, chỉ <code>complete</code> event, không ghi đè run đã huỷ và không gửi gì sang runner (<code>run_dispatch.py:157-161</code>).</li>
+        <li><code>main()</code> dùng <code>asyncio.gather(*tasks)</code> thay <code>Worker.run()</code>; <code>stop = asyncio.Event()</code> cần vì <code>DispatchLane.run_forever(stop)</code> nhận nó. Leader không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>, <code>shrink:</code>.</li>
+        <li>Net so với diff: code sản phẩm <span class="num">&minus;247</span> dòng, test <span class="num">+96</span>, graph <span class="num">&minus;7</span> (cộng <code>run-dispatch.md</code> net +24).</li>
+      </ul>
+      <div class="card">
+        <h4>Gợi ý OPTIONAL của leader (không chặn)</h4>
+        <ul>
+          <li><code>tests/test_outbox_publishing.py</code>: hai test với DB thật (repository, và một vòng <code>publish_forever</code>) có phần chồng chéo nhẹ. Giữ được vì test thứ hai phủ <code>publish_forever</code> thật không cần client.</li>
+          <li><code>temporal_worker.py:main</code> không bắt SIGTERM riêng, giống trước. <code>docker stop</code> giết process; lease 60 s trả event cho lane sau.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Điểm lệch quy tắc</h3>
+      <div class="callout warn">
+        Developer sửa chữ trong graph (số dòng của <code>temporal_worker.py</code> ở <code>vision-exploration.md</code>, nhắc <code>TEMPORAL_MAX_CONCURRENT_RUNS</code> ở <code>checklist-upload.md</code>, đoạn &ldquo;chưa nối&rdquo; ở <code>run-dispatch.md</code>) bằng một script Python nhỏ qua Bash, thay vì Write hoặc Edit như quy tắc &ldquo;ghi file chỉ bằng Write/Edit&rdquo;. Nội dung chỉ là thay chuỗi và kết quả đã được <code>hgraph check</code> xác nhận (exit 0); developer tự ghi nhận đây là lệch quy tắc, và leader đối chiếu các số dòng với file thật thấy đúng. Không có lệch nào khác được báo.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Requested chỉ do lane nhận (<code>list_unpublished</code> loại requested từ phase 1, <code>PublishOutbox</code> chỉ còn nhánh cancelled gọi <code>canceller.cancel_run</code> đúng <code>run_id</code>); <code>main()</code> dựng đúng 4 task, mỗi task tự mở transaction, vòng lỗi không giết vòng sau; grep <code>temporalio</code> chỉ còn <code>config.py:177</code> (khai báo, phase 4 xoá) và <code>tests/test_run_dispatch.py:1102</code> (test khẳng định vắng <code>temporalio</code>).</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill pending">bỏ</span></p>
+          <p>Plan đặt <code>qa: skip</code> cho phase 3. QA bắt buộc ở phase 4 và 7.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 4, gỡ Temporal khỏi stack</h3>
+      <p>Gỡ Temporal khỏi compose và cấu hình, xoá khoá <code>temporal_*</code> ở <code>config.py</code>, rồi thử sống. <b>QA bắt buộc.</b> Phiên chính làm phần docker, rebuild và câu <code>UPDATE published_at</code> cho các run còn <code>queued</code> (hiện có 7 run, xem phase 1). Nên cook liền ngay sau phase 3, vì từ lúc này code mới không còn nói chuyện với Temporal mà stack cũ vẫn chạy build cũ.</p>
+      <ul>
+        <li>Container và worker đang chạy là build cũ; chỉ rebuild ở phase 4, không rebuild trước.</li>
+        <li>Tín hiệu hỏng sau khi rebuild: log <code>workflow.outbox.publish_failed</code> lặp liên tục.</li>
+        <li>Chạy hết <code>tests/test_vision_page_batch.py</code> muộn nhất ở phase 7.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 4 ===================== -->
+  <section id="phase-04" class="phase">
+    <div class="phase-head">
+      <h2>Phase 4: Gỡ Temporal khỏi stack, thử sống</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA VERDICT PASS, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Gỡ Temporal khỏi hạ tầng và cấu hình (compose, <code>.env.example</code>, <code>pyproject.toml</code>, <code>uv.lock</code>, 11 khoá <code>temporal_*</code> ở <code>config.py</code>), rồi <b>chạy thật</b> trên stack local để chứng minh AC 2 đến 8 và 10: đường chính, đồng thời, retry, deadline, hủy, phục hồi khi worker chết, lane khác không đổi. Từ phase này stack không còn container Temporal; service vẫn tên <code>temporal-worker</code> cho tới phase 5.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td>Sửa 6 file sản phẩm cộng <code>tests/test_config.py</code>; thêm 3 test; chạy pytest, ruff, hgraph</td><td><code>reports/phase-04/be-developer-r1.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Đối chiếu compose, <code>uv.lock</code>, <code>pyproject.toml</code>, <code>config.py</code>, <code>.env.example</code>, độ &ldquo;có răng&rdquo; của test; chạy lại 34 test, ruff, hgraph</td><td><code>reports/phase-04/leader-r1.md</code></td></tr>
+            <tr><td>Ops (docker, DB local)</td><td>phiên chính</td><td><code>docker compose config -q</code>, rebuild <code>control-plane</code> và <code>temporal-worker</code> với <code>--remove-orphans</code>, câu <code>UPDATE published_at</code> một lần, chạy <code>run-live.sh</code> (stop/start/kill container, gieo dữ liệu)</td><td><code>reports/phase-04/ops.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Viết kịch bản và script, đối chiếu bằng chứng (SELECT outbox, activity events, log ClickHouse); QA không chạy docker</td><td><code>reports/phase-04/qa-r2.md</code>, <code>qa/phase-04/test-report.md</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h4>Lỗi và vấn đề đã giải quyết</h4>
+          <p>Sau phase 3 code đã không còn nói chuyện với Temporal, nhưng stack vẫn dựng 3 container (<code>temporal</code>, <code>temporal-ui</code>, <code>temporal-postgres</code>), một volume và 15 khoá <code>TEMPORAL_*</code> trong <code>.env.example</code> mà không ai dùng. Giờ hạ tầng và cấu hình khớp với code, và lane dispatch được chứng minh trên stack thật chứ không chỉ ở test đơn vị.</p>
+        </div>
+        <div class="card">
+          <h4>Vì sao chọn cách này</h4>
+          <p>Phase này chỉ <b>xoá</b>: không file, lớp, helper hay dependency mới. Test chặn tái xuất hiện (không service hay volume nào bắt đầu bằng <code>temporal</code> trừ <code>temporal-worker</code>) và test chặn <code>.env.example</code> lệch default của <code>Settings</code>. Thử sống bằng số đo từ DB và log (không chỉ ảnh), vì AC 2 đến 8 là hành vi thời gian và đồng thời mà test đơn vị không thấy hết.</p>
+        </div>
+        <div class="card">
+          <h4>Thay đổi đang nằm ở đâu</h4>
+          <p>Toàn bộ <b>chưa commit</b>, trên cây làm việc local, nhánh <code>feat/agent-live-display</code>. <b>Đã rebuild</b> <code>control-plane</code> và <code>temporal-worker</code>; 3 container Temporal đã bị gỡ (orphan). Volume <code>auto-at-ui_temporal-postgres-data</code> và image <code>temporalio/*</code> <b>chưa xoá</b>, chờ user.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git diff --stat</code> và <code>git diff --numstat</code> trong repo gốc cho đúng 7 file của phase 4. Leader xác nhận chỉ 7 file này bị phase 4 sửa; <code>docker-compose.{codex,agent-loop,spool-volume}.yml</code> và <code>.env</code> thật không bị đụng.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker-compose.yml</code></td><td>sửa</td><td class="r num add">0</td><td class="r num del">62</td><td>Bỏ 3 service (<code>temporal</code>, <code>temporal-ui</code>, <code>temporal-postgres</code>), volume <code>temporal-postgres-data</code>, 4 env <code>TEMPORAL_*</code> ở <code>control-plane</code> và 4 ở <code>temporal-worker</code>, hai <code>depends_on: temporal</code>. Mọi service còn lại giữ <code>logging: *default-logging</code>.</td></tr>
+            <tr><td><code>.env.example</code></td><td>sửa</td><td class="r num add">15</td><td class="r num del">15</td><td>Bỏ khối Temporal (15 khoá <code>TEMPORAL_*</code>); giữ 3 khoá retention dưới tiêu đề &ldquo;Retention sweeps&rdquo;; thêm khối <code>RUN_DISPATCH_*</code> (8 khoá, mặc định đúng <code>config.py</code>, chú thích ngắn). Hai chữ <code>temporal-worker</code> trong comment để phase 5.</td></tr>
+            <tr><td><code>pyproject.toml</code></td><td>sửa</td><td class="r num add">0</td><td class="r num del">1</td><td>Bỏ <code>temporalio&gt;=1.21,&lt;2.0</code>.</td></tr>
+            <tr><td><code>uv.lock</code></td><td>sửa</td><td class="r num add">0</td><td class="r num del">57</td><td>4 khối <code>[[package]]</code> (<code>temporalio</code> 1.30.0, <code>nexus-rpc</code> 1.4.0, <code>protobuf</code> 7.35.1, <code>types-protobuf</code>) và 2 dòng tham chiếu <code>temporalio</code>. Không gói nào nâng phiên bản. Do <code>uv run</code> tự khoá lại, không chạy <code>uv lock</code> riêng (xem &ldquo;Điều bất thường&rdquo;).</td></tr>
+            <tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="r num add">21</td><td class="r num del">14</td><td>Phần phase 4: xoá 11 khoá <code>temporal_*</code> cùng một dòng comment (12 dòng xoá). Giữ <code>artifact_retention_cleanup_interval_seconds</code> nằm giữa dải. Số git là cộng dồn: phần còn lại (+21 và &minus;2, gồm khoá <code>run_dispatch_*</code> và validator) thuộc phase 1-3, suy ra từ nội dung diff. Báo cáo developer ghi &minus;13, lệch 1 so với diff.</td></tr>
+            <tr><td><code>tests/test_observability_compose.py</code></td><td>sửa</td><td class="r num add">10</td><td class="r num del">3</td><td>Thay <code>test_infrastructure_services_do_not_log_at_info</code> (chỉ còn kiểm <code>LOG_LEVEL</code> của <code>temporal</code>) bằng <code>test_no_temporal_service_or_volume_is_left_in_compose</code>: một assert, cho phép đúng <code>temporal-worker</code>, kèm comment <code>ponytail:</code> rằng phase 5 bỏ ngoại lệ.</td></tr>
+            <tr><td><code>tests/test_config.py</code></td><td>sửa</td><td class="r num add">24</td><td class="r num del">0</td><td>Thêm 2 test: <code>Settings</code> không còn khoá <code>temporal*</code> và bỏ qua <code>TEMPORAL_MAX_CONCURRENT_RUNS</code> còn sót trong môi trường; mọi khoá <code>RUN_DISPATCH_*</code> trong <code>.env.example</code> bằng default của <code>Settings</code> và đủ số khoá.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng (git, cả 7 file)</td><td class="r num add">70</td><td class="r num del">152</td><td>Net <span class="num">&minus;82</span> dòng. Chia ra: cấu hình và lock <span class="num">&minus;120</span> (15 thêm, 135 bớt, kể cả <code>.env.example</code>), code sản phẩm <span class="num">+7</span> (21 thêm, 14 bớt, trong đó chỉ 12 dòng xoá là của phase 4), test <span class="num">+31</span> (34 thêm, 3 bớt).</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Tổng +/&minus; là phép cộng các dòng ở trên, khớp <code>git diff --stat</code> (7 files changed, 70 insertions, 152 deletions). Riêng <code>config.py</code> lẫn phần của phase 1-3; trừ phần đó thì phần phase 4 xấp xỉ +49 và &minus;150 (suy ra, không đọc trực tiếp). Phiên chính không sửa thêm file sản phẩm nào.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng schema. Migration <code>c7d9e1f3a5b8</code> (phase 1) đã áp lên DB local <code>auto_at</code> từ trước; <code>alembic_version</code> đúng giá trị đó, không cần áp lại. Đây là DB local của stack dev, không phải production.</p>
+      <dl class="kv">
+        <dt>Một lệnh ghi một lần</dt><dd><code>UPDATE outbox_events SET published_at = NULL WHERE event_type='test.run.requested.v1' AND published_at IS NOT NULL AND payload-&gt;&gt;'run_id' IN (SELECT id::text FROM test_runs WHERE status='queued')</code> &rarr; <b>UPDATE 7</b>. Lệnh nằm ở <code>plan.md</code>, mục Điểm dừng, chạy sau khi lane mới bật.</dd>
+        <dt>Trước lệnh</dt><dd><code>outbox_events</code>: 2507 dòng, 0 chưa publish. <code>test_runs</code>: failed 280, cancelled 2, errored 43, <b>queued 7</b>, passed 1204. 7 run <code>queued</code> đều có event requested đã <code>published_at</code>.</dd>
+        <dt>Sau lệnh (~10 giây)</dt><dd><code>queued</code> 7 &rarr; 0, <code>errored</code> 43 &rarr; 50. Cả 7 run cũ quá deadline 1200 s nên worker ghi <code>errored</code> với <code>dispatch_deadline_exceeded</code>, đúng AC6.</dd>
+        <dt>Rollback</dt><dd>Không rollback: 7 run này là run treo từ trước phase 4, <code>errored</code> là kết quả đúng của chúng.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">115 / 115</span><span class="l">phép khẳng định live PASS, 0 FAIL</span></div>
+        <div class="tile"><span class="v">144</span><span class="l">passed, nhóm A, 3 skipped đã biết</span></div>
+        <div class="tile"><span class="v">78</span><span class="l">passed, nhóm B</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">lỗi ruff mới</span></div>
+      </div>
+      <p class="small">Thử sống do phiên chính chạy <code>qa/phase-04/run-live.sh</code> trên stack local, QA đối chiếu bằng chứng. Số phép khẳng định của bản chạy cuối từng AC: preflight 13, ac2 14, ac3 10, ac4 16, ac5 7, ac6 17, ac7 16, ac8a 6, ac8b 5, ac8c 6, ac10 5. Bằng chứng ở <code>qa/phase-04/evidence/*.txt</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>AC</th><th>Kết quả</th><th>Số liệu chính</th></tr></thead>
+          <tbody>
+            <tr><td>2 Đường chính</td><td><span class="pill done">PASS</span></td><td>Run nhanh từ created đến completed <b>1,58 s</b> (&lt; 10 s), <code>attempts=1</code>, <code>published_at</code> đặt, đúng 1 <code>dispatch/running</code> và 1 <code>completed</code>. Hai payload baseline cùng verdict và cùng dãy event <code>workflow</code> như <code>verdict-baseline.md</code> (1,77 s và 5,04 s).</td></tr>
+            <tr><td>3 Đồng thời</td><td><span class="pill done">PASS</span></td><td>Cap 2: 6 run (mỗi run 7,3 đến 8,0 s), <b><code>max_overlap = 2</code></b>, cả 6 <code>passed</code>. Đối chứng cap 6: <b><code>max_overlap = 6</code></b>, cả 6 <code>passed</code>. Cap trả về mặc định sau đó.</td></tr>
+            <tr><td>4 Retry hạ tầng</td><td><span class="pill done">PASS</span></td><td>Dừng <code>playwright-worker</code>: <b>3 lần thử</b> (3 <code>dispatch/running</code> attempt 1, 2, 3), outbox <b><code>attempts=3</code></b>, <code>last_error=RunnerUnavailableError</code>, run <code>errored</code> với <b><code>runner_unavailable</code></b>, không có <code>completed</code>. Khoảng cách giữa các lần 6,05 s và 7,04 s = ~5,0 s (một lần thử tới runner đã dừng) + backoff 1 s và 2 s; lần 3 được nhận 0,03 s sau <code>next_attempt_at</code>. Runner trả <code>failed</code> thì <code>attempts=1</code>, không retry.</td></tr>
+            <tr><td>5 Lỗi không retry</td><td><span class="pill done">PASS</span></td><td>Request có <code>run_id</code> lệch: 0 retry, <code>attempts=1</code>, run <code>errored</code> với <code>dispatch_rejected</code> (một event), Playwright không thấy run, <code>published_at</code> đặt. <code>RunStateError</code> chỉ kiểm ở mức đơn vị theo plan (<code>tests/test_run_dispatch.py</code>).</td></tr>
+            <tr><td>6 Deadline</td><td><span class="pill done">PASS</span></td><td>Tuổi lúc nhận <b>&ge; 1201,7 s</b> (có và không có <code>requested_at</code>): <code>errored</code> <code>dispatch_deadline_exceeded</code>, <b>không gửi</b> (0 <code>dispatch/running</code>, Playwright không thấy). Tuổi lúc <code>dispatch</code> <b>1198 s</b> (đo 1198,7 và 1198,8): <b>vẫn gửi</b> và <code>passed</code>. Dùng 1198 s thay 1199 s; biên 1199/1201 chỉ ở đơn vị.</td></tr>
+            <tr><td>7 Hủy</td><td><span class="pill done">PASS</span></td><td>(a) Hủy run <code>queued</code> khi worker dừng: HTTP 200, <code>cancelled</code> ngay; sau khi worker bật 0 <code>dispatch</code>, Playwright 0 <code>accepted</code>, có <code>runner.request.cancelled</code> đúng <code>run_id</code>. (b) Hủy sau 3 s khi đang chạy: <code>cancelled</code>, 0 <code>completed</code>, Playwright nhận <code>/cancel</code> đúng <code>run_id</code>. (c) Hủy hai lần cùng key: 200, vẫn 1 event <code>cancelled</code>; khác key: 409 (hành vi sẵn có).</td></tr>
+            <tr><td>8a Kill worker giữa chừng</td><td><span class="pill done">PASS</span></td><td>Mốc kill <code>14:40:08.718</code> (đồng hồ DB), <code>published_at</code> <code>14:41:30.019</code>: <b>81,3 s &le; bound 116,6 s</b> (60 + 30 + 26,6 s thời lượng lần 2). <b><code>attempts=2</code></b>, đúng 1 <code>completed</code>, <code>version=2</code>. Lần 2 bắt đầu 0,14 s sau khi lease 60 s hết hạn.</td></tr>
+            <tr><td>8b Lease chết</td><td><span class="pill done">PASS</span></td><td>Gieo <code>claimed_by='dead'</code> với lease hết hạn: dòng chưa bị cướp khi lease còn hiệu lực, được nhận lại <b>0,4 s</b> sau lease, <code>attempts=2</code>, run <code>passed</code>.</td></tr>
+            <tr><td>8c Chết trước <code>complete</code></td><td><span class="pill done">PASS</span></td><td>Run đã <code>passed</code> kèm <code>published_at=NULL</code>: được nhận lại, <code>attempts=2</code>, <b>chỉ <code>complete</code></b>; run vẫn <code>passed</code> <code>version=2</code>, vẫn đúng 1 <code>completed</code>, không <code>dispatch/running</code> thứ hai, Playwright chỉ <code>accepted</code> 1 lần.</td></tr>
+            <tr><td>10 Lane khác</td><td><span class="pill done">PASS một phần</span></td><td>Run <code>failed</code>: <code>agent.triage.requested.v1</code> và <code>agent.run_report.requested.v1</code> đều do <code>PublishOutbox</code> publish (attempts 0, không dùng cột claim). ClickHouse <code>logs.app_logs</code> <b>có log worker</b>: 133 dòng trong 6 giờ, 54 dòng trong 10 phút, đúng 2 dòng <code>run.retry</code> của run AC4. Event vision/checklist/generation đã qua lane: 701 + 40 + 16, 0 chưa publish.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <b>Phiên vision v4 sống không chạy được</b> (phần còn lại của AC10): cần người lái dashboard và gọi model qua bridge (tốn phí). Điều kiện tiên quyết đủ (<code>claude-bridge</code>, <code>task-target</code>, <code>playwright-worker</code> đều running; <code>VISION_TRACE_V4_ENABLED</code> và <code>VISION_AGENT_LOOP_ENABLED</code> bật). Theo plan, ghi &ldquo;không chạy được&rdquo; kèm lý do, <b>không tính FAIL</b>. Phủ gián tiếp bằng 701 event vision đã qua lane và test đơn vị phase 3.
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>Nhóm A (developer): <code>test_observability_compose</code>, <code>test_config</code>, <code>test_rustfs_operation_storage</code>, <code>test_codex_bridge_benchmark</code>, <code>test_checklist_execution</code>, <code>test_run_dispatch</code>, với <code>CODEX_BRIDGE_ENABLED=false</code></td><td class="num"><b>144 passed, 3 skipped</b>, 3 warnings, 98,72 s. 3 skip là 3 test đã biết của <code>test_codex_bridge_benchmark.py</code> (dòng 59 và 145, &ldquo;run in offline harness image&rdquo;).</td></tr>
+            <tr><td>Nhóm B (developer, sau khi sửa E501 của comment ponytail): <code>test_observability_compose</code>, <code>test_config</code>, <code>test_playwright_worker_compose</code>, <code>test_agent_boundaries</code>, <code>test_temporal_worker_concurrency</code>, <code>test_temporal_cancellation</code>, <code>test_telemetry</code>, <code>test_outbox_publishing</code>, <code>test_run_routes</code></td><td class="num"><b>78 passed</b>, 1 warning, 26,70 s</td></tr>
+            <tr><td>Leader chạy lại: <code>test_observability_compose</code>, <code>test_config</code>, <code>test_playwright_worker_compose</code></td><td class="num"><b>34 passed</b>, 13,28 s</td></tr>
+            <tr><td><code>uv run ruff check .</code></td><td class="num">Chỉ lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501); lỗi E501 mới của chính developer ở comment ponytail đã sửa</td></tr>
+            <tr><td><code>docker compose config -q</code> (4 file, <code>--profile claude</code>)</td><td class="num">exit 0; <code>--services</code> chỉ còn <code>temporal-worker</code> mang chữ temporal; <code>--volumes</code> không còn</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Test có răng: developer tạm thêm volume <code>temporal-postgres-data:</code> vào compose thì <code>test_no_temporal_service_or_volume_is_left_in_compose</code> đỏ (<code>assert not {'temporal-postgres-data'}</code>), đã gỡ.</li>
+        <li>Lần chạy đầu của leader không đặt <code>CODEX_BRIDGE_ENABLED=false</code> nên 4 test cũ của <code>test_config.py</code> đỏ vì máy bật Codex bridge, không liên quan diff phase 4.</li>
+        <li><code>grep -c temporalio pyproject.toml uv.lock</code> = 0 / 0; <code>uv lock --check --offline</code> exit 0 (&ldquo;Resolved 99 packages&rdquo;).</li>
+        <li>Lần chạy đầu của ac4, ac5, ac6, ac7, ac8a có FAIL ghi ở <code>summary.txt</code>; đều do script (xem &ldquo;Điều bất thường&rdquo;), bản chạy cuối xanh.</li>
+        <li>Không test được hoặc chỉ ở mức đơn vị: <code>RunStateError</code> sống (AC5), biên đúng 1199/1201 s sống (AC6), &ldquo;kết quả muộn không ghi đè&rdquo; sống (AC7b), thời gian một lần thử ở lần 1-2 của AC4 (suy ra, đo trực tiếp ở lần 3: 5,01 s). Lane test (<code>skipped = 0</code>) không chạy lại ở phase này, phase 7 sẽ chạy.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Không lệch. Theo <code>AGENTS.md</code>, leader kết luận khớp: <code>config.py</code> vẫn là nơi duy nhất đọc env; đổi hành vi kèm test; mọi service còn lại trong compose giữ <code>logging: *default-logging</code> (ADR-051, <code>test_observability_compose.py</code> kiểm).</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Đã cập nhật</dt><dd>Không cần: không thêm hay xoá file, không đổi quan hệ import. <code>docker-compose.yml</code>, <code>.env.example</code>, <code>pyproject.toml</code> là file cấu hình mà <code>hgraph</code> không index.</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;12 graph, 775 file source. Không có vấn đề.&rdquo; Developer, leader và QA đều chạy (không <code>--changed</code>, vì dương tính giả đã biết trên cây chưa commit).</dd>
+        <dt>Ghi chú</dt><dd><code>tests/test_config.py</code> chưa thuộc graph nào (<code>hgraph which</code>); không thêm vì không phải file mới và ngoài phạm vi.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Không file, lớp, helper hay dependency mới. Chỉ xoá: 3 service, 1 volume, 11 khoá, 1 dependency (<code>temporalio</code>, kéo theo 3 gói bắc cầu trong lock). Một comment <code>ponytail:</code> mới ở <code>test_observability_compose.py</code> (ngoại lệ <code>temporal-worker</code> tới phase 5).</li>
+        <li>Leader không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>. Có <b>3 ghi chú <code>shrink:</code></b>, đều ở <code>tests/test_config.py</code> và không chặn:</li>
+      </ul>
+      <div class="card">
+        <h4>Ghi chú shrink của leader</h4>
+        <ul>
+          <li><b>L95:</b> <code>assert not hasattr(settings, "temporal_enabled")</code> lặp ý assert <code>model_fields</code> ngay trên; bỏ được một dòng.</li>
+          <li><b>L103:</b> <code>from pathlib import Path</code> import trong hàm; đưa lên đầu file.</li>
+          <li><b>L110:</b> <code>in (value, f"{float(value)}")</code> khó đọc, chỉ để so &ldquo;1.0&rdquo; với &ldquo;1&rdquo;; có thể so <code>type(default)(value) == default</code>, không bắt buộc.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Điều bất thường (để user biết)</h3>
+      <div class="callout warn">
+        <b>Run bị hủy lúc đang chạy có <code>attempts=2</code> (AC7b).</b> Sau khi hủy, Playwright dừng run và lần gửi đầu kết thúc bằng lỗi, dispatcher xếp là <code>RunnerUnavailableError</code>, thử lại sau 1 s, lần 2 thấy run đã <code>cancelled</code> nên chỉ <code>complete</code>. Kết quả đúng (run <code>cancelled</code>, không <code>completed</code>, Playwright chỉ nhận 1 <code>/execute</code>), nhưng có một vòng retry thừa và hai log WARNING (<code>run.retry</code>, <code>run.dispatch.rejected</code>) cho một run bị hủy chủ ý. Đường &ldquo;kết quả muộn không ghi đè&rdquo; vì thế không được kích hoạt ở lần chạy sống, chỉ được phủ ở đơn vị. Có thể ghi vào ADR ở phase 6.
+      </div>
+      <ul>
+        <li><b>Thời gian tới runner đã dừng:</b> mỗi lần thử tới <code>playwright-worker</code> đã dừng tốn ~5 s (đôi khi 10 s, thời gian HTTP của client, không phải lỗi dispatcher), nên run <code>errored</code> sau ~18 s chứ không chỉ 1 s + 2 s backoff.</li>
+        <li><b>Log <code>run.retry</code> nhiễu:</b> khi nhận lại event của run đã <code>passed</code> (AC8c), worker vẫn ghi <code>run.retry</code> &ldquo;sau lỗi hạ tầng&rdquo; trước khi phát hiện run đã terminal, vì chỉ dựa vào <code>attempt &gt; 1</code> (<code>run_dispatch.py:147-156</code>). Hành vi đúng, chỉ nhiễu log.</li>
+        <li><b>Script QA phải sửa 4 chỗ</b>, đều là lỗi script, không phải lỗi sản phẩm; QA đánh giá không sửa nào làm tiêu chí yếu đi: (1) <code>true/false</code> thay <code>t/f</code> (định dạng in của psql); (2) <code>result IS NULL OR result::text='null'</code> vì cột JSONB lưu JSON <code>null</code> cho run chưa có kết quả; (3) kiểm khoảng cách AC4 đổi thành <code>gap &ge; T + backoff &minus; 0,5</code> với nhận lần 3 trong &le; 1,5 s sau <code>next_attempt_at</code> (giả định cũ coi lần thử tới runner dừng là tức thời); (4) AC6 dùng 1198 s thay 1199 s.</li>
+        <li><b><code>uv.lock</code> do <code>uv run</code> tự khoá lại</b> khi thấy <code>pyproject.toml</code> đổi (không phải <code>uv lock</code>); kết quả chỉ xoá, 0 dòng thêm, đã kiểm.</li>
+        <li><b>AC8a chạy trùng trên Playwright</b> (2 dòng <code>accepted</code>): nợ có sẵn theo plan, không sửa.</li>
+        <li>ClickHouse còn 2 dòng <code>temporalio.workflow</code> lúc 14:12 từ tiến trình trước khi rebuild; không phải dấu hiệu Temporal còn chạy. Run QA (actor <code>qa-p4</code>) còn lại trong DB local, kèm vài run <code>errored</code> theo thiết kế.</li>
+      </ul>
+      <div class="callout">
+        <b>Còn lại, ngoài phạm vi phase 4:</b> <code>tests/test_run_dispatch.py:1092-1093</code> còn truyền <code>temporal_max_concurrent_runs=9</code> và <code>=1</code> vào <code>Settings(...)</code> (vô nghĩa vì <code>extra="ignore"</code>, test vẫn xanh; file của phase 2); <code>README.md:365</code> còn nhắc <code>TEMPORAL_MAX_CONCURRENT_RUNS</code> (phase 6).
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Compose chỉ xoá đúng 3 service, 1 volume, 8 env và 2 <code>depends_on</code>; <code>uv.lock</code> chỉ xoá, không gói nào nâng phiên bản; 11 khoá <code>temporal_*</code> mất, <code>artifact_retention_cleanup_interval_seconds</code> còn; test mới có răng. Ba ghi chú shrink là OPTIONAL.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill done">QA VERDICT: PASS</span></p>
+          <p>AC 2, 3, 4, 5, 6, 7, 8a, 8b, 8c đạt có bằng chứng; AC10 đạt phần lane triage/report và log ClickHouse. 115 phép khẳng định, 115 pass, 0 fail.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Chờ user quyết:</b> (1) xoá volume <code>auto-at-ui_temporal-postgres-data</code> và hai image <code>temporalio/auto-setup:1.29.7</code>, <code>temporalio/ui:2.40.0</code> (<b>chưa xoá</b>; kiểm tên thật bằng <code>docker volume ls</code>, không dùng <code>prune</code>); (2) dọn các khoá <code>TEMPORAL_*</code> trong <code>.env</code> thật (không ai đọc hay sửa; <code>Settings</code> bỏ qua lặng lẽ nên để lại không hỏng gì).
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 5, đổi tên <code>job-worker</code></h3>
+      <p>Đổi tên service <code>temporal-worker</code> thành <code>job-worker</code> và module <code>temporal_worker</code> theo. QA bỏ theo plan. Dọn luôn ngoại lệ <code>temporal-worker</code> trong test compose, hai chữ nhắc trong <code>.env.example</code> và comment <code>config.py:63</code>.</p>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 5 ===================== -->
+  <section id="phase-05" class="phase">
+    <div class="phase-head">
+      <h2>Phase 5: Đổi tên service và module thành <code>job-worker</code></h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA bỏ theo plan, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Đổi tên thuần, không đổi hành vi: service compose <code>temporal-worker</code> thành <code>job-worker</code>, module <code>temporal_worker</code> thành <code>job_worker</code>, hai file test mang tên Temporal đổi theo, tên container thành <code>auto-at-ui-job-worker-1</code> và giá trị <code>service</code> trong log thành <code>auto-at-job-worker</code>. Bỏ ngoại lệ <code>temporal-worker</code> trong test compose của phase 4.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td><code>git mv</code> 3 file, sửa import và monkeypatch, 4 file compose, comment và script, thêm 1 test, cập nhật graph</td><td><code>reports/phase-05/be-developer-r1.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Soi diff đổi tên thuần, phạm vi file, assert mới, grep tên cũ, graph; tự chạy lại nhóm test, ruff, hgraph</td><td><code>reports/phase-05/leader-r1.md</code></td></tr>
+            <tr><td>Ops (docker)</td><td>phiên chính</td><td><code>docker compose config -q</code>; thử dựng lại Postgres fixture cho test DB nhưng <code>docker exec</code> của Kiri trả 503</td><td><code>reports/phase-05/ops.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Bỏ theo plan (<code>qa: skip</code>)</td><td>không có</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <b>Chưa rebuild stack.</b> Container đang chạy vẫn là <code>temporal-worker</code> build cũ cho tới khi phiên chính rebuild ở phase 7. Toàn bộ thay đổi <b>chưa commit</b>, nhánh <code>feat/agent-live-display</code>.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git status --short</code> và <code>git diff HEAD --numstat</code> trong <code>auto-at-ui</code>, chỉ liệt kê file thuộc phase 5 theo báo cáo developer. Cây còn phase 1-4 chưa commit nên các file dùng chung được tách bằng phép trừ số của phase trước (ghi &ldquo;suy ra&rdquo;); <code>git diff -M</code> không hiện sạch 3 rename, <code>git status</code> hiện <code>RM</code> cho cả 3.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/{temporal_worker.py &rarr; job_worker.py}</code></td><td>đổi tên + sửa</td><td class="r num add">1</td><td class="r num del">1</td><td><code>service="auto-at-job-worker"</code>. Số suy ra: git 22/38 trừ phase 3 (21/37). Docstring đã trung tính nên giữ.</td></tr>
+            <tr><td><code>tests/test_temporal_worker_concurrency.py &rarr; tests/test_job_worker_concurrency.py</code></td><td>đổi tên + sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Sửa import và monkeypatch sang <code>job_worker</code>. File 87 dòng; số +/&minus; thuần của phase 5 không tách được khỏi phase 3.</td></tr>
+            <tr><td><code>tests/test_temporal_cancellation.py &rarr; tests/test_run_dispatch_cancel.py</code></td><td>đổi tên</td><td class="r num add">0</td><td class="r num del">0</td><td>Không có tham chiếu tên cũ bên trong. File 75 dòng.</td></tr>
+            <tr><td><code>docker-compose.yml</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Khoá service và <code>command ... infrastructure.workflows.job_worker</code>; hai dòng thuộc phase 5, phần còn lại của diff file là phase 4. env, <code>depends_on</code>, volume, <code>entrypoint: []</code> giữ nguyên.</td></tr>
+            <tr><td><code>docker-compose.codex.yml</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Đổi khoá service của overlay.</td></tr>
+            <tr><td><code>docker-compose.agent-loop.yml</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Đổi khoá service của overlay.</td></tr>
+            <tr><td><code>docker-compose.spool-volume.yml</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Đổi khoá service của overlay.</td></tr>
+            <tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Comment dòng 63 sang <code>job-worker</code>. Comment dòng 159 phase file nêu đã được phase 4 viết lại nên không còn gì để đổi. (+1/&minus;1 là ước lượng từ nội dung, file lẫn phase 1-4.)</td></tr>
+            <tr><td><code>.env.example</code></td><td>sửa</td><td class="r num add">2</td><td class="r num del">2</td><td>Hai comment (dòng 62 và 85) nhắc <code>job-worker</code>. (Ước lượng từ nội dung, file lẫn phase 4.)</td></tr>
+            <tr><td><code>scripts/run_agent_task_draft_e2e.py</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Dòng 55 đổi tên service.</td></tr>
+            <tr><td><code>tests/test_artifact_retention.py</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Import module mới.</td></tr>
+            <tr><td><code>tests/test_clickhouse_log_reader.py</code></td><td>sửa</td><td class="r num add">2</td><td class="r num del">2</td><td>Dữ liệu mẫu <code>auto-at-job-worker</code> và assert <code>second.service == "job-worker"</code> (dòng 160, 169; dòng 169 phase file không nêu nhưng phải đổi theo).</td></tr>
+            <tr><td><code>tests/test_outbox_publishing.py</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Import và monkeypatch sang <code>job_worker</code>. Git 126/62 bằng đúng số phase 3 nên chỉ là sửa tại chỗ.</td></tr>
+            <tr><td><code>tests/test_telemetry.py</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Import xếp lại <code>job_worker, run_dispatch</code> cho isort, monkeypatch. Số +/&minus; thuần không tách được khỏi phase 3.</td></tr>
+            <tr><td><code>tests/test_observability_compose.py</code></td><td>sửa</td><td class="r num add">8</td><td class="r num del">0</td><td>Bỏ ngoại lệ <code>temporal-worker</code> trong <code>test_no_temporal_service_or_volume_is_left_in_compose</code>; thêm <code>test_the_worker_service_is_job_worker_in_every_compose_file</code>. Số suy ra net: git 18/3 trừ phase 4 (10/3).</td></tr>
+            <tr><td><code>benchmark/vision/codex/manifest.json</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td>Một băm: <code>docker-compose.codex.yml</code> <code>b4577b3f&hellip;</code> thành <code>1f716012&hellip;</code>. Ngoài danh sách phase; xem &ldquo;Việc ngoài phạm vi&rdquo;.</td></tr>
+            <tr><td><code>docs/graphs/run-dispatch.md</code>, <code>docs/graphs/vision-exploration.md</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td><code>hgraph rm/add</code> 3 cặp file, <code>hgraph sync --apply</code> cả hai. <code>vision-exploration.md</code> diff lớn vì tool sinh lại bảng &ldquo;Quan hệ&rdquo;, không đo thuần phase 5.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng (phần đo được)</td><td class="r num add">21</td><td class="r num del">13</td><td>Net <span class="num">+8</span> dòng (suy ra, chưa tính graph và các file test ghi &ndash;): code sản phẩm và cấu hình <span class="num">0</span> (thay chuỗi 1-1), test <span class="num">+8</span>, đều từ test compose mới.</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Leader soi <code>git diff HEAD</code>: file phase 5 sửa là 3 rename, 4 compose, <code>.env.example</code> (2 comment), script, bốn file test nêu trên, <code>test_observability_compose.py</code>, graph, không có file ngoài phạm vi. Mọi dòng khác trong diff compose (bỏ env <code>TEMPORAL_*</code> và <code>depends_on: temporal</code>) là của phase 4. Tổng +/&minus; ở trên chỉ cộng các dòng có số, nên là mức sàn.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng. Không migration, không chạm DB local <code>auto_at</code>.</p>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">136</span><span class="l">passed, developer, skip 5, fail 0</span></div>
+        <div class="tile"><span class="v">134</span><span class="l">passed, leader chạy lại, skip 5</span></div>
+        <div class="tile"><span class="v">2</span><span class="l">error ở leader (fixture rustfs, do Kiri)</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">lỗi ruff mới</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>Developer, <code>CODEX_BRIDGE_ENABLED=false</code>: <code>test_job_worker_concurrency</code>, <code>test_run_dispatch_cancel</code>, <code>test_artifact_retention</code>, <code>test_telemetry</code>, <code>test_outbox_publishing</code>, <code>test_clickhouse_log_reader</code>, <code>test_observability_compose</code>, <code>test_rustfs_operation_storage</code>, <code>test_codex_bridge_benchmark</code></td><td class="num">Lần 1: 135 passed, 5 skipped, <b>1 failed</b> (băm manifest lệch, xem dưới). Sau khi sửa 1 băm: <b>136 passed, 5 skipped, 0 failed</b>. Lẻ theo file: <code>job_worker_concurrency</code> 7, <code>run_dispatch_cancel</code> 3, <code>artifact_retention</code> 10, <code>telemetry</code> 15, <code>clickhouse_log_reader</code> 73, <code>observability_compose</code> 12 (có test mới), <code>rustfs_operation_storage</code> 2; <code>test_codex_bridge_benchmark</code> sau sửa băm 7 passed, 3 skipped.</td></tr>
+            <tr><td>Leader, cùng nhóm file, tự chạy lại</td><td class="num"><b>134 passed, 5 skipped, 2 errors</b>, 71,62 s</td></tr>
+            <tr><td>QA</td><td>Bỏ theo plan (<code>qa: skip</code>)</td></tr>
+            <tr><td><code>uv run ruff check .</code></td><td class="num">Chỉ lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501)</td></tr>
+            <tr><td><code>docker compose config -q</code> (4 file + <code>--profile claude</code>)</td><td class="num">exit 0; <code>--services</code> có <code>job-worker</code>, không có <code>temporal-worker</code> (<code>reports/phase-05/ops.md</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>2 error của leader</b> là fixture rustfs trong <code>test_rustfs_operation_storage</code>: <code>docker run ... rustfs/rustfs</code> quá 30 s (<code>subprocess.TimeoutExpired</code>) vì Docker/Kiri không phản hồi. Developer chạy lúc docker còn sống thì 2 passed. Không liên quan đổi tên.</li>
+        <li><b>5 skip:</b> 3 test đã biết của <code>test_codex_bridge_benchmark.py</code> (dòng 59 và 145, &ldquo;run in offline harness image&rdquo;), cùng <b>2 test <code>tests/test_outbox_publishing.py:231</code> và <code>:249</code></b> (chạy <code>job_worker.publish_forever</code> trên DB thật) skip vì không dựng được Postgres fixture: <code>docker exec</code> của Kiri trả 503 &ldquo;unable to upgrade to tcp&rdquo; trên mọi container, nên proxy tới fixture không nối được. Phần đổi tên ở hai test này chỉ là import và monkeypatch, các test đó pass ở phase 1-3. <b>Chạy lại ở phase 7</b> khi <code>docker exec</code> hoạt động; tiêu chí &ldquo;skipped = 0 trừ 3 test đã biết&rdquo; chưa đạt cho tới lúc đó.</li>
+        <li><b>Test có răng:</b> test mới lặp qua 4 file compose, đòi có <code>job-worker</code> và không có <code>temporal-worker</code>, nên overlay quên đổi (service mồ côi) hay thiếu đều đỏ. Developer không ghi lần đột biến riêng cho test này; leader đọc logic và kết luận đúng mục đích.</li>
+        <li>Grep <code>temporal_worker|temporal-worker</code> trên <code>apps tests scripts docker-compose*.yml .env.example</code> chỉ còn 2 dòng, là assert cố ý của test mới (<code>test_observability_compose.py:154,157</code>). Phase file ghi &ldquo;phải trống&rdquo; nhưng chính assert đòi chuỗi này xuất hiện; leader chấp nhận.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>QA</h3>
+      <p>Bỏ theo plan (<code>qa: skip</code> ở phase 5). QA bắt buộc còn lại ở phase 7.</p>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Không lệch. Theo <code>AGENTS.md</code> (qua <code>docs/code-standards.md</code>), leader kết luận khớp, mục &ldquo;đổi tên không đổi hành vi, chạy lại test bị ảnh hưởng&rdquo; đã làm. <code>config.py</code> vẫn là nơi duy nhất đọc env.</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Đã cập nhật</dt><dd><code>run-dispatch</code> và <code>vision-exploration</code>: thêm <code>job_worker.py</code>, <code>test_job_worker_concurrency.py</code> (cả hai graph) và <code>test_run_dispatch_cancel.py</code> (<code>run-dispatch</code>); bỏ <code>temporal_worker.py</code>, <code>test_temporal_worker_concurrency.py</code> (cả hai) và <code>test_temporal_cancellation.py</code> (<code>run-dispatch</code>). Cả hai graph đã sync.</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;12 graph, 775 file source. Không có vấn đề.&rdquo; Developer và leader đều chạy (không <code>--changed</code>, không pipe).</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Không có comment <code>ponytail:</code> mới. Ngoại lệ <code>temporal-worker</code> mà comment <code>ponytail:</code> của phase 4 hẹn bỏ ở phase 5 đã được bỏ.</li>
+        <li>Leader không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>, <code>shrink:</code> đáng nêu. Không file, lớp hay dependency mới; test mới là một assert hai vòng, không thêm abstraction.</li>
+        <li>Net: <span class="num">+8</span> dòng (suy ra, như bảng diff), toàn bộ ở test compose; phần còn lại là thay chuỗi 1-1.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Việc ngoài phạm vi, chuyển sang phase 6</h3>
+      <div class="callout warn">
+        <b>Restamp manifest (đã làm trong phase 5):</b> <code>docker-compose.codex.yml</code> là một source của <code>benchmark/vision/codex/manifest.json</code>, đổi file làm <code>test_offline_manifest_provenance_and_explicit_live_boundary</code> đỏ. Developer sửa đúng 1 băm (dòng 37, <code>b4577b3f&hellip;</code> thành <code>1f716012&hellip;</code>, sha256 theo đúng cách test tính). Leader tính lại bằng <code>read_text(utf-8)</code> ra <code>1f7160126ab98a5c&hellip;</code>, khớp; băm <code>domain/ports.py</code> thứ hai trong diff là của phase 4, cũng khớp. Ghi chú: trên file CRLF, <code>sha256sum</code> thô ra giá trị khác, không phải lỗi.
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vị trí</th><th>Còn tên cũ</th><th>Việc</th></tr></thead>
+          <tbody>
+            <tr><td><code>benchmark/vision/accuracy/round_v4.py:53, :109, :181</code></td><td>khoá <code>SERVICES["temporal-worker"]</code> và <code>auto-at-ui-temporal-worker-1</code> trong <code>docker inspect</code>/<code>docker exec</code></td><td>Script vận hành, không phải dữ liệu lịch sử. Sau rebuild thành <code>job-worker</code> thì <code>preflight</code>/<code>worker_flags</code> ném <code>CalledProcessError</code>. Sửa 3 chuỗi (rủi ro thấp), rồi chạy lại <code>tests/test_vision_accuracy_round_v4.py</code>. File này không nằm trong băm manifest nào.</td></tr>
+            <tr><td><code>docs/graphs/run-dispatch.md:67, :87</code></td><td>nhắc <code>temporal_worker.py</code></td><td>Graph mới của plan này, gom vào phase 6 cùng các file tài liệu.</td></tr>
+            <tr><td>README, <code>docs/graphs/vision-agent-loop.md:127</code>, <code>agent-task-draft.md:132</code>, <code>checklist-upload.md:318</code>, prose của <code>vision-exploration.md</code>, các ADR</td><td>nhắc tên cũ</td><td>Tài liệu, phase 6. Dữ liệu lịch sử (<code>benchmark/.../runs/*/provenance.json</code>, <code>preflight/*.json</code>, các <code>.md</code>) giữ nguyên.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Đổi tên thuần (compose, overlay, <code>service=</code> trong log), đúng phạm vi, assert mới chặn được đổi tên nửa vời, graph sạch, không over-engineering. Điều kiện OPTIONAL: chạy lại 2 test DB ở phase 7.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill pending">bỏ</span></p>
+          <p>Plan đặt <code>qa: skip</code> cho phase 5.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Lệnh rebuild sau phase (phiên chính làm ở phase 7):</b> container <code>temporal-worker</code> cũ thành orphan nên cần <code>--remove-orphans</code>.
+        <pre><code>docker compose -f docker-compose.yml -f docker-compose.codex.yml -f docker-compose.agent-loop.yml -f docker-compose.spool-volume.yml --profile claude up -d --build --remove-orphans job-worker</code></pre>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 6, ADR-053, tài liệu, graph</h3>
+      <p>Viết ADR-053 (hiện docstring model và comment trong repository đã nhắc nó nhưng ADR chưa tồn tại), cập nhật README và các graph còn nhắc tên cũ, gồm <code>docs/graphs/run-dispatch.md:67,87</code>. Nên gộp luôn việc sửa 3 chuỗi ở <code>benchmark/vision/accuracy/round_v4.py</code> và chạy lại <code>tests/test_vision_accuracy_round_v4.py</code>. Ghi vào ADR điểm bất thường của phase 4 (run bị hủy lúc đang chạy có <code>attempts=2</code>).</p>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 6 ===================== -->
+  <section id="phase-06" class="phase">
+    <div class="phase-head">
+      <h2>Phase 6: ADR-053, tài liệu, graph</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS (r1), QA bỏ theo plan, ngày 2026-12-19</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Phase chỉ động tài liệu và graph: viết ADR-053 (hàng đợi dispatch trong Postgres), đánh dấu ADR-002 về Temporal là <code>Superseded</code>, bỏ hướng dẫn và tên Temporal khỏi README và các tài liệu vận hành, đồng bộ 8 graph. Thêm bước phụ để grep &ldquo;temporal&rdquo; chỉ còn các file trong danh sách cố định của AC 1: sửa 5 chỗ comment/docstring và bỏ hai tham số vô nghĩa trong test.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Implement</td><td>be-developer</td><td>ADR-053, ghi chú ADR lịch sử, README và tài liệu, <code>hgraph sync --apply</code> 8 graph, 5 sửa comment/docstring, bảng grep và allowlist</td><td><code>reports/phase-06/be-developer-r1.md</code>, <code>reports/phase-06/grep-and-allowlist.md</code></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Đối chiếu từng khẳng định của ADR-053 với code, soi diff ADR/AGENTS.md/vùng cấm, tự chạy lại grep, <code>hgraph check</code>, ruff, pytest</td><td><code>reports/phase-06/leader-r1.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Bỏ theo plan (<code>qa: skip</code>)</td><td>không có</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <b>Toàn bộ thay đổi chưa commit</b>, nhánh <code>feat/agent-live-display</code>. Chưa rebuild stack, phase này không cần.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p class="small">Lấy từ <code>git status --short</code> và <code>git diff HEAD --numstat</code> trong <code>auto-at-ui</code>, chỉ liệt kê file thuộc phase 6. Cây còn phase 1-5 chưa commit: file nào lẫn phase trước thì ghi &ldquo;lẫn&rdquo;, không đoán số thuần của phase 6 (ghi &ndash;). File chưa theo dõi (<code>??</code>) không có số numstat nên đếm bằng <code>wc -l</code> hoặc để &ndash;.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>File</th><th>Loại</th><th class="r">+</th><th class="r">&minus;</th><th>Tóm tắt</th></tr></thead>
+          <tbody>
+            <tr><td><code>docs/adr/053-postgres-run-dispatch.md</code></td><td>tạo</td><td class="r num add">199</td><td class="r num del">0</td><td>ADR mới: Status, Context, Decision (published_at nghĩa mới, lease 60 s gia hạn 20 s, bảng phân loại lỗi, <code>errored</code> kèm mã lý do, deadline từ <code>requested_at</code>), Consequences, nợ đã biết, Celery đã loại, bước đặt lại <code>published_at</code> một lần, Measurements.</td></tr>
+            <tr><td><code>docs/adr/002-local-temporal-workflow-backend.md</code></td><td>sửa</td><td class="r num add">2</td><td class="r num del">1</td><td><code>Status</code> thành <code>Superseded by ADR-053 (2026-12-19)</code> kèm một câu; nội dung còn nguyên.</td></tr>
+            <tr><td>9 ADR lịch sử: <code>005, 029, 038, 040, 041, 044, 047, 049, 051</code></td><td>sửa</td><td class="r num add">18</td><td class="r num del">0</td><td>Mỗi file +2 dòng (một ghi chú dưới tiêu đề và một dòng trống), không sửa gì khác.</td></tr>
+            <tr><td><code>README.md</code></td><td>sửa</td><td class="r num add">16</td><td class="r num del">13</td><td>Bảng stack, bỏ đoạn Temporal UI 8080, <code>build</code>/<code>stop</code>/<code>logs</code> dùng <code>job-worker</code>, ghi chú backup volume, khoá <code>RUN_DISPATCH_MAX_CONCURRENT_RUNS</code>. Không còn chữ &ldquo;temporal&rdquo;.</td></tr>
+            <tr><td>8 file docs: <code>operations</code>, <code>architecture</code>, <code>architecture-implementation</code>, <code>system-flow.md</code>, <code>system-flow.html</code>, <code>vision-agent-operations</code>, <code>claude-local-bridge</code>, <code>codex-local-bridge</code></td><td>sửa</td><td class="r num add">24</td><td class="r num del">24</td><td>Thay tên <code>temporal-worker</code> bằng <code>job-worker</code>, bỏ <code>temporal-postgres</code> khỏi <code>up -d --wait</code>, sơ đồ mermaid. <code>codex-local-bridge.md:227,238</code>: truy vấn LogQL của Loki cũ thành truy vấn ClickHouse trên <code>logs.app_logs</code>.</td></tr>
+            <tr><td><code>AGENTS.md</code></td><td>sửa</td><td class="r num add">2</td><td class="r num del">2</td><td>Đúng hai chỗ K5, một hunk: <code>:76</code> bỏ cụm Temporal, <code>:82</code> viết lại câu trạng thái.</td></tr>
+            <tr><td><code>docs/code-standards.md</code></td><td>sửa</td><td class="r num add">1</td><td class="r num del">1</td><td><code>:15</code> bỏ chữ Temporal.</td></tr>
+            <tr><td>8 graph: <code>run-dispatch</code>, <code>vision-exploration</code>, <code>checklist-upload</code>, <code>playwright-vision-worker</code>, <code>observability-logs</code>, <code>codex-bridge</code>, <code>vision-agent-loop</code>, <code>agent-task-draft</code>; cộng <code>docs/graphs/README.md</code></td><td>sửa (<code>run-dispatch.md</code> chưa theo dõi)</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td><code>hgraph sync --apply</code> rồi sửa tay mô tả còn tên cũ. Số git lớn ở <code>checklist-upload.md</code> (206/213) và <code>vision-exploration.md</code> (238/214) vì tool sinh lại bảng quan hệ và lẫn phase 1-5; không dùng làm số của phase 6.</td></tr>
+            <tr><td><code>apps/control-plane/config.py:177</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Chỉ comment: bỏ cụm &ldquo;that replaces Temporal&rdquo;. File lẫn phase 1-5 (git 22/15).</td></tr>
+            <tr><td><code>apps/control-plane/infrastructure/workflows/run_dispatch.py:1,208</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Docstring dòng 1 và comment dòng 208; không đổi hành vi. File chưa theo dõi (phase 2).</td></tr>
+            <tr><td><code>tests/test_outbox_publishing.py:252</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Chỉ docstring. File lẫn phase 1-5 (git 126/62).</td></tr>
+            <tr><td><code>tests/test_qa_p01_outbox_claim.py:1</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Chỉ docstring. File chưa theo dõi (phase 1).</td></tr>
+            <tr><td><code>tests/test_run_dispatch.py:1092-1093</code></td><td>sửa</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Bỏ hai tham số <code>temporal_max_concurrent_runs=...</code>; <code>Settings</code> có <code>extra="ignore"</code> nên chúng không làm gì. File chưa theo dõi (phase 2).</td></tr>
+            <tr><td><code>reports/phase-06/grep-and-allowlist.md</code></td><td>tạo</td><td class="r num add">&ndash;</td><td class="r num del">&ndash;</td><td>Bảng 20 file còn nhắc &ldquo;temporal&rdquo; kèm lý do, và các file đã sửa để thoát grep.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng (phần đo được: ADR, README, docs, AGENTS.md, code-standards)</td><td class="r num add">262</td><td class="r num del">41</td><td>Net <span class="num">+221</span> dòng, trong đó <span class="num">199</span> dòng là ADR-053 mới. Chưa tính graph và 5 file code ghi &ndash;, nên là số sàn.</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="small">Leader soi <code>git diff --stat</code> các vùng cấm (<code>benchmark</code>, <code>docs/milestone</code>, <code>docs/plans</code>, <code>docs/hoppscotch</code>, <code>docs/adr/002-generated-test-authority.md</code>, <code>plan</code>): chỉ thấy <code>benchmark/vision/codex/manifest.json</code> (băm của phase 4 và 5) và thư mục plan; phase 6 không sửa gì ở đó. Năm file code sửa comment không nằm trong băm của manifest.</p>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng. Không migration, không docker, không chạm DB local.</p>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">79</span><span class="l">passed, developer</span></div>
+        <div class="tile"><span class="v">30</span><span class="l">skipped, developer (27 thiếu fixture Postgres, 3 đã biết)</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">test mới</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">lỗi ruff</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>Developer, <code>CODEX_BRIDGE_ENABLED=false</code>: <code>test_qa_p15c_fixes</code>, <code>test_qa_p13_review_guards</code>, <code>test_config</code>, <code>test_observability_compose</code>, hai test của <code>test_run_dispatch.py</code>, <code>test_codex_bridge_benchmark</code></td><td class="num"><b>79 passed, 30 skipped</b>, 104,72 s</td></tr>
+            <tr><td>Leader, ba file <code>test_qa_p15c_fixes</code>, <code>test_qa_p13_review_guards</code>, <code>test_config</code> (không đặt <code>CODEX_BRIDGE_ENABLED=false</code>: <code>ValidationError</code> lúc collect do <code>.env</code> của máy, không liên quan phase 6)</td><td class="num"><b>58 passed, 27 skipped</b>, 102,98 s</td></tr>
+            <tr><td><code>hgraph check</code> (không <code>--changed</code>, không pipe)</td><td class="num"><b>exit 0</b>: &ldquo;12 graph, 775 file source. Không có vấn đề.&rdquo; Developer và leader đều chạy</td></tr>
+            <tr><td><code>uv run ruff check</code> trên 5 file code sửa</td><td class="num">All checks passed (developer và leader). Lần đầu có hai lỗi E501 do chính developer viết dòng quá dài, đã sửa.</td></tr>
+            <tr><td>QA</td><td>Bỏ theo plan (<code>qa: skip</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Không có unit test mới</b> vì phase chỉ động tài liệu, graph và comment. Các test đọc ADR (<code>test_qa_p15c_fixes.py</code> đọc ADR-047, <code>test_qa_p13_review_guards.py:422</code> bám ADR-002-generated) vẫn xanh.</li>
+        <li><b>30 skip của developer:</b> 27 do thiếu fixture Postgres ở <code>127.0.0.1:55437</code> (host này không có docker), 3 là <code>test_codex_bridge_benchmark.py</code> đã biết (&ldquo;run in offline harness image&rdquo;). <b>Phase 7 chạy lại với fixture.</b></li>
+        <li><b>27 skip của leader</b> cùng nguyên nhân thiếu fixture Postgres.</li>
+        <li>Leader tự chạy lại <code>grep -rIl -i temporal</code> đúng lệnh trong plan: 20 file, trùng 20 file trong <code>grep-and-allowlist.md</code>.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>QA</h3>
+      <p>Bỏ theo plan (<code>qa: skip</code> ở phase 6). QA bắt buộc còn lại ở phase 7.</p>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p><code>AGENTS.md</code> chỉ sửa hai chỗ K5 (<code>:76</code>, <code>:82</code>); <code>docs/code-standards.md</code> chỉ <code>:15</code>. Leader kết luận khớp, không lệch mục nào.</p>
+      <div class="callout">
+        <b>CONVENTION_CHANGE (leader nêu): <code>AGENTS.md:80-81</code>.</b> Hai dòng &ldquo;FastAPI control-plane exposes <code>/healthz</code> and <code>/api/v1/platform</code>&rdquo; và &ldquo;Local backing services are PostgreSQL, Redis, and RustFS&rdquo; đã lỗi thời (nhiều route hơn, stack còn có ClickHouse, fluent-bit, job-worker, playwright-worker, dashboard). Đề nghị xoá hai dòng, giữ <code>:82</code>. <b>User quyết GIỮ NGUYÊN</b>, nên hai dòng này không đổi. Không chặn phase 6.
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt>Đã sync</dt><dd>8 graph: <code>run-dispatch</code>, <code>vision-exploration</code>, <code>checklist-upload</code>, <code>playwright-vision-worker</code>, <code>observability-logs</code>, <code>codex-bridge</code>, <code>vision-agent-loop</code>, <code>agent-task-draft</code>, cùng <code>docs/graphs/README.md</code>. Dùng <code>hgraph sync &lt;slug&gt; --apply</code> (chỉ làm mới bảng quan hệ và danh sách &ldquo;file ngoài gọi vào&rdquo;, không đụng danh sách <code>path:</code>), rồi sửa tay mô tả còn <code>temporal_worker.py</code>, <code>temporal-worker</code>, &ldquo;Thay Temporal&rdquo;.</dd>
+        <dt>File mới</dt><dd>Mọi file <code>??</code> là source đều đã có graph (<code>hgraph which</code>): <code>run_dispatch.py</code>, <code>tests/test_run_dispatch.py</code> thuộc <code>run-dispatch</code>; <code>tests/test_outbox_claim.py</code>, <code>tests/test_qa_p01_outbox_claim.py</code>, migration <code>c7d9e1f3a5b8</code> thuộc <code>vision-exploration</code>.</dd>
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;12 graph, 775 file source. Không có vấn đề.&rdquo; Chạy sau mọi sửa, kể cả sửa comment trong code.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <ul>
+        <li>Không có comment <code>ponytail:</code> mới.</li>
+        <li>Leader không có <code>delete:</code>, <code>yagni:</code>, <code>stdlib:</code>, <code>native:</code>.</li>
+        <li><b><code>shrink:</code> (không chặn):</b> ADR-053 dài (199 dòng, 11 điểm Decision) so với ADR-052. Mọi mục phase yêu cầu đều có nên giữ, nhưng bảng Measurements trùng nội dung <code>qa/phase-04/evidence</code> và có thể bỏ, chỉ trỏ đường dẫn.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Gợi ý ngoài phạm vi và quyết định mới</h3>
+      <div class="callout warn">
+        <b><code>benchmark/vision/accuracy/round_v4.py:53, :109, :181</code> còn <code>temporal-worker</code></b> (khoá <code>SERVICES</code> và tên container <code>auto-at-ui-temporal-worker-1</code>). Đây là vùng cấm của phase 6 nên không sửa. Sau khi rebuild thành <code>job-worker</code>, <code>preflight</code> và <code>worker_flags</code> của script này sẽ ném <code>CalledProcessError</code>. Cần một sửa nhỏ riêng (3 chuỗi) nếu còn dùng, rồi chạy lại <code>tests/test_vision_accuracy_round_v4.py</code>; việc này đã được ghi từ phase 5 nhưng chưa ai làm.
+      </div>
+      <div class="callout">
+        <b>Quyết định user mới (đã ghi vào <code>plan.md</code>):</b> thêm <code>tests/test_run_dispatch.py</code> vào danh sách cố định của AC 1. File này còn hai dòng &ldquo;temporal&rdquo; (<code>:1099</code> tên test, <code>:1102</code> giá trị <code>"temporalio"</code>) thuộc đúng một test khẳng định <code>run_dispatch.py</code> không import <code>temporalio</code>. Developer hỏi (<code>ASK_PM</code>) giữa thêm vào danh sách hay xoá test; user chọn thêm, nên test được giữ và AC 1 đạt đúng từng chữ.
+      </div>
+      <ul>
+        <li>Ghi nhận nhỏ của leader: ADR dẫn <code>DispatchLane</code> ở <code>run_dispatch.py:271</code>, nhưng <code>:271</code> là <code>run_forever</code>, class ở <code>:258</code>.</li>
+        <li><code>hgraph check --changed</code> không chạy vì dương tính giả đã biết với cây chưa commit; chạy <code>hgraph check</code> thường.</li>
+        <li><code>uv.lock</code> đang <code>M</code> do phase 4 (<code>uv run</code> tự khoá lại); không phải của phase 6.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span> (r1)</p>
+          <p>Không có BLOCKING. ADR-053 khớp code ở từng chỗ leader mở (lease, phân loại lỗi, mã lý do, deadline, <code>published_at</code>, migration, số đo). ADR lịch sử chỉ thêm ghi chú. <code>AGENTS.md</code> đúng hai dòng. Không có sửa nào của phase 6 trong vùng cấm. Năm sửa code chỉ là comment/docstring/tham số vô nghĩa.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill pending">bỏ</span></p>
+          <p>Plan đặt <code>qa: skip</code> cho phase 6.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Phase kế: phase 7, hồi quy cuối</h3>
+      <p>QA bắt buộc (cuối plan). Cần Postgres fixture (cổng 55437) và stack sống: chạy lại các test đang skip ở phase 1-6 (27 skip do thiếu Postgres, gồm 2 test DB của <code>test_outbox_publishing.py:231,249</code>), chạy hết <code>tests/test_vision_page_batch.py</code> đã hoãn từ phase 2, rebuild stack bằng lệnh <code>--remove-orphans job-worker</code> ghi ở phase 5, và xử lý <code>benchmark/vision/accuracy/round_v4.py</code> nếu còn dùng.</p>
+    </div>
+  </section>
+
+  <!-- ===================== PHASE 7 ===================== -->
+  <section id="phase-07" class="phase">
+    <div class="phase-head">
+      <h2>Phase 7: Hồi quy cuối</h2>
+      <span class="pill done">completed</span>
+      <span class="small">Leader PASS, QA VERDICT PASS, ngày 2026-12-20</span>
+    </div>
+
+    <div class="block">
+      <h3>Mục tiêu và người làm</h3>
+      <p>Chứng minh 13 tiêu chí của <code>plan.md</code> trên cây cuối sau khi đổi tên và sửa tài liệu. Phase này không có file sản phẩm mới: <code>qa</code> kiểm, không sửa code sản phẩm; <code>be-developer</code> chỉ sửa lỗi QA tìm ra, và QA không tìm ra lỗi nào cần sửa.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vai trò</th><th>Agent</th><th>Việc</th><th>Báo cáo</th></tr></thead>
+          <tbody>
+            <tr><td>Ops</td><td>phiên chính</td><td>Rebuild <code>job-worker</code> và <code>control-plane</code> với <code>--remove-orphans</code>, dựng Postgres fixture, chạy <code>qa/phase-07/run-live.sh</code></td><td><code>reports/phase-07/ops.md</code></td></tr>
+            <tr><td>Kiểm thử</td><td>qa</td><td>Đối chiếu 13 AC, chạy pytest nhóm, ruff, hgraph, migration up/down/up</td><td><code>reports/phase-07/qa-r1.md</code>, <a href="qa/phase-07/test-report.md">qa/phase-07/test-report.md</a></td></tr>
+            <tr><td>Review</td><td>leader</td><td>Kiểm chéo số liệu của QA, đọc <code>git status --short</code></td><td><code>reports/phase-07/leader-r1.md</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Diff thật</h3>
+      <p>Phase 7 không đổi file sản phẩm (leader đối chiếu <code>git status --short</code> với danh sách file QA, khớp, không có <code>workers/</code> hay code Playwright). Số dưới đây là của cả plan, từ <code>git diff --stat</code> trong <code>auto-at-ui</code>, không tính file untracked.</p>
+      <div class="tiles">
+        <div class="tile"><span class="v">58</span><span class="l">file đổi (cả plan)</span></div>
+        <div class="tile"><span class="v add">+1254</span><span class="l">dòng thêm</span></div>
+        <div class="tile"><span class="v del">&minus;1220</span><span class="l">dòng bớt</span></div>
+        <div class="tile"><span class="v">0</span><span class="l">file sản phẩm do phase 7 sửa</span></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Database</h3>
+      <p>Không đụng DB local. Migration <code>c7d9e1f3a5b8</code> chạy up, down, up trên DB tạm, đều pass, <code>alembic heads</code> một dòng (AC 11).</p>
+    </div>
+
+    <div class="block">
+      <h3>Test</h3>
+      <div class="tiles">
+        <div class="tile"><span class="v">13 / 13</span><span class="l">AC pass, 0 fail</span></div>
+        <div class="tile"><span class="v">77</span><span class="l">passed, 0 skipped (AC 9)</span></div>
+        <div class="tile"><span class="v">41</span><span class="l">skipped tổng, bằng baseline</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <tr><td>pytest g00</td><td class="num">1116 passed, 2 xfailed, 15 skipped</td></tr>
+            <tr><td>pytest g01</td><td class="num">799 passed, 2 xfailed, 21 skipped</td></tr>
+            <tr><td>pytest g02</td><td class="num">662 passed, 1 failed, 5 skipped</td></tr>
+            <tr><td>pytest g03</td><td class="num">690 passed, 15 failed, 0 skipped</td></tr>
+            <tr><td>Skipped tổng</td><td class="num"><b>41</b> = 15 + 21 + 5 + 0, đúng 41 instance của <a href="reports/phase-01/test-baseline.md">baseline phase 1</a>, không skip mới</td></tr>
+            <tr><td>Thử sống AC 2 đến 8, 10</td><td class="num">preflight 13/0, ac2 14/0, ac3 10/0, ac4 16/0 (chạy lại; lần đầu 14/2 do script đo T), ac5 7/0, ac6 17/0, ac7 16/0, ac8a 6/0, ac8b 5/0, ac8c 6/0, ac10 5/0</td></tr>
+            <tr><td><code>uv run ruff check .</code></td><td class="num">Chỉ còn lỗi cũ <code>benchmark/vision/accuracy/run.py:292</code> (E501)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <b>Fail không do plan:</b> g02 có <code>test_vision_agent_loop.py::test_twenty_calls...</code> (flake đã ghi ở baseline, chạy riêng thì pass). g03 có 15 fail ở <code>test_vision_page_batch.py</code>, <code>test_vision_target_preflight.py</code> và <code>test_vision_viewport_scan.py</code>, lỗi <code>invalid_step_deadline</code> hoặc <code>initial_capture_failed</code> vì các test mở browser Playwright thật trên host chậm. Chạy riêng: preflight 4/4, viewport_scan 7/7, page_batch 10 failed và 72 passed. Cây gốc <code>fc11b15</code> (còn Temporal) cũng fail page_batch 5 trên 82. Code Playwright không nằm trong diff, nên đây là flake môi trường, không phải hồi quy. Hạn chế: số fail 10 cao hơn đối chứng 5, cùng một dạng lỗi thời gian, và không chạy lại được trên host nhanh hơn. Phía dispatch và outbox không có fail nào.
+      </div>
+      <ul>
+        <li>Chưa kiểm được: phiên vision v4 sống (cần bridge và target, không bắt buộc), nên không tính FAIL.</li>
+        <li>Không thêm stress test: AC 3 và AC 8 đã phủ đồng thời và claim.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3>Convention</h3>
+      <p>Không lệch. Phase 7 không có diff mới nên leader ghi mục convention là không áp dụng.</p>
+    </div>
+
+    <div class="block">
+      <h3>Graph</h3>
+      <dl class="kv">
+        <dt><code>hgraph check</code></dt><dd><span class="pill done">exit 0</span> &ldquo;Không có vấn đề&rdquo; (12 graph, 775 file source).</dd>
+        <dt><code>hgraph check --changed</code></dt><dd><span class="pill warn">exit 1</span> do 23 dương tính giả <code>uncovered-changed</code>: toàn file tracked chưa commit vốn đã nằm trong graph (grep xác nhận). File mới <code>run_dispatch.py</code>, migration <code>c7d9e1f3a5b8</code>, <code>test_outbox_claim</code>, <code>test_qa_p01_outbox_claim</code>, <code>test_run_dispatch</code> đều có trong graph.</dd>
+      </dl>
+    </div>
+
+    <div class="block">
+      <h3>Ponytail</h3>
+      <p>Không có: phase 7 không thêm code.</p>
+    </div>
+
+    <div class="block">
+      <h3>Kết luận</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Leader</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p>Không có BLOCKING. Kiểm chéo số liệu QA: skipped 15 + 21 + 5 + 0 = 41 khớp baseline; cây gốc fail page_batch 5 trên 82 cùng dạng lỗi; ac4, ac8a, ac8b, ac8c, ac10 đều fail 0.</p>
+        </div>
+        <div class="card">
+          <h4>QA</h4>
+          <p><span class="pill done">PASS</span></p>
+          <p><code>QA VERDICT: PASS</code>, 13 trên 13 AC. AC 1 (grep, compose, <code>temporalio</code>) sạch, AC 13 có ADR-053, ADR-002 chuyển Superseded, README sạch.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Nợ còn lại và bước áp dụng</h3>
+      <div class="grid2">
+        <div class="card">
+          <h4>Nợ còn lại</h4>
+          <ul>
+            <li>Chạy trùng ở Playwright: sau khi worker chết, kết quả chạy lại có thể gửi cùng run lần nữa. Chống bằng ghi kết quả idempotent ở control-plane; runner không dedupe.</li>
+            <li>Redis chưa dùng cho dispatch, vẫn nằm trong compose.</li>
+            <li>Khoá <code>TEMPORAL_*</code> trong <code>.env</code> thật chưa bỏ.</li>
+            <li>Image cũ <code>auto-at-ui-temporal-worker</code> còn trên máy.</li>
+            <li>Proxy host cổng 55800 còn chạy (container Postgres fixture đã dừng).</li>
+            <li>Toàn bộ thay đổi chưa commit.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Áp dụng ở môi trường khác</h4>
+          <ol>
+            <li>Commit thay đổi.</li>
+            <li>Rebuild: <code>docker compose up -d --build --remove-orphans job-worker control-plane</code>.</li>
+            <li><code>alembic upgrade head</code> (migration <code>c7d9e1f3a5b8</code>).</li>
+            <li>Bỏ <code>TEMPORAL_*</code> khỏi <code>.env</code>, đặt <code>RUN_DISPATCH_*</code> nếu cần.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

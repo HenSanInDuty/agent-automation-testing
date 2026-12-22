@@ -1,0 +1,44 @@
+
+Running 39 tests using 3 workers
+
+[1A[2K[1/39] src\vision-observability.spec.ts:12:1 › HTTP rejections carry Loki envelope, scope and trace without request data
+[1A[2K[2/39] src\vision-observability.spec.ts:54:1 › a refused live screen stream is info; every other rejection stays a warning
+[1A[2K[3/39] src\vision-observability.spec.ts:87:1 › only the stream's busy and unavailable refusals are exempt from the warning
+[1A[2K[4/39] src\vision-observability.spec.ts:99:3 › capture closed logs safe diagnostics and preserves failure
+[1A[2K[5/39] src\vision-observability.spec.ts:99:3 › capture timeout logs safe diagnostics and preserves failure
+[1A[2K[6/39] src\vision-observability.spec.ts:99:3 › capture protocol logs safe diagnostics and preserves failure
+[1A[2K[7/39] src\vision-observability.spec.ts:128:1 › concurrent requests retain separate capture scopes and logging failure is harmless
+[1A[2K[8/39] src\vision-observability.spec.ts:142:1 › coverage diagnostics explain unnamed, ambiguous and private controls without labels
+[1A[2K[9/39] src\observability.spec.ts:13:1 › redacts sensitive fields and credential-shaped values
+[1A[2K[10/39] src\contract.spec.ts:20:1 › accepts the shared web UI request fixture
+[1A[2K[11/39] src\observability.spec.ts:17:1 › parses only valid W3C traceparent values
+[1A[2K[12/39] src\contract.spec.ts:27:1 › accepts the shared passed result fixture
+[1A[2K[13/39] src\observability.spec.ts:22:1 › emits a parseable common JSON envelope
+[1A[2K[14/39] src\contract.spec.ts:34:1 › rejects a request with an unsupported contract version
+[1A[2K[15/39] src\observability.spec.ts:34:1 › caps redacted runner JSONL and creates a checksum-backed safe manifest
+[1A[2K[16/39] src\contract.spec.ts:40:1 › normalizes the supported Web UI configuration
+[1A[2K[17/39] src\contract.spec.ts:50:1 › rejects an unsafe or malformed Web UI step
+[1A[2K[18/39] src\observability.spec.ts:92:1 › a passing steps run keeps the closing screenshot but no trace or video by default
+[1A[2K[19/39] src\contract.spec.ts:57:1 › accepts the shared v1 generated Playwright source request fixture
+[1A[2K[20/39] src\contract.spec.ts:64:1 › accepts the all-websites wildcard for generated source
+[1A[2K[21/39] src\contract.spec.ts:72:1 › accepts the traceparent POST /runs stamps on a generated-source run (phase 15c F1)
+[1A[2K[22/39] src\vision-observability.spec.ts:171:1 › state mismatch logs changed components without form values or fingerprints
+[1A[2K[23/39] src\vision-observability.spec.ts:190:1 › state mismatch tells a moved control from a swapped one with counts and tags only
+[1A[2K[24/39] src\vision-observability.spec.ts:217:1 › HTTP 200 operation failure is an explicit error event; ACK only reads the recorded result
+[1A[2K[25/39] src\vision-observability.spec.ts:258:1 › unexpected_error logs name, Playwright origin and a message digest, never the message
+[1A[2K[26/39] src\observability.spec.ts:103:1 › a failing steps run still keeps trace, video and screenshot by default
+[1A[2K[27/39] src\contract.spec.ts:85:1 › still rejects a malformed traceparent or any other unknown key
+[1A[2K[28/39] src\contract.spec.ts:93:1 › rejects an invalid generated-source mode
+[1A[2K[29/39] src\contract.spec.ts:98:1 › rejects generated source with a mismatched hash or prohibited import
+[1A[2K[30/39] src\contract.spec.ts:106:1 › uses the TypeScript AST to reject direct network APIs
+[1A[2K[31/39] src\contract.spec.ts:115:1 › accepts the generated-source shapes a checklist renderer emits
+[1A[2K[32/39] src\observability.spec.ts:110:1 › a policy that asks for trace and video on success still gets them
+[1A[2K[33/39] src\observability.spec.ts:117:1 › step progress goes to the runner log only, not to stdout; failures still warn on stdout
+[1A[2K[34/39] src\contract.spec.ts:143:1 › returns a normal v1 policy-blocked result before browser startup
+[1A[2K[35/39] src\contract.spec.ts:153:1 › preflights generated source without launching a browser or producing a verdict
+[1A[2K[36/39] src\contract.spec.ts:159:1 › preflight rejects TypeScript that the pinned runner cannot load
+[1A[2K[37/39] src\contract.spec.ts:169:1 › runs generated source with the browser bundled in the worker image
+[1A[2K[38/39] src\contract.spec.ts:198:1 › generated-source config keeps trace and video only on failure unless the policy turns them on
+[1A[2K[39/39] src\contract.spec.ts:209:1 › stops before launching a browser when the run was already cancelled
+[1A[2K  1 skipped
+  38 passed (9.8s)

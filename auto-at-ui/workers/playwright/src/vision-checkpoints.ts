@@ -11,9 +11,10 @@ export type RuntimeState = {
   privateForms: string;
   // Diagnostics only (`interactionDiff`): one digest pair per interaction entry, never page text.
   // `content` covers identity/labels/state; `full` also covers geometry, transparency and hit tests.
-  // `box`/`animated`/`hit`/`transparent` feed only the tolerant comparison (`equivalentState`): `box` is the
+  // `box`/`animated`/`hit`/`cover`/`transparent` feed only the tolerant comparison (`equivalentState`): `box` is the
   // clipped bounds, or the untransformed layout box under an eligible infinite CSS animation (null: no tolerance).
-  privateInteractions: Array<{ tag: string; content: string; full: string; box: number[] | null; animated: boolean; hit: boolean[]; transparent: boolean }>;
+  // `cover[i]` is true when probe `i` missed the control because a presentation-only animated element sat on it.
+  privateInteractions: Array<{ tag: string; content: string; full: string; box: number[] | null; animated: boolean; hit: boolean[]; cover: boolean[]; transparent: boolean }>;
   capturedAt: number;
 };
 // Geometry tolerance of `equivalentState` (ADR 042). Two boxes of the same control are "the same place" when
@@ -32,13 +33,17 @@ export async function inspectState(page: Page, includeSemantics = true): Promise
     // Infinite CSS animations that only scale/rotate/fade (no translate/matrix, no layout properties) are
     // presentation-only: controls below them are measured by layout box (ADR 042). Every other infinite or
     // script-driven animation (marquee translate, left/width, Element.animate, carousels) stays strict.
-    const eligible = new Set<Element>(), blockedByAnimation = new Set<Element>();
+    // C (ADR 042): `decorated` holds every owner of such an animation, on itself or on its ::before/::after. A
+    // spinning ring on one control can sweep over a corner of its neighbour; that neighbour did not change.
+    const eligible = new Set<Element>(), blockedByAnimation = new Set<Element>(), decorated = new Set<Element>();
     const passiveKeys = new Set(["offset", "computedOffset", "easing", "composite", "transform", "scale", "rotate", "opacity"]);
     for (const animation of document.getAnimations()) {
       const effect = animation.effect as KeyframeEffect | null;
-      if (!effect?.target || effect.pseudoElement || effect.getComputedTiming().iterations !== Infinity) continue;
+      if (!effect?.target || effect.getComputedTiming().iterations !== Infinity) continue;
       const passive = "animationName" in animation && effect.getKeyframes().every(frame => Object.entries(frame).every(
         ([key, value]) => passiveKeys.has(key) && !(key === "transform" && /translate|matrix|perspective/i.test(String(value)))));
+      if (passive) decorated.add(effect.target);
+      if (effect.pseudoElement) continue;
       (passive ? eligible : blockedByAnimation).add(effect.target);
     }
     // Object method, not a named closure: tsx/esbuild keepNames would wrap a `const f = () => {}` in `__name(...)`,
@@ -136,6 +141,7 @@ export async function inspectState(page: Page, includeSemantics = true): Promise
             // B (ADR 042): the layout box ignores every transform, so it is used only when each transform on the
             // ancestor chain belongs to an eligible infinite animation (a carousel/marquee translate disables it).
             const animated = underEligible && !underBlocked && !foreignTransform && !crossedRoot && el.ownerDocument === document;
+            const cover: boolean[] = [];
             const hit = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].map(([x, y]) => {
               let top = el.ownerDocument.elementFromPoint(
                 bounds.left - offsetX + (bounds.right - bounds.left) * x,
@@ -147,7 +153,11 @@ export async function inspectState(page: Page, includeSemantics = true): Promise
                 if (!inner || inner === top) break;
                 top = inner;
               }
-              return !!top && (el === top || el.contains(top));
+              const own = !!top && (el === top || el.contains(top));
+              let swept = false;
+              for (let node: Element | null = own ? null : top; node && !swept; node = node.parentElement) swept = decorated.has(node);
+              cover.push(swept);
+              return own;
             });
             let box: number[] | null = null;
             if (!anonymousPath) {
@@ -168,7 +178,7 @@ export async function inspectState(page: Page, includeSemantics = true): Promise
                 input.disabled, input.readOnly, style.pointerEvents]);
               meta.push(null);
             } else {
-              meta.push({ box, animated, hit, transparent });
+              meta.push({ box, animated, hit, cover, transparent });
               interactions.push([path, el.tagName, identity, labels, labelled, label,
                 anonymousPath ?? Object.values(bounds).map(Math.round), input.disabled, input.readOnly,
                 transparent, style.pointerEvents, anonymousPath ? hit.slice(0, 1) : hit]);
@@ -211,10 +221,10 @@ export async function inspectState(page: Page, includeSemantics = true): Promise
   const privateInteractions = observed.interactions.map((entry, position) => {
     const item = (typeof entry === "string" ? JSON.parse(entry) : entry) as unknown[];
     const geometry = item.length === 12 ? [6, 9, 11] : [];
-    const extra = (observed.meta[position] ?? null) as { box: number[] | null; animated: boolean; hit: boolean[]; transparent: boolean } | null;
+    const extra = (observed.meta[position] ?? null) as { box: number[] | null; animated: boolean; hit: boolean[]; cover: boolean[]; transparent: boolean } | null;
     return { tag: String(item[1] ?? ""), content: digest(canonical(item.filter((_, index) => !geometry.includes(index)))),
       full: digest(canonical(item)), box: extra?.box ?? null, animated: extra?.animated ?? false,
-      hit: extra?.hit ?? [], transparent: extra?.transparent ?? false };
+      hit: extra?.hit ?? [], cover: extra?.cover ?? [], transparent: extra?.transparent ?? false };
   });
   return { ...state, fingerprint: digest(canonical({ policy: scope === "visual_buttons" ? "visual-buttons-v1" : scope === "buttons" ? "buttons-v2" : "interaction-v1", ...interactionState })), privateForms: canonical(observed.forms),
     privateInteractions, capturedAt: Date.now() };
@@ -227,14 +237,16 @@ function sameBox(a: number[], b: number[]): boolean {
   return union > 0 && inter / union >= BOX_MIN_IOU;
 }
 // Same control, same content, same place. Hit tests and transparency are exempt only under an eligible infinite
-// animation and only for the corner probes: the centre probe (the click point) must still agree.
+// animation and only for the corner probes: the centre probe (the click point) must still agree. A corner probe is
+// also exempt when the side that missed the control found a presentation-only animated element there (C).
 function sameEntry(a: RuntimeState["privateInteractions"][number], b: RuntimeState["privateInteractions"][number]): boolean {
   if (a.full === b.full) return true;
   if (!a.box || !b.box || a.content !== b.content || !sameBox(a.box, b.box)) return false;
   const animated = a.animated && b.animated;
   if (a.transparent !== b.transparent && !animated) return false;
   if (a.hit.length !== b.hit.length) return false;
-  return a.hit.every((value, index) => value === b.hit[index] || (animated && index > 0));
+  return a.hit.every((value, index) => value === b.hit[index] ||
+    (index > 0 && (animated || (!value && a.cover[index] === true) || (!b.hit[index] && b.cover[index] === true))));
 }
 // ADR 042 (dispatch): true only when the element sits under an eligible infinite CSS animation (same rule as the
 // `animated` flag in inspectState: scale/rotate/opacity only, no translate/matrix, no blocked animation, no foreign

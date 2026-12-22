@@ -1,5 +1,7 @@
 # ADR-040: Opt-in agent evidence for the accuracy benchmark (click context, dom_path, inventory)
 
+> Note (ADR-053): Temporal was replaced by a Postgres queue; `temporal-worker` below is now `job-worker`.
+
 Status: implemented and validated offline, 2026-11-21; not deployed, no live session. User approved the three
 items on 2026-11-21 (plan README, "Agent loop round 01 r7 handoff"), each behind its own flag, default off. The
 oracle (`oracle-mongchiton-1280-v1.json`, hash `9242b33d...`), `metrics.py`, the 95% thresholds, the C/A/P/R

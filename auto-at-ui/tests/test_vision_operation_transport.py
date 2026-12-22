@@ -104,6 +104,38 @@ def test_live_screen_transport_is_bounded_and_private(failure):
         assert asyncio.run(read()) == PNG
 
 
+@pytest.mark.parametrize("failure", [None, "status", "type"])
+def test_live_screen_stream_transport_relays_only_a_multipart_stream(failure):
+    identity = VisualWorkerIdentity(
+        tenant_id="tenant", project_id=uuid4(), session_id=uuid4(), fencing_token=3,
+    )
+    media_type = "multipart/x-mixed-replace; boundary=auto-at-frame"
+    body = (b"--auto-at-frame\r\nContent-Type: image/jpeg\r\nContent-Length: 3\r\n\r\n"
+            b"abc\r\n--auto-at-frame\r\n")
+
+    def response(request):
+        assert request.url.path.endswith(f"/{identity.session_id}/screen-stream")
+        assert request.headers["x-auto-at-vision-fencing-token"] == "3"
+        assert request.headers["x-auto-at-vision-worker-secret"] == "fixture-only"
+        return httpx.Response(
+            422 if failure == "status" else 200, content=body,
+            headers={"content-type": "image/png" if failure == "type" else media_type},
+        )
+
+    async def read():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(response)) as client:
+            worker = HttpVisualWorker(client, "http://worker.test", "fixture-only")
+            return [chunk async for chunk in worker.screen_stream(identity)]
+
+    if failure:
+        with pytest.raises(VisualWorkerUnavailable):
+            asyncio.run(read())
+    else:
+        first, *rest = asyncio.run(read())
+        assert first == media_type.encode()
+        assert b"".join(rest) == body
+
+
 def fixture():
     scope = VisualSessionScope("tenant-fixture", uuid4(), uuid4())
     intent = operation(scope)

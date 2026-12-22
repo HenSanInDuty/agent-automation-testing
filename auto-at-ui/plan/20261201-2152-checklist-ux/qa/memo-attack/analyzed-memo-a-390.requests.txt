@@ -1,0 +1,18 @@
+GET /api/v1/auth/me
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/auth/tenants
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/rows
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+GET /api/v1/checklists/00000000-0000-4000-8000-0000000000c1/resolve
+WIDTH open document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=0 pageHeight=83485
+COVER row-unsaved-12 box(left,top,right,bottom)=58,10346,145,10369 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-13 box(left,top,right,bottom)=58,10772,145,10795 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER row-unsaved-14 box(left,top,right,bottom)=58,11236,145,11259 | top-left=off-screen | top-right=off-screen | middle=off-screen | bottom-left=off-screen | bottom-right=off-screen
+COVER 3 unsaved changes box(left,top,right,bottom)=33,647,357,667 | top-left=seen | top-right=seen | middle=seen | bottom-left=seen | bottom-right=seen
+COVER button:Save changes (3) box(left,top,right,bottom)=33,723,357,759 | top-left=clipped | top-right=clipped | middle=clipped | bottom-left=clipped | bottom-right=clipped
+WIDTH r12 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=9902 pageHeight=83458
+WIDTH r13 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10328 pageHeight=83458
+WIDTH r14 document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10792 pageHeight=83458
+WIDTH final document.documentElement.scrollWidth=390 window.innerWidth=390 sideways=no scrollY=10792 pageHeight=83458

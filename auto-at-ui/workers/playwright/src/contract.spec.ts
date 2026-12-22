@@ -9,7 +9,7 @@ import {
   validatePlaywrightTestSourceMode,
   validateExecutionResultV1,
 } from "./contract.js";
-import { configOf, executeRequest, ExecutionCancelledError, preflightPlaywrightTestSource } from "./execute.js";
+import { configOf, executeRequest, ExecutionCancelledError, playwrightEvidenceModes, preflightPlaywrightTestSource } from "./execute.js";
 
 const fixtures = new URL("../../../packages/contracts/fixtures/execution-v1/", import.meta.url);
 
@@ -112,6 +112,34 @@ test("uses the TypeScript AST to reject direct network APIs", () => {
   })).toThrow("direct network request APIs");
 });
 
+test("accepts the generated-source shapes a checklist renderer emits", async () => {
+  const source = [
+    "import { test, expect } from '@playwright/test';",
+    "test.use({ viewport: { width: 390, height: 844 } });",
+    "test('r12@mobile', async ({ page, context }, testInfo) => {",
+    "  test.info().annotations.push({ type: 'AUTOAT_ASSERTED', description: 'css' });",
+    "  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });",
+    "  await page.route('**/api/list', (route) => route.fulfill({ status: 200, body: '[]' }));",
+    "  await page.route('**/*.png', (route) => route.fallback());",
+    "  await page.goto('https://example.test/');",
+    "  const logo = page.getByRole('link', { name: 'Home' });",
+    "  await logo.hover();",
+    "  await expect(logo).toHaveCSS('color', 'rgb(0, 0, 0)');",
+    "  const popup = context.waitForEvent('page');",
+    "  await page.getByText('Open').first().evaluate((node) => node.textContent);",
+    "  await testInfo.attach('shot', { body: await page.screenshot(), contentType: 'image/png' });",
+    "  await popup.catch(() => undefined);",
+    "});",
+  ].join("\n");
+  const request = await fixture("request.playwright-test-source.json") as Record<string, unknown>;
+  const runnerConfig = request.runner_config as Record<string, unknown>;
+  runnerConfig.playwright_test_source = source;
+  runnerConfig.source_hash = createHash("sha256").update(source).digest("hex");
+
+  expect(validatePlaywrightTestSourceMode(runnerConfig).mode).toBe("playwright_test_source");
+  await expect(preflightPlaywrightTestSource(request)).resolves.toEqual({ accepted: true });
+});
+
 test("returns a normal v1 policy-blocked result before browser startup", async () => {
   const request = await fixture("request.playwright-test-source.json") as Record<string, unknown>;
   const config = request.runner_config as Record<string, unknown>;
@@ -165,6 +193,17 @@ test("runs generated source with the browser bundled in the worker image", async
   const result = await executeRequest(request, "/tmp/worker-contract-artifacts");
 
   expect(result).toMatchObject({ status: "passed", runner_metadata: { policy_blocked: false } });
+});
+
+test("generated-source config keeps trace and video only on failure unless the policy turns them on", () => {
+  const base = { trace_on_failure: true, video_on_failure: true, screenshot_on_failure: true, retain_days: 30 };
+  // Fields absent (a request from an older client): same default as the Python contract.
+  expect(playwrightEvidenceModes(base)).toEqual({ trace: "retain-on-failure", video: "retain-on-failure", screenshot: "on" });
+  expect(playwrightEvidenceModes({ ...base, trace_on_success: true, video_on_success: true })).toMatchObject({ trace: "on", video: "on" });
+  expect(playwrightEvidenceModes({ ...base, trace_on_success: false, video_on_success: false, screenshot_on_success: false }))
+    .toEqual({ trace: "retain-on-failure", video: "retain-on-failure", screenshot: "only-on-failure" });
+  // Only the named field moves.
+  expect(playwrightEvidenceModes({ ...base, trace_on_success: true })).toMatchObject({ trace: "on", video: "retain-on-failure" });
 });
 
 test("stops before launching a browser when the run was already cancelled", async () => {

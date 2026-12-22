@@ -170,7 +170,7 @@ apps/control-plane/
     persistence/          SQLAlchemy repositories and Alembic migrations
     storage/              S3/RustFS artifact adapter
     messaging/            outbox publisher and event consumer
-    workflow/             Temporal (or chosen equivalent) adapter
+    workflow/             run dispatch lane and job worker (Postgres claim/lease queue, ADR-053)
     observability/        tracing, metrics, structured logging
   agents/
     perception/           evidence-bundle normalization and policies
@@ -333,8 +333,8 @@ Before Phase 1/3/4 production-like implementation, explicitly decide:
 
 1. LLM provider/model, data classification, budget and rate limit.
 2. Authentication provider and identity/RBAC model.
-3. Temporal managed versus self-hosted deployment (or alternative workflow
-   engine).
+3. Whether the Postgres run-dispatch queue (ADR-053) is enough for production
+   or a workflow engine is adopted.
 4. Cloud/deployment provider and tenant isolation model.
 5. Artifact/log retention periods and deletion/legal policy.
 

@@ -1,0 +1,2 @@
+0.48s call     tests/test_checklist_phase7_qa.py::test_q7_17_the_export_is_one_pass_and_fast_on_a_large_sheet
+1 passed, 33 deselected, 1 warning in 4.25s

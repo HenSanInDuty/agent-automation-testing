@@ -2,14 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
-import { visualHttpHandler } from "./vision-http.js";
+import { isExpectedStreamRefusal, visualHttpHandler } from "./vision-http.js";
 import { VisualOperationWorker } from "./vision-operations.js";
 import { captureVisionScreen } from "./vision-screen.js";
 import { logVisionEvent, visionErrorDetails, visionLogScope } from "./vision-observability.js";
 import { inspectState, logStateMismatch, setInteractionScope } from "./vision-checkpoints.js";
 import { observeDom } from "./vision-dom.js";
 
-test("HTTP rejections carry Loki envelope, scope and trace without request data", async () => {
+test("HTTP rejections carry the log envelope, scope and trace without request data", async () => {
   const lines: string[] = [];
   const original = console.warn;
   console.warn = (line: string) => lines.push(line);
@@ -49,6 +49,50 @@ test("HTTP rejections carry Loki envelope, scope and trace without request data"
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
+});
+
+test("a refused live screen stream is info; every other rejection stays a warning", async () => {
+  const warnings: string[] = [], infos: string[] = [];
+  const originalWarn = console.warn, originalLog = console.log;
+  console.warn = (line: string) => warnings.push(line);
+  console.log = (line: string) => infos.push(line);
+  const handler = visualHttpHandler("unused", () => "private-worker-secret");
+  const server = createServer((req, res) => { void handler(req, res); });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/visual-explorations`;
+  const session = randomUUID();
+  const headers = { "x-auto-at-vision-worker-secret": "private-worker-secret",
+    "x-auto-at-vision-tenant-id": "fixture", "x-auto-at-vision-project-id": randomUUID(), "x-auto-at-vision-fencing-token": "1" };
+  try {
+    // Unknown session on the stream route: the same 422 and the same fields, one level lower.
+    const gone = await fetch(`${url}/${session}/screen-stream`, { headers });
+    expect(gone.status).toBe(422);
+    expect(warnings).toEqual([]);
+    expect(JSON.parse(infos.at(-1)!)).toMatchObject({ level: "info", event: "vision.request_rejected", stage: "live_screen_stream",
+      session_id: session, status_code: 422, code: "session_unavailable", error_type: "contract_rejection", duration_ms: expect.any(Number) });
+    // The same code on the single-frame route is not part of the exception.
+    expect((await fetch(`${url}/${session}/screen`, { headers })).status).toBe(422);
+    expect(JSON.parse(warnings.at(-1)!)).toMatchObject({ level: "warn", event: "vision.request_rejected", stage: "live_screen", code: "session_unavailable" });
+    // Another rejection of the stream route (no secret) is still a warning.
+    expect((await fetch(`${url}/${session}/screen-stream`)).status).toBe(401);
+    expect(JSON.parse(warnings.at(-1)!)).toMatchObject({ level: "warn", event: "vision.request_rejected", code: "authentication_failed" });
+    expect(warnings).toHaveLength(2);
+  } finally {
+    console.warn = originalWarn; console.log = originalLog;
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("only the stream's busy and unavailable refusals are exempt from the warning", () => {
+  const stream = { stage: "live_screen_stream" };
+  expect(isExpectedStreamRefusal(stream, "session_busy")).toBe(true);
+  expect(isExpectedStreamRefusal(stream, "session_unavailable")).toBe(true);
+  expect(isExpectedStreamRefusal(stream, "authentication_failed")).toBe(false);
+  expect(isExpectedStreamRefusal(stream, "scope_mismatch")).toBe(false);
+  expect(isExpectedStreamRefusal(stream, undefined)).toBe(false);
+  expect(isExpectedStreamRefusal({ stage: "operation_prepare" }, "session_busy")).toBe(false);
+  expect(isExpectedStreamRefusal({ stage: "live_screen" }, "session_unavailable")).toBe(false);
 });
 
 for (const kind of ["closed", "timeout", "protocol"] as const) {

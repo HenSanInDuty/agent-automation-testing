@@ -5,6 +5,7 @@ import config
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from auto_at.contracts.generation import VisionPlanningSource, vision_generation_key
 from auto_at.contracts.vision import VisualHandoffBranch, VisualHandoffStep
 from infrastructure.persistence.models import (
@@ -211,7 +212,8 @@ def test_additive_migration_preserves_legacy_rows_and_defaults(disposable_databa
         assert legacy.fencing_token == 0 and legacy.next_operation_sequence == 1
         assert legacy.lease_owner is None and legacy.lease_expires_at is None
         assert reader.get(GenerationRequestModel, request_id).vision_handoff_id is None
-        assert reader.scalar(text("SELECT version_num FROM alembic_version")) == "c8d0e2f4a6b8"
+        head = ScriptDirectory.from_config(alembic).get_current_head()
+        assert reader.scalar(text("SELECT version_num FROM alembic_version")) == head
         assert legacy.model_input_policy is None
     assert {
         "visual_operations",

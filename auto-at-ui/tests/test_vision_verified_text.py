@@ -39,8 +39,10 @@ def observation(page_text=(), names=()):
     )
 
 
-def check(evidence, status="met", expectation="Result is shown"):
-    return AgentTaskCheck(expectation=expectation, status=status, evidence=evidence)
+def check(evidence, status="met", expectation="Result is shown", source="page_text"):
+    return AgentTaskCheck(
+        expectation=expectation, status=status, evidence=evidence, source=source,
+    )
 
 
 def seen_of(*observations):
@@ -334,7 +336,7 @@ def loop_run(disposable_database, monkeypatch, outputs, page_text):
 def test_the_stored_assessment_carries_only_verified_quotes_and_adds_no_model_call(
     disposable_database, monkeypatch,
 ):
-    result = task_result(checks=(
+    result = task_result(source="page_text", checks=(
         ("Item is listed", "met", 'list shows "Buy milk" next to the "Send" button'),
         ("Counter", "met", 'counter reads "99 items left"'),
         ("Error", "not_met", 'alert "Buy milk" missing'),
@@ -359,7 +361,7 @@ def test_a_task_result_on_a_page_without_text_stores_an_empty_list(
     disposable_database, monkeypatch,
 ):
     run = run_agent(disposable_database, monkeypatch, [task_result(
-        checks=(("Message", "met", 'page shows "Nothing here"'),))])
+        source="page_text", checks=(("Message", "met", 'page shows "Nothing here"'),))])
     assert run.record.task_assessment["verified_text"] == {
         "items": [], "dropped": 1, "truncated": False}
 
@@ -390,7 +392,7 @@ def test_text_only_an_earlier_observation_showed_is_not_a_candidate(
     # the model concludes from may become an assertion.
     worker = ChangingPageWorker([[("status", "2 viec, 1 da xong")],
                                  [("status", "3 viec, 1 da xong")]])
-    result = task_result(checks=(
+    result = task_result(source="page_text", checks=(
         ("Counter grows", "met", 'counter went from "2 viec, 1 da xong" to "3 viec, 1 da xong"'),
     ))
     run = run_agent(disposable_database, monkeypatch, [step(click("1:1")), result], worker=worker)
@@ -404,7 +406,7 @@ def test_text_only_an_earlier_observation_showed_is_not_a_candidate(
 def test_a_candidate_holding_a_value_the_agent_typed_is_marked_in_the_stored_assessment(
     disposable_database, monkeypatch,
 ):
-    result = task_result(checks=(
+    result = task_result(source="page_text", checks=(
         ("Item is listed", "met", 'status shows "hoàn thành: Viết báo cáo", button "Send"'),
     ))
     run = loop_run(disposable_database, monkeypatch,
@@ -423,7 +425,9 @@ def test_a_candidate_holding_a_value_the_agent_typed_is_marked_in_the_stored_ass
 def test_nothing_typed_in_the_session_leaves_the_stored_shape_unchanged(
     disposable_database, monkeypatch,
 ):
-    result = task_result(checks=(("Item is listed", "met", 'status shows "Buy milk"'),))
+    result = task_result(
+        source="page_text", checks=(("Item is listed", "met", 'status shows "Buy milk"'),),
+    )
     run = loop_run(disposable_database, monkeypatch, [step(click("1:1")), result],
                    [("status", "Buy milk")])
     assert run.record.task_assessment["verified_text"]["items"] == [

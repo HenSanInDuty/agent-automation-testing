@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab Log, ClickHouse thay Loki</title>
+<meta name="claude:search" content="Trang phạm vi và luồng của một kế hoạch phần mềm: đưa log vào ClickHouse thay Loki, thêm tab Log vào dashboard để đọc log của một phiên qua control-plane, hiện nguyên nhân hỏng của phiên và run từ cơ sở dữ liệu, rồi gỡ Loki và Grafana. Có danh sách quyết định cần duyệt, file bị ảnh hưởng, luồng dữ liệu, số đo thử nghiệm, chia phase và những thứ cố ý bỏ. Bố cục tài liệu một cột, sáng và tối.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, decisions first, tables for scan, a numbered strip for the data path. */
+:root {
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --ink: #1d2421;
+  --muted: #5b6862;
+  --line: #d9dfdb;
+  --accent: #0b6e5c;
+  --accent-soft: #e0f1ec;
+  --warn: #9a5b00;
+  --warn-soft: #fbefd6;
+  --danger: #a32a2a;
+  --danger-soft: #f8e1e1;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --surface: #1a211e; --ink: #e5ebe8; --muted: #9aa8a1; --line: #2c3631;
+    --accent: #4fc3a8; --accent-soft: #17332c; --warn: #e5b04e; --warn-soft: #34290f;
+    --danger: #ee8a8a; --danger-soft: #3a1c1c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --ink: #e5ebe8; --muted: #9aa8a1; --line: #2c3631;
+  --accent: #4fc3a8; --accent-soft: #17332c; --warn: #e5b04e; --warn-soft: #34290f;
+  --danger: #ee8a8a; --danger-soft: #3a1c1c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-body); }
+.wrap { max-width: 920px; margin: 0 auto; padding: 32px 16px 80px; display: grid; gap: 36px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0; text-wrap: balance; font-weight: 600; }
+h2 { font-size: 19px; margin: 0 0 12px; text-wrap: balance; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+h2 .tag { font: 500 12px var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 4px; }
+h3 { font-size: 15px; margin: 18px 0 6px; font-weight: 600; }
+p { margin: 0 0 10px; max-width: 72ch; }
+ul, ol { margin: 0 0 10px; padding-left: 22px; max-width: 80ch; }
+li { margin: 3px 0; }
+code { font: 13px var(--font-mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; word-break: break-word; }
+pre { font: 12.5px/1.5 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; margin: 8px 0 12px; }
+pre code { background: none; padding: 0; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.pill { display: inline-block; font: 500 12px var(--font-body); padding: 2px 9px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.na { background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; padding: 8px 12px; color: var(--muted); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.card.decide { border-left: 4px solid var(--warn); }
+.decide ol { padding-left: 20px; }
+.decide li { margin: 12px 0; }
+.rec { display: block; margin-top: 4px; color: var(--accent); font-size: 14px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; background: var(--accent-soft); color: var(--ink); }
+tr:last-child td { border-bottom: 0; }
+td.grp { background: var(--bg); font-weight: 600; }
+.op { font: 500 11px var(--font-mono); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.op.new { background: var(--accent-soft); color: var(--accent); }
+.op.mod { background: var(--warn-soft); color: var(--warn); }
+.op.del { background: var(--danger-soft); color: var(--danger); }
+.flow { display: grid; gap: 8px; margin: 10px 0 16px; }
+.step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); font: 600 13px var(--font-mono); display: grid; place-items: center; }
+.step .b { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.step .b b { display: block; }
+.step .b span { color: var(--muted); font-size: 13.5px; }
+.side { margin-left: 38px; border-left: 3px solid var(--line); padding: 2px 0 2px 12px; color: var(--muted); font-size: 13.5px; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 12px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.crit { counter-reset: c; list-style: none; padding: 0; display: grid; gap: 8px; }
+.crit li { counter-increment: c; display: grid; grid-template-columns: 38px 1fr; gap: 10px; margin: 0; }
+.crit li::before { content: "AC" counter(c); font: 500 12px var(--font-mono); color: var(--accent); padding-top: 3px; }
+.ok { color: var(--accent); font-weight: 500; }
+.no { color: var(--warn); font-weight: 500; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .kv { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header>
+  <h1>Tab Log, ClickHouse thay Loki</h1>
+  <div class="meta">
+    <span class="pill">Chờ bạn duyệt (bản 2)</span>
+    <span>2026-12-17</span>
+    <span>Bản 1 (dựa trên Loki) đã bị thay thế</span>
+    <span>Khảo sát: <code>reports/survey/be-developer.md</code>, <code>fe-developer.md</code>, <code>clickhouse.md</code>, <code>user-decisions.md</code></span>
+  </div>
+</header>
+
+<div class="na">Không áp dụng: <b>B</b> (Postgres không đổi schema, chỉ SELECT; kho log mới là ClickHouse, tả ở E), <b>H</b> (luồng một chiều, sơ đồ gộp vào E).</div>
+
+<section class="card">
+  <h2><span class="tag">Tóm tắt</span>Thay đổi so với bản 1</h2>
+  <ul>
+    <li><b>Kho log đổi từ Loki sang ClickHouse.</b> fluent-bit giữ nguyên làm ống thu và <code>redact.lua</code> giữ nguyên logic. Loki và Grafana bị gỡ ở phase cuối.</li>
+    <li><b>Nguyên nhân hỏng lấy từ DB, không từ log.</b> Cột <code>safe_failure_reason</code> có 41 giá trị khác nhau; dashboard chưa dịch 11 giá trị trong đó (gồm <code>unsafe_replay</code> 17 phiên, <code>visual_exploration_unavailable</code> 13 phiên), nên các phiên đó chỉ hiện câu chung chung. Thêm một phase để dịch hết.</li>
+    <li><b>Đã thử thật, không chỉ đọc tài liệu.</b> Thử cô lập (mạng docker riêng, đã dọn): fluent-bit 4.2.0 ghi được vào ClickHouse qua output <code>http</code>, mẫu 1 626 dòng vào thì 1 302 dòng ra, khớp bộ lọc <code>redact.lua</code>. Độ trễ trung vị 590 ms. Dừng ClickHouse 30 giây: không mất, không trùng dòng nào (6 800/6 800).</li>
+    <li><b>Hai điều tôi đã nói sai ở lượt trước, giờ đã sửa:</b> dòng log không mang tenant, nên cô lập tenant vẫn do Postgres kiểm quyền trước; và <code>observability/loki/Dockerfile</code> phải xoá, không giữ.</li>
+  </ul>
+</section>
+
+<section class="card decide" id="K">
+  <h2><span class="tag">K</span>Sáu việc cần bạn quyết trước khi viết plan</h2>
+  <ol>
+    <li><b>Ai được xem tab Log của một phiên?</b> Log có id nội bộ, tên service, <code>error_type</code>; trước nay chỉ người vận hành xem.
+      <span class="rec">Đề xuất: mọi thành viên có quyền đọc project của phiên. Service principal bị từ chối. API chỉ trả các trường trong danh sách cho phép, không trả <code>body</code> thô.</span></li>
+    <li><b>Chấp nhận mất dòng lỗi 4xx của control-plane trong tab?</b> Phải loại mọi dòng <code>api.request.completed</code>: trên 2 phiên thật 6/45 và 49/63 dòng khớp id là dòng poll của chính dashboard, không loại thì mỗi lần tab gọi <code>/logs</code> lại sinh thêm dòng chứa id.
+      <span class="rec">Đề xuất: chấp nhận. Lỗi 5xx vẫn còn qua <code>api.request.failed</code>; lỗi worker còn qua <code>vision.request_rejected</code>.</span></li>
+    <li><b>Chạy Loki song song với ClickHouse cho tới khi bạn thử xong tab, rồi mới bỏ?</b> fluent-bit có hai output trong lúc chuyển; tốn thêm khoảng 130 MiB RAM. Khi bỏ, dữ liệu Loki cũ (30 ngày, khoảng 106 600 dòng, chủ yếu là dòng poll) mất hết vì không di trú, và xoá volume Loki không hoàn tác được.
+      <span class="rec">Đề xuất: song song tới điểm dừng sau phase 5, rồi gỡ ở phase 6. Không di trú dữ liệu cũ (bạn đã nói log có thể mất; ts của dữ liệu cũ lại lệch vì Loki lưu lúc đọc).</span></li>
+    <li><b>Khi ClickHouse chết lâu, fluent-bit được phép bỏ log sau bao lâu và giữ tối đa bao nhiêu trên đĩa?</b> Repo hiện không đặt trần buffer, nên đĩa có thể phình.
+      <span class="rec">Đề xuất: <code>Retry_Limit 10</code> với <code>scheduler.cap 60</code> (bỏ chunk sau khoảng 10 phút) và <code>storage.total_limit_size 256M</code>. Đã đo dừng 30 giây không mất dòng; chưa đo dừng lâu hơn (sẽ đo ở QA phase 2).</span></li>
+    <li><b>Nguyên nhân hỏng của run (runner) có nằm trong phạm vi không?</b> DB có 273 run <code>failed</code> và 43 <code>errored</code>. Tôi đã kiểm tra phiên vision nhưng chưa xem <code>test_runs.result</code> và trang <code>/runs/[id]</code> giữ nguyên nhân thế nào.
+      <span class="rec">Đề xuất: có. Phase 1 bắt đầu bằng một bước điều tra run (đọc code và dữ liệu, không sửa), rồi dịch và hiển thị nguyên nhân giống phiên vision. Nếu bước điều tra cho thấy phải đổi cấu trúc lưu kết quả run thì tôi dừng và hỏi bạn.</span></li>
+    <li><b>Cây làm việc có 200 thay đổi chưa commit của plan log-redesign.</b> Trong các file plan này sửa, 10 file đang bẩn (kiểm bằng <code>git status</code>): <code>config.py</code>, <code>router.py</code>, <code>repositories.py</code>, <code>docker-compose.yml</code>, <code>.env.example</code>, <code>README.md</code>, <code>fluent-bit.conf</code>, <code>tests/test_observability_compose.py</code>, <code>vision-session-detail.tsx</code>, <code>generation-api.ts</code>.
+      <span class="rec">Đề xuất: bạn commit plan trước (tôi không tự commit) rồi mới cook, để diff của plan này không lẫn vào. Nếu không, mọi phase phải đọc <code>git diff</code> từng file trước khi sửa chồng.</span></li>
+  </ol>
+  <p style="margin-top:12px;color:var(--muted);font-size:13.5px">Mặc định tôi đã chọn, nói nếu muốn đổi: chỉ phiên v4 có tab Log; không làm tab Log riêng cho trang run (mỗi run chỉ 4–6 dòng, và nguyên nhân hỏng của run đã đi qua câu 5); tự làm mới mỗi 15 giây; log của bridge Codex/Claude có trong tab (nhờ danh sách <code>job_id</code> lấy từ Postgres).</p>
+</section>
+
+<section id="A">
+  <h2><span class="tag">A</span>Contract</h2>
+  <dl class="kv card">
+    <dt>Outcome</dt><dd>(1) Log của mọi service vào ClickHouse, truy vấn được theo phiên. (2) Người dùng mở một phiên vision, bấm tab Log và thấy log của đúng phiên đó cạnh timeline, không cần Grafana hay <code>docker exec</code>. (3) Phiên hoặc run hỏng luôn hiện nguyên nhân bằng câu chữ rõ, lấy từ DB. (4) Loki và Grafana bị gỡ sau khi bạn thử xong.</dd>
+    <dt>Constraints</dt><dd>Giữ fluent-bit và logic của <code>redact.lua</code>. Log lọc theo tenant bằng kiểm quyền Postgres. Reader ClickHouse chỉ-đọc, có giới hạn thời gian, bộ nhớ, số dòng. Theo <code>AGENTS.md</code> (layer một chiều, <code>config.py</code> là nơi duy nhất đọc env, test kèm thay đổi hành vi). Không production, không <code>localhost:1000</code>. Không dependency Python mới: dùng <code>httpx</code> đã có.</dd>
+    <dt>Non-goals</dt><dd>Không di trú dữ liệu Loki cũ. Không viết Lua mới. Không dùng <code>clickhouse-connect</code>. Không nhận SQL hay LogQL từ client. Không tìm log tuỳ ý toàn hệ thống qua API. Không đổi timeline ngoài chỗ gắn tab. Không đổi cách <code>safe_failure_reason</code> được ghi, chỉ cách nó được hiển thị.</dd>
+    <dt>Quyết định bị ghi đè</dt><dd>Plan log-redesign và ADR-051 ghi "đích log là Loki" và "không thay Loki / Grafana". ADR-052 thay phần này. Các tiêu chí Loki của plan cũ không còn áp dụng.</dd>
+  </dl>
+  <h3>Tiêu chí chấp nhận</h3>
+  <ol class="crit">
+    <li><div><b>Ống ghi:</b> dòng log mới của control-plane, temporal-worker, playwright-worker, claude-bridge vào bảng <code>logs.app_logs</code>; số dòng vào bằng số dòng first-party mà <code>redact.lua</code> cho qua; độ trễ từ lúc phát tới lúc có trong bảng có trung vị dưới 3 giây (thử nghiệm: 590 ms).</div></li>
+    <li><div><b>ClickHouse chết:</b> fluent-bit không treo, RAM không phình, dừng 30 giây không mất và không trùng dòng; dừng quá hạn retry thì bỏ chunk và vẫn chạy tiếp. Đĩa buffer không vượt trần đã đặt.</div></li>
+    <li><div><code>GET /api/v1/vision/explorations/{id}/logs</code> trả dòng của đúng phiên cho đúng tenant. Tenant khác, project khác, service principal, id không tồn tại: đều 404 cùng thông báo. Id không phải UUID: 422.</div></li>
+    <li><div>Không dòng nào là <code>api.request.completed</code>; mỗi dòng chỉ có trường trong danh sách cho phép (không <code>tenant_id</code>, <code>project_id</code>, <code>trace_id</code>, <code>path</code>, không <code>body</code> thô). Có dòng của bridge và <code>vision.operation.failure_stage</code>.</div></li>
+    <li><div>Khoảng thời gian lấy từ DB, client chỉ thu hẹp được. Tối đa 1 000 dòng, mặc định 500, kèm <code>truncated</code>. Reader <code>readonly=1</code>; câu truy vấn có tham số, không ghép chuỗi. ClickHouse dừng: 503 <code>log_store_unavailable</code> trong chưa đầy 8 giây, các route khác của control-plane không bị ảnh hưởng.</div></li>
+    <li><div>Dòng log giữ 30 ngày (TTL). Phiên quá 30 ngày: 200 kèm <code>retention_exceeded: true</code>, tab nói đúng lý do.</div></li>
+    <li><div><b>Dashboard:</b> tab Log trong "Technical details" của phiên v4. Chưa mở tab thì 0 request tới <code>/logs</code>. Phiên đang chạy mở tab: tối đa 4 request/phút cộng một lần tải cuối khi phiên kết thúc. Đứng ở tab Log, timeline vẫn cập nhật. Có lọc level, service, ô tìm và đủ các trạng thái loading, rỗng (3 nghĩa), lỗi, không quyền, bị cắt bớt.</div></li>
+    <li><div><b>Nguyên nhân hỏng:</b> mọi giá trị <code>safe_failure_reason</code> đang có trong DB (41 giá trị, gồm 4 chuỗi tự do cũ) hiện một câu chữ rõ trên trang phiên; giá trị lạ hiện mã đã định dạng, không phải câu chung. Run hỏng hiện nguyên nhân tương tự (theo kết quả điều tra ở phase 1).</div></li>
+    <li><div><b>Gỡ Loki và Grafana:</b> compose không còn service hay volume <code>loki</code>, <code>grafana</code>; fluent-bit chỉ còn output ClickHouse; không còn <code>observability/loki/</code>, <code>observability/grafana/</code>, biến <code>GRAFANA_*</code>; <code>docker compose config</code> hợp lệ; tài liệu không còn chỉ dẫn mở Grafana hay truy vấn Loki.</div></li>
+    <li><div><code>uv run ruff check .</code>, pytest liên quan, <code>npm test</code>, <code>tsc</code>, <code>eslint</code>, <code>hgraph check</code> sạch so với mốc trước plan (ruff còn 1 lỗi sẵn có ở <code>benchmark/vision/accuracy/run.py:292</code>).</div></li>
+  </ol>
+</section>
+
+<section id="D">
+  <h2><span class="tag">D</span>File bị ảnh hưởng</h2>
+  <p>Số phase xem mục I. Ngoại lệ có chủ ý cho quy tắc "mỗi file một phase": <code>docker-compose.yml</code>, <code>.env.example</code>, <code>fluent-bit.conf</code>, <code>tests/test_observability_compose.py</code>, <code>docs/adr/052</code> được sửa ở phase 2 (thêm ClickHouse) và phase 6 (gỡ Loki, Grafana). Các phase chạy tuần tự, không sửa cùng một đoạn.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>File</th><th>Thao tác</th><th>Lý do</th><th>Ph.</th><th>Ladder (file mới)</th></tr></thead>
+    <tbody>
+    <tr><td colspan="5" class="grp">Nguyên nhân hỏng, từ DB</td></tr>
+    <tr><td><code>apps/dashboard/app/components/vision-provider-model.ts</code> (+ test)</td><td><span class="op mod">sửa</span></td><td>Thêm câu chữ cho 11 mã chưa dịch (<code>unsafe_replay</code>, <code>visual_exploration_unavailable</code>, <code>settle_timeout</code>, <code>state_changed_during_prepare</code>, <code>worker_result_mismatch</code>, <code>operation_unavailable</code>, <code>capture_or_action_failed</code>, <code>download_unsupported</code>, <code>observed</code> và 4 chuỗi tự do cũ); hàm dự phòng định dạng mã lạ. Hiện <code>failureMessages</code> chỉ dịch một phần (<code>:125-134</code>) và nơi dùng quay về câu chung (<code>vision-live-screen.tsx:65</code>).</td><td>1</td><td></td></tr>
+    <tr><td>Trang run <code>runs/[id]/page.tsx</code>, <code>run-api.ts</code> (chưa xác định)</td><td><span class="op mod">sửa</span></td><td>Chỉ sau khi bước điều tra run (câu 5 ở K). Trang run chưa thuộc graph nào.</td><td>1</td><td></td></tr>
+    <tr><td colspan="5" class="grp">ClickHouse và ống ghi</td></tr>
+    <tr><td><code>observability/clickhouse/Dockerfile</code>, <code>init.sql</code>, <code>users.xml</code>, <code>config.xml</code></td><td><span class="op new">tạo</span></td><td>Image ghim tag <code>clickhouse/clickhouse-server:26.8.51</code>; bảng <code>logs.app_logs</code>; hai user (<code>log_writer</code> chỉ INSERT, <code>log_reader</code> <code>readonly=1</code>) với mật khẩu nạp bằng <code>from_env</code>; cấu hình giảm RAM, tắt các bảng <code>system.*_log</code>. Tất cả đã chạy thật ở thử nghiệm.</td><td>2</td><td>Không có công cụ migration trong repo; dùng <code>docker-entrypoint-initdb.d</code> có sẵn của image. Dockerfile theo mẫu <code>observability/loki/Dockerfile</code>.</td></tr>
+    <tr><td><code>observability/fluent-bit/fluent-bit.conf</code></td><td><span class="op mod">sửa</span></td><td>Thêm filter <code>nest</code> (gói cả dòng vào cột <code>body</code>) và output <code>http</code> tới <code>clickhouse:8123</code> (gzip, <code>Retry_Limit 10</code>, <code>storage.total_limit_size</code>, <code>scheduler.cap 60</code>). Phase 2 giữ output Loki song song; phase 6 bỏ nó.</td><td>2, 6</td><td>Fluent Bit 4.2.0 không có output ClickHouse riêng (kiểm bằng <code>--help</code>); <code>http</code> với <code>INSERT ... FORMAT JSONEachRow</code> đã chạy thật.</td></tr>
+    <tr><td><code>docker-compose.yml</code></td><td><span class="op mod">sửa</span></td><td>Phase 2: service <code>clickhouse</code> (có <code>logging: *default-logging</code>, healthcheck, volume <code>clickhouse-data</code>, <b>không</b> publish cổng vì 9000 trên host là RustFS), <code>depends_on</code> và env cho fluent-bit, <code>CLICKHOUSE_URL</code> cho control-plane. Phase 6: xoá khối <code>loki</code> (<code>:289-301</code>), <code>grafana</code> (<code>:320-335</code>) và volume <code>loki-data</code>, <code>grafana-data</code>.</td><td>2, 6</td><td></td></tr>
+    <tr><td><code>.env.example</code></td><td><span class="op mod">sửa</span></td><td>Phase 2: <code>CLICKHOUSE_WRITER_PASSWORD</code>, <code>CLICKHOUSE_READER_PASSWORD</code> (mặc định dev rõ ràng). Phase 6: xoá khối Grafana (<code>:145-148</code>).</td><td>2, 6</td><td></td></tr>
+    <tr><td><code>tests/test_observability_compose.py</code></td><td><span class="op mod">sửa</span></td><td>Phase 2 và 6: viết lại các assert đang khẳng định Loki và Grafana (<code>:27-61</code>, <code>:131-137</code>): assert output <code>http</code> tới ClickHouse, TTL 30 ngày trong <code>init.sql</code>, service <code>clickhouse</code> có <code>logging: *default-logging</code>; cuối cùng thêm "compose không còn service loki, grafana".</td><td>2, 6</td><td></td></tr>
+    <tr><td colspan="5" class="grp">Backend (control-plane)</td></tr>
+    <tr><td><code>apps/control-plane/config.py</code></td><td><span class="op mod">sửa</span></td><td>+ <code>clickhouse_url</code> (mặc định <code>None</code>), <code>clickhouse_reader_user</code>, <code>clickhouse_reader_password</code>, <code>clickhouse_timeout_seconds</code>, <code>log_max_lines</code>, <code>log_retention_days</code>. Sửa file này kéo 195 file phụ thuộc, nhưng chỉ thêm field.</td><td>3</td><td></td></tr>
+    <tr><td><code>domain/log_lines.py</code></td><td><span class="op new">tạo</span></td><td><code>LogLine</code> và các lỗi <code>LogStoreUnavailable</code>, <code>LogStoreTimeout</code>, <code>LogQueryTooHeavy</code>.</td><td>3</td><td>Không có model log nào trong domain (grep rỗng); dataclass stdlib.</td></tr>
+    <tr><td><code>domain/ports.py</code></td><td><span class="op mod">sửa</span></td><td>+ <code>LogReader</code> (Protocol), theo <code>VisualWorkerTransport</code> (<code>:248</code>).</td><td>3</td><td></td></tr>
+    <tr><td><code>infrastructure/observability/clickhouse.py</code></td><td><span class="op new">tạo</span></td><td>Adapter <code>httpx</code> gọi HTTP 8123, truy vấn tham số hoá (<code>param_xxx</code>), lọc trường theo danh sách cho phép từ <code>body</code>, ánh xạ mã lỗi ClickHouse sang 503/504. Dùng POST nếu danh sách id dài (cần thử, mục R).</td><td>3</td><td>Tái dùng <code>httpx.AsyncClient</code> và mẫu <code>HttpVisualWorker</code> (<code>vision_worker.py:60</code>). So với <code>clickhouse-connect</code>: thêm dependency cho một câu SELECT.</td></tr>
+    <tr><td><code>application/session_logs.py</code></td><td><span class="op new">tạo</span></td><td>Use case: kiểm quyền, tính khoảng thời gian, lấy <code>operation_id</code> và <code>job_id</code> của phiên, gọi reader, trả <code>truncated</code>, <code>retention_exceeded</code>.</td><td>3</td><td>Tái dùng <code>VisionReplay._session</code> như <code>VisionScreen.identity</code> (<code>vision_screen.py:20</code>).</td></tr>
+    <tr><td><code>api/v1/routes/vision_logs.py</code></td><td><span class="op new">tạo</span></td><td>Route <code>GET /vision/explorations/{id}/logs</code>; 404, 422, 503, 504; <code>Cache-Control: private, no-store</code>.</td><td>3</td><td><code>routes/vision.py</code> đã 1 176 dòng; tách router riêng, mẫu <code>get_consistency</code> (<code>:934</code>).</td></tr>
+    <tr><td><code>api/v1/router.py</code>, <code>api/v1/dependencies/vision.py</code></td><td><span class="op mod">sửa</span></td><td>+1 <code>include_router</code>; + dependency mở client ClickHouse, dùng transaction Postgres ngắn rồi đóng trước khi gọi ClickHouse (mẫu <code>vision_screen_stream</code>, <code>:79</code>).</td><td>3</td><td></td></tr>
+    <tr><td><code>infrastructure/persistence/repositories.py</code>, <code>codex_bridge_repository.py</code></td><td><span class="op mod">sửa</span></td><td>+ hàm liệt kê <code>operation_id</code> (<code>visual_operations</code>, <code>models.py:360</code>) và <code>job_id</code> (<code>codex_bridge_jobs</code>, <code>models.py:198</code>, tối đa 20 job mỗi phiên) theo phiên.</td><td>3</td><td></td></tr>
+    <tr><td><code>tests/test_clickhouse_log_reader.py</code>, <code>test_session_logs.py</code>, <code>test_vision_logs_routes.py</code></td><td><span class="op new">tạo</span></td><td><code>httpx.MockTransport</code> (200; 403; 500 với mã 158, 241, 396; timeout; body hỏng); ma trận tenant; lọc poll; danh sách trường; khoảng thời gian; <code>since</code> không nới được.</td><td>3</td><td>Mẫu <code>test_vision_screen.py</code>, <code>test_agent_task_consistency.py:150</code>, <code>test_vision_operation_transport.py</code>.</td></tr>
+    <tr><td colspan="5" class="grp">Dashboard (tab Log)</td></tr>
+    <tr><td><code>components/log-model.ts</code> + <code>.test.ts</code></td><td><span class="op new">tạo</span></td><td>Logic thuần: chuẩn hoá level, lọc, gộp và khử trùng theo id, lý do rỗng, nhịp tự làm mới, thông báo lỗi, chuỗi để sao chép. Dashboard chỉ chạy <code>node --test</code> trên file <code>.ts</code>, nên đây là nơi duy nhất có test.</td><td>4</td><td>Mẫu <code>vision-progress-timeline-model.ts:54</code>, <code>vision-provider-model.ts:73</code>, <code>vision-operation-model.ts:34</code>. Chưa có hàm lọc log nào.</td></tr>
+    <tr><td><code>generation-types.ts</code>, <code>generation-api.ts</code>, <code>generation-api.test.ts</code></td><td><span class="op mod">sửa</span></td><td>+ <code>LogLine</code>, <code>LogPage</code>, <code>getVisionLog</code>. <code>generation-api.ts</code> có 16 file import: chỉ thêm export.</td><td>4</td><td></td></tr>
+    <tr><td><code>components/log-panel.tsx</code></td><td><span class="op new">tạo</span></td><td>Panel: thanh lọc, danh sách dòng, các trạng thái, vòng tự làm mới.</td><td>5</td><td>Ghép từ <code>Section</code>, <code>Notice</code>, <code>Disclosure</code>, <code>CodeBlock</code>, <code>StatusBadge</code>, <code>Input</code>, <code>NativeSelect</code>, <code>Skeleton</code>; vòng làm mới theo <code>checklists/[id]/page.tsx:312</code>. Không hook chung, không thư viện.</td></tr>
+    <tr><td><code>components/vision-session-detail.tsx</code></td><td><span class="op mod">sửa</span></td><td>Bọc dòng 110 trong <code>Tabs</code> (Progress, Log); link "View session log" cạnh dòng 100.</td><td>5</td><td></td></tr>
+    <tr><td><code>workers/playwright/src/vision-dashboard.spec.ts</code></td><td><span class="op mod">sửa</span></td><td>Case UI với route <code>/logs</code> giả. Spec hiện click "Technical details" rồi tìm "Advisory session progress" (<code>:335,:412,:627</code>): tab mặc định phải giữ nguyên.</td><td>5</td><td></td></tr>
+    <tr><td><code>docs/graphs/vision-dashboard.md</code>, <code>vision-exploration.md</code></td><td><span class="op mod">sửa</span></td><td><code>hgraph add</code> file mới, <code>hgraph sync --apply</code>. <code>observability/</code> và <code>docker-compose.yml</code> chưa thuộc graph nào: lập graph mới <code>observability-logs</code>.</td><td>3, 5</td><td></td></tr>
+    <tr><td colspan="5" class="grp">Gỡ Loki, Grafana và tài liệu (phase cuối)</td></tr>
+    <tr><td><code>observability/loki/</code>, <code>observability/grafana/</code></td><td><span class="op del">xoá</span></td><td>Gồm <code>Dockerfile</code> của Loki (image <code>grafana/loki</code>, bản 1 ghi nhầm là giữ) và dashboard <code>run-investigation.json</code> (không alert, không datasource khác).</td><td>6</td><td></td></tr>
+    <tr><td><code>observability/fluent-bit/redact.lua</code></td><td><span class="op mod">sửa</span></td><td>Chỉ chữ ở comment <code>:4</code> ("proceed to Loki"); logic <code>:5-7</code> giữ. Test đang assert chuỗi này (<code>:43</code>) nên đổi cùng lúc.</td><td>6</td><td></td></tr>
+    <tr><td><code>README.md</code></td><td><span class="op mod">sửa</span></td><td><code>:307</code> trỏ sang ClickHouse và tab Log; <code>:313-314</code> thay lệnh <code>docker exec loki wget</code> bằng <code>docker compose exec clickhouse clickhouse-client -q "SELECT ..."</code>.</td><td>6</td><td></td></tr>
+    <tr><td><code>docs/operations.md</code>, <code>docs/vision-agent-operations.md</code>, <code>docs/codex-local-bridge.md</code></td><td><span class="op mod">sửa</span></td><td>Viết lại các mục Loki và Grafana (<code>operations.md:3,5,7,27</code>; <code>vision-agent-operations.md:272-310,362,420,433,446,723</code>; <code>codex-local-bridge.md:223</code>). Câu <code>operations.md:27</code> ("không dựng truy vấn log từ id") mâu thuẫn với tính năng mới: sửa thành "id phiên chỉ truy vấn qua route có kiểm quyền".</td><td>6</td><td></td></tr>
+    <tr><td><code>docs/adr/052-...</code>, <code>docs/adr/051-log-design.md</code></td><td><span class="op new">tạo</span> / <span class="op mod">sửa</span></td><td>ADR-052 thay phần Loki, Grafana của ADR-051 (tạo ở phase 2 bản đề xuất, chốt ở phase 6); ADR-051 chỉ thêm một dòng "Superseded in part by ADR-052". ADR-016, 017 nhắc Loki như bằng chứng lịch sử: giữ.</td><td>2, 6</td><td></td></tr>
+    <tr><td><code>workers/playwright/src/vision-observability.spec.ts</code></td><td><span class="op mod">sửa</span></td><td>Chỉ đổi tên test ("carry Loki envelope", <code>:12</code>).</td><td>6</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">Không đụng: <code>vision-progress-timeline*.ts(x)</code>, <code>vision-dashboard.tsx</code>, <code>api-client.ts</code>, <code>main.py</code>, <code>.github/workflows/quality.yml</code>, <code>scripts/</code>, plan cũ <code>plan/20261213-1039-log-redesign/</code> (không sửa; plan này ghi đè quyết định).</p>
+  <p>Việc vận hành, do phiên chính làm sau khi bạn đồng ý ở điểm dừng: <code>docker compose rm -sf loki grafana</code>, <code>docker volume rm</code> hai volume <code>loki-data</code> và <code>grafana-data</code> của project, <code>docker image rm auto-at-loki:local auto-at-grafana:local</code>. Xoá volume không hoàn tác. Image <code>clickhouse/clickhouse-server:26.8.51</code> (281 MB) đang còn trên máy sau thử nghiệm.</p>
+</section>
+
+<section id="E">
+  <h2><span class="tag">E</span>Luồng dữ liệu</h2>
+  <h3>Ghi log</h3>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><div class="b"><b>Service ghi stdout</b><span>Một dòng JSON mỗi sự kiện (control-plane, temporal-worker, playwright-worker, claude-bridge). Lớp 1 của ADR-051 giữ nguyên: <code>docker logs</code> vẫn dùng được kể cả khi ClickHouse chết.</span></div></div>
+    <div class="step"><div class="n">2</div><div class="b"><b>fluent-bit (không đổi tới đây)</b><span>Đọc file log của engine (Kiri: <code>container.log</code> qua parser <code>kiri_raw</code>; Docker: <code>*-json.log</code>), parser <code>first_party_json</code>, <code>redact.lua</code> loại dòng không phải first-party và che khoá nhạy cảm cấp 1.</span></div></div>
+    <div class="step"><div class="n">3</div><div class="b"><b>Filter <code>nest</code> + output <code>http</code> (mới)</b><span>Gói cả dòng vào một cột <code>body</code> rồi POST gzip tới <code>clickhouse:8123</code> bằng <code>INSERT ... FORMAT JSONEachRow</code>, user <code>log_writer</code> (chỉ INSERT).</span></div></div>
+    <div class="step"><div class="n">4</div><div class="b"><b>Bảng <code>logs.app_logs</code></b><span>Chỉ cột <code>body</code> (JSON thô) được ghi. Các cột <code>ts</code>, <code>service</code>, <code>level</code>, <code>event</code>, <code>session_id</code>, <code>run_id</code>, <code>operation_id</code>, <code>job_id</code>, <code>correlation_id</code> là <code>MATERIALIZED</code> từ <code>body</code>, kèm bloom filter cho id. Phân vùng theo ngày, TTL 30 ngày. <code>ts</code> là lúc phát (từ <code>body.timestamp</code>), không phải lúc fluent-bit đọc như Loki.</span></div></div>
+  </div>
+  <div class="side">Thêm một trường log mới = <code>ALTER TABLE ... ADD COLUMN ... MATERIALIZED</code>: đo được 0,2 giây trên bảng 1 triệu dòng và áp luôn cho dòng cũ, không cần dựng lại fluent-bit.</div>
+
+  <h3>Đọc log (tab Log)</h3>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><div class="b"><b>Trình duyệt, tab Log</b><span><code>GET /api/v1/vision/explorations/{id}/logs?limit=500&amp;after=&amp;min_level=</code>. Next rewrite <code>/api/*</code> sang control-plane, cookie phiên đi kèm. Trình duyệt không bao giờ gọi ClickHouse.</span></div></div>
+    <div class="step"><div class="n">2</div><div class="b"><b>Kiểm tham số và quyền (Postgres)</b><span><code>session_id</code> là UUID do FastAPI parse. Tra phiên theo tenant (<code>VisionReplay._session</code>): không có, sai project hay service principal đều 404 như nhau. Lấy <code>created_at</code>, <code>updated_at</code>, <code>state</code>, danh sách <code>operation_id</code> và <code>job_id</code> của phiên, rồi <b>đóng transaction</b>.</span></div></div>
+    <div class="step"><div class="n">3</div><div class="b"><b>Tính khoảng thời gian (từ DB, không từ client)</b><span><code>start = created_at − 30 s</code>; <code>end = now</code> nếu phiên đang queued hoặc running, ngược lại <code>updated_at + 120 s</code>; chốt an toàn 24 giờ; cắt theo 30 ngày. <code>after</code> của client chỉ thu hẹp được.</span></div></div>
+    <div class="step"><div class="n">4</div><div class="b"><b>Truy vấn ClickHouse (user <code>log_reader</code>, <code>readonly=1</code>)</b><span>Tham số hoá bằng <code>param_xxx</code>, không ghép chuỗi (thử tiêm <code>x' OR 1=1 --</code>: 0 dòng).</span></div></div>
+    <div class="step"><div class="n">5</div><div class="b"><b>Chuẩn hoá và lọc trường</b><span>Chỉ giữ <code>ts</code>, <code>service</code>, <code>level</code>, <code>event</code>, <code>message</code> (cắt 300 ký tự) và <code>fields</code> thuộc danh sách cho phép (scalar, tối đa 20 khoá, chuỗi cắt 200). Bỏ <code>tenant_id</code>, <code>project_id</code>, <code>bridge_id</code>, <code>trace_id</code>, <code>span_id</code>, <code>correlation_id</code>, <code>path</code>, <code>file_name</code> và <code>body</code>.</span></div></div>
+    <div class="step"><div class="n">6</div><div class="b"><b>Phản hồi 200</b><span><code>{session_id, items[{id, timestamp, level, service, event, message, fields}], returned, truncated, window{from,to}, retention_hours, retention_exceeded}</code>, tăng dần theo thời gian.</span></div></div>
+  </div>
+  <p>Câu truy vấn (phần chính, đề xuất theo thử nghiệm):</p>
+<pre><code>SELECT ts, service, level, event, message, body
+FROM logs.app_logs
+WHERE ts BETWEEN {a:DateTime64(3)} AND {b:DateTime64(3)}
+  AND event != 'api.request.completed'
+  AND (session_id = {sid:String}
+       OR operation_id IN {ops:Array(String)}
+       OR job_id IN {jobs:Array(String)})
+ORDER BY ts LIMIT 1001</code></pre>
+
+  <h3>Cô lập tenant và các điểm yếu còn lại</h3>
+  <ul>
+    <li>Dòng log <b>không có <code>tenant_id</code></b>. Cô lập dựa vào việc mọi id (phiên, operation, job) do server sinh, là UUID v4 duy nhất toàn cục và lấy từ Postgres sau khi kiểm quyền, không bao giờ do client gửi.</li>
+    <li>ClickHouse so bằng nhau trên cột trích từ khoá JSON cấp 1, không khớp chuỗi con như Loki <code>|= "&lt;uuid&gt;"</code>, nên giá trị chứa id trong <code>message</code> hay <code>path</code> không tạo khớp giả.</li>
+    <li><b>Không dùng <code>correlation_id</code> làm khoá:</b> client tự đặt được qua header <code>X-Correlation-Id</code>.</li>
+    <li>Dòng của control-plane có id trong <code>path</code> bị loại bằng điều kiện <code>event</code>. Hai event ghi <code>tenant_id</code> của chính tenant đó (<code>codex.spool.read_failed</code>, <code>codex.handoff.failed</code>): danh sách cho phép bỏ trường này.</li>
+    <li>Chế độ <code>auth_mode=local</code>: header tenant do client khai. Đây là giới hạn của mọi route hiện có, route log không tệ hơn.</li>
+  </ul>
+
+  <h3>Số đo thử nghiệm (mạng docker riêng, đã dọn)</h3>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Mục</th><th>Kết quả</th></tr></thead>
+    <tbody>
+    <tr><td>Nạp mẫu thật (4 service)</td><td>1 626 dòng vào, 1 302 dòng ra; 324 dòng không phải first-party bị <code>redact.lua</code> bỏ như hiện hành. Đếm độc lập bằng Python khớp.</td></tr>
+    <tr><td>Độ trễ phát → có trong bảng (2 000 dòng, 100 dòng/giây)</td><td>trung vị 590 ms, p99 1 653 ms. Loki hiện đo 0,6–3,0 giây: tương đương.</td></tr>
+    <tr><td>Dừng ClickHouse 30 giây</td><td>fluent-bit không treo, RAM 7,6 MiB; 6 800/6 800 dòng, không mất, không trùng.</td></tr>
+    <tr><td>Dung lượng</td><td>khoảng 73 byte nén mỗi dòng; 1 triệu dòng giả = 175 MiB; ước 30 ngày thật (106 600 dòng) khoảng 10–20 MB.</td></tr>
+    <tr><td>Truy vấn theo phiên trên 1 triệu dòng</td><td>có điều kiện <code>ts</code>: 7 ms; không có <code>ts</code>: 121 ms. Vì vậy cần khoảng thời gian từ DB, nhưng không còn cần trần 6 giờ như bản 1.</td></tr>
+    <tr><td>Vận hành</td><td>image 281 MB; RAM lúc rảnh 115–139 MiB; ghi 100 dòng/giây tốn khoảng 8% một lõi; healthy sau 5 giây.</td></tr>
+    <tr><td>Giới hạn user đọc</td><td>thử đủ: đổi setting (164), quá số dòng (396, 158), quá thời gian (160), quá bộ nhớ (241), INSERT hoặc DROP hoặc đọc <code>system.*</code> (403, 497), sai mật khẩu (403, 516). Đều bị chặn.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">Giới hạn khi đọc: server <code>max_execution_time</code> 4 giây, client 5 giây; <code>max_result_rows</code> 2 000 (API trả tối đa 1 000, mặc định 500); lỗi ClickHouse không có <code>Retry-After</code> nên adapter tự đặt <code>Retry-After: 5</code> cho 503.</p>
+
+  <h3>Hợp đồng API đã thống nhất giữa các khảo sát</h3>
+  <p>Tham số <code>after</code> (ISO), <code>limit</code> mặc định 500 tối đa 1 000 (dashboard không có virtualization), <code>min_level</code>. Mã lỗi nằm ở <code>detail.code</code>: 404 không thấy hoặc không quyền; 422 tham số sai; 503 <code>log_store_unavailable</code>, <code>log_store_unconfigured</code>, <code>log_store_misconfigured</code>, <code>log_query_too_heavy</code>; 504 <code>log_store_timeout</code>.</p>
+</section>
+
+<section id="F">
+  <h2><span class="tag">F</span>Luồng nghiệp vụ</h2>
+  <dl class="kv card">
+    <dt>Actor</dt><dd>Thành viên có quyền đọc project của phiên (câu 1 ở K).</dd>
+    <dt>Tiền điều kiện</dt><dd>Phiên vision v4 đã được tạo; ClickHouse, fluent-bit và control-plane đang chạy; <code>CLICKHOUSE_URL</code> đã đặt.</dd>
+    <dt>Các bước</dt><dd>1. Mở phiên, mở "Technical details", chọn tab Log (hoặc bấm "View session log"). 2. Tab tải 500 dòng mới nhất. 3. Người dùng lọc theo level, service, tìm chữ; mở "Fields" của một dòng; sao chép dòng. 4. Phiên đang chạy thì tự làm mới mỗi 15 giây khi tab đang hiện.</dd>
+    <dt>Phiên hỏng</dt><dd>Nguyên nhân hiện ngay trên trang phiên bằng câu chữ rõ (từ <code>safe_failure_reason</code>), không phụ thuộc tab Log và không phụ thuộc ClickHouse. Tab Log chỉ là chi tiết thêm.</dd>
+    <dt>Rẽ nhánh</dt><dd>Phiên đang chạy: tự làm mới. Phiên vừa kết thúc: đúng một lần tải lại sau khoảng 8 giây để bắt <code>vision.session.finished</code>. Phiên kết thúc lâu: tải một lần.</dd>
+    <dt>Đường lỗi</dt><dd>ClickHouse chết hoặc chậm: Notice đỏ "kho log không khả dụng, phiên không bị ảnh hưởng" kèm Retry; làm mới thất bại thì giữ dòng cũ và chỉ báo cảnh báo. Không quyền: "Bạn không có quyền xem log của phiên này", xoá dòng đang có.</dd>
+    <dt>Hậu điều kiện</dt><dd>Không có dữ liệu nào bị ghi. Không có request nào khi tab đóng.</dd>
+    <dt>Biên</dt><dd>
+      <ul>
+        <li>Phiên quá 30 ngày, hoặc trước khi ClickHouse bắt đầu nhận log (dữ liệu Loki cũ không di trú): luôn rỗng, nói rõ lý do.</li>
+        <li>Phiên quá 1 000 dòng: thấy 1 000 dòng mới nhất, có nút "chỉ xem warning và error" (gọi lại với <code>min_level=warn</code>).</li>
+        <li>Xoá volume <code>fluent-bit-buffer</code> làm fluent-bit đọc lại toàn bộ file log (<code>Read_from_Head On</code>). Vì <code>ts</code> giờ là lúc phát nên dòng cũ vẫn nằm đúng cửa sổ, nhưng sẽ bị nhân đôi; dòng quá 30 ngày bị TTL xoá ngay. Ghi vào tài liệu vận hành.</li>
+        <li>Dòng của control-plane đã loại, nên không thấy lỗi 4xx của chính route HTTP.</li>
+        <li>Dòng của hai phiên song song cùng dùng bridge không lẫn nhau, vì lọc theo <code>job_id</code> của phiên.</li>
+      </ul></dd>
+  </dl>
+</section>
+
+<section id="G">
+  <h2><span class="tag">G</span>Màn hình</h2>
+  <p>Trang <code>/agent?vision=&lt;id&gt;</code>, component <code>VisionSessionDetail</code>. Hiện trang không có tab nào; timeline nằm trong khối "Technical details" (đóng mặc định). Đề xuất bọc nó và Log trong một <code>Tabs</code> ngay tại đó: "Progress" (mặc định) và "Log", cộng link "View session log" cạnh "View exploration report" để dễ thấy.</p>
+  <ul>
+    <li><b>Vì sao không bọc cả trang bằng tab:</b> đổi bố cục màn hình live mà Playwright đang phủ. <b>Dự phòng:</b> thêm Disclosure thứ ba "Session log".</li>
+    <li><b>Ràng buộc bắt buộc:</b> nội dung tab Progress phải dùng <code>forceMount</code> kèm <code>data-[state=inactive]:hidden</code>. Timeline cấp <code>progress</code> và <code>live</code> cho cả trang; nếu unmount, phiên xong vẫn hiện "đang chạy". Radix không tự ẩn khi <code>forceMount</code> (đã đối chiếu mã <code>@radix-ui/react-tabs 1.2.1</code>).</li>
+    <li><b>Dòng log:</b> một hàng giờ | nhãn level (có chữ, không chỉ màu) | service | event | message; viền trái theo level; "Fields" mở được; nút Copy luôn hiện. Dưới 640 px xếp hai tầng.</li>
+    <li><b>Lọc:</b> level (Tất cả, Warn trở lên, Error), service, ô tìm, "Clear filters", đếm "Showing N of M loaded lines". Sao chép các dòng đang hiện dạng NDJSON.</li>
+    <li><b>Ba nghĩa của "rỗng":</b> (a) phiên đang chạy hoặc vừa xong: "log tới sau vài giây"; (b) phiên cũ trong hạn: "không có log nào được lưu cho phiên này"; (c) quá hạn giữ: "log được giữ 30 ngày".</li>
+    <li><b>Nguyên nhân hỏng:</b> khối kết quả của phiên hỏng hiện câu chữ của mã <code>safe_failure_reason</code>, không còn câu chung chung cho các mã chưa dịch.</li>
+    <li><b>A11y:</b> role tablist, tab, tabpanel và phím mũi tên từ Radix; vùng cuộn focus được; không đặt <code>aria-live</code> trên danh sách (tự làm mới sẽ đọc từng dòng), chỉ <code>role="status"</code> cho dòng đếm. Chưa đo contrast; QA đo ở sáng và tối.</li>
+    <li>Nhịp tự làm mới: chỉ khi phiên đang chạy, tab đang hiện và trang visible; không chồng lượt. Thêm khoảng +4 request/phút trên nền 77 request/phút đã đo ở phase 5 của plan log-redesign (khoảng +5%), và 0 khi tab đóng.</li>
+    <li>Ngôn ngữ giao diện: tiếng Anh inline như toàn màn Vision hiện nay.</li>
+  </ul>
+</section>
+
+<section id="I">
+  <h2><span class="tag">I</span>Chia phase đề xuất</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>#</th><th>Mục tiêu</th><th>Owner</th><th>Phụ thuộc</th><th>QA</th><th>Tiêu chí xong</th></tr></thead>
+    <tbody>
+    <tr><td>1</td><td>Nguyên nhân hỏng từ DB: điều tra run, dịch 11 mã còn thiếu, hiện trên trang phiên (và run nếu điều tra cho phép)</td><td>fe-developer</td><td>không</td><td>bắt buộc</td><td>AC8; <code>node --test</code>, <code>tsc</code>, <code>eslint</code> sạch; xem trang phiên hỏng bằng trình duyệt cho một phiên mỗi nhóm mã</td></tr>
+    <tr><td>2</td><td>Ống ghi, bảng ClickHouse, compose (chạy song song Loki), ADR-052 bản đề xuất</td><td>be-developer</td><td>không</td><td>bắt buộc</td><td>AC1, AC2, AC6; kiểm trên stack thật: dòng mới vào bảng, độ trễ, <code>kiri_raw</code> với <code>container.log</code> thật, dừng ClickHouse 30 giây và 5 phút, chạm trần buffer</td></tr>
+    <tr><td>3</td><td>Endpoint log: port, adapter ClickHouse, use case, route, config, repo, test, graph</td><td>be-developer</td><td>2</td><td>bắt buộc</td><td>AC3, AC4, AC5; pytest mới xanh; phiên thật: tenant khác 404, ClickHouse dừng 503, tham số mảng và độ dài URL (POST)</td></tr>
+    <tr><td>4</td><td>Model, kiểu dữ liệu, hàm API của dashboard (chưa có UI)</td><td>fe-developer</td><td>3</td><td>bỏ</td><td><code>node --test</code> của <code>log-model</code> và <code>generation-api</code>, <code>tsc</code>, <code>eslint</code> sạch</td></tr>
+    <tr><td>5</td><td>Panel và tab trong trang phiên, tự làm mới, spec Playwright, graph</td><td>fe-developer</td><td>3, 4</td><td>bắt buộc</td><td>AC7; trình duyệt ở 3 độ rộng (400, 768, 1280), sáng và tối; 5 loại phiên; đếm request 60 giây khi tab mở và đóng; ClickHouse tắt hiện đúng thông báo; Progress vẫn mount khi đứng ở Log</td></tr>
+    <tr><td>6</td><td>Gỡ Loki và Grafana, sửa tài liệu và test compose, ADR-052 chốt, phủ toàn bộ tiêu chí và hồi quy</td><td>be-developer</td><td>1 đến 5 và <b>điểm dừng: bạn thử tab Log</b></td><td>bắt buộc (cuối)</td><td>AC9, AC10; <code>docker compose config</code> hợp lệ; ClickHouse và fluent-bit vẫn nhận log; hồi quy dashboard</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Điểm dừng bắt buộc khi cook</h3>
+  <ul>
+    <li><b>Trước phase 1:</b> baseline các test liên quan (không chạy cả bộ pytest 48 phút), và bạn quyết việc commit plan trước (câu 6).</li>
+    <li><b>Trong phase 1:</b> nếu điều tra run cho thấy cần đổi cấu trúc lưu kết quả run, dừng và hỏi bạn.</li>
+    <li><b>Sau phase 5:</b> bạn thử tab Log trên stack local. Chưa đồng ý thì không vào phase 6.</li>
+    <li><b>Trong phase 6:</b> xoá volume và image Loki, Grafana không hoàn tác được; hỏi lại bạn ngay trước lệnh đó.</li>
+    <li>Dựng lại <code>fluent-bit</code>, <code>control-plane</code>, <code>dashboard</code>, dựng service <code>clickhouse</code> và dừng thử nó để QA do phiên chính làm (container dùng chung), không giao agent nền.</li>
+  </ul>
+</section>
+
+<section id="J">
+  <h2><span class="tag">J</span>Convention và graph</h2>
+  <ul>
+    <li><b>Convention:</b> <code>AGENTS.md</code> (layer <code>main / config / api / application / domain / infrastructure</code> một chiều; <code>config.py</code> là nơi duy nhất đọc env; test kèm thay đổi hành vi; "Boundaries requiring user direction"). <code>docs/code-standards.md</code> chỉ là mục lục trỏ về <code>AGENTS.md</code>.</li>
+    <li><b>Lệch convention cần nêu:</b> (1) <code>docs/api-conventions.md</code> không tồn tại, nên mã lỗi 404, 422, 503, 504 là do tôi đề xuất bám mẫu <code>routes/vision.py</code>, không theo quy định nào. (2) ClickHouse là một kho dữ liệu mới và <code>AGENTS.md</code> yêu cầu hỏi bạn trước khi đổi hạ tầng: câu hỏi này chính là bạn đã trả lời ("log thì log vào clickhouse"); ADR-052 ghi lại.</li>
+    <li><b>Graph:</b> đọc <code>vision-exploration</code>, <code>vision-dashboard</code>. Cập nhật hai graph đó bằng <code>hgraph add</code> và <code>hgraph sync --apply</code>. Lập mới <code>observability-logs</code> (phủ <code>observability/</code>, <code>docker-compose.yml</code> và <code>infrastructure/observability/*</code>, hiện chưa thuộc graph nào). Dùng <code>hgraph check</code> và đọc exit code trực tiếp, không dùng <code>--changed</code> (cây bẩn làm nó báo sai).</li>
+  </ul>
+</section>
+
+<section id="R">
+  <h2><span class="tag">R</span>Rủi ro và điều chưa kiểm</h2>
+  <ul>
+    <li class="no"><b>Chưa kiểm trên stack thật:</b> thử nghiệm dùng file log dạng Docker JSON do script tạo, không chạy parser <code>kiri_raw</code> với <code>container.log</code> thật. Parser và bộ lọc nằm trước output nên không đổi, và plan trước đã kiểm chúng với Loki, nhưng phải kiểm lại cả chuỗi ở QA phase 2. Nếu chuỗi này không chạy ổn trên Kiri thì hướng ClickHouse phải xem lại.</li>
+    <li class="no"><b>Chưa kiểm:</b> dừng ClickHouse quá 30 giây, chạm <code>storage.total_limit_size</code>, <code>Retry_Limit</code> hết hạn mất bao nhiêu dòng, Docker thật (trên Kiri khi container dừng, DNS timeout chứ không phải connection refused), tham số mảng và độ dài URL khi một phiên có vài trăm <code>operation_id</code> (dự kiến dùng POST), khử trùng khi ClickHouse nhận rồi timeout.</li>
+    <li>Dòng trùng khi fluent-bit đọc lại từ đầu sau khi xoá buffer; có thể khử bằng <code>non_replicated_deduplication_window</code> (đã thử trên bảng riêng, chưa trên bảng chính). Xem mục L.</li>
+    <li><code>redact.lua</code> chỉ che khoá cấp 1 và <code>body</code> lưu cả object lồng nhau: lớp che chính vẫn ở nguồn (<code>logging.py:28-47</code>, <code>observability.ts:6-16</code>) và API không trả <code>body</code>.</li>
+    <li>Tag image <code>26.8.51</code> được dựng lại hằng ngày: ghim tag cụ thể (hoặc digest) khi viết compose. Việc 26.8 là bản hỗ trợ dài hạn là suy từ quy ước phát hành, chưa kiểm trên trang release.</li>
+    <li>fluent-bit đọc log của mọi container kể cả <code>makemoney</code>, nhưng <code>redact.lua</code> bỏ dòng không phải first-party (thấy 324/1 626 dòng bị bỏ trong mẫu). Giữ nguyên.</li>
+    <li>Phiên mới tạo có thể thấy tab trống vài giây đầu (độ trễ fluent-bit tới bảng).</li>
+  </ul>
+</section>
+
+<section id="L">
+  <h2><span class="tag">L</span>Lược bỏ</h2>
+  <h3>Đã bỏ khỏi thiết kế (thêm khi có lý do)</h3>
+  <ul>
+    <li>Di trú dữ liệu Loki cũ: giá trị thấp, <code>ts</code> lệch, bạn đã nói log có thể mất.</li>
+    <li>Tab Log riêng cho trang run: mỗi run chỉ 4–6 dòng; nguyên nhân hỏng của run đi qua phase 1.</li>
+    <li>Viết Lua để trích id trong fluent-bit: cột <code>MATERIALIZED</code> đủ và đổi schema 0,2 giây.</li>
+    <li>Thư viện <code>clickhouse-connect</code>, kiểu <code>JSON</code> native của ClickHouse, TLS trong mạng compose, <code>access_management</code>.</li>
+    <li>Truyền log trực tiếp (SSE) và virtualization danh sách: không có trong contract; 1 000 dòng nhẹ.</li>
+    <li>Lọc theo service ở phía server: lọc phía client là đủ trên dữ liệu đã tải.</li>
+    <li>Sửa <code>main.py</code> để không ghi <code>api.request.completed</code> cho route <code>/logs</code>: chỉ thêm khoảng 4 dòng info mỗi phút khi tab mở; thêm khi thấy ồn.</li>
+    <li>Publish cổng ClickHouse ra host: không cần, và 9000 trên host đang là RustFS. Xem tay bằng <code>docker compose exec clickhouse clickhouse-client</code>.</li>
+    <li>Tab Log cho phiên legacy (không phải v4): gần như chắc chắn rỗng.</li>
+  </ul>
+  <h3>Đề nghị cắt (bạn quyết; chưa duyệt thì vẫn giữ)</h3>
+  <ul>
+    <li>Nút "chỉ xem warning và error" kèm tham số <code>min_level</code>: không có yêu cầu trực tiếp nhưng là lối thoát khi phiên có hơn 1 000 dòng.</li>
+    <li>"Sao chép các dòng đang hiện (NDJSON)": tiện cho báo lỗi, không bắt buộc.</li>
+    <li><code>non_replicated_deduplication_window</code> trên bảng chính: chỉ bảo vệ khi ClickHouse nhận rồi timeout; chưa thử với fluent-bit thật. Đề xuất cắt khỏi phase 2, thêm khi thấy dòng trùng.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

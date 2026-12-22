@@ -1,0 +1,29 @@
+{
+ "events": [
+  [
+   0.3,
+   "analysis requested",
+   202
+  ],
+  [
+   1.4,
+   "run requested",
+   201,
+   "queued"
+  ],
+  [
+   1.5,
+   "analysis",
+   "running"
+  ],
+  [
+   21.3,
+   "analysis",
+   "completed"
+  ]
+ ],
+ "run_status_changes": {
+  "1.5": "queued"
+ },
+ "run_id": "135d4f86-f23f-41e2-b703-87026ee19bf4"
+}

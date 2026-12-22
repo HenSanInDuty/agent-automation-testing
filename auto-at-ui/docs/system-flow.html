@@ -76,7 +76,7 @@ flowchart TD
       direction TB
       A -->|"Chạy test có sẵn"| T1
       T1 --> T2["Lưu TestExecutionRequest<br/>+ audit + outbox"]
-      T2 --> T3["Temporal Workflow"]
+      T2 --> T3["Dispatch lane<br/>claim + lease trong Postgres"]
       T3 --> T4["Playwright Worker"]
       T4 --> T5["Chạy test theo revision đã pin"]
       T5 --> T6["TestExecutionResult<br/>passed / failed / errored / skipped"]

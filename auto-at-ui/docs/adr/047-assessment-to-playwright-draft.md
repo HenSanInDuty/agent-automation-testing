@@ -1,5 +1,7 @@
 # ADR 047: Từ task assessment của agent loop sang bản nháp test Playwright
 
+> Ghi chú (ADR-053): Temporal đã bị thay bằng hàng đợi Postgres; "workflow Temporal", `temporal.py`, `definitions.py` và `temporal_worker.py` dưới đây là lịch sử (nay là `run_dispatch.py` và `job_worker.py`; history Temporal không còn).
+
 Trạng thái: accepted (user duyệt toàn bộ thiết kế ngày 2026-11-26; chưa có dòng code nào, code nằm ở phase 07-16 của
 plan). Ngày: 2026-11-26. Phase 06 của `plan/20261125-2140-agent-loop-task-testing`. Mười câu hỏi (Q1-Q10) đã được user
 chốt cùng ngày (mục "Quyết định của user"), sau đó user duyệt toàn bộ tài liệu, gồm cả lựa chọn "người yêu cầu nhập giá
@@ -306,6 +308,7 @@ allowlist; phiên còn bằng chứng (không bị xoá theo retention).
 | Người duyệt trùng người yêu cầu, hoặc thiếu `DECIDE_PROPOSAL`, hoặc thiếu xác nhận tài khoản dùng một lần | Từ chối ở use case duyệt (Q7, Q1); trả 409/404 theo mẫu hiện có, không tạo test case |
 | Bước có `ephemeral_locator` (`dom_path`) | Từ chối bước đó; không sinh selector không bền |
 | Khung hình/bằng chứng đã hết hạn (retention) | Từ chối `evidence_expired`; không dựng từ bằng chứng thiếu |
+| Phiên không có bước `click`/`type` và không có ứng viên `verified_text` assert được (bổ sung 2026-12-07) | Từ chối `nothing_to_test`: test chỉ mở trang thì luôn `passed`, không phải bằng chứng. Phiên chỉ đọc mà có ứng viên thì dựng `goto` + assertion |
 | Hành động `action_outcome_unknown`, hoặc operation `failed` trong chuỗi | Từ chối; chỉ chuỗi hoàn chỉnh mới dựng được |
 | Preflight ở worker lỗi khi duyệt | Giữ nguyên hành vi hiện có cho draft từ Vision: báo lỗi, không sửa tự do (`generation.py:290-294`) |
 | Duyệt rồi run `failed` | Đó là verdict `failed` thật; đi tiếp luồng triage/report hiện có, không tự sửa draft |
@@ -559,7 +562,7 @@ file này "chưa thuộc graph nào"). Cập nhật `vision-exploration` khi th�
   snapshot `item "..."` do `render_snapshot` sẵn có in). Kết quả chứa chính từ khoá đã gõ nên cờ F5 vẫn đánh dấu; quy tắc `typed_step`
   ở trên biến nó thành assertion "có phần tử hiện từ khoá người yêu cầu nhập". **Giới hạn còn lại:** worker cũ không báo `item` nên phải
   build lại worker; assertion chỉ chứng minh có phần tử hiện từ khoá (kể cả khi từ khoá còn hiện ở chỗ khác như tiêu đề "Kết quả cho X"), không chứng
-  minh số kết quả hay thứ tự; trang có nhiều hơn 24 mục chữ có thể cắt mất
+  minh số kết quả hay thứ tự; trang có nhiều hơn 48 mục chữ (24 trước 2026-12-07) có thể cắt mất
   `li` ở cuối (đã có `page_text_truncated`).
 - **Người duyệt khác người yêu cầu** làm vòng không chạy được với một actor duy nhất (tenant local); chấp nhận cho loại
   draft này.
@@ -568,6 +571,21 @@ file này "chưa thuộc graph nào"). Cập nhật `vision-exploration` khi th�
 - **Chi phí và độ trễ** của nhiều phiên làm bằng chứng: chỉ phát sinh khi user tự chạy thêm phiên (Q3).
 - **Một đường kiểm duyệt duy nhất:** nếu về sau có người thêm đường tạo test case không qua `DecideGeneratedDraft`,
   mất bảo đảm của ADR-002. Test AC4 ghim điều này.
+- **F6, an assertion on the right words in the wrong place (2026-12-13; prompt `agent-loop-v5`).** Live case: the task
+  asked whether the cover image has the logo "Võ Lâm Chân Mệnh". The agent confirmed it from the screenshot, because the
+  logo is part of an image and not DOM text. The quote also sat inside a footer line ("Tên sản phẩm: Võ Lâm Chân Mệnh
+  ..."), so the draft asserted the footer. The test passed without checking the logo. Fix: each `AgentTaskCheck` now
+  carries `source`, one of `page_text`, `screenshot`, `action`. `verify_quotes` makes candidates only from a `met` check
+  whose `source` is `page_text`. A quote of any other check is not a wrong quote, only one that cannot be asserted, so it
+  is not a candidate and not counted in `dropped`. The field is optional when reading (`None` for an assessment stored
+  before it): `None` means "not page text", so no candidate. A check without a source is left out of the stored dict, so
+  an old session keeps its shape and trace hash. The schema sent to the model lists it as required (nullable, like every
+  field there), and the prompt says it is mandatory. A model that picks `page_text` wrongly can still produce a wrong
+  candidate; that risk is smaller than before and is not checked by the controller. Checked on mongchiton.vn on
+  2026-12-13 with prompt v5 (one session per task, ten tasks): every check came back with a source; the logo task
+  gave two `screenshot` checks and one `action` check, so its draft is refused with `nothing_to_test` and no longer
+  asserts the footer; the seven other drafts kept 1 to 6 assertions and their first runs passed. A page whose
+  evidence is all in images therefore gives no test at all, which is the intended reading of ADR-047, not a gap.
 
 ## Câu hỏi mở
 
@@ -593,6 +611,6 @@ transaction, không qua outbox.
 
 ## Không thay đổi
 
-Planner v4 và handoff của nó, prompt `agent-loop-v4`, `domain/vision_task_assessment.py`, hình dạng
+Planner v4 và handoff của nó, prompt `agent-loop-v4` (v5 chỉ thêm `source` cho check, xem F6), `domain/vision_task_assessment.py`, hình dạng
 `TestExecutionRequest/Result` v1, allowlist origin, quy tắc "model không bao giờ đưa verdict", `business_outcome =
 unverified`.

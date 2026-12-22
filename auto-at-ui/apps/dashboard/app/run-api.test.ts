@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { artifactArchiveDownloadUrl } from "./api-client.ts";
 import { createProject, runReport } from "./run-api.ts";
@@ -30,6 +31,19 @@ test("run reporting is read through the dedicated immutable report route", async
     assert.equal(received?.method, "GET");
     assert.match(received?.url ?? "", /\/api\/v1\/runs\/run-id\/report$/);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test("a run created from the projects screen keeps only the final screenshot on success and the diagnostics on failure", () => {
+  // The policy is a page-local constant (a Next page file cannot export it), so the source is checked directly.
+  const source = readFileSync(new URL("./projects/page.tsx", import.meta.url), "utf8");
+  const line = source.match(/const artifactPolicy = (\{[^}]*\});/)?.[1] ?? "";
+  assert.ok(line, "artifactPolicy literal not found in projects/page.tsx");
+  assert.match(line, /trace_on_success: false/);
+  assert.match(line, /video_on_success: false/);
+  assert.match(line, /screenshot_on_success: true/);
+  assert.match(line, /trace_on_failure: true/);
+  assert.match(line, /video_on_failure: true/);
+  assert.match(line, /screenshot_on_failure: true/);
 });
 
 test("artifact archive download uses the run-scoped ZIP route", () => {

@@ -29,8 +29,8 @@ const PAGES: Record<string, string> = {
     <li><textarea>riêng tư ghi chú</textarea> Việc C</li><li>   </li><li></li><li><input value="giá-trị-bí-mật"></li></ul></article></section>`),
   "/alert": wrap(`<div role="alert"><ul><li>Lỗi một</li><li>Lỗi hai</li></ul></div><div role="status"><ul><li>Đã lưu mục</li></ul></div>`),
   "/dup": wrap(`<p>Lặp lại</p><ul><li>Lặp lại</li><li>Lặp lại</li><li>Khác</li></ul><h2>Khác</h2>`),
-  "/order": wrap(`<ul>${many(30, i => `<li>Mục ${i}</li>`)}</ul>${many(5, i => `<h2>Đề ${i}</h2>`)}${many(19, i => `<p>Đoạn ${i}</p>`)}`),
-  "/onlyli": wrap(`<ul>${many(40, i => `<li>Kết quả ${i}</li>`)}</ul>`),
+  "/order": wrap(`<ul>${many(30, i => `<li>Mục ${i}</li>`)}</ul>${many(5, i => `<h2>Đề ${i}</h2>`)}${many(60, i => `<p>Đoạn ${i}</p>`)}`),
+  "/onlyli": wrap(`<ul>${many(60, i => `<li>Kết quả ${i}</li>`)}</ul>`),
   "/bytes": wrap(`<ul>${many(30, i => `<li>${"ệ".repeat(150)}${i}</li>`)}</ul>`),
   "/flood": wrap(`<ul>${many(3000, i => `<li>Dòng ${i}</li>`)}</ul>`),
   "/samples": wrap(`<ul>${[...SAMPLES.kept, ...SAMPLES.dropped].map(t => `<li>${esc(t)}</li>`).join("")}</ul>`),
@@ -93,19 +93,19 @@ test("QD-W04 duplicates across paragraph, heading and li collapse, first kind wi
   const o = await items("/dup");
   expect(pairs(o)).toEqual([["heading", "Khác"], ["paragraph", "Lặp lại"]]);
 });
-test("QD-W05 priority: li come after headings and paragraphs even when first in the document; cap 24 holds", async () => {
+test("QD-W05 priority: li come after headings and paragraphs even when first in the document; cap 48 holds", async () => {
   const o = await items("/order");
-  expect(o.page_text).toHaveLength(24);
+  expect(o.page_text).toHaveLength(48);
   expect(o.page_text.slice(0, 5).every(i => i.kind === "heading")).toBe(true);
-  expect(o.page_text.slice(5, 24).every(i => i.kind === "paragraph")).toBe(true);
+  expect(o.page_text.slice(5, 48).every(i => i.kind === "paragraph")).toBe(true);
   expect(o.page_text.some(i => i.kind === "item")).toBe(false);
   expect(o.page_text_truncated).toBe(true);
 });
-test("QD-W06 only li: exactly 24 items, document order, truncated", async () => {
+test("QD-W06 only li: exactly 48 items, document order, truncated", async () => {
   const o = await items("/onlyli");
-  expect(o.page_text).toHaveLength(24);
+  expect(o.page_text).toHaveLength(48);
   expect(o.page_text[0]).toEqual({ kind: "item", text: "Kết quả 0" });
-  expect(o.page_text[23].text).toBe("Kết quả 23");
+  expect(o.page_text[47].text).toBe("Kết quả 47");
   expect(o.page_text_truncated).toBe(true);
 });
 test("QD-W07 byte budget 4096 holds for long multibyte li", async () => {
@@ -119,7 +119,7 @@ test("QD-W07 byte budget 4096 holds for long multibyte li", async () => {
 test("QD-W08 3000 li: bounded and fast", async () => {
   await open("/flood", AGENT_TEXT);
   const t0 = Date.now(); const o = (await observe()).data.observation; const ms = Date.now() - t0;
-  expect(o.page_text.length).toBeLessThanOrEqual(24); expect(o.page_text_truncated).toBe(true);
+  expect(o.page_text.length).toBeLessThanOrEqual(48); expect(o.page_text_truncated).toBe(true);
   expect(ms).toBeLessThan(15_000);
   console.log("QD flood ms", ms);
 });

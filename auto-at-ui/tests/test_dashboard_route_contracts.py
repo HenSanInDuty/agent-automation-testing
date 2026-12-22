@@ -27,6 +27,7 @@ from main import app
         ("get", f"/api/v1/vision/explorations/{uuid4()}/trajectory"),
         ("get", f"/api/v1/vision/explorations/{uuid4()}/trace"),
         ("get", f"/api/v1/vision/explorations/{uuid4()}/screen"),
+        ("get", f"/api/v1/vision/explorations/{uuid4()}/screen/stream"),
         ("get", f"/api/v1/vision/explorations/{uuid4()}/locators"),
         ("get", f"/api/v1/vision/explorations/{uuid4()}/result"),
         ("get", f"/api/v1/vision/explorations/{uuid4()}/result/export"),

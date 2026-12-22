@@ -12,7 +12,8 @@ import { observeDom, resolveDomTarget, verifySnapshotTarget, type DomSnapshot } 
 import { revalidateDom, contextSignature, targetSignature, targetActionSignature } from "./vision-revalidation.js";
 import type { VisualWorkerCheckTarget, VisualWorkerTargetCheck } from "./vision-contract.js";
 import type { VisualWorkerObserveDom, VisualWorkerDomObservation } from "./vision-contract.js";
-import { captureVisionScreen } from "./vision-screen.js";
+import { captureVisionScreen, castVisionScreen } from "./vision-screen.js";
+import { castVisionDisplay, displayLaunchArgs, fitDisplayWindow, hasSessionViewport, locateVisionViewport, type DisplayView, type VisionDisplay, type VisionDisplayFactory } from "./vision-display.js";
 import { observeClick } from "./vision-click-evidence.js";
 import { logVisionEvent, logVisionFailure, visionErrorDetails, visionErrorType, visionLogScope } from "./vision-observability.js";
 import { checkpointMetadata, equivalentState, inspectState, isPresentationOnlyAnimated, logStateMismatch, setInteractionScope, settleState, type RuntimeState } from "./vision-checkpoints.js";
@@ -38,6 +39,8 @@ type Session = {
   state: RuntimeState; policyFailure: string | null; activeOperation: string | null;
   downloadOwner?: (page: Page, url: string) => boolean;
   preview?: { at: number; image: Promise<Buffer> };
+  // Live stream: one screencast per session, shared by its viewers; it exists only while someone watches.
+  cast?: ScreenCast;
   externalOrigins: Map<string, VisualExternalOrigin>; originsTruncated: boolean;
   domSnapshots: Map<string, DomSnapshot>;
   navigationMethods: WeakMap<Page, string>;
@@ -52,9 +55,27 @@ type Session = {
   pageText: boolean;
   // `agent-frozen-clock-v1` (ADR-048): page timers are stopped between operations; `clockRunning` is RAM-only state.
   frozenClock: boolean; clockRunning: boolean;
+  // Headed sessions: the private display the browser draws on and where the page is on it (live view source).
+  display?: VisionDisplay; view?: DisplayView;
+  // A popup is another window; its page can sit at another height on the display.
+  views?: WeakMap<Page, DisplayView>;
+  // Diagnostic only: what each failed stop attempt of the last `setClock` saw (counts, never page content).
+  clockChecks?: string[];
   // Recoverable dialog/download caused by the running operation (K4); cleared per operation.
   recovered: string | null;
 };
+type ScreenViewer = { frame: (jpeg: Buffer) => void; end: () => void };
+type ScreenCast = {
+  viewers: Set<ScreenViewer>; page: Page | null; stop: (() => void) | null; starting: boolean;
+  last: Buffer | null; sentAt: number; watch: ReturnType<typeof setInterval>;
+};
+export const SCREEN_CAST_VIEWERS = 4;
+export const SCREEN_CAST_KEEPALIVE_MS = 2000;
+export const SCREEN_CAST_MAX_MS = 60_000;
+// A stopped page clock still runs the timers it owed. When the worker is short of CPU the page clock falls behind
+// real time and that backlog takes seconds to run (mongchiton, one CPU, live viewer: up to ten checks). The stop is
+// given this long to be seen standing still.
+export const CLOCK_STOP_MS = 5000;
 type SensitiveFacts = { submit: boolean; download: boolean; names: string[] };
 
 const normalizeTerm = (value: string): string => value.normalize("NFC").toLowerCase();
@@ -81,8 +102,10 @@ export class VisualOperationWorker {
   private closed = new Set<string>();
   private readonly artifactRoot: string;
   private readonly launch: typeof chromium.launch;
-  constructor(artifactRoot: string, launch: typeof chromium.launch = (options) => chromium.launch(options)) {
-    this.artifactRoot = artifactRoot; this.launch = launch;
+  // With a display factory every session gets a headed browser on its own virtual display (live view source).
+  private readonly display?: VisionDisplayFactory;
+  constructor(artifactRoot: string, launch: typeof chromium.launch = (options) => chromium.launch(options), display?: VisionDisplayFactory) {
+    this.artifactRoot = artifactRoot; this.launch = launch; this.display = display;
   }
   hasSession(id: string): boolean { return this.sessions.has(id) || this.opening.has(id) || this.closed.has(id); }
 
@@ -150,8 +173,13 @@ export class VisualOperationWorker {
     requireVision(allowedOrigin(request.target_url, ["*"]), "invalid_target_url");
     this.opening.add(request.session_id);
     let browser: Browser | undefined;
+    let display: VisionDisplay | undefined;
     try {
-      browser = await this.launch({ headless: true, timeout: Math.min(30_000, deadline - Date.now()) });
+      display = await this.display?.();
+      // Headed: scrollbars stay hidden as in headless, so the page lays out the same.
+      browser = await this.launch({ headless: !display, timeout: Math.min(30_000, deadline - Date.now()),
+        ...(display ? { env: display.env, args: displayLaunchArgs() } : {}) });
+      if (display) browser.once("disconnected", display.close);
       // Advisory exploration uses the site's accessible reduced-motion variant.
       // Sites that honor it can stop decorative pulses on actionable controls;
       // live geometry, identity and Playwright actionability checks still apply.
@@ -221,8 +249,9 @@ export class VisualOperationWorker {
       const frozenClock = request.agent_mode === true && request.required_capabilities.includes("agent-frozen-clock-v1");
       if (frozenClock) await context.clock.install();
       const page = await context.newPage();
+      const view = display ? await locateVisionViewport(display, page, await fitDisplayWindow(page)) : undefined;
       const state = await inspectState(page);
-      session = { request, browser, context, page, pages: new Map(), parents: new Map(), deadline,
+      session = { request, browser, context, page, display, view, pages: new Map(), parents: new Map(), deadline,
         timer: setTimeout(() => undefined, 0), expired: false, busy: false, operations: new Map(),
         pending: null, checkpoints: new Map(), ancestry: [], exploredStates: 0, state, policyFailure: null, activeOperation: null,
         externalOrigins: new Map(), originsTruncated: false, domSnapshots: new Map(), navigationMethods: new WeakMap(),
@@ -243,7 +272,7 @@ export class VisualOperationWorker {
       this.sessions.set(request.session_id, opened);
       return { session_id: request.session_id, contract_version: "v4", state_fingerprint: state.fingerprint,
         operation_budget: this.budget(opened), capabilities: ["dom-observation-v1", "step-timeout-v1", "button-scope-v1", "anonymous-button-v1", "visual-button-scope-v1", "viewport-context-v1", "target-preflight-v1", "click-context-v1", "agent-dom-path-v1", "owned-test-target-v1", "page-text-v1", "agent-frozen-clock-v1"] };
-    } catch (error) { await browser?.close(); throw error; }
+    } catch (error) { await browser?.close().catch(() => undefined); display?.close(); throw error; }
     finally { this.opening.delete(request.session_id); }
   }
   // ADR-048: run or stop the page clock of a session that asked for `agent-frozen-clock-v1` (no-op otherwise).
@@ -252,7 +281,9 @@ export class VisualOperationWorker {
   private async setClock(session: Session, running: boolean, page: Page): Promise<void> {
     if (!session.frozenClock || session.clockRunning === running) return;
     if (running) { session.clockRunning = true; await session.context.clock.resume(); return; }
-    for (let attempt = 1; ; attempt++) {
+    session.clockChecks = [];
+    const giveUp = Math.min(session.deadline, Date.now() + CLOCK_STOP_MS);
+    for (;;) {
       try {
         // Stopping needs a time in the page's own timeline, read from a live page.
         const alive = page.isClosed() ? session.context.pages().find(candidate => !candidate.isClosed()) ?? page : page;
@@ -261,28 +292,44 @@ export class VisualOperationWorker {
       } catch (error) {
         // A child frame's clock runs a few ms ahead of the main frame's, so `pauseAt` reports "the past" for that
         // frame, but only after it stopped every frame. Accept that only when every frame is seen standing still.
-        if (/Cannot fast-forward to the past/.test(String(error)) && await this.pageClockStopped(session)) break;
+        const check = /Cannot fast-forward to the past/.test(String(error)) ? await this.pageClockCheck(session) : "other_error";
+        if (check === "stopped") {
+          if (session.clockChecks.length > 1) {
+            logVisionEvent("info", "vision.clock.stop_retried", "The page clock needed several attempts to stop.", {},
+              { session_id: session.request.session_id, stop_checks: session.clockChecks.join(",").slice(0, 400) });
+          }
+          break;
+        }
+        session.clockChecks.push(check);
         // A late navigation destroys the context the time was read from: read again, within the step's limit.
-        if (attempt >= 4 || Date.now() >= session.deadline) throw error;
+        if (Date.now() >= giveUp) throw error;
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     }
     session.clockRunning = false;
   }
-  private async pageClockStopped(session: Session): Promise<boolean> {
+  // "stopped" only when every frame of every open page is seen standing still; otherwise what was seen, as counts.
+  private async pageClockCheck(session: Session): Promise<string> {
     try {
-      const read = () => Promise.all(session.context.pages().filter(page => !page.isClosed())
-        .flatMap(page => page.frames().map(frame => frame.evaluate(() => Date.now()))));
+      const frames = session.context.pages().filter(page => !page.isClosed()).flatMap(page => page.frames());
+      const read = () => Promise.all(frames.map(frame => frame.evaluate(() => Date.now())));
       const first = await read();
       await new Promise(resolve => setTimeout(resolve, 250));
       const second = await read();
-      return first.length === second.length && first.every((time, index) => time === second[index]);
-    } catch { return false; }
+      const now = session.context.pages().filter(page => !page.isClosed()).flatMap(page => page.frames());
+      if (frames.length !== now.length) return `frames_changed:${frames.length}>${now.length}`;
+      const moving = frames.filter((_, index) => first[index] !== second[index]);
+      if (!moving.length) return "stopped";
+      // Which kind of frame still moves and how far it went in the 250 ms.
+      const frame = moving[0], index = frames.indexOf(frame);
+      return `moving:${moving.length}/${frames.length}:${frame.parentFrame() ? "child" : "main"}:d${second[index] - first[index]}`;
+    } catch { return "read_failed"; }
   }
   private clockStopFailed(session: Session, operationId: string, error: unknown): void {
     const type = visionErrorType(error);
     logVisionEvent("warn", "vision.clock.freeze_failed", "The page clock could not be stopped after an operation.", {},
-      { session_id: session.request.session_id, operation_id: operationId, error_type: type, ...visionErrorDetails(error, type) });
+      { session_id: session.request.session_id, operation_id: operationId, error_type: type, ...visionErrorDetails(error, type),
+        stop_checks: (session.clockChecks ?? []).join(",").slice(0, 400) });
   }
   private budget(session: Session): number { return 1 + session.request.max_states * (2 * session.request.max_hops + 3); }
   private observeOrigin(session: Session, url: string, kind: VisualExternalOrigin["request_kind"]): void {
@@ -419,6 +466,75 @@ export class VisualOperationWorker {
       });
     }
     return session.preview.image;
+  }
+  // Live stream of the viewport for an authorized viewer. Like `screen`, it never takes the action lock and never
+  // renews the idle lease. Frames come from a screencast of the session's current page; a still page sends the last
+  // frame again every two seconds so the connection stays alive. Returns the viewer's own stop function.
+  async watchScreen(value: unknown, id: string, frame: (jpeg: Buffer) => void, end: () => void): Promise<() => void> {
+    const session = this.identity(value, id);
+    this.timeout(session);
+    requireVision((session.cast?.viewers.size ?? 0) < SCREEN_CAST_VIEWERS, "session_busy");
+    const limit = Math.min(session.request.max_screenshot_bytes, 2_000_000);
+    const finish = (cast: ScreenCast) => {
+      if (session.cast === cast) session.cast = undefined;
+      clearInterval(cast.watch);
+      const stop = cast.stop; cast.stop = null; cast.page = null;
+      stop?.();
+      for (const viewer of [...cast.viewers]) { cast.viewers.delete(viewer); viewer.end(); }
+    };
+    const start = (cast: ScreenCast) => {
+      const page = session.page;
+      cast.stop?.(); cast.stop = null; cast.page = page; cast.starting = true;
+      const onFrame = (jpeg: Buffer) => {
+        if (cast.page !== page) return;
+        // Over the screenshot byte limit: end the stream at once, the viewer falls back to the bounded preview.
+        if (jpeg.length > limit) { finish(cast); return; }
+        cast.last = jpeg; cast.sentAt = Date.now();
+        for (const viewer of cast.viewers) viewer.frame(jpeg);
+      };
+      // A source that gives up by itself (three failed reads) ends the stream, so the viewer reconnects or falls
+      // back instead of looking at a frozen picture. A page that closed is not that case: the stream moves on to
+      // the session's next page.
+      const onEnd = () => { if (!page.isClosed() && session.cast === cast && cast.page === page) finish(cast); };
+      const view = session.views?.get(page) ?? session.view;
+      // A headed session is read from its display; a headless one has only the browser's own screenshot.
+      (session.display && view ? castVisionDisplay(session.display, view, onFrame, onEnd)
+        : castVisionScreen(page, onFrame, onEnd)).then((stop) => {
+        cast.starting = false;
+        if (session.cast !== cast || cast.page !== page) stop(); else cast.stop = stop;
+      }, () => { cast.starting = false; if (session.cast === cast && cast.page === page) finish(cast); });
+    };
+    let cast = session.cast;
+    if (!cast) {
+      const created: ScreenCast = { viewers: new Set(), page: null, stop: null, starting: false, last: null, sentAt: 0,
+        watch: setInterval(() => {
+          if (this.sessions.get(id) !== session || session.expired || !created.viewers.size) { finish(created); return; }
+          // A popup can become the session's page; the stream follows it.
+          if (session.page !== created.page && !created.starting) { created.last = null; start(created); return; }
+          if (created.last && Date.now() - created.sentAt >= SCREEN_CAST_KEEPALIVE_MS) {
+            created.sentAt = Date.now();
+            for (const viewer of created.viewers) viewer.frame(created.last);
+          }
+        }, 500) };
+      created.watch.unref();
+      session.cast = cast = created;
+      start(created);
+    }
+    const current = cast;
+    const viewer: ScreenViewer = { frame, end };
+    current.viewers.add(viewer);
+    if (current.last) frame(current.last);
+    const bound: { timer?: ReturnType<typeof setTimeout> } = {};
+    const leave = () => {
+      clearTimeout(bound.timer);
+      if (!current.viewers.delete(viewer)) return;
+      viewer.end();
+      if (!current.viewers.size) finish(current);
+    };
+    // A viewer is re-authorized by reconnecting: no single connection outlives this bound.
+    bound.timer = setTimeout(leave, SCREEN_CAST_MAX_MS);
+    bound.timer.unref();
+    return leave;
   }
   private directory(session: Session, operationId: string): string {
     const root = resolve(this.artifactRoot, "vision-v4");
@@ -921,6 +1037,10 @@ export class VisualOperationWorker {
         if (popups[0]) {
           afterPage = popups[0]; session.parents.set(afterPage, runtime.page);
           await afterPage.waitForLoadState("domcontentloaded", { timeout: this.timeout(session) }).catch(() => undefined);
+          // A headed popup is a new window: give it the same page area before it is settled and captured.
+          if (session.display && await hasSessionViewport(afterPage)) {
+            (session.views ??= new WeakMap()).set(afterPage, await fitDisplayWindow(afterPage));
+          }
         }
         if (downloadStarted && afterPage !== runtime.page && ["", ":", "about:blank"].includes(afterPage.url())) {
           // A page event may win the race with its download event.

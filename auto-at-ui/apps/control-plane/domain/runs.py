@@ -1,6 +1,7 @@
 """Pure lifecycle rules for deterministic test runs."""
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -30,6 +31,19 @@ TERMINAL_STATUSES = frozenset(
         RunLifecycleStatus.CANCELLED,
     }
 )
+
+
+RUNNER_UNAVAILABLE = "runner_unavailable"
+DISPATCH_DEADLINE_EXCEEDED = "dispatch_deadline_exceeded"
+DISPATCH_REJECTED = "dispatch_rejected"
+
+# Safe reason codes for a run that ended `errored` before any runner verdict, with the
+# safe summary shown on its `dispatch/errored` activity event.
+DISPATCH_FAILURE_REASONS: dict[str, str] = {
+    RUNNER_UNAVAILABLE: "The browser runner stayed unavailable after every allowed attempt.",
+    DISPATCH_DEADLINE_EXCEEDED: "The run was not dispatched before its deadline.",
+    DISPATCH_REJECTED: "The run dispatch was rejected and cannot be retried.",
+}
 
 
 @dataclass
@@ -96,6 +110,15 @@ class TestRun:
         self.status = RunLifecycleStatus.CANCELLED
         self.version += 1
 
+    def fail_dispatch(self, reason_code: str) -> None:
+        """End a run that could not be dispatched; `result` stays unset (no invented verdict)."""
+        if reason_code not in DISPATCH_FAILURE_REASONS:
+            raise RunStateError("unknown dispatch failure reason")
+        if self.status in TERMINAL_STATUSES:
+            raise RunStateError("a terminal run cannot fail dispatch")
+        self.status = RunLifecycleStatus.ERRORED
+        self.version += 1
+
 
 @dataclass(frozen=True)
 class AuditEvent:
@@ -124,3 +147,12 @@ class OutboxEvent:
     causation_id: UUID | None
     idempotency_key: str
     payload: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ClaimedRunEvent:
+    """A `test.run.requested.v1` event leased to one worker; `attempts` counts this claim."""
+
+    event: OutboxEvent
+    attempts: int
+    created_at: datetime

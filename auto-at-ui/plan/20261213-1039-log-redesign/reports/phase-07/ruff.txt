@@ -1,0 +1,80 @@
+E501 Line too long (104 > 100)
+   --> benchmark\vision\accuracy\run.py:292:101
+    |
+290 |     def retain_panels(self, iteration, folder, items):
+291 |         """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
+292 |         reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+    |                                                                                                     ^^^^
+293 |         for item in items:
+294 |             if item.get("panel", {}).get("availability") != "retained":
+    |
+
+E501 Line too long (103 > 100)
+ --> plan\20261213-1039-log-redesign\qa\phase-06\s3ro-readonly-probe.py:1:101
+  |
+1 | """Read-only S3 probe (list / head / get). Run inside temporal-worker via stdin. No secrets printed."""
+  |                                                                                                     ^^^
+2 | import os, sys
+3 | import boto3
+  |
+
+E401 [*] Multiple imports on one line
+ --> plan\20261213-1039-log-redesign\qa\phase-06\s3ro-readonly-probe.py:2:1
+  |
+1 | """Read-only S3 probe (list / head / get). Run inside temporal-worker via stdin. No secrets printed."""
+2 | import os, sys
+  | ^^^^^^^^^^^^^^
+3 | import boto3
+4 | from botocore.config import Config
+  |
+help: Split imports
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> plan\20261213-1039-log-redesign\qa\phase-06\s3ro-readonly-probe.py:2:1
+  |
+1 |   """Read-only S3 probe (list / head / get). Run inside temporal-worker via stdin. No secrets printed."""
+2 | / import os, sys
+3 | | import boto3
+4 | | from botocore.config import Config
+5 | | from botocore.exceptions import ClientError
+  | |___________________________________________^
+6 |
+7 |   c = boto3.client(
+  |
+help: Organize imports
+
+F401 [*] `sys` imported but unused
+ --> plan\20261213-1039-log-redesign\qa\phase-06\s3ro-readonly-probe.py:2:12
+  |
+1 | """Read-only S3 probe (list / head / get). Run inside temporal-worker via stdin. No secrets printed."""
+2 | import os, sys
+  |            ^^^
+3 | import boto3
+4 | from botocore.config import Config
+  |
+help: Remove unused import: `sys`
+
+E501 Line too long (128 > 100)
+  --> plan\20261213-1039-log-redesign\qa\phase-06\s3ro-readonly-probe.py:41:101
+   |
+39 |                     print(key, "GET OK", len(r["Body"].read()))
+40 |             except ClientError as e:
+41 |                 print(key, op.upper(), "ERR", e.response["Error"].get("Code"), e.response["ResponseMetadata"]["HTTPStatusCode"])
+   |                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests\live_qa_log_redesign_p5.py:12:1
+   |
+11 |   sys.path.insert(0, "tests")
+12 | / import live_qa_log_redesign_p4 as p4  # noqa: E402
+13 | |
+14 | | import httpx  # noqa: E402
+   | |____________^
+15 |
+16 |   if __name__ == "__main__":
+   |
+help: Organize imports
+
+Found 7 errors.
+[*] 4 fixable with the `--fix` option.

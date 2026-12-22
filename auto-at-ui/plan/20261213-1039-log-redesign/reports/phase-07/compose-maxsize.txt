@@ -1,0 +1,28 @@
+docker-compose.yml control-plane 10m 3 
+docker-compose.yml dashboard 10m 3 
+docker-compose.yml playwright-worker 10m 3 
+docker-compose.yml artifact-init 10m 3 
+docker-compose.yml benchmark-target 10m 3 
+docker-compose.yml temporal-worker 10m 3 
+docker-compose.yml postgres 10m 3 
+docker-compose.yml temporal-postgres 10m 3 
+docker-compose.yml temporal 10m 3 
+docker-compose.yml temporal-ui 10m 3 
+docker-compose.yml redis 10m 3 
+docker-compose.yml rustfs 10m 3 
+docker-compose.yml rustfs-init 10m 3 
+docker-compose.yml loki 10m 3 
+docker-compose.yml fluent-bit 10m 3 
+docker-compose.yml grafana 10m 3 
+docker-compose.codex.yml control-plane None None ANCHOR
+docker-compose.codex.yml temporal-worker None None ANCHOR
+docker-compose.codex.yml codex-bridge 10m 3 
+docker-compose.codex.yml claude-bridge 10m 3 
+docker-compose.agent-loop.yml control-plane None None ANCHOR
+docker-compose.agent-loop.yml temporal-worker None None ANCHOR
+docker-compose.agent-loop.yml task-target 10m 3 
+docker-compose.spool-volume.yml spool-init 10m 3 
+docker-compose.spool-volume.yml control-plane None None ANCHOR
+docker-compose.spool-volume.yml temporal-worker None None ANCHOR
+docker-compose.spool-volume.yml codex-bridge None None ANCHOR
+docker-compose.spool-volume.yml claude-bridge None None ANCHOR

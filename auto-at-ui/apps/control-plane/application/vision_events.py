@@ -373,18 +373,6 @@ class VisionEventProcessor:
                             child_screenshot_checksum=None, created_at=datetime.now(UTC),
                         )
                         self._sessions.add_trajectory_edge(edge)
-                        self._progress(
-                            session,
-                            "edge.proposed",
-                            f"edge.proposed:{edge.id}",
-                            {
-                                "state_sequence": visited,
-                                "action_sequence": sequence,
-                                "action_kind": action.kind,
-                                "confidence": action.confidence,
-                                "coordinate_available": action.kind in {"click", "type"},
-                            },
-                        )
                         if action.kind != "stop" and visited + len(queue) < max_states:
                             queue.append(
                                 (

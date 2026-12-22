@@ -1,0 +1,13 @@
+outage drill (DRY: nothing is stopped) at 2026-12-18T15:13:44.441984+00:00
+emitter qa-p6-drill-drill-4793621c started (a566372bec65), N=20, batch=drill-4793621c
+
+case  | result | what                                                                                                 | expected | actual
+P1    | PASS   | preflight GET /healthz                                                                               | 200 | 200
+P2    | PASS   | preflight GET .../logs (ClickHouse up)                                                               | 200 | 200 in 1.39s
+P3    | PASS   | preflight ClickHouse SELECT 1                                                                        | 1 | 1
+A1    | PASS   | emitted N == count() in ClickHouse                                                                   | 20 | 20
+A2    | PASS   | emitted N == uniqExact(seq)  (no loss)                                                               | 20 | 20
+A3    | PASS   | count() == uniqExact(seq)  (no duplicate)                                                            | equal | 20 vs 20
+A4    | PASS   | fluent-bit RestartCount unchanged                                                                    | 0 | 0
+
+DRILL RESULT: PASS  (7/7)  batch=drill-4793621c

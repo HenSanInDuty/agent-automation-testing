@@ -1,0 +1,922 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 18%]
+.............................xx......................................... [ 23%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+........................s.....ss.............................s.....F.... [ 37%]
+........................................................................ [ 42%]
+..............................x......................................... [ 46%]
+........................................................................ [ 51%]
+........................................................................ [ 56%]
+........................................................................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+__________ test_codex_browser_jobs_bindings_and_safe_stops[invalid] ___________
+
+self = <application.vision_operations.ExecuteVisualOperation object at 0x0000028DC7A8B8C0>
+intent = VisualOperation(schema_version='v1', id=UUID('60c96ada-7c18-45d1-91cd-54b82928d0cf'), tenant_id='tenant-codex', projec...e, before_page_id=None, after_page_id=None, url_change='unavailable', visual_change='unavailable', executed_click=None)
+request = VisualWorkerPrepare(contract_version='v4', tenant_id='tenant-codex', project_id=UUID('3de6f991-8777-4964-92ac-7205beac...history_checkpoint_id=None, replay_operation_id=None, expected_locator=None, dom_snapshot_id=None, dom_element_id=None)
+
+    async def execute(self, intent: VisualOperation, request: VisualWorkerPrepare):
+        self.guard()
+        if intent.sequence > self.max_operations:
+            raise VisualOperationStopped("operation_budget_exhausted")
+        if request.operation_id != intent.id or any(
+            getattr(request, key) != value for key, value in self.identity.model_dump().items()
+        ):
+            raise ValueError("operation request identity mismatch")
+        snapshot = self.uow.read_snapshot(self.lease.scope)
+        existing = next((op for op in snapshot["operations"] if op.id == intent.id), None)
+        if existing is not None:
+            # Retry callers can inspect the committed result, but cannot re-click.
+            return await self.reconcile(existing)
+        if any(op.status in {"prepared", "executing", "unknown"} for op in snapshot["operations"]):
+            raise VisualOperationStopped("previous_operation_unresolved")
+        current = self.uow.commit_prepared(self.lease, intent)
+        dispatched = False
+        phase = "prepare"
+        if self.step_timeout_seconds is not None:
+            self.operation_deadline = datetime.now(UTC) + timedelta(
+                seconds=self.step_timeout_seconds,
+            )
+            if self.deadline_ceiling is not None:
+                self.operation_deadline = min(self.operation_deadline, self.deadline_ceiling)
+            request = evolve(request, step_deadline=self.operation_deadline)
+        try:
+            try:
+                result = await self.bounded(lambda: self.worker.prepare(request))
+            except Exception:
+                result = await self.bounded(lambda: self.worker.read(self.identity, intent.id))
+            phase = "merge"
+            prepared = self._merge(current, result)
+            phase = "capture_before"
+            current = await self._capture(prepared, result, "before")
+            if current.status in FINAL_OPERATION_STATUSES:
+                phase = "ack"
+                await self._ack(result)
+                return result.model_copy(update={"operation": current})
+            phase = "execute"
+            self.guard()
+            current = self.uow.commit_operation(self.lease, evolve(current, status="executing"))
+            before = next(frame for frame in result.frames if frame.role == "before")
+            command = VisualWorkerExecute(
+                **self.identity.model_dump(),
+                operation_id=intent.id,
+                prepared_handle=result.prepared_handle,
+                before_frame_id=before.id,
+                before_checksum=before.checksum,
+                before_persisted=True,
+            )
+            dispatched = True
+            try:
+>               result = await self.bounded(lambda: self.worker.execute(command))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+apps\control-plane\application\vision_operations.py:280: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <application.vision_operations.ExecuteVisualOperation object at 0x0000028DC7A8B8C0>
+call = <function ExecuteVisualOperation.execute.<locals>.<lambda> at 0x0000028DC6A24400>
+
+    async def bounded(self, call):
+        deadline = self.operation_deadline or (
+            datetime.now(UTC) + timedelta(seconds=self.step_timeout_seconds)
+            if self.step_timeout_seconds is not None else self.deadline
+        )
+        if self.deadline_ceiling is not None:
+            deadline = min(deadline, self.deadline_ceiling)
+        remaining = (deadline - datetime.now(UTC)).total_seconds()
+        if remaining <= 0:
+            raise VisualOperationStopped(
+                "step_timeout" if self.step_timeout_seconds is not None else "session_timeout",
+            )
+        task = asyncio.create_task(call())
+        try:
+            async with asyncio.timeout(remaining):
+                while True:
+                    done, _ = await asyncio.wait({task}, timeout=10)
+                    if done:
+                        return task.result()
+                    self.check_policy()
+                    self.lease = self.uow.renew(self.lease)
+        except TimeoutError:
+>           raise VisualOperationStopped(
+                "step_timeout" if self.step_timeout_seconds is not None else "session_timeout",
+            ) from None
+E           application.vision_operations.VisualOperationStopped: session_timeout
+
+apps\control-plane\application\vision_operations.py:115: VisualOperationStopped
+
+During handling of the above exception, another exception occurred:
+
+self = <application.vision_operations.ExecuteVisualOperation object at 0x0000028DC7A8B8C0>
+intent = VisualOperation(schema_version='v1', id=UUID('60c96ada-7c18-45d1-91cd-54b82928d0cf'), tenant_id='tenant-codex', projec...e, before_page_id=None, after_page_id=None, url_change='unavailable', visual_change='unavailable', executed_click=None)
+request = VisualWorkerPrepare(contract_version='v4', tenant_id='tenant-codex', project_id=UUID('3de6f991-8777-4964-92ac-7205beac...history_checkpoint_id=None, replay_operation_id=None, expected_locator=None, dom_snapshot_id=None, dom_element_id=None)
+
+    async def execute(self, intent: VisualOperation, request: VisualWorkerPrepare):
+        self.guard()
+        if intent.sequence > self.max_operations:
+            raise VisualOperationStopped("operation_budget_exhausted")
+        if request.operation_id != intent.id or any(
+            getattr(request, key) != value for key, value in self.identity.model_dump().items()
+        ):
+            raise ValueError("operation request identity mismatch")
+        snapshot = self.uow.read_snapshot(self.lease.scope)
+        existing = next((op for op in snapshot["operations"] if op.id == intent.id), None)
+        if existing is not None:
+            # Retry callers can inspect the committed result, but cannot re-click.
+            return await self.reconcile(existing)
+        if any(op.status in {"prepared", "executing", "unknown"} for op in snapshot["operations"]):
+            raise VisualOperationStopped("previous_operation_unresolved")
+        current = self.uow.commit_prepared(self.lease, intent)
+        dispatched = False
+        phase = "prepare"
+        if self.step_timeout_seconds is not None:
+            self.operation_deadline = datetime.now(UTC) + timedelta(
+                seconds=self.step_timeout_seconds,
+            )
+            if self.deadline_ceiling is not None:
+                self.operation_deadline = min(self.operation_deadline, self.deadline_ceiling)
+            request = evolve(request, step_deadline=self.operation_deadline)
+        try:
+            try:
+                result = await self.bounded(lambda: self.worker.prepare(request))
+            except Exception:
+                result = await self.bounded(lambda: self.worker.read(self.identity, intent.id))
+            phase = "merge"
+            prepared = self._merge(current, result)
+            phase = "capture_before"
+            current = await self._capture(prepared, result, "before")
+            if current.status in FINAL_OPERATION_STATUSES:
+                phase = "ack"
+                await self._ack(result)
+                return result.model_copy(update={"operation": current})
+            phase = "execute"
+            self.guard()
+            current = self.uow.commit_operation(self.lease, evolve(current, status="executing"))
+            before = next(frame for frame in result.frames if frame.role == "before")
+            command = VisualWorkerExecute(
+                **self.identity.model_dump(),
+                operation_id=intent.id,
+                prepared_handle=result.prepared_handle,
+                before_frame_id=before.id,
+                before_checksum=before.checksum,
+                before_persisted=True,
+            )
+            dispatched = True
+            try:
+                result = await self.bounded(lambda: self.worker.execute(command))
+            except Exception:
+                # Read the same operation only. Never repeat execute after a lost response.
+>               result = await self.bounded(lambda: self.worker.read(self.identity, intent.id))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+apps\control-plane\application\vision_operations.py:283: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <application.vision_operations.ExecuteVisualOperation object at 0x0000028DC7A8B8C0>
+call = <function ExecuteVisualOperation.execute.<locals>.<lambda> at 0x0000028DC799EF20>
+
+    async def bounded(self, call):
+        deadline = self.operation_deadline or (
+            datetime.now(UTC) + timedelta(seconds=self.step_timeout_seconds)
+            if self.step_timeout_seconds is not None else self.deadline
+        )
+        if self.deadline_ceiling is not None:
+            deadline = min(deadline, self.deadline_ceiling)
+        remaining = (deadline - datetime.now(UTC)).total_seconds()
+        if remaining <= 0:
+>           raise VisualOperationStopped(
+                "step_timeout" if self.step_timeout_seconds is not None else "session_timeout",
+            )
+E           application.vision_operations.VisualOperationStopped: session_timeout
+
+apps\control-plane\application\vision_operations.py:102: VisualOperationStopped
+
+During handling of the above exception, another exception occurred:
+
+self = <application.vision_trace_events.VisionTraceEventProcessor object at 0x0000028DC79169C0>
+event = OutboxEvent(id=UUID('a17979d4-122f-4838-8f00-2942bf63ce47'), tenant_id='tenant-codex', event_type='agent.visual_explor...'), causation_id=None, idempotency_key='codex-fixture', payload={'session_id': '1c05fe80-64dd-45d0-a38a-6a1b20f40dbd'})
+
+    async def execute(self, event):
+        if event.event_type != "agent.visual_exploration.requested.v1":
+            raise ValueError("unexpected visual event")
+        record = self.uow.get_session(event.tenant_id, UUID(event.payload["session_id"]))
+        if record is None or record.state in {"completed", "unavailable", "cancelled"}:
+            return "already_processed"
+        if record.trace_version != "v4":
+            raise ValueError("v4 processor requires a v4 session")
+        scope = VisualSessionScope(record.tenant_id, record.project_id, record.id)
+        lease = self.uow.claim(scope, uuid4())
+        if lease is None:
+            return "busy"
+        previous_state = record.state
+        record = self.uow.running(lease, VISION_PROMPT_VERSION)
+        _, config, policy = self.uow.context(scope)
+        try:
+            runtime = resolve_agent_runtime(self.settings, config).vision
+        except ValueError:
+            return self.uow.finish(lease, "policy_disabled")
+        step_timeout = getattr(record, "step_timeout_seconds", None)
+        timeout_start = datetime.now(UTC) if step_timeout is not None else record.updated_at
+        deadline = timeout_start + timedelta(
+            seconds=min(
+                step_timeout or record.max_session_seconds,
+                runtime.max_session_seconds,
+            )
+        )
+        max_states = min(record.max_states, policy.vision_max_states) if policy else 0
+        max_hops = min(record.max_hops, policy.vision_max_hops) if policy else 0
+        calls = 0
+        model_failure = None
+        frozen_input = None
+        if is_bridge_provider(record.provider):
+            try:
+                frozen_input = CodexConsentSnapshot.model_validate(record.model_input_policy)
+            except ValueError:
+                return self.uow.finish(lease, "policy_disabled")
+    
+        def check_policy():
+            current, config, latest = self.uow.context(scope)
+            try:
+                live = resolve_agent_runtime(self.settings, config).vision
+            except ValueError:
+                raise VisualOperationStopped("policy_disabled") from None
+            if (
+                current.state != "running"
+                or not live.enabled
+                or current.fencing_token != lease.fencing_token
+                or (
+                    not is_bridge_provider(record.provider)
+                    and (
+                        not live.raw_screenshot_transfer_accepted
+                        or live.raw_screenshot_transfer_provider != record.provider
+                    )
+                )
+                or latest is None
+                or live.provider != record.provider
+                or live.model != record.model
+            ):
+                raise VisualOperationStopped("policy_disabled")
+            if frozen_input is not None:
+                if (
+                    not frozen_input.dom_transfer_accepted
+                    or live.codex is None
+                    or not live.codex.dom_transfer_accepted
+                ):
+                    raise VisualOperationStopped("policy_disabled")
+                image_allowed = (
+                    frozen_input.raw_screenshot_transfer_accepted
+                    and live.raw_screenshot_transfer_accepted
+                )
+                live = live.model_copy(
+                    update={
+                        "codex": live.codex.model_copy(
+                            update={
+                                "max_dom_bytes": min(
+                                    frozen_input.max_dom_bytes, live.codex.max_dom_bytes
+                                ),
+                                "max_dom_elements": min(
+                                    frozen_input.max_dom_elements, live.codex.max_dom_elements
+                                ),
+                            }
+                        ),
+                        "raw_screenshot_transfer_accepted": image_allowed,
+                        "raw_screenshot_transfer_provider": (
+                            record.provider if image_allowed else None
+                        ),
+                    }
+                )
+            if step_timeout is None and datetime.now(UTC) >= record.updated_at + timedelta(
+                seconds=min(
+                    live.max_session_seconds,
+                    record.max_session_seconds,
+                )
+            ):
+                raise VisualOperationStopped("session_timeout")
+            return live, latest
+    
+        operations = ExecuteVisualOperation(
+            self.uow,
+            self.worker,
+            lease,
+            deadline,
+            1 + max_states * (2 * max_hops + 3),
+            min(record.max_screenshot_bytes, runtime.max_screenshot_bytes),
+            check_policy,
+            step_timeout_seconds=min(step_timeout, runtime.max_session_seconds)
+            if step_timeout is not None else None,
+        )
+        opened = False
+        origins = RecordVisualOrigins(operations)
+        try:
+            if previous_state == "running" or lease.fencing_token > 1:
+                # Recovery is evidence-only: the BFS queue and input values are memory-only.
+                operations.deadline = datetime.now(UTC) + timedelta(seconds=20)
+                operations.step_timeout_seconds = None
+                owners = self.uow.operation_owners(scope)
+                for operation in self.uow.read_snapshot(scope)["operations"]:
+                    old_token = owners[operation.id]
+                    operations.identity = evolve(operations.identity, fencing_token=old_token)
+                    try:
+                        result = await operations.bounded(
+                            lambda operation=operation: self.worker.read(
+                                operations.identity,
+                                operation.id,
+                            )
+                        )
+                        operations._merge(operation, result)
+                        if result.operation.status in {
+                            "completed",
+                            "failed",
+                            "rejected",
+                            "unknown",
+                        }:
+                            self.uow.adopt_result(operations.lease, operation.id, old_token)
+                        await operations.reconcile(operation)
+                    except Exception:
+                        if operation.status in {"prepared", "executing"}:
+                            operations._stop(operation, "worker_state_unavailable", unknown=True)
+                return self.uow.finish(operations.lease, "worker_state_unavailable")
+            check_policy()
+            if not max_states or not max_hops or not self.settings.vision_worker_secret:
+                raise VisualOperationStopped("worker_unavailable")
+            intent = decrypt_visual_intent(
+                record.encrypted_task_intent,
+                self.settings.vision_intent_encryption_key,
+                record.intent_retention_until,
+            )
+            target_scope = interaction_scope(intent) if frozen_input else "all"
+            opened = True
+            fingerprint = await operations.bounded(
+                lambda: self.worker.open(
+                    VisualWorkerOpen(
+                        **operations.identity.model_dump(),
+                        target_url=record.target_url,
+                        allowed_origins=tuple(policy.allowed_origins),
+                        deadline=deadline,
+                        max_session_seconds=operations.step_timeout_seconds or min(
+                            record.max_session_seconds, runtime.max_session_seconds
+                        ),
+                        step_timeout_seconds=operations.step_timeout_seconds,
+                        max_states=max_states,
+                        max_hops=max_hops,
+                        max_screenshot_bytes=operations.max_frame_bytes,
+                        interaction_scope=target_scope,
+                        required_capabilities=(
+                            (("dom-observation-v1", "viewport-context-v1", "target-preflight-v1")
+                             if frozen_input else ())
+                            + (("step-timeout-v1",) if step_timeout is not None else ())
+                            + (("button-scope-v1", "anonymous-button-v1")
+                               if target_scope in {"buttons", "visual_buttons"} else ())
+                            + (("visual-button-scope-v1",)
+                               if target_scope == "visual_buttons" else ())
+                        ),
+                    )
+                )
+            )
+            sequence, proposal_sequence, visited = 0, 0, 0
+            browser_parent = None
+            active_page = None
+            page_parents = {}
+            page_revisions = {}
+            document_revisions = {}
+            observation_documents = {}
+            requests, results = {}, {}
+    
+            async def primitive(
+                action,
+                purpose,
+                *,
+                state=None,
+                proposal=None,
+                edge=None,
+                checkpoint_id=None,
+                checkpoint_state_id=None,
+                restore=None,
+                replay=None,
+                binding=None,
+                refresh_observation=False,
+                history=None,
+            ):
+                nonlocal sequence, fingerprint, browser_parent, active_page
+                live, _ = check_policy()
+                if step_timeout is not None:
+                    operations.step_timeout_seconds = min(step_timeout, live.max_session_seconds)
+                operations.max_frame_bytes = min(
+                    operations.max_frame_bytes, live.max_screenshot_bytes
+                )
+                sequence += 1
+                command = VisualWorkerPrepare(
+                    **operations.identity.model_dump(),
+                    operation_id=uuid4(),
+                    refresh_observation=refresh_observation,
+                    purpose=purpose,
+                    action=action,
+                    expected_state_fingerprint=fingerprint,
+                    state_id=state,
+                    proposal_id=proposal,
+                    checkpoint_id=checkpoint_id,
+                    checkpoint_state_id=checkpoint_state_id,
+                    restore_checkpoint_id=restore.id if restore else None,
+                    history_checkpoint_id=history.id if history else None,
+                    replay_operation_id=replay.operation.id if replay else None,
+                    expected_locator=replay.locator.descriptor
+                    if replay and replay.locator
+                    else binding.expected_descriptor
+                    if binding
+                    else None,
+                    dom_snapshot_id=binding.snapshot_id if binding else None,
+                    dom_element_id=binding.element_id if binding else None,
+                    model_confidence=edge.confidence if edge else 0,
+                )
+                operation = VisualOperation(
+                    id=command.operation_id,
+                    tenant_id=scope.tenant_id,
+                    project_id=scope.project_id,
+                    session_id=scope.session_id,
+                    sequence=sequence,
+                    purpose=purpose,
+                    action_kind=action.kind,
+                    state_id=state,
+                    proposal_id=proposal,
+                    checkpoint_id=restore.id if restore else history.id if history else None,
+                    edge_id=edge.id if edge else None,
+                    parent_operation_id=None if action.kind == "navigate" else browser_parent,
+                    expected_parent_fingerprint=fingerprint,
+                    started_at=datetime.now(UTC),
+                    status="prepared",
+                    attempt=1
+                    + sum(
+                        1
+                        for prior in requests.values()
+                        if proposal is not None and prior.proposal_id == proposal
+                    ),
+                )
+                result = await operations.execute(operation, command)
+                await origins.capture()
+                requests[operation.id], results[operation.id] = command, result
+                fingerprint = result.state_fingerprint or fingerprint
+                if result.operation.outcome_code == "step_timeout":
+                    raise VisualOperationStopped("step_timeout")
+                if result.operation.status == "unknown":
+                    raise VisualOperationStopped("action_outcome_unknown")
+                if result.operation.status == "completed":
+                    before_page = result.operation.before_page_id
+                    active_page = result.operation.after_page_id
+                    if (action.kind in {"navigate", "back", "scroll", "type"}
+                            or action.kind == "click" and active_page == before_page):
+                        page_revisions[active_page] = page_revisions.get(active_page, 0) + 1
+                    if action.kind in {"navigate", "back"}:
+                        document_revisions[active_page] = (
+                            document_revisions.get(active_page, 0) + 1
+                        )
+                    if action.kind == "click" and active_page != before_page:
+                        page_parents[active_page] = before_page
+                    if action.kind == "close_popup":
+                        page_parents.pop(before_page, None)
+                    if restore:
+                        browser_parent = restore.ancestor_operation_ids[-1]
+                    elif purpose in {"setup", "explore", "replay"}:
+                        browser_parent = operation.id
+                return result
+    
+            root_state, root_checkpoint = uuid4(), uuid4()
+>           root = await primitive(
+                VisualWorkerAction(kind="navigate"),
+                "setup",
+                checkpoint_id=root_checkpoint,
+                checkpoint_state_id=root_state,
+            )
+
+apps\control-plane\application\vision_trace_events.py:355: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+apps\control-plane\application\vision_trace_events.py:326: in primitive
+    result = await operations.execute(operation, command)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps\control-plane\application\vision_operations.py:301: in execute
+    self._stop(current, code, unknown=dispatched)
+apps\control-plane\application\vision_operations.py:146: in _stop
+    return self.uow.commit_operation(
+apps\control-plane\infrastructure\persistence\vision_unit_of_work.py:403: in commit_operation
+    saved = SqlAlchemyVisualTraceRepository(session).save_operation(lease, operation)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps\control-plane\infrastructure\persistence\repositories.py:1100: in save_operation
+    self._fence(lease)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <infrastructure.persistence.repositories.SqlAlchemyVisualTraceRepository object at 0x0000028DC5D151F0>
+lease = VisualSessionLease(scope=VisualSessionScope(tenant_id='tenant-codex', project_id=UUID('3de6f991-8777-4964-92ac-7205bea...11326c'), fencing_token=1, expires_at=datetime.datetime(2026, 12, 17, 18, 50, 6, 554938, tzinfo=datetime.timezone.utc))
+
+    def _fence(self, lease: VisualSessionLease) -> VisualExplorationSessionModel:
+        scope = lease.scope
+        model = self._session.scalar(
+            select(VisualExplorationSessionModel)
+            .where(
+                VisualExplorationSessionModel.tenant_id == scope.tenant_id,
+                VisualExplorationSessionModel.project_id == scope.project_id,
+                VisualExplorationSessionModel.id == scope.session_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if (
+            model is None
+            or model.trace_version != "v4"
+            or model.lease_owner != lease.owner
+            or model.fencing_token != lease.fencing_token
+            or model.lease_expires_at is None
+            or model.lease_expires_at <= datetime.now(UTC)
+        ):
+>           raise ValueError("stale or expired visual session lease")
+E           ValueError: stale or expired visual session lease
+
+apps\control-plane\infrastructure\persistence\repositories.py:971: ValueError
+
+During handling of the above exception, another exception occurred:
+
+codex_database = Engine(postgresql+psycopg://postgres:***@127.0.0.1:55900/vision_trace_3a5d3de122ea4a0ca8347d14f94a0612)
+live_browser_worker = {'root': 'C:\\Users\\hen\\AppData\\Local\\Temp\\vision-integration-rVNRZU', 'target': 'http://127.0.0.1:54966', 'worker': 'http://127.0.0.1:54967'}
+tmp_path = WindowsPath('D:/Person/CaoHoc/KhoaLuanTotNghiep/agent-at/auto-at-ui/.pytest-artifacts/p3-reg/test_codex_browser_jobs_bindin3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000028DC5EB3E60>
+variant = 'invalid', on_complete = None, allow_generation = False
+
+    @pytest.mark.parametrize(
+        "variant",
+        [
+            "dom",
+            "image",
+            "denied",
+            "invalid",
+            "revoked",
+            "publish_failed",
+            "db_failed",
+            "stale_binding",
+            "partial",
+        ],
+    )
+    def test_codex_browser_jobs_bindings_and_safe_stops(  # noqa: F811
+        codex_database,  # noqa: F811
+        live_browser_worker,  # noqa: F811
+        tmp_path,
+        monkeypatch,
+        variant,  # noqa: F811
+        on_complete=None,
+        allow_generation=False,
+    ):
+        policy = codex_policy(
+            max_requests_per_minute=10_000,
+            raw_screenshot_transfer_accepted=variant == "image",
+            raw_screenshot_transfer_provider="codex_cli" if variant == "image" else None,
+        )
+        # Complete-flow cases have exactly the two requested branches. The original
+        # mixed-control page remains an explicit partial-coverage regression.
+        target = live_browser_worker["target"] + (
+            "/codex-two-branches" if variant in {"dom", "image"} else "/"
+        )
+        factory, scope, uow, store, _ = seed(codex_database, target=target, policy=policy)
+        bridge_id = uuid4()
+        spool = FileSpool(tmp_path / "jobs", bridge_id, scope.tenant_id)
+        settings = Settings(
+            _env_file=None,
+            codex_bridge_enabled=True,
+            codex_bridge_id=bridge_id,
+            codex_bridge_allowed_tenant=scope.tenant_id,
+            codex_bridge_host_spool=str(spool.root),
+            codex_bridge_container_spool=str(spool.root),
+            codex_bridge_executable="/usr/local/bin/codex",
+            vision_worker_secret="integration-fixture-only",
+            vision_trace_v4_enabled=True,
+        )
+        with factory.begin() as db:
+            db.add(
+                ProjectExecutionPolicyModel(
+                    project_id=scope.project_id,
+                    tenant_id=scope.tenant_id,
+                    allowed_origins=[live_browser_worker["target"]] if allow_generation else [],
+                    vision_max_hops=1,
+                    vision_max_states=3,
+                )
+            )
+            SqlAlchemyConfigurationRepository(db).set(
+                scope.tenant_id,
+                AGENT_RUNTIME_CONFIG_KEY,
+                {"vision": policy.model_dump(mode="json")},
+            )
+        monkeypatch.setattr(
+            "application.vision_trace_events.decrypt_visual_intent", lambda *_: "fixture"
+        )
+        if variant == "publish_failed":
+    
+            def fail_publish(*_):
+                raise OSError("synthetic publication failure")
+    
+            monkeypatch.setattr(spool, "publish", fail_publish)
+        if variant == "db_failed":
+            from infrastructure.persistence.codex_bridge_repository import (
+                SqlAlchemyCodexBridgeJobRepository,
+            )
+    
+            transition = SqlAlchemyCodexBridgeJobRepository.transition
+    
+            def fail_completion(self, old, new):
+                transition(self, old, new)
+                if new.status == "completed":
+                    raise RuntimeError("synthetic commit failure")
+    
+            monkeypatch.setattr(SqlAlchemyCodexBridgeJobRepository, "transition", fail_completion)
+    
+        def hook():
+            if variant == "revoked":
+                with factory.begin() as db:
+                    changed = policy.model_dump(mode="json") | {"enabled": False}
+                    SqlAlchemyConfigurationRepository(db).set(
+                        scope.tenant_id,
+                        AGENT_RUNTIME_CONFIG_KEY,
+                        {"vision": changed},
+                    )
+    
+        process = SyntheticProcess(
+            "image_branches"
+            if variant in {"image", "denied"}
+            else "unknown_element"
+            if variant == "invalid"
+            else "dom_branches",
+            hook,
+        )
+        ready = Readiness()
+        bridge = BridgeService(
+            settings, spool, process, build_prompt, ready.read(scope.tenant_id, datetime.now(UTC))
+        )
+    
+        def candidates(lease):
+            return CodexCandidateService(
+                CodexModelBatch(
+                    bridge_id=bridge_id,
+                    spool=spool,
+                    gateway=SqlAlchemyCodexJobGateway(factory, lease),
+                    readiness=ready,
+                    poll_seconds=0.02,
+                )
+            )
+    
+        async def forbidden_http(**_):
+            pytest.fail("Codex cannot invoke HTTP/Drive provider fallback")
+    
+        async def scenario():
+            async def consume():
+                while True:
+                    await bridge.run_once()
+                    await asyncio.sleep(0.02)
+    
+            consumer = asyncio.create_task(consume())
+            try:
+                async with httpx.AsyncClient(timeout=10) as client:
+                    worker = HttpVisualWorker(
+                        client, live_browser_worker["worker"], settings.vision_worker_secret
+                    )
+                    prepare = worker.prepare
+                    seen = []
+    
+                    async def verify_binding(command):
+                        if command.purpose == "explore" and command.action.kind == "click":
+                            assert command.dom_snapshot_id and command.dom_element_id
+                            assert command.expected_locator.value in {"Branch A", "Branch B"}
+                            seen.append(command)
+                            if variant == "stale_binding" and len(seen) == 2:
+                                command = command.model_copy(update={"dom_snapshot_id": uuid4()})
+                        elif command.purpose == "explore" and command.action.kind == "scroll":
+                            assert command.proposal_id is None
+                            assert command.dom_snapshot_id is None and command.dom_element_id is None
+                        return await prepare(command)
+    
+                    worker.prepare = verify_binding
+                    processor = VisionTraceEventProcessor(
+                        uow, worker, settings, forbidden_http, codex_candidates=candidates
+                    )
+                    row = uow.get_session(scope.tenant_id, scope.session_id)
+                    event = OutboxEvent(
+                        id=uuid4(),
+                        tenant_id=scope.tenant_id,
+                        event_type="agent.visual_exploration.requested.v1",
+                        schema_version="v1",
+                        correlation_id=row.correlation_id,
+                        causation_id=None,
+                        idempotency_key="codex-fixture",
+                        payload={"session_id": str(scope.session_id)},
+                    )
+                    task = asyncio.create_task(processor.execute(event))
+                    while not process.calls and not task.done():
+                        await asyncio.sleep(0.01)
+                    if not task.done():
+                        assert await processor.execute(event) == "busy"
+                    result = await asyncio.wait_for(task, 30)
+                    assert await processor.execute(event) == "already_processed"
+                    if variant in {"dom", "image", "stale_binding", "partial"}:
+                        expected = "completed" if variant in {"dom", "image"} else "unavailable"
+                        assert result == expected, (uow.get_session(
+                            scope.tenant_id,
+                            scope.session_id,
+                        ).safe_failure_reason, [(op.sequence, op.status, op.outcome_code)
+                                               for op in uow.read_snapshot(scope)["operations"]])
+                        if expected == "unavailable":
+                            record = uow.get_session(scope.tenant_id, scope.session_id)
+                            assert record.safe_failure_reason == "exploration_coverage_incomplete"
+                        assert len(seen) == 2
+                        assert seen[0].dom_snapshot_id == seen[1].dom_snapshot_id
+                    else:
+                        assert result == "unavailable" and not seen
+                    # Consumer owns cleanup and exits only after its active child returns.
+                    await asyncio.sleep(0.1)
+            finally:
+                consumer.cancel()
+                await asyncio.gather(consumer, return_exceptions=True)
+    
+>       asyncio.run(scenario())
+
+tests\test_codex_exploration_integration.py:273: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_codex_exploration_integration.py:251: in scenario
+    result = await asyncio.wait_for(task, 30)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\tasks.py:520: in wait_for
+    return await fut
+           ^^^^^^^^^
+apps\control-plane\application\vision_trace_events.py:1575: in execute
+    return self.uow.finish(operations.lease, reason, handoff=partial)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps\control-plane\infrastructure\persistence\vision_unit_of_work.py:152: in finish
+    record = SqlAlchemyVisualTraceRepository(session)._fence(lease)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <infrastructure.persistence.repositories.SqlAlchemyVisualTraceRepository object at 0x0000028DC7C33A70>
+lease = VisualSessionLease(scope=VisualSessionScope(tenant_id='tenant-codex', project_id=UUID('3de6f991-8777-4964-92ac-7205bea...11326c'), fencing_token=1, expires_at=datetime.datetime(2026, 12, 17, 18, 50, 6, 554938, tzinfo=datetime.timezone.utc))
+
+    def _fence(self, lease: VisualSessionLease) -> VisualExplorationSessionModel:
+        scope = lease.scope
+        model = self._session.scalar(
+            select(VisualExplorationSessionModel)
+            .where(
+                VisualExplorationSessionModel.tenant_id == scope.tenant_id,
+                VisualExplorationSessionModel.project_id == scope.project_id,
+                VisualExplorationSessionModel.id == scope.session_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if (
+            model is None
+            or model.trace_version != "v4"
+            or model.lease_owner != lease.owner
+            or model.fencing_token != lease.fencing_token
+            or model.lease_expires_at is None
+            or model.lease_expires_at <= datetime.now(UTC)
+        ):
+>           raise ValueError("stale or expired visual session lease")
+E           ValueError: stale or expired visual session lease
+
+apps\control-plane\infrastructure\persistence\repositories.py:971: ValueError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 16666d5ab085, initial control plane schema
+INFO  [alembic.runtime.migration] Running upgrade 16666d5ab085 -> 72a1f80a17bd, persist artifact content type
+INFO  [alembic.runtime.migration] Running upgrade 72a1f80a17bd -> c3a9a6b2e1f4, add tenant-scoped non-secret configurations
+INFO  [alembic.runtime.migration] Running upgrade c3a9a6b2e1f4 -> d4f7c8a9b2e3, add proposal and approval audit timestamps
+INFO  [alembic.runtime.migration] Running upgrade d4f7c8a9b2e3 -> e5a8d9f2c1b4, add governed generated-test lifecycle
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f2a3b4c5d6e7, add append-only activity timeline
+INFO  [alembic.runtime.migration] Running upgrade e5a8d9f2c1b4 -> f1a2b3c4d5e6, add generated planner state and review title
+INFO  [alembic.runtime.migration] Running upgrade f1a2b3c4d5e6 -> a2b3c4d5e6f7, add session authentication and tenant memberships
+INFO  [alembic.runtime.migration] Running upgrade a2b3c4d5e6f7 -> b3c4d5e6f7a8, add test run creation timestamp
+INFO  [alembic.runtime.migration] Running upgrade b3c4d5e6f7a8, f2a3b4c5d6e7 -> a3b4c5d6e7f8, merge activity timeline and run timestamp heads
+INFO  [alembic.runtime.migration] Running upgrade a3b4c5d6e7f8 -> b4c5d6e7f8a9, cascade activity records when a test run is deleted
+INFO  [alembic.runtime.migration] Running upgrade b4c5d6e7f8a9 -> c5d6e7f8a9b0, add immutable tenant-scoped run reports
+INFO  [alembic.runtime.migration] Running upgrade c5d6e7f8a9b0 -> f3a4b5c6d7e8, add mutable display names for test cases
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e8 -> a4b5c6d7e8f9, Add safe metadata tables for governed visual exploration.
+INFO  [alembic.runtime.migration] Running upgrade a4b5c6d7e8f9 -> b5c6d7e8f9a0, store encrypted visual request intent for bounded retry
+INFO  [alembic.runtime.migration] Running upgrade b5c6d7e8f9a0 -> f4a5b6c7d8e9, add project vision tree limits
+INFO  [alembic.runtime.migration] Running upgrade f4a5b6c7d8e9 -> f5a6b7c8d9e0, add encrypted, expiring vision debug evidence
+INFO  [alembic.runtime.migration] Running upgrade f5a6b7c8d9e0 -> f6a7b8c9d0e1, scope activity progress to visual exploration sessions
+INFO  [alembic.runtime.migration] Running upgrade f6a7b8c9d0e1 -> f7a8b9c0d1e2, add persistent visual replay frame metadata
+INFO  [alembic.runtime.migration] Running upgrade f7a8b9c0d1e2 -> f8a9b0c1d2e3, add immutable visual trajectory edges
+INFO  [alembic.runtime.migration] Running upgrade f8a9b0c1d2e3 -> f9a0b1c2d3e4, Add fenced Vision operations and immutable locator handoffs.
+INFO  [alembic.runtime.migration] Running upgrade f9a0b1c2d3e4 -> c0d1e2f3a4b5, Add local Codex consent snapshots, target bindings and scoped job metadata.
+INFO  [alembic.runtime.migration] Running upgrade c0d1e2f3a4b5 -> d1e2f3a4b5c6, Record safe observation hash/count without retaining the DOM body.
+INFO  [alembic.runtime.migration] Running upgrade d1e2f3a4b5c6 -> e2f3a4b5c6d7, Retain bounded page inventories alongside exploration checkpoints.
+INFO  [alembic.runtime.migration] Running upgrade e2f3a4b5c6d7 -> f3a4b5c6d7e9, Snapshot per-step timeouts without changing historical session limits.
+INFO  [alembic.runtime.migration] Running upgrade f3a4b5c6d7e9 -> a4c6e8f01234, Allow up to twenty explicitly configured Vision model calls.
+INFO  [alembic.runtime.migration] Running upgrade a4c6e8f01234 -> b7c9d1e3f5a7, Add the agent-loop exploration engine selector and its per-step log.
+INFO  [alembic.runtime.migration] Running upgrade b7c9d1e3f5a7 -> c8d0e2f4a6b8, Add the agent task assessment and the owned-test-target project flag (ADR-046).
+INFO  [alembic.runtime.migration] Running upgrade c8d0e2f4a6b8 -> d1f3a5c7e9b2, Add the six tables of uploaded QA checklists.
+INFO  [alembic.runtime.migration] Running upgrade d1f3a5c7e9b2 -> e2a4c6d8f0b1, Store the approved plan with each checklist approval.
+---------------------------- Captured stderr call -----------------------------
+WARNI [application.vision_operations] Vision operation outcome could not be proven.
+------------------------------ Captured log call ------------------------------
+WARNING  application.vision_operations:vision_operations.py:171 Vision operation outcome could not be proven.
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_agent_task_draft_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_catalog_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase6_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+packages\contracts\src\auto_at\contracts\generation.py:167
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\generation.py:167: PytestCollectionWarning: cannot collect test class 'TestGenerationPlanningRequest' because it has a __init__ constructor (from: tests/test_generation_planner.py)
+    class TestGenerationPlanningRequest(BaseModel):
+
+packages\contracts\src\auto_at\contracts\execution.py:65
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\packages\contracts\src\auto_at\contracts\execution.py:65: PytestCollectionWarning: cannot collect test class 'TestExecutionRequest' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    class TestExecutionRequest(BaseModel):
+
+apps\control-plane\domain\entities.py:76
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\entities.py:76: PytestCollectionWarning: cannot collect test class 'TestCase' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass(frozen=True)
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_reporting_event_processor.py)
+    @dataclass
+
+apps\control-plane\domain\runs.py:35
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\domain\runs.py:35: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    @dataclass
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_run_report_repository.py)
+    class TestCaseModel(TenantRecord, Base):
+
+tests/test_checklist_runs_routes.py: 3 warnings
+tests/test_checklist_upload.py: 4 warnings
+tests/test_codex_bridge_end_to_end.py: 2 warnings
+tests/test_codex_bridge_migrations.py: 2 warnings
+tests/test_codex_exploration_integration.py: 9 warnings
+tests/test_codex_generation_reservation.py: 1 warning
+tests/test_vision_agent_engine_selection.py: 4 warnings
+tests/test_vision_handoff_repository.py: 3 warnings
+tests/test_vision_migration_compatibility.py: 3 warnings
+tests/test_vision_page_batch.py: 82 warnings
+tests/test_vision_target_preflight.py: 4 warnings
+tests/test_vision_viewport_scan.py: 7 warnings
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_codex_bridge_benchmark.py:59: run in offline harness image
+SKIPPED [2] tests\test_codex_bridge_benchmark.py:145: run in offline harness image
+SKIPPED [1] tests\test_codex_bridge_service.py:210: Linux Compose producer flock contention
+1 failed, 1524 passed, 4 skipped, 3 xfailed, 140 warnings in 22516.04s (6:15:16)
+pytest exit 1

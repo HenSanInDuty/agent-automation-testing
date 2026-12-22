@@ -1,0 +1,41 @@
+........................................................................ [ 27%]
+.................F...................................................... [ 54%]
+........................................................................ [ 82%]
+..............................................                           [100%]
+================================== FAILURES ===================================
+__________ test_gehihi_manifest_provenance_and_mocked_response_gates __________
+
+    def test_gehihi_manifest_provenance_and_mocked_response_gates():
+        import json
+        from hashlib import sha256
+        from pathlib import Path
+    
+        from agents.prompts.vision import VISION_PROMPT_VERSION
+        from agents.shared.vision_providers import GEMINI_VISION_MODEL
+        from test_gemini_vision_model import invoke
+    
+        root = Path(__file__).parents[1]
+        manifest = json.loads((root / "benchmark/vision/gehihi/manifest.json").read_text())
+        assert manifest["classification"] == "synthetic_local_only"
+        assert manifest["responses"] == "mocked" and manifest["live_canary"] == "not_run"
+        assert manifest["prompt_version"] == VISION_PROMPT_VERSION
+        assert manifest["model"] == GEMINI_VISION_MODEL
+        for path, expected in manifest["sources"].items():
+>           assert sha256((root / path).read_text(encoding="utf-8").encode()).hexdigest() == expected
+E           AssertionError: assert '944a267953b5...ceba7d61c8df0' == 'b6c0a8ff19d3...baec19952a913'
+E             
+E             - b6c0a8ff19d32b41802a10f066d865f56e728f8b045b9b447a6baec19952a913
+E             + 944a267953b5b195dd5ecfbe057b127c7a7496a0e34bb6517abceba7d61c8df0
+
+tests\test_vision_benchmark.py:24: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 3 durations =============================
+1.71s call     tests/test_vision_agent_task_assessment.py::test_an_owned_test_target_lets_the_agent_fill_and_submit_a_form
+1.40s call     tests/test_vision_agent_task_assessment.py::test_a_task_result_completes_the_session_with_the_agents_assessment
+1.36s call     tests/test_vision_agent_task_assessment.py::test_revoking_the_flag_mid_session_stops_the_session
+1 failed, 261 passed, 1 warning in 26.79s

@@ -163,6 +163,13 @@ class VerifiedLocalArtifactPort:
             raise ValueError("artifact exceeds the configured raw-byte cap")
         return self.verified_path(artifact).read_bytes()
 
+    def delete(self, artifact: ArtifactRecord) -> None:
+        """Remove one run-scoped evidence file; a file that is already gone counts as deleted."""
+        path = self._path_for_uri(artifact.uri)
+        if path.parent != self._root / str(artifact.run_id):
+            raise ValueError("artifact URI is outside its run scope")
+        path.unlink(missing_ok=True)
+
     @staticmethod
     def _path_for_uri(uri: str) -> Path:
         parsed = urlparse(uri)

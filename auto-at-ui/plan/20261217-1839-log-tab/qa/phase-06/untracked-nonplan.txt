@@ -1,0 +1,14 @@
+?? apps/control-plane/api/v1/routes/vision_logs.py
+?? apps/control-plane/application/session_logs.py
+?? apps/control-plane/domain/log_lines.py
+?? apps/control-plane/infrastructure/observability/clickhouse.py
+?? apps/dashboard/app/components/log-model.test.ts
+?? apps/dashboard/app/components/log-model.ts
+?? apps/dashboard/app/components/log-panel.tsx
+?? docs/adr/052-clickhouse-log-store.md
+?? docs/graphs/observability-logs.md
+?? observability/clickhouse/
+?? tests/test_clickhouse_log_reader.py
+?? tests/test_session_logs.py
+?? tests/test_vision_logs_routes.py
+?? workers/playwright/src/vision-stop-reasons.spec.ts

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Bot, ChevronsUpDown, FlaskConical, FolderKanban, KeyRound, LayoutDashboard, LogIn, LogOut, Menu, PlayCircle, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeftRight, Bot, ChevronsUpDown, FlaskConical, FolderKanban, KeyRound, LayoutDashboard, ListChecks, LogIn, LogOut, Menu, PlayCircle, ShieldCheck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,13 +23,14 @@ const navigationIcons: Record<NavHref, LucideIcon> = {
   "/": LayoutDashboard,
   "/runs": PlayCircle,
   "/projects": FolderKanban,
+  "/checklists": ListChecks,
   "/agent": Bot,
   "/reviews": ShieldCheck,
   "/admin": Users,
 };
 
 const navigationGroups: { label: string; hrefs: NavHref[] }[] = [
-  { label: "Workspace", hrefs: ["/", "/runs", "/projects", "/agent"] },
+  { label: "Workspace", hrefs: ["/", "/runs", "/projects", "/checklists", "/agent"] },
   { label: "Governance", hrefs: ["/reviews", "/admin"] },
 ];
 

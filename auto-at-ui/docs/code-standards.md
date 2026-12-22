@@ -12,7 +12,7 @@ Nguồn convention chính thức của repo là [`AGENTS.md`](../AGENTS.md). Fil
 | Code organization rules | Phụ thuộc một chiều `main` / `config` / `api` / `application` / `domain` / `infrastructure` / `agents` / `runners`; prompt chỉ ở `agents/prompts/`; contract chung ở `packages/contracts/`; thay đổi hành vi phải kèm test |
 | Required checks before helping | Đọc README/ADR, `git status --short`, `uv run ruff check .`, `uv run pytest`, giữ contract `TestExecutionRequest`/`TestExecutionResult` |
 | Assistant token budget and round handoff | Polling bằng một script, log để trên đĩa, giới hạn ảnh, bàn giao sau mỗi round benchmark |
-| Boundaries requiring user direction | Những lựa chọn phải hỏi user (cloud, LLM provider/model, auth, Temporal, retention…) |
+| Boundaries requiring user direction | Những lựa chọn phải hỏi user (cloud, LLM provider/model, auth, retention…) |
 | Current scaffold status | Trạng thái khung hiện tại |
 
 ## Tài liệu liên quan

@@ -1,0 +1,81 @@
+ok       correct  1 logo-visible desktop want pass got pass | 
+ok       correct  1 logo-visible mobile want pass got pass | 
+ok       correct  2 logo-cursor desktop want pass got pass | 
+ok       correct  2 logo-cursor mobile want na got na | no test
+ok       correct  3 menu-products desktop want pass got pass | 
+ok       correct  3 menu-products mobile want pass got pass | 
+ok       correct  4 menu-promotions desktop want pass got pass | 
+ok       correct  4 menu-promotions mobile want pass got pass | 
+ok       correct  5 menu-hover-style desktop want pass got pass | 
+ok       correct  5 menu-hover-style mobile want na got na | no test
+ok       correct  6 download-ios-href desktop want pass got pass | 
+ok       correct  6 download-ios-href mobile want pass got pass | 
+ok       correct  7 download-android-href desktop want pass got pass | 
+ok       correct  7 download-android-href mobile want pass got pass | 
+ok       correct  8 download-ios-blank desktop want pass got pass | 
+ok       correct  8 download-ios-blank mobile want pass got pass | 
+ok       correct  9 fanpage-blank desktop want pass got pass | 
+ok       correct  9 fanpage-blank mobile want pass got pass | 
+ok       correct 10 late-banner desktop want pass got pass | 
+ok       correct 10 late-banner mobile want pass got pass | 
+ok       correct 11 two-matches desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    51 |     .catch(() => undefined);   52 |   const
+ok       correct 11 two-matches mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    51 |     .catch(() => undefined);   52 |   const
+ok       correct 12 absent-element desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    66 |     .catch(() => undefined);   67 |   const
+ok       correct 12 absent-element mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    66 |     .catch(() => undefined);   67 |   const
+ok       correct 13 seo-description desktop want pass got pass | 
+ok       correct 13 seo-description mobile want pass got pass | 
+ok       correct 14 seo-title desktop want pass got pass | 
+ok       correct 14 seo-title mobile want pass got pass | 
+ok       correct 15 url-slug desktop want pass got pass | 
+ok       correct 15 url-slug mobile want pass got pass | 
+ok       correct 16 promo-carousel desktop want pass got pass | 
+ok       correct 16 promo-carousel mobile want pass got pass | 
+ok       correct 17 items-empty desktop want pass got pass | 
+ok       correct 17 items-empty mobile want pass got pass | 
+ok       correct 18 items-error desktop want pass got pass | 
+ok       correct 18 items-error mobile want pass got pass | 
+ok       correct 19 items-loading desktop want pass got pass | 
+ok       correct 19 items-loading mobile want pass got pass | 
+ok       correct 20 items-unmatched desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    24 |   await page.waitForLoadState('load', { tim
+ok       correct 20 items-unmatched mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    24 |   await page.waitForLoadState('load', { tim
+ok       broken  1 logo-visible desktop want pass got pass | 
+ok       broken  1 logo-visible mobile want pass got pass | 
+ok       broken  2 logo-cursor desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveCSS(expecte
+ok       broken  2 logo-cursor mobile want na got na | no test
+ok       broken  3 menu-products desktop want pass got pass | 
+ok       broken  3 menu-products mobile want pass got pass | 
+ok       broken  4 menu-promotions desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    16 |     .catch(() => undefined);   17 |   const
+ok       broken  4 menu-promotions mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    16 |     .catch(() => undefined);   17 |   const
+ok       broken  5 menu-hover-style desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT style did not change on hover    4 |   try { await run(); } ca
+ok       broken  5 menu-hover-style mobile want na got na | no test
+ok       broken  6 download-ios-href desktop want pass got pass | 
+ok       broken  6 download-ios-href mobile want pass got pass | 
+ok       broken  7 download-android-href desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribute(e
+ok       broken  7 download-android-href mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribute(e
+ok       broken  8 download-ios-blank desktop want pass got pass | 
+ok       broken  8 download-ios-blank mobile want pass got pass | 
+ok       broken  9 fanpage-blank desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribute(e
+ok       broken  9 fanpage-blank mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toHaveAttribute(e
+ok       broken 10 late-banner desktop want pass got pass | 
+ok       broken 10 late-banner mobile want pass got pass | 
+ok       broken 11 two-matches desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    51 |     .catch(() => undefined);   52 |   const
+ok       broken 11 two-matches mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    51 |     .catch(() => undefined);   52 |   const
+ok       broken 12 absent-element desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    66 |     .catch(() => undefined);   67 |   const
+ok       broken 12 absent-element mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    66 |     .catch(() => undefined);   67 |   const
+ok       broken 13 seo-description desktop want pass got pass | 
+ok       broken 13 seo-description mobile want pass got pass | 
+ok       broken 14 seo-title desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT meta differs    4 |   try { await run(); } catch (error) {   5
+ok       broken 14 seo-title mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT meta differs    4 |   try { await run(); } catch (error) {   5
+ok       broken 15 url-slug desktop want pass got pass | 
+ok       broken 15 url-slug mobile want pass got pass | 
+ok       broken 16 promo-carousel desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT slide did not change    4 |   try { await run(); } catch (erro
+ok       broken 16 promo-carousel mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT slide did not change    4 |   try { await run(); } catch (erro
+ok       broken 17 items-empty desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 17 items-empty mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 18 items-error desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 18 items-error mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 19 items-loading desktop want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 19 items-loading mobile want fail got fail | failed retries=0 Error: AUTOAT_ASSERT Timed out 2000ms waiting for expect(locator).toBeVisible()  Lo
+ok       broken 20 items-unmatched desktop want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    24 |   await page.waitForLoadState('load', { tim
+ok       broken 20 items-unmatched mobile want error got error | failed retries=0 Error: AUTOAT_TARGET_UNRESOLVED    24 |   await page.waitForLoadState('load', { tim
+CELLS 80 MISMATCHES 0

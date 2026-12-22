@@ -31,6 +31,15 @@ belongs to such an eligible animation, the control is in the main document (not 
 chain has no fixed/sticky box. For those controls (and only when both states are "animated") transparency and the four
 corner hit probes are exempt; the centre hit probe (the click point) must still agree.
 
+C (2026-12-13). A corner hit probe is also exempt when, on the side where the probe missed the control, the element
+found at that point is the owner of such an animation or sits below one. Here an animation on `::before`/`::after`
+counts too, with the element that owns the pseudo-element as the owner. Case: on the mongchiton.vn home page the
+selected character card has a ring on `::after` that rotates for ever and sweeps over one corner of the next card,
+so that card's corner probe flipped on nearly every sample, with the page clock stopped as well (ADR-048), and an
+agent session ended `state_mismatch` after a scroll. The card itself is under no animation, so B did not apply. The
+centre probe, the box and the content must still agree, and nothing changes for a cover that is not animated, or
+whose infinite animation translates or resizes.
+
 Quiet window: `settleState` compares each sample with the state that opened the quiet window, not with the previous
 sample, so a slow drift cannot slip under the tolerance in small steps.
 
@@ -74,7 +83,9 @@ checkpoint metadata (values and hashing); hit test, scope check and exact-node v
 Small drift passes the gate that previously failed on a 1 px change. The click lands on a freshly measured box and
 still needs the fresh hit test, scope check and exact-node verification, so a control moved more than the tolerance,
 covered or replaced still cancels the click. Stricter than the plan text: transparency and corner hit probes are
-exempt only under an eligible infinite animation; elsewhere they must match.
+exempt only under an eligible infinite animation; elsewhere they must match. With C a corner of a control may be
+covered by a decorative animated element when the gate passes; the click still goes to a freshly measured centre
+that must resolve to the target.
 
 ## Tests
 
@@ -84,7 +95,9 @@ spin, static, marquee, left, width, carousel, covered point), covered pulse not 
 `workers/playwright/src/vision-settle-animation.spec.ts` (14 tests): static, pulse, strong pulse, rotate+fade settle;
 pulse phases equal; drift beyond tolerance, relabel/aria/disabled, appear/disappear, opaque and control overlays,
 carousel translate (next to an eligible pulse), marquee/left/width animations, `state_kept_changing` for a moving
-animation and for slow drift. Regression: operations, agent-mode, agent-evidence, outcome-capture, dom, history,
+animation and for slow drift; rule C (3 tests): a ring on `::after` sweeping a neighbour's corner compares equal
+in both directions while the published hash differs, such a page settles, and a static cover, a ring that reaches
+the centre and a sliding (translate) bar stay changes. Regression: operations, agent-mode, agent-evidence, outcome-capture, dom, history,
 readiness, preflight, sample-guard, visual-buttons, observability, locators and `vision.spec`.
 
 ## Runtime: no named closures inside browser callbacks (r17/r18)
