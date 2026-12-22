@@ -2,8 +2,8 @@
 
 > Ghi chú (ADR-053): Temporal đã bị thay bằng hàng đợi Postgres; "workflow Temporal", `temporal.py`, `definitions.py` và `temporal_worker.py` dưới đây là lịch sử (nay là `run_dispatch.py` và `job_worker.py`; history Temporal không còn).
 
-Trạng thái: accepted (user duyệt toàn bộ thiết kế ngày 2026-11-26; chưa có dòng code nào, code nằm ở phase 07-16 của
-plan). Ngày: 2026-11-26. Phase 06 của `plan/20261125-2140-agent-loop-task-testing`. Mười câu hỏi (Q1-Q10) đã được user
+Trạng thái: accepted (user duyệt toàn bộ thiết kế ngày 2026-11-26; lúc đó chưa có dòng code nào; code đã làm xong ở phase 07-16 của
+plan, xem `application/agent_task_draft.py` và `agent_task_renderer.py`). Ngày: 2026-11-26. Phase 06 của `plan/20261125-2140-agent-loop-task-testing`. Mười câu hỏi (Q1-Q10) đã được user
 chốt cùng ngày (mục "Quyết định của user"), sau đó user duyệt toàn bộ tài liệu, gồm cả lựa chọn "người yêu cầu nhập giá
 trị test trong request tạo bản nháp, cần hai actor". Sau spike phase 07 (cùng ngày) user chốt thêm Q11 (artifact của
 run). Không còn câu hỏi mở (xem "Câu hỏi mở"). Kết quả spike: `plan/20261125-2140-agent-loop-task-testing/reports/phase-07/runner-r1.md`

@@ -10,12 +10,12 @@
   "fixture_version": "gehihi-controls-v1",
   "source_hash_algorithm": "sha256_utf8_lf",
   "sources": {
-    "workers/playwright/src/fixtures/vision-target.ts": "b6c0a8ff19d32b41802a10f066d865f56e728f8b045b9b447a6baec19952a913",
+    "workers/playwright/src/fixtures/vision-target.ts": "944a267953b5b195dd5ecfbe057b127c7a7496a0e34bb6517abceba7d61c8df0",
     "workers/playwright/src/fixtures/vision-integration-server.ts": "eb20c48a60c885b5bc8c14dcac39eefc47bdf11a97146ba1c8a64689f480cf8b",
-    "workers/playwright/src/vision-operations.spec.ts": "38fd82edfec127a88d1f3f13a070d1bb7c97baed975788581019de52fb273920",
+    "workers/playwright/src/vision-operations.spec.ts": "d7669b16fa660926e3bddbe95ca8d778a147672077c96c0c06c3562cbfc8af49",
     "workers/playwright/src/vision-locators.spec.ts": "e98ee8aae6325f16190e1b34c1534ef1ab2795b47fdfae81230b11949b5ebe03",
     "tests/test_vision_provider_integration.py": "a36d7b6fac916b81261bf750ec65fa93c524e9494e750d932f584c5546ce5104",
-    "tests/test_vision_live_persistence.py": "18e138f12331b7593892daa4a6497778f31cc9925c7923d3851fb18fd761d364",
+    "tests/test_vision_live_persistence.py": "8fe780af1f221c73d51933e2149e5f75c0fa6cc7c6b5e3ef4969a01e771bba25",
     "tests/test_gemini_vision_model.py": "7a3035ee93fa7cde7ec22d47338db2927d7951da8ebd99b23cb6664bf90b5f8d",
     "apps/control-plane/agents/prompts/vision.py": "43e9bc753fdae54a682a71f3e758c45c7ebe97fdd8b5ac85727a92f59cbd70ca"
   },

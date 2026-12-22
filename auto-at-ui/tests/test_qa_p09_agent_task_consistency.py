@@ -182,11 +182,7 @@ def test_group_excludes_other_tenant_project_url_intent_and_engine(http, world):
     dict(status="achieved", assessment="a string"),           # not a dict
     dict(status="achieved", assessment={}),                   # dict without status
     dict(status="achieved", assessment={"status": None}),
-    pytest.param(
-        dict(status="achieved", assessment={"status": ["achieved"]}),  # unhashable status
-        marks=pytest.mark.xfail(strict=True, reason=(
-            "QA note (non-blocking): agent_task_consistency.py:80 `status in frozenset` raises "
-            "TypeError on a non-hashable status -> HTTP 500; unreachable via the write path"))),
+    dict(status="achieved", assessment={"status": ["achieved"]}),  # unhashable status
 ])
 def test_denominator_ignores_unassessed_or_unfinished_sessions(http, world, kind):
     ids = world.many(["achieved"] * 3)

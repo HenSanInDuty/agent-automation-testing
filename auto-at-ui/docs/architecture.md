@@ -11,8 +11,8 @@ Provide a production platform that plans, dispatches, executes, and audits autom
 | Control plane | API, tenancy, RBAC, test catalog, scheduling, audit | Python, FastAPI, PostgreSQL |
 | Workflow plane | Durable dispatch, retries, timeouts, approvals | PostgreSQL claim/lease queue in `job-worker` (ADR-053); a workflow engine is a separate production decision |
 | Intelligence plane | Plan, generate, triage, evaluate, propose changes | Python agent services |
-| Execution plane | Isolated, version-pinned test runs | Kubernetes workers and runner adapters |
-| Evidence plane | Traces, video, screenshots, reports, telemetry | S3-compatible storage, OpenTelemetry |
+| Execution plane | Isolated, version-pinned test runs | Runner adapters; today one Playwright worker container under Docker Compose (Kubernetes workers are a production decision not taken yet) |
+| Evidence plane | Traces, video, screenshots, reports, telemetry | S3-compatible storage (RustFS); logs in ClickHouse through Fluent Bit (ADR-052), with W3C trace ids; no OpenTelemetry collector yet |
 
 ## Runner contract
 
@@ -21,8 +21,8 @@ Every runner consumes a `TestExecutionRequest` and emits a `TestExecutionResult`
 Initial adapters:
 
 - `web_ui`: Playwright TypeScript worker.
-- `api`: Python HTTP/OpenAPI adapter.
-- `game`: Unity/Unreal integration plus optional black-box input/CV adapter.
+- `api`: Python HTTP/OpenAPI adapter (planned; only the contract value exists).
+- `game`: Unity/Unreal integration plus optional black-box input/CV adapter (planned; only the contract value exists).
 
 ## Production safeguards
 

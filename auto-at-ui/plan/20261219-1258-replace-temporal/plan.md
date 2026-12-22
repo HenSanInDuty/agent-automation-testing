@@ -1,6 +1,6 @@
 ---
 title: "Thay Temporal bằng hàng đợi trong Postgres"
-status: in_progress
+status: completed
 created: 2026-12-19
 slug: replace-temporal
 auto_continue: false

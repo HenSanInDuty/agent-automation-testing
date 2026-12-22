@@ -372,9 +372,7 @@ def test_a_runner_verdict_other_than_passed_is_recorded_and_never_retried(
     event = outbox(factory, seeded)
     assert event.attempts == 1 and event.published_at is not None and event.last_error is None
     assert reason_codes(factory, seeded) == []
-    # `skipped` is not an activity status (domain/activity.py), so that event reads `info`.
-    announced = "info" if verdict == "skipped" else verdict
-    assert [item.status for item in activity(factory, seeded, "completed")] == [announced]
+    assert [item.status for item in activity(factory, seeded, "completed")] == [verdict]
     follow_ups = queued_follow_ups(factory, seeded)
     assert (f"triage:{seeded.run_id}:v1" in follow_ups) is triage
     clock.jump(3_600)

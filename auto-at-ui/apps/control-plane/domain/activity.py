@@ -16,6 +16,7 @@ _STATUSES = {
     "passed",
     "failed",
     "errored",
+    "skipped",
     "cancelled",
     "info",
     "unavailable",

@@ -289,7 +289,8 @@ class Loop:
 
     def retain_panels(self, iteration, folder, items):
         """ADR-043: keep the verified supplementary tab-panel frames beside `evidence.json` for the
-        reviewer. Best effort: a frame that cannot be read now stays reachable by id through `frame`."""
+        reviewer. Best effort: a frame that cannot be read now stays reachable by id through
+        `frame`."""
         for item in items:
             if item.get("panel", {}).get("availability") != "retained":
                 continue

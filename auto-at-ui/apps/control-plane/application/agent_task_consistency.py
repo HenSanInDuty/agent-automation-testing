@@ -77,7 +77,8 @@ def read_consistency(
         item.id: item.task_assessment["status"]
         for item in group
         if item.state == "completed" and isinstance(item.task_assessment, dict)
-        and item.task_assessment.get("status") in ASSESSMENT_STATUSES
+        and isinstance(item.task_assessment.get("status"), str)
+        and item.task_assessment["status"] in ASSESSMENT_STATUSES
     }
     report = summarise_group(assessed.get(source.id), list(assessed.values()), threshold)
     return {"session_id": str(session_id), "group_sessions": len(group)} | report

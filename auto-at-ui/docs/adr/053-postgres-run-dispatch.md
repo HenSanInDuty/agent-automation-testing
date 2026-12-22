@@ -169,13 +169,10 @@ this change on a database without the six columns fails on the first read of `ou
   still cancels a run that is already running, as before.
 - **A run whose runner is down takes about 18 s to end `errored`**: each of the three attempts waits for the client
   timeout of the HTTP call (about 5 s in the local test), plus 1 s and 2 s of backoff.
-- The activity event of a `skipped` verdict is written with status `info`, because `domain/activity.py` accepts no
-  `skipped` activity status (a `ponytail:` note in `run_dispatch.py`). The run itself is `skipped`. Temporal's activity died
-  on this case and left the run `queued`.
 
 ## Resolved after the change (2026-12-22)
 
-Four items of the debt list above were closed after the change shipped.
+Five items of the debt list above were closed after the change shipped.
 
 - **A re-sent run no longer runs twice in Playwright.** After a dispatcher crash the old attempt kept running in the
   Playwright worker while the re-claimed event sent the same `run_id` again; the phase 4 kill test logged two `accepted`
@@ -186,6 +183,9 @@ Four items of the debt list above were closed after the change shipped.
   deadline, and at most 64 are kept; a failed or cancelled execution and a result with `infra_error` are not kept. If
   the dispatcher died after it promoted the staging files and before it committed, the re-sent result is recorded without
   artifacts (promotion fails on the missing files and is only logged).
+- **A `skipped` verdict is announced as `skipped`.** `domain/activity.py` now accepts `skipped` as an activity status, so
+  the `completed` activity event carries the runner's verdict instead of `info`. Temporal's activity died on this case
+  and left the run `queued`.
 - **Redis is gone.** No code used it. The service, its volume, `REDIS_URL`, `REDIS_PORT` and `Settings.redis_url` were
   removed. A local `.env` may still name the two keys; they are ignored.
 - **A cancelled run no longer costs a retry.** After a failed attempt the lane first reads the run. If it has already

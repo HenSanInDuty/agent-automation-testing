@@ -206,9 +206,6 @@ def dispatch_one_attempt(
                 error_type=type(error).__name__,
             )
         run = RecordDeterministicResult(runs).execute(event.tenant_id, result)
-        # ponytail: `domain/activity.py` accepts no `skipped` activity status, and the earlier
-        # dispatch activity died on it, leaving the run queued. The verdict stays `skipped`; the
-        # event says `info`. Drop this once `_STATUSES` there includes `skipped` (outside phase 2).
         activities.append(
             ActivityEvent.create(
                 tenant_id=event.tenant_id,
@@ -216,7 +213,7 @@ def dispatch_one_attempt(
                 correlation_id=request.correlation_id,
                 source="workflow",
                 stage="completed",
-                status="info" if result.status.value == "skipped" else result.status.value,
+                status=result.status.value,
                 safe_summary="Runner returned its deterministic result.",
                 occurred_at=datetime.now(UTC),
             )

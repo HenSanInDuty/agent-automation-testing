@@ -47,3 +47,6 @@ Thumbs.db
 graphify-out/
 .claude/
 .codegraph/
+
+# Scratch request bodies written by the live QA scripts under plan/
+plan/**/evidence/tmp/

@@ -61,6 +61,8 @@ createServer(async (request, response) => {
     if (request.url === "/cancel") {
       logEvent("info", "runner.request.cancelled", "Cancellation request accepted.", context);
       cancelledRuns.add(payload.run_id);
+      // A cancel only has to outlive a late `/execute` of the same run: keep the newest 1024, drop the oldest.
+      if (cancelledRuns.size > 1024) cancelledRuns.delete(cancelledRuns.values().next().value as string);
       activeExecutions.get(payload.run_id)?.abort();
       response.writeHead(202, { "content-type": "application/json" }).end(JSON.stringify({ run_id: payload.run_id, status: "cancellation_requested" }));
       return;

@@ -83,10 +83,6 @@ def test_p11_c1_unsupported_action_kind_is_not_a_step_at_all():
         AgentTaskTraceStep.model_validate(base.model_dump() | {"kind": "hover"})
 
 
-@pytest.mark.xfail(
-    reason="QA note N1: an unknown kind (unreachable: the contract Literal is closed) falls into the wait branch",
-    strict=True,
-)
 def test_p11_c1_renderer_never_emits_garbage_for_a_kind_it_does_not_know():
     """Defence in depth: a hand-made step of an unknown kind must not become `waitForTimeout(None)`."""
     good = clicked(1, "Go")

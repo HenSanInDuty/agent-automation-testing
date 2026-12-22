@@ -200,7 +200,7 @@
     },
     {
       "name": "Real web UI execution",
-      "description": "Use exactly one dispatcher. In Temporal mode, set RUNNER_DISPATCH_ENABLED=false and keep the Temporal worker running. In direct mode, stop the Temporal outbox worker. This request saves the run ID for the report requests.",
+      "description": "The job-worker service must be running: it claims the queued run and sends it to the Playwright worker (ADR-053). This request saves the run ID for the report requests.",
       "item": [
         {
           "name": "Run example.com in Playwright",

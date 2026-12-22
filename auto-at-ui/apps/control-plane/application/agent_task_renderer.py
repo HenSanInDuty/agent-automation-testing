@@ -156,8 +156,13 @@ def _body(trace: AgentTaskTrace, values: Sequence[str], assertions: Sequence[str
                 lines.append(f"  await {variable}.fill({literal(next(remaining))});")
         elif step.kind == "scroll":
             lines.append(f"  await active.mouse.wheel(0, {step.delta_y});")
-        else:  # wait; the trace type admits nothing else
+        elif step.kind == "wait":
             lines.append(f"  await active.waitForTimeout({step.duration_ms});")
+        else:  # the contract Literal is closed; a hand-made step must not become source
+            raise AgentTaskRenderRefused(
+                "unsupported_step_kind", step_index=step.step_index,
+                operation_id=step.operation_id,
+            )
     lines.extend(assertions)
     lines.append("});")
     return "\n".join(lines) + "\n"

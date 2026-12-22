@@ -17,10 +17,10 @@ See [architecture.md](docs/architecture.md) and [ADR-001](docs/adr/001-platform-
 | --- | --- | --- |
 | Control plane | Python 3.12, FastAPI, Uvicorn | REST API, orchestration boundary, and platform health endpoints. |
 | Python tooling | uv, Ruff, Pytest | Dependency locking, virtual environments, linting, and tests. |
-| AI assistance | LangChain, LangChain Ollama | Agent-assisted planning and triage; deterministic execution remains outside the LLM. |
-| Dashboard | Next.js 15, React 19, TypeScript | Web dashboard (currently a scaffold). |
-| Web UI runner | Playwright, TypeScript | Browser automation adapter (currently a scaffold). |
-| Primary database | PostgreSQL 17 | Source of truth for future application, tenancy, audit, and test data. |
+| AI assistance | Local Codex / Claude CLI bridges, OpenRouter, Hugging Face, Gemini (per-project provider) | Agent-assisted planning, generation, triage and vision; deterministic execution remains outside the LLM. LangChain with Ollama backs only the demo route `POST /api/v1/demo/weather`. |
+| Dashboard | Next.js 15, React 19, TypeScript | Web dashboard: runs, projects and tests, checklists, agent workspace, reviews, admin, logs. |
+| Web UI runner | Playwright, TypeScript | Browser automation adapter: runs generated tests, checklist checks and vision sessions. |
+| Primary database | PostgreSQL 17 | Source of truth for application, tenancy, audit, test data and run dispatch state. |
 | Artifact storage | RustFS (S3-compatible) | Stores screenshots, videos, reports, and other execution artifacts in the `auto-at-artifacts` bucket. |
 | Containers | Docker Compose | Runs the control plane and local backing services together. |
 | Run dispatch | PostgreSQL claim/lease queue (`outbox_events`), `job-worker` | Sends each run to the Playwright worker with retry, deadline and recovery after a worker crash; no separate workflow engine (ADR-053). |
@@ -41,7 +41,8 @@ uv run ruff check .
 uv run pytest
 ```
 
-Start the complete local stack (control plane, dashboard, PostgreSQL, and RustFS):
+Start the complete local stack (control plane, dashboard, job-worker, Playwright worker, PostgreSQL, RustFS,
+ClickHouse and Fluent Bit for logs, and the local benchmark target):
 
 ```bash
 docker compose up --build
@@ -49,8 +50,8 @@ docker compose up --build
 
 The control-plane API is available at `http://localhost:7000/docs`, the dashboard at
 `http://localhost:3000`, PostgreSQL at `localhost:5432`,
-and the RustFS console at `http://localhost:9001`. The control plane creates the
-`auto-at-artifacts` bucket before starting the control plane. Copy `.env.example` to
+and the RustFS console at `http://localhost:9001`. The `auto-at-artifacts` bucket is created
+on first use. Copy `.env.example` to
 `.env` to override local credentials, ports, or the Ollama endpoint.
 
 Docker Compose also starts `job-worker`, which sends queued runs to the Playwright worker, publishes the
@@ -369,11 +370,19 @@ job-worker sends at most `RUN_DISPATCH_MAX_CONCURRENT_RUNS` runs at once (defaul
 ## Repository layout
 
 ```text
-apps/control-plane/       FastAPI API and orchestration boundary
+apps/control-plane/       FastAPI API, use cases, agents, job-worker (run dispatch)
 apps/dashboard/           Next.js dashboard for governed test review
 workers/playwright/       TypeScript Playwright execution adapter
 packages/contracts/       Target-neutral Python runner contracts
-docs/                     Architecture and ADRs
+migrations/               Alembic migrations
+tests/                    Python tests (pytest)
+docker/                   Images of the local Codex and Claude bridges
+observability/            ClickHouse schema and Fluent Bit pipeline for logs
+scripts/                  Operator scripts (bridge token, benchmark, vision watcher)
+benchmarks/               Local benchmark target site, manifest and exports
+benchmark/                Vision and task-UI evaluation code and recorded evidence
+docs/                     Architecture, ADRs, graphs of file relations
+plan/                     Plans, reports and QA evidence of each change
 ```
 
 ## Vision results and grounded drafts
