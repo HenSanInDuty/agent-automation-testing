@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage } from "node:http";
 
+import type { ExecutionResultV1 } from "./contract.js";
 import { executeRequest, preflightPlaywrightTestSource } from "./execute.js";
 import { executionContext, logEvent } from "./observability.js";
+import { createRunLedger } from "./run-ledger.js";
 import { openVisionDisplay } from "./vision-display.js";
 import { visualHttpHandler } from "./vision-http.js";
 
@@ -11,6 +13,11 @@ const handleVisual = visualHttpHandler(process.env.ARTIFACT_ROOT ?? "/artifacts"
   process.env.VISION_LIVE_DISPLAY === "xvfb" ? () => openVisionDisplay(process.env) : undefined);
 const activeExecutions = new Map<string, AbortController>();
 const cancelledRuns = new Set<string>();
+// ponytail: 20 minutes is the control-plane's dispatch deadline (RUN_DISPATCH_DEADLINE_SECONDS, default 1200);
+// after it no re-send comes. A result with `infra_error` (worker busy, spawn failure) ran no browser: not kept.
+const executions = createRunLedger<ExecutionResultV1>({
+  ttlMs: 20 * 60_000, limit: 64, keep: (result) => result.runner_metadata.infra_error === undefined,
+});
 
 type ProgressPayload = {
   run_id: string;
@@ -65,24 +72,29 @@ createServer(async (request, response) => {
       return;
     }
     if (cancelledRuns.has(payload.run_id)) throw new Error("run was cancelled before execution");
-    const controller = new AbortController();
-    activeExecutions.set(payload.run_id, controller);
-    try {
-      logEvent("info", "runner.request.accepted", "Execution request accepted.", context);
-      reportProgress(payload, tenantId, "validation", "running", "Worker accepted the execution request.");
-      reportProgress(payload, tenantId, "browser.launch", "running", "Browser execution is starting.");
-      const result = await executeRequest(
-        payload,
-        process.env.ARTIFACT_ROOT ?? "/artifacts",
-        controller.signal,
-        (stage, status, summary) => reportProgress(payload, tenantId, stage, status, summary),
-      );
-      reportProgress(payload, tenantId, "terminal", result.status, "Worker returned its deterministic result.");
-      logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: result.status, duration_ms: Math.round(performance.now() - received) });
-      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(result));
-    } finally {
-      activeExecutions.delete(payload.run_id);
-    }
+    const { result, joined } = await executions.run(payload.run_id, async () => {
+      const controller = new AbortController();
+      activeExecutions.set(payload.run_id, controller);
+      try {
+        logEvent("info", "runner.request.accepted", "Execution request accepted.", context);
+        reportProgress(payload, tenantId, "validation", "running", "Worker accepted the execution request.");
+        reportProgress(payload, tenantId, "browser.launch", "running", "Browser execution is starting.");
+        const outcome = await executeRequest(
+          payload,
+          process.env.ARTIFACT_ROOT ?? "/artifacts",
+          controller.signal,
+          (stage, status, summary) => reportProgress(payload, tenantId, stage, status, summary),
+        );
+        reportProgress(payload, tenantId, "terminal", outcome.status, "Worker returned its deterministic result.");
+        logEvent("info", "runner.execution.completed", "Browser execution completed.", context, { status: outcome.status, duration_ms: Math.round(performance.now() - received) });
+        return outcome;
+      } finally {
+        activeExecutions.delete(payload.run_id);
+      }
+    });
+    // A re-send of a run this worker already has (the dispatcher died or timed out): no second browser run.
+    if (joined) logEvent("info", "runner.request.joined", "Execution request answered from the run already known for this run_id.", context, { status: result.status });
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(result));
   } catch {
     logEvent("warn", "runner.request.validation_failed", "Worker request validation failed.");
     response.writeHead(422, { "content-type": "application/json" }).end(JSON.stringify({ detail: "Execution request rejected." }));

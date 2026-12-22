@@ -1,0 +1,80 @@
+=== ac8a  host 2026-12-22T12:56:45Z  db now 2026-12-22 12:56:46.161795+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up About a minute
+claude-bridge       running   Up About a minute
+clickhouse          running   Up About a minute (healthy)
+control-plane       running   Up About a minute (healthy)
+dashboard           running   Up About a minute
+fluent-bit          running   Up About a minute
+job-worker          running   Up 38 seconds
+playwright-worker   running   Up About a minute
+postgres            running   Up About a minute (healthy)
+rustfs              running   Up About a minute
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up About a minute
+### kill the worker process in the middle of a 24 s run
+run: 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f
+KILL MARK (db now, taken right before the command): 2026-12-22 12:56:53.753279+00
+docker kill 0a2742e28a96a3e17f93e772c2c419c6e5748c88bfcdef399fe03272e3bb186d  (the job-worker container of this compose project)
+0a2742e28a96a3e17f93e772c2c419c6e5748c88bfcdef399fe03272e3bb186d
+state 3 s after the kill:  (the restart policy may already have started it)
+ Container auto-at-ui-job-worker-1 Starting 
+ Container auto-at-ui-job-worker-1 Started 
+
+--- test_runs row of 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-22 12:56:46.672321+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 12:56:46.681 | control_plane | run.created    | queued      | {}
+ 12:56:46.686 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 12:56:46.689 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 12:56:46.691 | control_plane | browser.todo.3 | queued      | {"step_index": 3}
+ 12:56:46.693 | control_plane | browser.todo.4 | queued      | {"step_index": 4}
+ 12:56:46.696 | control_plane | browser.todo.5 | queued      | {"step_index": 5}
+ 12:56:46.699 | control_plane | browser.todo.6 | queued      | {"step_index": 6}
+ 12:56:46.701 | control_plane | browser.todo.7 | queued      | {"step_index": 7}
+ 12:56:46.703 | control_plane | browser.todo.8 | queued      | {"step_index": 8}
+ 12:56:47.490 | workflow      | dispatch       | running     | {"attempt": 1}
+ 12:57:47.860 | workflow      | dispatch       | running     | {"attempt": 2}
+ 12:57:48.034 | workflow      | completed      | passed      | {}
+ 12:57:48.052 | reporting     | requested      | queued      | {}
+ 12:57:48.862 | reporting     | requested      | running     | {}
+ 12:57:49.318 | reporting     | unavailable    | unavailable | {}
+(15 rows)
+
+
+--- outbox rows of 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        2 |            |                  |                 |            | 2026-12-22 12:57:48.056664+00 | 2026-12-22 12:56:46.667045+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-22 12:57:49.332395+00 | 2026-12-22 12:57:47.86994+00
+(2 rows)
+
+
+--- docker compose logs job-worker | grep 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f | grep -E 'run.retry|run.dispatch'
+{"timestamp":"2026-12-22T12:57:47.860487+00:00","level":"warning","service":"auto-at-job-worker","environment":"local","event":"run.retry","message":"Retrying the run dispatch after an infrastructure failure.","correlation_id":"6bc5b354-d23a-4528-983a-2a7f46292100","run_id":"6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f","attempt":2}
+
+--- docker compose logs playwright-worker | grep 6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f | grep -E 'runner.request.accepted|runner.request.joined|runner.execution.completed'
+{"timestamp":"2026-12-22T12:56:47.499Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.accepted","message":"Execution request accepted.","run_id":"6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f","correlation_id":"6bc5b354-d23a-4528-983a-2a7f46292100","trace_id":"00563557e47d4fd1b354db249f8171ac","span_id":"8b18b8a4efdc4e4e"}
+{"timestamp":"2026-12-22T12:57:13.645Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.execution.completed","message":"Browser execution completed.","run_id":"6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f","correlation_id":"6bc5b354-d23a-4528-983a-2a7f46292100","trace_id":"00563557e47d4fd1b354db249f8171ac","span_id":"8b18b8a4efdc4e4e","status":"passed","duration_ms":26146}
+{"timestamp":"2026-12-22T12:57:47.884Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.joined","message":"Execution request answered from the run already known for this run_id.","run_id":"6bf8d03b-d74b-4fc8-a76d-5882b2c58d0f","correlation_id":"6bc5b354-d23a-4528-983a-2a7f46292100","trace_id":"00563557e47d4fd1b354db249f8171ac","span_id":"8b18b8a4efdc4e4e","status":"passed"}
+INFO        published_at - kill mark: 54.3 s
+INFO        duration of the second attempt (dispatch attempt 2 -> completed): 0.2 s
+INFO        bound = 60 (lease) + 30 + duration: 90.2 s
+CHECK PASS  AC8a run reached a terminal state  [expected: t | actual: t]
+CHECK PASS  AC8a exactly one completed event  [expected: 1 | actual: 1]
+CHECK PASS  AC8a exactly one result written (result present, version 2)  [expected: true|2 | actual: true|2]
+CHECK PASS  AC8a outbox attempts = 2, published, no lease left  [expected: 2|true| | actual: 2|true|]
+CHECK PASS  AC8a dispatch/running events carry attempt 1 then 2  [expected: 1,2 | actual: 1,2]
+CHECK PASS  AC8a published_at - kill mark within 60 + 30 + run duration  [expected: t | actual: t]
+CHECK PASS  AC8a Playwright ran the browser once (accepted lines = 1)  [expected: 1 | actual: 1]
+CHECK PASS  AC8a the re-send was answered from the known run (joined lines = 1)  [expected: 1 | actual: 1]
+CHECK PASS  AC8a one execution completed in Playwright  [expected: 1 | actual: 1]

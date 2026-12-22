@@ -144,21 +144,22 @@ def dispatch_one_attempt(
     request = TestExecutionRequest.model_validate(event.payload.get("request"))
     if str(request.run_id) != str(event.payload.get("run_id")):
         raise ValueError("request run_id does not match the event")
-    if attempt > 1:
-        log_event(
-            logger,
-            logging.WARNING,
-            "run.retry",
-            "Retrying the run dispatch after an infrastructure failure.",
-            run_id=request.run_id,
-            correlation_id=request.correlation_id,
-            attempt=attempt,
-        )
     with transactional_session(session_factory) as session:
         queued = GetRun(SqlAlchemyRunRepository(session)).execute(event.tenant_id, request.run_id)
         if queued.status in TERMINAL_STATUSES:
             # Cancelled (or finished) while it waited: send nothing, leave no `dispatch` event.
             raise ValueError("a terminal run cannot be dispatched")
+        if attempt > 1:
+            # Only now is it a retry: a run that already ended is not sent again.
+            log_event(
+                logger,
+                logging.WARNING,
+                "run.retry",
+                "Retrying the run dispatch after an infrastructure failure.",
+                run_id=request.run_id,
+                correlation_id=request.correlation_id,
+                attempt=attempt,
+            )
         SqlAlchemyActivityEventRepository(session).append(
             ActivityEvent.create(
                 tenant_id=event.tenant_id,
@@ -359,6 +360,20 @@ class DispatchLane:
         self, worker_id: str, claimed: ClaimedRunEvent, error: Exception
     ) -> None:
         event = claimed.event
+        if await asyncio.to_thread(self._run_has_ended, event):
+            # Cancelled, or its result was written before a crash: the error is that ending seen
+            # from here (an aborted send, a refused late result), not a fault. No retry, no warning.
+            log_event(
+                logger,
+                logging.INFO,
+                "run.dispatch.run_already_ended",
+                "The run had already ended; its dispatch event was only completed.",
+                run_id=_run_id_of(event),
+                attempt=claimed.attempts,
+                error_type=type(error).__name__,
+            )
+            await asyncio.to_thread(self._complete, worker_id, event)
+            return
         if classify(error) == TERMINAL:
             log_event(
                 logger,
@@ -484,6 +499,11 @@ class DispatchLane:
             except ConcurrentRunUpdateError:
                 continue  # the run changed meanwhile (a cancel): read it again
         raise ConcurrentRunUpdateError("test run kept changing while ending its dispatch")
+
+    def _run_has_ended(self, event: OutboxEvent) -> bool:
+        with transactional_session(self._factory) as session:
+            run = self._load_run(session, event)
+        return run is not None and run.status in TERMINAL_STATUSES
 
     @staticmethod
     def _load_run(session: Session, event: OutboxEvent) -> TestRun | None:

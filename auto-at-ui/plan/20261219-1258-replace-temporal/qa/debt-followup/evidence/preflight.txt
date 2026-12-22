@@ -1,0 +1,32 @@
+=== preflight  host 2026-12-22T12:55:58Z  db now 2026-12-22 12:55:58.705719+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 58 seconds ago
+benchmark-target    running   Up About a minute
+claude-bridge       running   Up 39 seconds
+clickhouse          running   Up About a minute (healthy)
+control-plane       running   Up 39 seconds (healthy)
+dashboard           running   Up 18 seconds
+fluent-bit          running   Up 40 seconds
+job-worker          running   Up 29 seconds
+playwright-worker   running   Up 40 seconds
+postgres            running   Up About a minute (healthy)
+rustfs              running   Up 50 seconds
+rustfs-init         exited    Exited (0) 39 seconds ago
+spool-init          exited    Exited (0) 40 seconds ago
+task-target         running   Up About a minute
+CHECK PASS  docker engine answers  [expected: ok | actual: ok]
+CHECK PASS  service postgres running  [expected: running | actual: running]
+CHECK PASS  service control-plane running  [expected: running | actual: running]
+CHECK PASS  service job-worker running  [expected: running | actual: running]
+CHECK PASS  service playwright-worker running  [expected: running | actual: running]
+CHECK PASS  service task-target running  [expected: running | actual: running]
+CHECK PASS  service clickhouse running  [expected: running | actual: running]
+CHECK PASS  service fluent-bit running  [expected: running | actual: running]
+CHECK PASS  control-plane /healthz  [expected: 200 | actual: 200]
+CHECK PASS  alembic head  [expected: c7d9e1f3a5b8 | actual: c7d9e1f3a5b8]
+CHECK PASS  no container named temporal*  [expected: 0 | actual: 0]
+CHECK PASS  no undispatched run events waiting  [expected: 0 | actual: 0]
+CHECK PASS  project id resolved  [expected: ok | actual: ok]
+INFO        project id: ec127ce0-520c-4102-97d9-3669954fbed0
+INFO        RUN_DISPATCH_MAX_CONCURRENT_RUNS in job-worker (empty line = default 2): 
+--- containers whose name contains temporal (none expected)

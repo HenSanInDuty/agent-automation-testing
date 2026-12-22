@@ -21,7 +21,6 @@ See [architecture.md](docs/architecture.md) and [ADR-001](docs/adr/001-platform-
 | Dashboard | Next.js 15, React 19, TypeScript | Web dashboard (currently a scaffold). |
 | Web UI runner | Playwright, TypeScript | Browser automation adapter (currently a scaffold). |
 | Primary database | PostgreSQL 17 | Source of truth for future application, tenancy, audit, and test data. |
-| Cache / queue support | Redis 7 | Cache, coordination, and future background-job support. |
 | Artifact storage | RustFS (S3-compatible) | Stores screenshots, videos, reports, and other execution artifacts in the `auto-at-artifacts` bucket. |
 | Containers | Docker Compose | Runs the control plane and local backing services together. |
 | Run dispatch | PostgreSQL claim/lease queue (`outbox_events`), `job-worker` | Sends each run to the Playwright worker with retry, deadline and recovery after a worker crash; no separate workflow engine (ADR-053). |
@@ -42,14 +41,14 @@ uv run ruff check .
 uv run pytest
 ```
 
-Start the complete local stack (control plane, dashboard, PostgreSQL, Redis, and RustFS):
+Start the complete local stack (control plane, dashboard, PostgreSQL, and RustFS):
 
 ```bash
 docker compose up --build
 ```
 
 The control-plane API is available at `http://localhost:7000/docs`, the dashboard at
-`http://localhost:3000`, PostgreSQL at `localhost:5432`, Redis at `localhost:6379`,
+`http://localhost:3000`, PostgreSQL at `localhost:5432`,
 and the RustFS console at `http://localhost:9001`. The control plane creates the
 `auto-at-artifacts` bucket before starting the control plane. Copy `.env.example` to
 `.env` to override local credentials, ports, or the Ollama endpoint.
@@ -160,8 +159,7 @@ docker compose exec -T control-plane uv run --no-sync alembic upgrade head
 ```
 
 These two volumes are needed for the dashboard's run history and linked artifacts.
-Export the Redis volume separately only when its own operational history must also be
-retained (run dispatch state is in PostgreSQL, which is already in the backup).
+Run dispatch state is in PostgreSQL, which is already in the backup.
 
 ## Create a demo admin account
 

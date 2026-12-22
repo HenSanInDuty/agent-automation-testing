@@ -144,7 +144,7 @@ this change on a database without the six columns fails on the first read of `ou
 
 - Temporal Server, Temporal UI and `temporal-postgres` are no longer started, ports 7233 and 8080 are free, and the
   volume `temporal-postgres-data` and the `temporalio/*` images were removed by hand after the user's separate answer
-  (`reports/phase-04/ops.md`). Redis still runs and nobody uses it; removing it is a separate decision.
+  (`reports/phase-04/ops.md`). Redis, which no code used, left the stack on 2026-12-22 (see below).
 - The Temporal UI is gone. Where Temporal showed attempts and errors, the outbox row and the activity events now do
   (point 11); there is no dashboard screen for the queue.
 - A run that the system could not dispatch now ends `errored` with a code instead of staying `queued`. The count of
@@ -165,24 +165,34 @@ this change on a database without the six columns fails on the first read of `ou
 
 ## Known debt
 
-- **A duplicate send to Playwright after a worker crash.** The old attempt keeps running in the Playwright worker
-  (`/cancel` marks a run cancelled for good, so it cannot be used to clean up) while the re-claimed event sends the same
-  `run_id` again. The data stay consistent (`RecordDeterministicResult` is idempotent for the same result, a terminal run is
-  refused), but two executions happen. In the phase 4 kill test Playwright logged two `accepted` for one run. This existed
-  with Temporal; it is faster to reach now (60 s against 600 s). A guard on `/execute` for a `run_id` already running
-  belongs in `workers/playwright` and is not part of this change.
-- **Redis is not used by any code.** It still runs and `control-plane` still `depends_on` it.
 - **No `running` state.** A run being sent and a run waiting are both `queued`. `cancel_queued` of a checklist therefore
   still cancels a run that is already running, as before.
-- **A cancelled run can cost one retry.** A run cancelled while its first send is in flight can see the send fail, wait
-  1 s, and only then find the run `cancelled` and complete the event (QA phase 4, AC 7b). Harmless, noisy.
-- **`run.retry` is logged on any `attempt > 1`**, including a run that was only re-claimed after a crash and then found
-  already `passed` (QA phase 4, AC 8c). Noise, not a second dispatch.
 - **A run whose runner is down takes about 18 s to end `errored`**: each of the three attempts waits for the client
   timeout of the HTTP call (about 5 s in the local test), plus 1 s and 2 s of backoff.
 - The activity event of a `skipped` verdict is written with status `info`, because `domain/activity.py` accepts no
   `skipped` activity status (a `ponytail:` note in `run_dispatch.py`). The run itself is `skipped`. Temporal's activity died
   on this case and left the run `queued`.
+
+## Resolved after the change (2026-12-22)
+
+Four items of the debt list above were closed after the change shipped.
+
+- **A re-sent run no longer runs twice in Playwright.** After a dispatcher crash the old attempt kept running in the
+  Playwright worker while the re-claimed event sent the same `run_id` again; the phase 4 kill test logged two `accepted`
+  for one run. The worker now keeps one execution per `run_id` (`workers/playwright/src/run-ledger.ts`): a second
+  `/execute` joins the execution still in flight, or gets the result of the one that finished, and logs
+  `runner.request.joined`. The same covers a send the control-plane gave up on after its 90 s client timeout. Limits: the
+  ledger is in memory (a restarted worker runs a re-send again); a finished result answers for 20 minutes, the dispatch
+  deadline, and at most 64 are kept; a failed or cancelled execution and a result with `infra_error` are not kept. If
+  the dispatcher died after it promoted the staging files and before it committed, the re-sent result is recorded without
+  artifacts (promotion fails on the missing files and is only logged).
+- **Redis is gone.** No code used it. The service, its volume, `REDIS_URL`, `REDIS_PORT` and `Settings.redis_url` were
+  removed. A local `.env` may still name the two keys; they are ignored.
+- **A cancelled run no longer costs a retry.** After a failed attempt the lane first reads the run. If it has already
+  ended (cancelled, or its result was written before a crash), the event is completed at once with the INFO event
+  `run.dispatch.run_already_ended`: no backoff, no `run.dispatch.rejected` warning.
+- **`run.retry` is logged only for a run that is really sent again.** The line moved below the check that refuses a
+  run that already ended, so re-claiming a `passed` run after a crash logs no retry.
 
 ## Measurements (local stack, 2026-12-19, QA phase 4: 115 assertions, 0 failed)
 

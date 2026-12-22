@@ -1,0 +1,61 @@
+=== ac8c  host 2026-12-22T12:56:32Z  db now 2026-12-22 12:56:32.598258+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up About a minute
+claude-bridge       running   Up About a minute
+clickhouse          running   Up About a minute (healthy)
+control-plane       running   Up About a minute (healthy)
+dashboard           running   Up 52 seconds
+fluent-bit          running   Up About a minute
+job-worker          running   Up 25 seconds
+playwright-worker   running   Up About a minute
+postgres            running   Up About a minute (healthy)
+rustfs              running   Up About a minute
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up About a minute
+### a run that already passed but whose outbox event is unpublished (death between the result and complete)
+INFO        before seeding: passed version=2; completed events=1; playwright accepted=1
+seed: simulate the worker dying after the result commit and before complete
+  UPDATE outbox_events SET published_at=NULL, claimed_by=NULL, lease_expires_at=NULL, next_attempt_at=NULL WHERE event_type='test.run.requested.v1' AND payload->>'run_id'='a9175155-babf-4f18-8158-191d7efd8c0d';
+
+--- test_runs row of a9175155-babf-4f18-8158-191d7efd8c0d
+ status | version |          created_at           | result_status |               summary                
+--------+---------+-------------------------------+---------------+--------------------------------------
+ passed |       2 | 2026-12-22 12:56:33.098458+00 | passed        | All configured browser steps passed.
+(1 row)
+
+
+--- activity events of a9175155-babf-4f18-8158-191d7efd8c0d
+      t       |    source     |     stage      |   status    |     metadata      
+--------------+---------------+----------------+-------------+-------------------
+ 12:56:33.118 | control_plane | run.created    | queued      | {}
+ 12:56:33.124 | control_plane | browser.todo.1 | queued      | {"step_index": 1}
+ 12:56:33.126 | control_plane | browser.todo.2 | queued      | {"step_index": 2}
+ 12:56:33.185 | workflow      | dispatch       | running     | {"attempt": 1}
+ 12:56:34.161 | workflow      | completed      | passed      | {}
+ 12:56:34.178 | reporting     | requested      | queued      | {}
+ 12:56:34.551 | reporting     | requested      | running     | {}
+ 12:56:35.029 | reporting     | unavailable    | unavailable | {}
+(8 rows)
+
+
+--- outbox rows of a9175155-babf-4f18-8158-191d7efd8c0d
+          event_type           | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-------------------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1         |        2 |            |                  |                 |            | 2026-12-22 12:56:36.608503+00 | 2026-12-22 12:56:33.092909+00
+ agent.run_report.requested.v1 |        0 |            |                  |                 |            | 2026-12-22 12:56:35.032941+00 | 2026-12-22 12:56:33.193298+00
+(2 rows)
+
+
+--- docker compose logs job-worker | grep a9175155-babf-4f18-8158-191d7efd8c0d | grep -E 'run.dispatch|run.retry'
+{"timestamp":"2026-12-22T12:56:36.608134+00:00","level":"info","service":"auto-at-job-worker","environment":"local","event":"run.dispatch.run_already_ended","message":"The run had already ended; its dispatch event was only completed.","run_id":"a9175155-babf-4f18-8158-191d7efd8c0d","attempt":2,"error_type":"ValueError"}
+CHECK PASS  AC8c event published again  [expected: t | actual: t]
+CHECK PASS  AC8c re-claim counted (attempts = 2)  [expected: 2 | actual: 2]
+CHECK PASS  AC8c run still passed, result untouched (version unchanged)  [expected: passed|2 | actual: passed|2]
+CHECK PASS  AC8c still exactly one completed event  [expected: 1 | actual: 1]
+CHECK PASS  AC8c no second dispatch event and no dispatch/errored event  [expected: 1|0 | actual: 1|0]
+CHECK PASS  AC8c the runner was not called again (accepted lines = 1)  [expected: 1 | actual: 1]
+CHECK PASS  AC8c no run.retry line for a run that was not sent again  [expected: 0 | actual: 0]
+CHECK PASS  AC8c no run.dispatch.rejected warning  [expected: 0 | actual: 0]
+CHECK PASS  AC8c one run.dispatch.run_already_ended line  [expected: 1 | actual: 1]

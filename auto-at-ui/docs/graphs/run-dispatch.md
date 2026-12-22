@@ -87,7 +87,7 @@ lý do an toàn; `HttpRunCanceller` báo worker dừng run bị hủy. Đã thay
   bao giờ nhận `test.run.requested.v1`; `job_worker.py` nối lane vào process.
 - Event `agent.triage.requested.v1` và `agent.run_report.requested.v1` do một lần dispatch thành công tạo ra,
   được `PublishOutbox` xử lý; `application/checklist_execution.py` và `checklist_resolve.py` đọc trạng thái run.
-- Playwright worker `/execute` và `/cancel` (`workers/playwright/src/server.ts`): chạy trùng sau khi worker chết là nợ có sẵn.
+- Playwright worker `/execute` và `/cancel` (`workers/playwright/src/server.ts`): mỗi `run_id` chỉ chạy một lần; lần gửi lại (dispatcher chết hoặc hết thời gian chờ) dùng chung lần chạy đang dở hoặc nhận kết quả đã xong (`workers/playwright/src/run-ledger.ts`, trong bộ nhớ, giữ 20 phút).
 
 <!-- hgraph:begin auto -->
 

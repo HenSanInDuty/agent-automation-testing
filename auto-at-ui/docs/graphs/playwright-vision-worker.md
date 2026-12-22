@@ -53,6 +53,10 @@ files:
     role: test
   - path: workers/playwright/src/run-gate.ts
     role: job
+  - path: workers/playwright/src/run-ledger.spec.ts
+    role: test
+  - path: workers/playwright/src/run-ledger.ts
+    role: job
   - path: workers/playwright/src/server.ts
     role: job
   - path: workers/playwright/src/vision-agent-evidence.spec.ts
@@ -115,7 +119,7 @@ files:
     role: test
   - path: workers/playwright/src/vision.ts
     role: job
-updated: 2026-12-19
+updated: 2026-12-22
 generated_by: hgraph 1.0.0
 ---
 
@@ -152,7 +156,7 @@ generated_by: hgraph 1.0.0
 
 ## Quan hệ file — hgraph tự sinh, ĐỪNG sửa tay
 
-Cập nhật: 2026-12-19 · `hgraph sync playwright-vision-worker --apply` để tạo lại.
+Cập nhật: 2026-12-22 · `hgraph sync playwright-vision-worker --apply` để tạo lại.
 
 | File | Vai trò | Import (trong graph) | Bị import bởi (trong graph) |
 |---|---|---|---|
@@ -161,7 +165,7 @@ Cập nhật: 2026-12-19 · `hgraph sync playwright-vision-worker --apply` để
 | `tests/test_vision_worker_contracts.py` | test | — | — |
 | `workers/playwright/src/checklist-spec-corpus.spec.ts` | test | `workers/playwright/src/contract.ts` | — |
 | `workers/playwright/src/contract.spec.ts` | test | `workers/playwright/src/contract.ts`<br>`workers/playwright/src/execute.ts` | — |
-| `workers/playwright/src/contract.ts` | job | — | `workers/playwright/src/checklist-spec-corpus.spec.ts`<br>`workers/playwright/src/contract.spec.ts`<br>`workers/playwright/src/execute.ts` |
+| `workers/playwright/src/contract.ts` | job | — | `workers/playwright/src/checklist-spec-corpus.spec.ts`<br>`workers/playwright/src/contract.spec.ts`<br>`workers/playwright/src/execute.ts`<br>`workers/playwright/src/server.ts` |
 | `workers/playwright/src/execute-results.qa.spec.ts` | test | `workers/playwright/src/execute.ts` | — |
 | `workers/playwright/src/execute-results.spec.ts` | test | `workers/playwright/src/execute.ts` | — |
 | `workers/playwright/src/execute.ts` | job | `workers/playwright/src/contract.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/run-gate.ts` | `workers/playwright/src/contract.spec.ts`<br>`workers/playwright/src/execute-results.qa.spec.ts`<br>`workers/playwright/src/execute-results.spec.ts`<br>`workers/playwright/src/fixtures/vision-integration-server.ts`<br>`workers/playwright/src/run-gate.spec.ts`<br>`workers/playwright/src/server.ts` |
@@ -177,7 +181,9 @@ Cập nhật: 2026-12-19 · `hgraph sync playwright-vision-worker --apply` để
 | `workers/playwright/src/qa-text-blocks.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/run-gate.spec.ts` | test | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/run-gate.ts` | — |
 | `workers/playwright/src/run-gate.ts` | job | — | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/run-gate.spec.ts` |
-| `workers/playwright/src/server.ts` | job | `workers/playwright/src/execute.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/vision-http.ts` | — |
+| `workers/playwright/src/run-ledger.spec.ts` | test | `workers/playwright/src/run-ledger.ts` | — |
+| `workers/playwright/src/run-ledger.ts` | job | — | `workers/playwright/src/run-ledger.spec.ts`<br>`workers/playwright/src/server.ts` |
+| `workers/playwright/src/server.ts` | job | `workers/playwright/src/contract.ts`<br>`workers/playwright/src/execute.ts`<br>`workers/playwright/src/observability.ts`<br>`workers/playwright/src/run-ledger.ts`<br>`workers/playwright/src/vision-display.ts`<br>`workers/playwright/src/vision-http.ts` | — |
 | `workers/playwright/src/vision-agent-evidence.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/vision-agent-mode.qa.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts` | — |
 | `workers/playwright/src/vision-agent-mode.spec.ts` | test | `workers/playwright/src/vision-operations.ts`<br>`workers/playwright/src/vision-contract.ts`<br>`workers/playwright/src/fixtures/agent-loop-target.ts` | — |
@@ -237,37 +243,39 @@ graph LR
   n18["qa-screen-stream.spec.ts<br/><small>workers/playwright/src</small>"]
   n19["qa-text-blocks.spec.ts<br/><small>workers/playwright/src</small>"]
   n20["run-gate.spec.ts<br/><small>workers/playwright/src</small>"]
-  n21["server.ts<br/><small>workers/playwright/src</small>"]
-  n22["vision-display.ts<br/><small>workers/playwright/src</small>"]
-  n23["vision-agent-evidence.spec.ts<br/><small>workers/playwright/src</small>"]
-  n24["vision-agent-mode.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n25["vision-agent-mode.spec.ts<br/><small>workers/playwright/src</small>"]
-  n26["agent-loop-target.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n27["vision-button-semantics.ts<br/><small>workers/playwright/src</small>"]
-  n28["vision-observability.ts<br/><small>workers/playwright/src</small>"]
-  n29["vision-contract.generated.ts<br/><small>workers/playwright/src</small>"]
-  n30["vision-dom.spec.ts<br/><small>workers/playwright/src</small>"]
-  n31["vision-dom.ts<br/><small>workers/playwright/src</small>"]
-  n32["vision-revalidation.ts<br/><small>workers/playwright/src</small>"]
-  n33["vision-locators.ts<br/><small>workers/playwright/src</small>"]
-  n34["vision-history.ts<br/><small>workers/playwright/src</small>"]
-  n35["vision.ts<br/><small>workers/playwright/src</small>"]
-  n36["vision-observability.spec.ts<br/><small>workers/playwright/src</small>"]
-  n37["vision-screen.ts<br/><small>workers/playwright/src</small>"]
-  n38["vision-operations.spec.ts<br/><small>workers/playwright/src</small>"]
-  n39["vision-click-evidence.ts<br/><small>workers/playwright/src</small>"]
-  n40["vision-outcome-capture.spec.ts<br/><small>workers/playwright/src</small>"]
-  n41["vision-settle-animation.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n42["vision-settle-animation.spec.ts<br/><small>workers/playwright/src</small>"]
-  n43["vision-settle-suppression.spec.ts<br/><small>workers/playwright/src</small>"]
-  n44["vision-settle-switcher.spec.ts<br/><small>workers/playwright/src</small>"]
-  n45["vision-target-preflight.spec.ts<br/><small>workers/playwright/src</small>"]
-  n46["vision.spec.ts<br/><small>workers/playwright/src</small>"]
-  n47["vision_worker.py<br/><small>apps/control-plane/infrastructure</small>"]
-  n48["vision_worker.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
-  n49["test_vision_worker_contracts.py<br/><small>tests</small>"]
-  n50["vision-tsx-runtime.qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n51["vision-tsx-runtime.spec.ts<br/><small>workers/playwright/src</small>"]
+  n21["run-ledger.spec.ts<br/><small>workers/playwright/src</small>"]
+  n22["run-ledger.ts<br/><small>workers/playwright/src</small>"]
+  n23["server.ts<br/><small>workers/playwright/src</small>"]
+  n24["vision-display.ts<br/><small>workers/playwright/src</small>"]
+  n25["vision-agent-evidence.spec.ts<br/><small>workers/playwright/src</small>"]
+  n26["vision-agent-mode.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n27["vision-agent-mode.spec.ts<br/><small>workers/playwright/src</small>"]
+  n28["agent-loop-target.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n29["vision-button-semantics.ts<br/><small>workers/playwright/src</small>"]
+  n30["vision-observability.ts<br/><small>workers/playwright/src</small>"]
+  n31["vision-contract.generated.ts<br/><small>workers/playwright/src</small>"]
+  n32["vision-dom.spec.ts<br/><small>workers/playwright/src</small>"]
+  n33["vision-dom.ts<br/><small>workers/playwright/src</small>"]
+  n34["vision-revalidation.ts<br/><small>workers/playwright/src</small>"]
+  n35["vision-locators.ts<br/><small>workers/playwright/src</small>"]
+  n36["vision-history.ts<br/><small>workers/playwright/src</small>"]
+  n37["vision.ts<br/><small>workers/playwright/src</small>"]
+  n38["vision-observability.spec.ts<br/><small>workers/playwright/src</small>"]
+  n39["vision-screen.ts<br/><small>workers/playwright/src</small>"]
+  n40["vision-operations.spec.ts<br/><small>workers/playwright/src</small>"]
+  n41["vision-click-evidence.ts<br/><small>workers/playwright/src</small>"]
+  n42["vision-outcome-capture.spec.ts<br/><small>workers/playwright/src</small>"]
+  n43["vision-settle-animation.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n44["vision-settle-animation.spec.ts<br/><small>workers/playwright/src</small>"]
+  n45["vision-settle-suppression.spec.ts<br/><small>workers/playwright/src</small>"]
+  n46["vision-settle-switcher.spec.ts<br/><small>workers/playwright/src</small>"]
+  n47["vision-target-preflight.spec.ts<br/><small>workers/playwright/src</small>"]
+  n48["vision.spec.ts<br/><small>workers/playwright/src</small>"]
+  n49["vision_worker.py<br/><small>apps/control-plane/infrastructure</small>"]
+  n50["vision_worker.py<br/><small>packages/contracts/src/auto_at/contracts</small>"]
+  n51["test_vision_worker_contracts.py<br/><small>tests</small>"]
+  n52["vision-tsx-runtime.qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n53["vision-tsx-runtime.spec.ts<br/><small>workers/playwright/src</small>"]
   n0 --> n1
   n2 --> n1
   n2 --> n3
@@ -296,83 +304,86 @@ graph LR
   n19 --> n16
   n20 --> n3
   n20 --> n7
-  n21 --> n3
-  n21 --> n6
   n21 --> n22
-  n21 --> n9
-  n23 --> n10
-  n23 --> n16
-  n24 --> n10
-  n24 --> n16
+  n23 --> n1
+  n23 --> n3
+  n23 --> n6
+  n23 --> n22
+  n23 --> n24
+  n23 --> n9
   n25 --> n10
   n25 --> n16
-  n25 --> n26
-  n14 --> n27
+  n26 --> n10
+  n26 --> n16
+  n27 --> n10
+  n27 --> n16
+  n27 --> n28
+  n14 --> n29
   n14 --> n16
-  n14 --> n28
-  n16 --> n29
-  n22 --> n16
-  n30 --> n31
-  n30 --> n14
-  n30 --> n16
-  n30 --> n10
-  n30 --> n32
-  n31 --> n27
-  n31 --> n16
-  n31 --> n14
-  n31 --> n33
-  n31 --> n28
-  n31 --> n32
-  n34 --> n16
-  n34 --> n14
-  n9 --> n35
+  n14 --> n30
+  n16 --> n31
+  n24 --> n16
+  n32 --> n33
+  n32 --> n14
+  n32 --> n16
+  n32 --> n10
+  n32 --> n34
+  n33 --> n29
+  n33 --> n16
+  n33 --> n14
+  n33 --> n35
+  n33 --> n30
+  n33 --> n34
+  n36 --> n16
+  n36 --> n14
+  n9 --> n37
   n9 --> n16
-  n9 --> n22
+  n9 --> n24
   n9 --> n10
   n9 --> n6
-  n9 --> n28
-  n33 --> n16
-  n36 --> n9
-  n36 --> n10
-  n36 --> n37
-  n36 --> n28
-  n36 --> n14
-  n36 --> n31
-  n28 --> n6
-  n28 --> n16
-  n38 --> n10
+  n9 --> n30
+  n35 --> n16
   n38 --> n9
-  n38 --> n16
-  n10 --> n27
-  n10 --> n16
-  n10 --> n33
-  n10 --> n31
-  n10 --> n32
-  n10 --> n37
-  n10 --> n22
-  n10 --> n39
-  n10 --> n28
-  n10 --> n14
-  n10 --> n34
+  n38 --> n10
+  n38 --> n39
+  n38 --> n30
+  n38 --> n14
+  n38 --> n33
+  n30 --> n6
+  n30 --> n16
   n40 --> n10
-  n32 --> n16
-  n32 --> n31
-  n37 --> n16
-  n37 --> n28
-  n41 --> n14
-  n41 --> n28
-  n41 --> n10
-  n41 --> n12
-  n42 --> n14
-  n42 --> n28
-  n42 --> n12
+  n40 --> n9
+  n40 --> n16
+  n10 --> n29
+  n10 --> n16
+  n10 --> n35
+  n10 --> n33
+  n10 --> n34
+  n10 --> n39
+  n10 --> n24
+  n10 --> n41
+  n10 --> n30
+  n10 --> n14
+  n10 --> n36
+  n42 --> n10
+  n34 --> n16
+  n34 --> n33
+  n39 --> n16
+  n39 --> n30
   n43 --> n14
+  n43 --> n30
+  n43 --> n10
+  n43 --> n12
   n44 --> n14
-  n45 --> n10
+  n44 --> n30
+  n44 --> n12
   n45 --> n14
-  n46 --> n35
-  n46 --> n16
-  n35 --> n10
+  n46 --> n14
+  n47 --> n10
+  n47 --> n14
+  n48 --> n37
+  n48 --> n16
+  n37 --> n10
 ```
 
 <!-- hgraph:end auto -->

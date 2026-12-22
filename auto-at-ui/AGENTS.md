@@ -78,5 +78,5 @@ Ask before selecting a cloud provider, LLM provider/model, authentication provid
 ## Current scaffold status
 
 - FastAPI control-plane exposes `/healthz` and `/api/v1/platform`.
-- Local backing services are PostgreSQL, Redis, and RustFS via `docker-compose.yml`.
+- Local backing services are PostgreSQL and RustFS via `docker-compose.yml`.
 - Database migrations (Alembic) exist and run dispatch is a PostgreSQL claim/lease queue (ADR-053); no separate workflow engine is used. Authentication, agent services, runner transport, and dashboard pages have moved past this scaffold: README.md and docs/adr/ describe what exists.

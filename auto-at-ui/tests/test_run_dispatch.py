@@ -747,6 +747,35 @@ def test_a_cancel_during_the_send_keeps_the_late_result_out(factory, runner):
     assert len(runner.sent) == 1
 
 
+def test_a_send_that_fails_because_the_run_was_cancelled_is_not_retried(factory, runner, caplog):
+    """The worker aborts a cancelled run, so its send fails like an unavailable runner."""
+    caplog.set_level(logging.INFO)
+    seeded = seed(factory)
+
+    def cancelled_then_aborted(request):
+        cancel_run(factory, seeded)
+        raise RunnerUnavailableError("Playwright worker did not return a valid result")
+
+    runner.outcomes = [cancelled_then_aborted]
+    clock = FakeClock()
+    lane = make_lane(factory, clock)
+
+    assert once(lane) is True
+
+    event = outbox(factory, seeded)
+    assert event.published_at is not None and event.attempts == 1
+    assert event.next_attempt_at is None and event.last_error is None
+    assert run_of(factory, seeded).status == "cancelled"
+    assert reason_codes(factory, seeded) == []
+    clock.jump(3_600)
+    assert once(lane) is False and len(runner.sent) == 1
+    ended = events_named(caplog, "run.dispatch.run_already_ended")
+    assert [(record.levelno, record.error_type) for record in ended] == [
+        (logging.INFO, "RunnerUnavailableError")
+    ]
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
 def test_cancelling_twice_tells_the_worker_twice_without_an_error(factory, runner):
     seeded = seed(factory, status="cancelled")
     canceller = HttpRunCanceller(Settings(playwright_worker_url="http://worker.test:7100"))
@@ -801,6 +830,25 @@ def test_a_run_that_passed_before_the_worker_died_is_only_completed_when_reclaim
     event = outbox(factory, seeded)
     assert event.published_at is not None and event.attempts == 2
     assert run_of(factory, seeded).status == "passed"
+
+
+def test_reclaiming_a_run_that_already_passed_logs_no_retry_and_no_warning(factory, runner, caplog):
+    caplog.set_level(logging.INFO)
+    seed(
+        factory,
+        status="passed",
+        claimed_by="dead",
+        lease_expires_at=T0 - timedelta(seconds=1),
+        attempts=1,
+    )
+
+    once(make_lane(factory, FakeClock()), "worker-b")
+
+    assert events_named(caplog, "run.retry") == []
+    assert [
+        record.attempt for record in events_named(caplog, "run.dispatch.run_already_ended")
+    ] == [2]
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
 
 
 def test_a_worker_that_lost_its_lease_writes_no_result(factory, runner, caplog):

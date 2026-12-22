@@ -1,0 +1,121 @@
+=== ac7  host 2026-12-22T12:56:04Z  db now 2026-12-22 12:56:04.998743+00
+SERVICE             STATE     STATUS
+artifact-init       exited    Exited (0) 2 seconds ago
+benchmark-target    running   Up About a minute
+claude-bridge       running   Up 45 seconds
+clickhouse          running   Up About a minute (healthy)
+control-plane       running   Up 45 seconds (healthy)
+dashboard           running   Up 25 seconds
+fluent-bit          running   Up 46 seconds
+job-worker          running   Up 35 seconds
+playwright-worker   running   Up 46 seconds
+postgres            running   Up About a minute (healthy)
+rustfs              running   Up 56 seconds
+rustfs-init         exited    Exited (0) 2 seconds ago
+spool-init          exited    Exited (0) 2 seconds ago
+task-target         running   Up About a minute
+### (a) cancel a queued run nobody has taken: worker stopped, create, cancel, start the worker
+ Container auto-at-ui-job-worker-1 Stopping 
+ Container auto-at-ui-job-worker-1 Stopped 
+run 43ea7b0c-097d-4231-a223-c0339ed558d7 cancel -> HTTP 200
+CHECK PASS  AC7a cancel HTTP  [expected: 200 | actual: 200]
+CHECK PASS  AC7a run cancelled right away  [expected: cancelled | actual: cancelled]
+ Container auto-at-ui-job-worker-1 Starting 
+ Container auto-at-ui-job-worker-1 Started 
+
+--- test_runs row of 43ea7b0c-097d-4231-a223-c0339ed558d7
+  status   | version |          created_at           | result_status | summary 
+-----------+---------+-------------------------------+---------------+---------
+ cancelled |       2 | 2026-12-22 12:56:06.162222+00 |               | 
+(1 row)
+
+
+--- activity events of 43ea7b0c-097d-4231-a223-c0339ed558d7
+      t       |    source     |     stage      |  status   |     metadata      
+--------------+---------------+----------------+-----------+-------------------
+ 12:56:06.188 | control_plane | run.created    | queued    | {}
+ 12:56:06.205 | control_plane | browser.todo.1 | queued    | {"step_index": 1}
+ 12:56:06.207 | control_plane | browser.todo.2 | queued    | {"step_index": 2}
+ 12:56:06.474 | control_plane | run.cancelled  | cancelled | {}
+(4 rows)
+
+
+--- outbox rows of 43ea7b0c-097d-4231-a223-c0339ed558d7
+      event_type       | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        1 |            |                  |                 |            | 2026-12-22 12:56:09.616401+00 | 2026-12-22 12:56:06.154505+00
+ test.run.cancelled.v1 |        0 |            |                  |                 |            | 2026-12-22 12:56:09.550566+00 | 2026-12-22 12:56:06.447467+00
+(2 rows)
+
+
+--- docker compose logs job-worker | grep 43ea7b0c-097d-4231-a223-c0339ed558d7 | grep -E 'run.cancellation|run.dispatch'
+{"timestamp":"2026-12-22T12:56:09.484901+00:00","level":"info","service":"auto-at-job-worker","environment":"local","event":"run.cancellation.requested","message":"Cancelling the run on the Playwright worker.","correlation_id":"047fa054-40fd-45b8-a570-a46f2e4a7ce2","run_id":"43ea7b0c-097d-4231-a223-c0339ed558d7"}
+{"timestamp":"2026-12-22T12:56:09.616116+00:00","level":"info","service":"auto-at-job-worker","environment":"local","event":"run.dispatch.run_already_ended","message":"The run had already ended; its dispatch event was only completed.","run_id":"43ea7b0c-097d-4231-a223-c0339ed558d7","attempt":1,"error_type":"ValueError"}
+
+--- docker compose logs playwright-worker | grep 43ea7b0c-097d-4231-a223-c0339ed558d7 
+{"timestamp":"2026-12-22T12:56:09.505Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.cancelled","message":"Cancellation request accepted.","run_id":"43ea7b0c-097d-4231-a223-c0339ed558d7"}
+CHECK PASS  AC7a both outbox events finished (requested and cancelled)  [expected: 2|2 | actual: 2|2]
+CHECK PASS  AC7a run still cancelled (not errored)  [expected: cancelled | actual: cancelled]
+CHECK PASS  AC7a never sent: no dispatch event of any kind, no completed  [expected: 0 | actual: 0]
+CHECK PASS  AC7a Playwright never accepted an /execute for it  [expected: 0 | actual: 0]
+CHECK PASS  AC7a Playwright got /cancel with this run_id (>= 1 line)  [expected: t | actual: t]
+CHECK PASS  AC7a worker logged the cancellation of this run_id  [expected: t | actual: t]
+
+### (c) cancelling twice
+CHECK PASS  AC7c second cancel, same Idempotency-Key: HTTP  [expected: 200 | actual: 200]
+INFO        second cancel with a different key on an already cancelled run (existing behaviour, run.cancel() raises RunStateError): HTTP 409 {"detail":"Run cannot be cancelled."}
+CHECK PASS  AC7c still exactly one cancelled outbox event  [expected: 1 | actual: 1]
+
+### (b) cancel while the run is being executed (24 s run, cancelled ~3 s after dispatch)
+run fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88 cancel -> HTTP 200 at db now 2026-12-22 12:56:22.332505+00
+CHECK PASS  AC7b cancel HTTP  [expected: 200 | actual: 200]
+CHECK PASS  AC7b run cancelled right away  [expected: cancelled | actual: cancelled]
+
+--- test_runs row of fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88
+  status   | version |          created_at           | result_status | summary 
+-----------+---------+-------------------------------+---------------+---------
+ cancelled |       2 | 2026-12-22 12:56:16.934168+00 |               | 
+(1 row)
+
+
+--- activity events of fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88
+      t       |    source     |     stage      |  status   |     metadata      
+--------------+---------------+----------------+-----------+-------------------
+ 12:56:16.943 | control_plane | run.created    | queued    | {}
+ 12:56:16.949 | control_plane | browser.todo.1 | queued    | {"step_index": 1}
+ 12:56:16.951 | control_plane | browser.todo.2 | queued    | {"step_index": 2}
+ 12:56:16.954 | control_plane | browser.todo.3 | queued    | {"step_index": 3}
+ 12:56:16.956 | control_plane | browser.todo.4 | queued    | {"step_index": 4}
+ 12:56:16.958 | control_plane | browser.todo.5 | queued    | {"step_index": 5}
+ 12:56:16.960 | control_plane | browser.todo.6 | queued    | {"step_index": 6}
+ 12:56:16.962 | control_plane | browser.todo.7 | queued    | {"step_index": 7}
+ 12:56:16.964 | control_plane | browser.todo.8 | queued    | {"step_index": 8}
+ 12:56:17.992 | workflow      | dispatch       | running   | {"attempt": 1}
+ 12:56:21.969 | control_plane | run.cancelled  | cancelled | {}
+(11 rows)
+
+
+--- outbox rows of fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88
+      event_type       | attempts | claimed_by | lease_expires_at | next_attempt_at | last_error |         published_at          |          created_at           
+-----------------------+----------+------------+------------------+-----------------+------------+-------------------------------+-------------------------------
+ test.run.requested.v1 |        1 |            |                  |                 |            | 2026-12-22 12:56:22.482562+00 | 2026-12-22 12:56:16.928446+00
+ test.run.cancelled.v1 |        0 |            |                  |                 |            | 2026-12-22 12:56:22.100722+00 | 2026-12-22 12:56:21.943746+00
+(2 rows)
+
+
+--- docker compose logs job-worker | grep fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88 | grep -E 'run.cancellation|run.dispatch|run.retry'
+{"timestamp":"2026-12-22T12:56:22.091947+00:00","level":"info","service":"auto-at-job-worker","environment":"local","event":"run.cancellation.requested","message":"Cancelling the run on the Playwright worker.","correlation_id":"985172c9-e96e-4b51-a9bc-2f8b30f02457","run_id":"fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88"}
+{"timestamp":"2026-12-22T12:56:22.482199+00:00","level":"info","service":"auto-at-job-worker","environment":"local","event":"run.dispatch.run_already_ended","message":"The run had already ended; its dispatch event was only completed.","run_id":"fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88","attempt":1,"error_type":"RunnerUnavailableError"}
+
+--- docker compose logs playwright-worker | grep fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88 | grep -E 'runner.request|runner.execution'
+{"timestamp":"2026-12-22T12:56:18.005Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.accepted","message":"Execution request accepted.","run_id":"fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88","correlation_id":"985172c9-e96e-4b51-a9bc-2f8b30f02457","trace_id":"6b7e892c9e9b43f28cda40064b1fa858","span_id":"e94c87bef23c4c6c"}
+{"timestamp":"2026-12-22T12:56:22.098Z","level":"info","service":"auto-at-playwright-worker","environment":"local","event":"runner.request.cancelled","message":"Cancellation request accepted.","run_id":"fb8a9f0a-16ec-49cd-a88a-be6fc1c6ab88"}
+CHECK PASS  AC7b run is still cancelled, the late result did not overwrite it  [expected: cancelled|true | actual: cancelled|true]
+CHECK PASS  AC7b no completed event was written  [expected: 0 | actual: 0]
+CHECK PASS  AC7b both outbox events finished  [expected: true|true | actual: true|true]
+CHECK PASS  AC7b Playwright got /cancel with this run_id  [expected: t | actual: t]
+CHECK PASS  AC7b the cancelled run cost no retry (attempts = 1, no next attempt)  [expected: 1| | actual: 1|]
+CHECK PASS  AC7b no run.retry line  [expected: 0 | actual: 0]
+CHECK PASS  AC7b no run.dispatch.rejected warning  [expected: 0 | actual: 0]
+CHECK PASS  AC7b one run.dispatch.run_already_ended line  [expected: 1 | actual: 1]
+CHECK PASS  AC7b Playwright accepted exactly one /execute  [expected: 1 | actual: 1]

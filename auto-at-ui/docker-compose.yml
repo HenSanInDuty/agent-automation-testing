@@ -21,7 +21,6 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-ollama:devstral-2}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       DATABASE_URL: postgresql://${POSTGRES_USER:-auto_at}:${POSTGRES_PASSWORD:-local-development-only}@postgres:5432/${POSTGRES_DB:-auto_at}
-      REDIS_URL: redis://redis:6379/0
       RUSTFS_ENDPOINT: http://rustfs:9000
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-LOCALRUSTFSADMIN}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-local-rustfs-development-only}
@@ -44,8 +43,6 @@ services:
       artifact-init:
         condition: service_completed_successfully
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
@@ -183,20 +180,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  redis:
-    logging: *default-logging
-    image: redis:7-alpine
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-
   rustfs:
     logging: *default-logging
     # Includes the conditional-create fix required by immutable Vision frames.
@@ -269,7 +252,6 @@ services:
 
 volumes:
   postgres-data:
-  redis-data:
   rustfs-data:
   execution-artifacts:
   clickhouse-data:

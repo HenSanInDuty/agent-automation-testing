@@ -135,7 +135,6 @@ class Settings(BaseSettings):
     vision_temporary_url_ttl_seconds: int = Field(default=60, ge=1, le=60)
     agent_reporting_prompt_version: str = "run-review-v2"
     database_url: str = "postgresql://auto_at:local-development-only@127.0.0.1:5432/auto_at"
-    redis_url: str = "redis://127.0.0.1:6379/0"
     rustfs_endpoint: str = "http://127.0.0.1:9000"
     rustfs_access_key: str = "rustfsadmin"
     rustfs_secret_key: str = "rustfsadmin"

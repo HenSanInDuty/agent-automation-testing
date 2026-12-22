@@ -113,7 +113,7 @@ Build compatible images before replacing services:
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex config --quiet
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex build control-plane job-worker playwright-worker dashboard benchmark-target codex-bridge
-docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait postgres redis rustfs
+docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait postgres rustfs
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex run --rm --no-deps --entrypoint uv control-plane run --no-sync alembic upgrade head
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex up -d --wait --wait-timeout 180
 docker compose -f docker-compose.yml -f docker-compose.codex.yml --profile codex ps
