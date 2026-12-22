@@ -150,10 +150,45 @@ Luật cũ từ chối mọi tác vụ agent **chứa** một từ như "tải",
 - Không có từ khoá thì chấp nhận. Có từ khoá vẫn chấp nhận khi tác vụ bắt đầu bằng động từ xem (check, look, read, count, hover, scroll, kiểm tra, xem, đọc…), không có động từ bấm/gõ (click, press, type, fill, bấm, nhập, chọn…) và không từ khoá nào đứng ở chỗ ra lệnh (đầu câu, sau `. ; , :` hoặc sau từ dẫn như "to", "and", "hãy"). Ngược lại bị từ chối, báo từ khoá đầu tiên theo thứ tự danh sách.
 - Danh sách thêm `send`, `log in`, `sign in`, `sign up`, `check out`, `checkout`.
 - Cài đặt: `agent_task_refusal` trong `packages/contracts/src/auto_at/contracts/checklist_analysis.py`; `plan_problem` trả `agent_task_mutating` đúng khi hàm này từ chối. Quy tắc, danh sách và 114 ví dụ (54 ban đầu + 60 sau red team) nằm trong `packages/contracts/fixtures/checklist-agent-task-rule.json`, dùng chung cho test của server và màn hình.
-- Prompt phân tích thành `checklist-analysis-v2`: tác vụ bắt đầu bằng động từ xem, tên điều khiển đặt trong ngoặc kép.
+- Prompt phân tích thành `checklist-analysis-v2` (D17; v3 ở D18): tác vụ bắt đầu bằng động từ xem, tên điều khiển đặt trong ngoặc kép.
 
 Các lớp phía sau **không đổi** và vẫn là hàng rào thật trên site đang chạy: người duyệt kế hoạch; ngưỡng tin cậy (`checklist_min_confidence`); executor của agent (`domain/vision_agent_safety.py`: từ chối nút submit/reset, tên bị chặn, văn bản gõ không an toàn, tải file, origin khác); gợi ý của AI không bao giờ là một lần đạt.
 
 Chưa kiểm chứng: prompt v2 chưa chạy với model thật, nên chưa biết Claude có tuân thủ cách viết mới hay không; luật 2 là bộ lọc từ khoá nên một tác vụ diễn đạt khéo vẫn có thể lọt, và khi đó chỉ còn người duyệt và executor chặn. Agent không có hành động hover, nên tác vụ hover an toàn nhưng agent không làm được thật. Kế hoạch đã phân tích trước đây giữ nguyên, chỉ lần phân tích sau dùng luật và prompt mới.
 
 Sửa luật 2 sau đợt red team (2026-12-02, vẫn D17): (1) hai phía dùng cùng một cách chuẩn hoá: NFKC, bỏ ký tự định dạng (Cf: zero-width, soft hyphen, BOM), mọi khoảng trắng thành dấu cách, `lower()`/`toLowerCase()`, vị trí tính theo code point; trước đây `strip()` của Python và `trim()` của JS lệch nhau ở U+0085, U+001C–U+001F, U+FEFF và chữ ngoài BMP. (2) Từ dẫn thêm các từ nối (also, finally, now, after, before, by, when, if, you, khi, bằng cách...), và từ tương tác thêm các từ nghĩa "chạy tính năng" (with, works, flow, chức năng, với...). (3) Một đoạn trong ngoặc kép chỉ là tên khi dài tối đa 40 ký tự và 5 từ, không đứng đầu câu, không đứng sau một từ dẫn (trừ and/or/và, nối danh sách tên) và không đứng ngay sau động từ bấm/gõ; ngược lại các từ trong đoạn đó vẫn được xét. Phần còn lại của lọc vẫn là bộ lọc từ khoá: `Check "x" and "delete" the first row` vẫn lọt (và/or nối danh sách tên), khi đó chỉ còn người duyệt và executor chặn. Ví dụ nay là 114.
+
+## Bổ sung 2026-12-22: lập kế hoạch lại, prompt v3, ngưỡng tin cậy 0,3 (D18)
+
+Bối cảnh (đo trên database ngày 2026-12-22, checklist `437f7a10`, 201 dòng, mongchiton.vn): 154 dòng "làm tay", 33 dòng agent, 14 dòng kiểm tra tự động. Lý do làm tay: `design_comparison` 59, `other` 35, `low_confidence` 34 (model có đề xuất, độ tin cậy 0,4–0,55, bị hạ vì ngưỡng 0,6 và đề xuất bị xoá), `agent_task_mutating` 18 (bộ lọc cũ trước D17), `not_observable` + `needs_account` 8. Ba nguyên nhân gốc: prompt v2 dặn "Prefer manual over a guess" nên model chỉ dùng 3 trong 10 loại kiểm tra; ngưỡng 0,6 xoá đề xuất trong khi màn hình đã có nhãn "Claude was not sure"; checklist đã có kế hoạch không lập lại được (`_TRANSITIONS` chỉ có `parsed → analyzing`).
+
+Quyết định:
+
+- **Lập kế hoạch lại.** `POST /api/v1/checklists/{id}/analysis` khi checklist ở `analyzed`, `resolved`, `approved`, `done` thì lập lại: thêm bốn cạnh `→ analyzing`. `running` trả 409 `checklist_running`; `analyzing` giữ hành vi cũ (409 `invalid_transition`). Chỉ các dòng có `plan_source != "human"` được gửi cho model; dòng người đã sửa giữ nguyên kế hoạch, nguồn và người sửa. Không còn dòng nào để gửi thì 409 `nothing_to_replan`, không đổi trạng thái. Mỗi batch ghi `"replan": true` trong `analysis.output`; audit có hậu tố `:replan`. Consent và ô xác nhận chuyển chữ y như lần đầu.
+- **Hash và trạng thái.** Lập lại thành công đưa checklist về `analyzed` với `plan_hash` mới (cùng ngữ nghĩa với `edit_rows`), nên bước tìm phần tử và duyệt phải làm lại bằng cơ chế hash sẵn có. `checklist_results` không bị xoá. `failure_reason` của checklist được xoá khi lần lập lại sau thành công.
+- **Lập lại thất bại giữa chừng** (bridge không dùng được): không xoá kế hoạch nào. Dòng đã có kết quả mới giữ kết quả mới, dòng chưa xử lý giữ kế hoạch cũ; checklist về `analyzed` với `plan_hash` tính lại và `failure_reason` là mã lỗi. Lần phân tích đầu giữ hành vi cũ (xoá kế hoạch của model, về `parsed`). Batch bị huỷ ghi `aborted: true` trong output để `GET /analysis` phân biệt với batch model trả lời hỏng.
+- **`GET /analysis`** trả thêm `replan: bool` (lần yêu cầu mới nhất là lập lại), và `state = "failed"` khi lần yêu cầu mới nhất bị huỷ giữa chừng, kể cả khi checklist đang ở `analyzed`. Batch `failed` vì model trả lời hỏng vẫn không làm `state` tổng thành `failed`: ở lần phân tích đầu các dòng của batch thành `manual`/`analysis_failed`; ở lần LẬP LẠI các dòng giữ kế hoạch cũ, batch ghi `failed` kèm lý do (xem `batches[]`) và `state` tổng vẫn là `completed`. Một event của lần yêu cầu cũ tới muộn (khi checklist đã có lần yêu cầu mới hơn) bị huỷ (`superseded_request`) và không ghi gì; batch lập lại cũng không bao giờ ghi lên dòng đã là `human`.
+- **Prompt `checklist-analysis-v3`.** Nói cho model biết kết quả được dùng thế nào (người duyệt từng dòng, bước tìm phần tử cho thấy phần tử khớp, dòng `manual` phải kiểm tay mỗi bản phát hành) nên đề xuất kiểm tra khi có loại phù hợp và dùng `confidence` để nói mức chắc. Mô tả từng loại kiểm tra, có hướng dẫn chọn (hover, tab mới, "có hiển thị", id trong source, tự chuyển), so thiết kế và dòng hai câu hỏi là `manual`. `style_on_hover` để params rỗng. `SYSTEM_PROMPT` không đổi.
+- **Ngưỡng.** `checklist_min_confidence` mặc định 0,3 (trước 0,6). Đề xuất từ 0,3 tới dưới 0,6 giữ nguyên loại; màn hình vẫn gắn nhãn "Claude was not sure" cho dòng dưới 0,6 (`lowConfidence`, không đổi). Dưới 0,3 vẫn hạ thành `manual`/`low_confidence`.
+
+Hệ quả: nhiều dòng hơn thành check hoặc agent, với độ tin cậy thấp hơn; người duyệt và bước tìm phần tử là hàng rào, như D17. Kế hoạch đã lưu không tự đổi, chỉ lần lập lại mới dùng prompt v3 và ngưỡng mới. Không đổi schema, không có migration. Agent vẫn chỉ là tham khảo, không bao giờ là một lần đạt.
+
+Chưa làm: model chưa thấy trang thật (DOM của trang đích) khi phân loại. Đây là đòn bẩy lớn nhất còn lại nhưng đụng tới việc đọc trang production và gửi nội dung cho Claude, cần user đồng ý riêng.
+
+Đo thật ngày 2026-12-22 trên checklist `437f7a10` (ba lần lập lại qua Claude bridge, chỉ gửi chữ của dòng, không mở trang đích):
+
+| | làm tay | check | agent | ghi chú |
+|---|---|---|---|---|
+| Trước (prompt v1, ngưỡng 0,6) | 154 | 14 | 33 | 3 loại check được dùng |
+| Lần 1 (v3 bản đầu) | 144 | 42 | 15 | 7 đề xuất bị hạ `target_missing` |
+| Lần 2 (thêm "đi theo link là đọc", "check cần target có tên") | 133 | 32 | 36 | 17 đề xuất bị hạ `target_missing` |
+| Lần 3 (thêm quy tắc tên không kèm vai trò) | 118 | 47 | 36 | 0 `target_missing`, 6 loại check được dùng |
+
+Hai điều rút ra từ số đo, đã đưa vào code:
+
+- **Tên không kèm vai trò.** Model hay đặt `target.name` mà bỏ `role`; `TargetRef.is_empty()` coi đó là trống nên cả đề xuất bị hạ thành `manual`/`target_missing`. `TargetRef` giờ đọc một `name` không có `role` là `text` (tìm theo chữ hiển thị, khớp chính xác). Một `role` đứng riêng vẫn là trống.
+- **Prompt v3 được chỉnh hai câu sau lần 1** (cùng phiên bản, chưa phát hành bản đầu): đi theo link, tab, logo hay mục menu để xem nó dẫn tới đâu là đọc, agent được làm; mọi check trừ ba loại cấp trang cần target có tên, chữ, alt hoặc label.
+
+118 dòng còn làm tay gồm: `design_comparison` 52 (không có bản thiết kế để so), `not_observable` 18 (dòng hỏi "đúng link không" mà không ghi link, hoặc trạng thái API mà không ghi địa chỉ request), `needs_account` 3, `other` 45. Trong 45 dòng `other`: 14 dòng hỏi hover trên cả một nhóm phần tử (một check chỉ phủ một phần tử, agent không hover được), 9 dòng không có câu hỏi (tiêu đề, dòng trống, dòng giữ chỗ), 6 dòng so cả một thẻ HTML, 16 dòng lẻ (zoom, vuốt, tìm kiếm, phân trang). Hướng tiếp theo, chưa làm: check trên nhiều phần tử trong một dòng; lý do riêng cho dòng không có câu hỏi để không tính là việc làm tay; nguồn thiết kế cho `design_comparison`; cho model thấy trang thật.
+
+Số đo phụ thuộc model: ba lần chạy cho ba kết quả khác nhau trên cùng dữ liệu, nên con số trên là một lần đo, không phải mức bảo đảm.

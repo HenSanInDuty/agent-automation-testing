@@ -3,7 +3,9 @@
 Refusals: no permission or another tenant's resource 404; a state conflict 409 with `code`; a
 missing condition for sending text to the model 409 with that condition's `code` (422
 `transfer_not_acknowledged` when the request itself lacks the acknowledgement); an edit that cannot
-be stored 422 `plan_rejected`.
+be stored 422 `plan_rejected`. Asking again for an already planned checklist plans it again (the
+rows a person edited are kept), except 409 `checklist_running` and 409 `nothing_to_replan` (every
+row is a person's edit).
 """
 
 from collections.abc import Iterator
@@ -60,6 +62,7 @@ class AnalysisResponse(BaseModel):
     batches: list[BatchResponse]
     rows_total: int
     rows_done: int
+    replan: bool
 
 
 class RowEditRequest(BaseModel):
@@ -88,6 +91,7 @@ def _analysis(item: AnalysisStatus) -> AnalysisResponse:
         prompt_version=item.prompt_version, requested_by=item.requested_by,
         batches=[BatchResponse(**vars(batch)) for batch in item.batches],
         rows_total=item.rows_total, rows_done=item.rows_done,
+        replan=item.replan,
     )
 
 

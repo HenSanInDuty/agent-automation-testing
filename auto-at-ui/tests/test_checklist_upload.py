@@ -459,7 +459,7 @@ def test_checklist_settings_defaults():
             s.checklist_zip_max_uncompressed_bytes, s.checklist_zip_max_ratio,
             s.checklist_max_rows, s.checklist_min_confidence, s.checklist_analysis_batch_rows,
             s.checklist_run_deadline_seconds) == (
-        5 * 1024 * 1024, 500, 50 * 1024 * 1024, 100, 500, 0.6, 35, 600)
+        5 * 1024 * 1024, 500, 50 * 1024 * 1024, 100, 500, 0.3, 35, 600)
 
 
 # ---- RustFS adapter ----------------------------------------------------------------------------

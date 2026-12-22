@@ -717,6 +717,157 @@ for (const viewport of viewports) {
       await expect(primary(page)).toHaveText("Try again");
     });
 
+    // ---- Plan again with Claude (plan 20261222-2110-checklist-replan, AC9).
+    const replanButton = (page: Page) => page.getByRole("button", { name: "Plan again with Claude", exact: true });
+    const replanDialog = (page: Page) => page.getByRole("dialog", { name: "Plan again with Claude?" });
+    const ableToPlan = (next: ChecklistApiState) => { readyPlanning(next); next.viewer = author; };
+    const confirmReplan = async (page: Page, tickBox = false) => {
+      await replanButton(page).click();
+      if (tickBox) await replanDialog(page).getByRole("checkbox", { name: d3Box, exact: true }).check();
+      await replanDialog(page).getByRole("button", { name: "Send and plan again" }).click();
+    };
+
+    test("replan: offered only in analyzed, resolved, approved and done, and only to someone who may edit", async ({ page }) => {
+      for (const at of ["analyzed", "resolved", "approved", "done"] as ChecklistState[]) {
+        await open(page, at, ableToPlan);
+        await planTab(page).click();
+        await expect(replanButton(page), at).toBeVisible();
+        await expect(replanButton(page), at).toBeEnabled();
+      }
+      for (const at of ["parsed", "analyzing", "running"] as ChecklistState[]) {
+        await open(page, at, ableToPlan);
+        await expect(replanButton(page), at).toHaveCount(0);
+      }
+      await open(page, "analyzed", (next) => { readyPlanning(next); next.viewer = reviewer; });
+      await expect(replanButton(page)).toHaveCount(0);
+      await open(page, "analyzed", readyPlanning);
+      await expect(replanButton(page), "viewer unknown").toHaveCount(0);
+    });
+
+    test("replan: unsaved changes switch the button off and say why", async ({ page }) => {
+      const state = await open(page, "analyzed", ableToPlan);
+      await expect(replanButton(page)).toBeEnabled();
+      await classSelect(page, 12).selectOption("manual");
+      await expect(replanButton(page)).toBeDisabled();
+      await expect(page.getByTestId("replan-lock")).toContainText("Save or discard your unsaved changes first");
+      await expect(replanButton(page)).toHaveAccessibleDescription(/Save or discard/);
+      await noOverflow(page);
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await page.getByRole("dialog", { name: "Discard your changes?" }).getByRole("button", { name: "Discard changes" }).click();
+      await expect(replanButton(page)).toBeEnabled();
+      expect(state.analysisRequests).toHaveLength(0);
+    });
+
+    test("replan: the dialog explains it, counts rows, sends one POST with the acknowledgement and a fresh key, and progress follows", async ({ page }) => {
+      const requests = trackRequests(page);
+      const state = await open(page, "analyzed", ableToPlan);
+      // Two rows were changed by a person: they are kept, the rest goes to Claude.
+      for (const n of [2, 3]) Object.assign(state.rows[n - 1], { plan_source: "human" });
+      await page.reload();
+      await expect(replanButton(page)).toBeVisible();
+      await replanButton(page).click();
+      const dialog = replanDialog(page);
+      await expect(dialog).toContainText(`${rowCount - 2} rows will be sent to Claude. 2 rows you changed are kept.`);
+      await expect(dialog).toContainText("Rows you changed yourself are kept exactly as they are");
+      await expect(dialog).toContainText("Rows Claude proposed before are proposed again");
+      await expect(dialog).toContainText("approved again");
+      await expect(dialog).toContainText("Results that were already produced are not deleted");
+      await expect(dialog).toContainText("is sent to Claude");
+      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
+      await noOverflow(page);
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      expect(state.analysisRequests).toHaveLength(0);
+      await confirmReplan(page);
+      await expect.poll(() => state.analysisRequests.length).toBe(1);
+      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true });
+      expect(state.analysisRequests[0].key).toMatch(/.+/);
+      await expect(page.getByRole("progressbar", { name: "Analysis progress" })).toBeVisible();
+      // Only the rows sent are counted, so the total is smaller than the table.
+      await expect(page.getByTestId("next-step-progress")).toHaveText(`0 of ${rowCount - 2} rows planned`);
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+      await settle(page);
+      expect(writes(requests)).toEqual([`POST /checklists/${checklistId}/analysis`]);
+      // The search is not started by planning again (D3), and the failure notice is absent after a success.
+      expect(state.resolveRequests).toEqual([]);
+      await expect(page.getByTestId("replan-failed")).toHaveCount(0);
+      await expect(classSelect(page, 2)).toBeVisible();
+      // A second press is a second request with a different key.
+      await confirmReplan(page);
+      await expect.poll(() => state.analysisRequests.length).toBe(2);
+      expect(state.analysisRequests[1].key).not.toBe(state.analysisRequests[0].key);
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+    });
+
+    test("replan: 409 nothing_to_replan and checklist_running are worded", async ({ page }) => {
+      const state = await open(page, "analyzed", ableToPlan);
+      for (const row of state.rows) row.plan_source = "human";
+      await page.reload();
+      await expect(replanButton(page)).toBeVisible();
+      await confirmReplan(page);
+      const notice = page.getByTestId("checklist-notice");
+      await expect(notice).toContainText("Nothing to plan again");
+      await expect(notice).toContainText("Every row was changed by a person");
+      expect(state.analysisRequests).toHaveLength(1);
+      state.replies.analysis = conflict("checklist_running");
+      await confirmReplan(page);
+      await expect(notice).toContainText("The checks are still running");
+      await noOverflow(page);
+    });
+
+    test("replan: a failed planning again says so with the reason and the earlier plan stays usable", async ({ page }) => {
+      const requests = trackRequests(page);
+      const state = await open(page, "analyzed", (next) => { ableToPlan(next); next.replan.failWith = "bridge_offline"; });
+      // The D3 box is ticked on purpose: a failed planning must still start no search.
+      await confirmReplan(page, true);
+      const failed = page.getByTestId("replan-failed");
+      await expect(failed).toBeVisible({ timeout: 10000 });
+      await expect(failed).toContainText("Planning again stopped part-way");
+      await expect(failed).toContainText("Claude was not connected");
+      await expect(failed).toContainText("Your earlier plan is still here and can be used");
+      await expect(badge(page, "Plan ready to review")).toBeVisible();
+      await expect(classSelect(page, 1)).toHaveValue("check");
+      await expect(classSelect(page, 10)).toHaveValue("manual");
+      await expect(replanButton(page)).toBeEnabled();
+      // Planning ending in failure must not start the search, ticked or not.
+      expect(state.resolveRequests).toEqual([]);
+      await noOverflow(page);
+      // The notice survives a reload: it is read from GET /analysis, not remembered by the page.
+      await page.reload();
+      await expect(page.getByTestId("replan-failed")).toBeVisible();
+      await expect(classSelect(page, 1)).toHaveValue("check");
+      await settle(page);
+      expect(state.resolveRequests).toEqual([]);
+      expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
+      expect(await storedTick(page)).toBeNull();
+    });
+
+    test("replan: with the box ticked and planning succeeding, exactly one search starts", async ({ page }) => {
+      const requests = trackRequests(page);
+      const state = await open(page, "analyzed", ableToPlan);
+      await confirmReplan(page, true);
+      await expect.poll(() => state.resolveRequests.length, { timeout: 15000 }).toBe(1);
+      await settle(page);
+      expect(state.resolveRequests).toHaveLength(1);
+      expect(requests.filter((entry) => entry === resolvePost)).toHaveLength(1);
+      await expect(page.getByTestId("replan-failed")).toHaveCount(0);
+    });
+
+    test("replan: unticked and succeeding starts no search", async ({ page }) => {
+      const requests = trackRequests(page);
+      const state = await open(page, "analyzed", ableToPlan);
+      await confirmReplan(page, false);
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+      await settle(page);
+      expect(state.resolveRequests).toEqual([]);
+      expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
+    });
+
+    test("replan: a failed first planning is still the card's, not the notice", async ({ page }) => {
+      await open(page, "parsed", (next) => { readyPlanning(next); next.viewer = author; next.detail.failure_reason = "bridge_offline"; });
+      await expect(page.getByTestId("replan-failed")).toHaveCount(0);
+      await expect(card(page)).toContainText("Claude could not plan the checks");
+    });
+
     test("plan tab: overview filters, sentences, search, order, notes and the page filter", async ({ page }) => {
       const state = await open(page, "resolved", (next) => { next.problemRows = problemRowNos; });
       const agents = classCount(state, "agent");

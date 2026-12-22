@@ -1,11 +1,21 @@
 "use client";
+import { useId } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Hint } from "../../components/agent-ui";
 import { Section } from "../../components/section";
-import { planCounts, planWords, type Drafts, type RowFilter } from "../../checklist-review-model";
+import { planCounts, planWords, replanWords, type Drafts, type RowFilter } from "../../checklist-review-model";
 import type { ChecklistRow, RowClass } from "../../checklist-types";
 
-/** The four numbers of the plan. Each is a button that sets (or, pressed again, clears) one part of the filter. */
-export function PlanOverview({ rows, drafts, filter, onFilterChange }: { rows: ChecklistRow[]; drafts: Drafts; filter: RowFilter; onFilterChange: (next: RowFilter) => void }) {
+/** The secondary action "Plan again with Claude". `lock` is the reason it is off (it stays visible and says why), null when it can be pressed. */
+export type ReplanAction = { lock: string | null; /** A request is in flight: off for a moment, with nothing to explain. */ busy?: boolean; onClick: () => void };
+
+/**
+ * The four numbers of the plan. Each is a button that sets (or, pressed again, clears) one part of the filter.
+ * "Plan again with Claude" sits in the header of this panel: it is about the whole plan, it is not the next step (that is the card's one primary button), so it is a small outline button.
+ */
+export function PlanOverview({ rows, drafts, filter, onFilterChange, replan = null }: { rows: ChecklistRow[]; drafts: Drafts; filter: RowFilter; onFilterChange: (next: RowFilter) => void; replan?: ReplanAction | null }) {
+  const lockId = useId();
   const counts = planCounts(rows, drafts);
   const cards: { key: "check" | "agent" | "manual" | "attention"; number: number; caption: string; pressed: boolean; press: () => void }[] = (["check", "agent", "manual"] as RowClass[]).map((rowClass) => ({
     key: rowClass,
@@ -21,7 +31,8 @@ export function PlanOverview({ rows, drafts, filter, onFilterChange }: { rows: C
     pressed: filter.attention,
     press: () => onFilterChange({ ...filter, attention: !filter.attention }),
   });
-  return <Section title={planWords.overviewTitle} description={planWords.overviewHint(counts.total)} aria-label={planWords.overviewLabel}>
+  return <Section title={planWords.overviewTitle} description={planWords.overviewHint(counts.total)} aria-label={planWords.overviewLabel} actions={replan && <Button type="button" variant="outline" size="sm" data-testid="replan-button" disabled={replan.lock !== null || replan.busy === true} aria-describedby={replan.lock ? lockId : undefined} onClick={replan.onClick}>{replanWords.button}</Button>}>
+    {replan?.lock && <Hint id={lockId} data-testid="replan-lock" className="-mt-2 mb-3 text-xs">{replan.lock}</Hint>}
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {cards.map((card) => {
         const label = planWords.cards[card.key].label;

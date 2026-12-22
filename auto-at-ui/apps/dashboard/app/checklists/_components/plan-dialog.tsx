@@ -8,11 +8,18 @@ import { Notice } from "../../components/agent-ui";
 import { HintedCheckbox } from "./hinted-checkbox";
 import { dialogKeyboardAction, initialDialogFocus } from "../../components/confirm-dialog-model";
 import { useFocusReturn } from "../../checklist-focus";
-import { aboutMinutes, findWords, minutesForPlanning, planDialogWords } from "../../checklist-review-model";
+import { aboutMinutes, findWords, minutesForPlanning, planDialogWords, replanWords } from "../../checklist-review-model";
 
-/** The per-request acknowledgement before the rows go to Claude, with the box for the automatic search (spec 3.8). */
-export function PlanDialog({ open, rowCount, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
-  open: boolean; rowCount: number; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
+/** What "Plan again" tells that the first planning does not: rows sent to Claude and rows kept as a person left them. */
+export type ReplanInfo = { send: number; keep: number };
+
+/**
+ * The per-request acknowledgement before the rows go to Claude, with the box for the automatic search (spec 3.8).
+ * With `replan` set it is the same dialog (same acknowledgement, same box) with the extra explanation of planning again;
+ * `rowCount` is then the number of rows that go to Claude.
+ */
+export function PlanDialog({ open, rowCount, replan = null, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
+  open: boolean; rowCount: number; replan?: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const focus = useFocusReturn();
@@ -25,26 +32,30 @@ export function PlanDialog({ open, rowCount, model, targetUrl, becomesAuthor, se
       onEscapeKeyDown={(event) => { if (dialogKeyboardAction(event.key, busy) !== "cancel") event.preventDefault(); }}
       onInteractOutside={(event) => event.preventDefault()}
     >
-      <PlanBody cancelRef={cancelRef} rowCount={rowCount} model={model} targetUrl={targetUrl} becomesAuthor={becomesAuthor} secondPerson={secondPerson} busy={busy} onCancel={onCancel} onConfirm={onConfirm} />
+      <PlanBody cancelRef={cancelRef} rowCount={rowCount} replan={replan} model={model} targetUrl={targetUrl} becomesAuthor={becomesAuthor} secondPerson={secondPerson} busy={busy} onCancel={onCancel} onConfirm={onConfirm} />
     </DialogContent>
   </Dialog>;
 }
 
 /** Mounted only while the dialog is open, so the box starts unticked every time. */
-function PlanBody({ cancelRef, rowCount, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
-  cancelRef: RefObject<HTMLButtonElement | null>; rowCount: number; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
+function PlanBody({ cancelRef, rowCount, replan, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
+  cancelRef: RefObject<HTMLButtonElement | null>; rowCount: number; replan: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
 }) {
   const [find, setFind] = useState(false);
   return <>
     <DialogHeader>
-      <DialogTitle>{planDialogWords.title}</DialogTitle>
+      <DialogTitle>{replan ? replanWords.title : planDialogWords.title}</DialogTitle>
       <DialogDescription>{planDialogWords.text(rowCount, model, aboutMinutes(minutesForPlanning(rowCount)), secondPerson)}</DialogDescription>
     </DialogHeader>
+    {replan && <Notice tone="neutral" data-testid="replan-explain">
+      <p className="font-medium">{replanWords.counts(replan.send, replan.keep)}</p>
+      <ul className="mt-1 list-disc space-y-1 pl-5">{replanWords.explain.map((line) => <li key={line}>{line}</li>)}</ul>
+    </Notice>}
     {becomesAuthor && <Notice tone="warning">{planDialogWords.becomesAuthor}</Notice>}
     <HintedCheckbox checked={find} onCheckedChange={setFind} disabled={busy} label={findWords.box} hint={findWords.boxHint(targetUrl)} />
     <DialogFooter>
       <Button ref={cancelRef} data-initial-focus={initialDialogFocus} type="button" variant="outline" onClick={onCancel} disabled={busy}>{planDialogWords.cancel}</Button>
-      <Button type="button" onClick={() => onConfirm(find)} disabled={busy}>{busy && <Spinner />}{planDialogWords.confirm}</Button>
+      <Button type="button" onClick={() => onConfirm(find)} disabled={busy}>{busy && <Spinner />}{replan ? replanWords.confirm : planDialogWords.confirm}</Button>
     </DialogFooter>
   </>;
 }

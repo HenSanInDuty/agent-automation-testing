@@ -563,6 +563,30 @@ export const planDialogWords = {
   cancel: "Cancel",
 };
 
+/** "Plan again with Claude": the secondary action of the plan tab, and the dialog it reuses (`planDialogWords`). */
+export const replanWords = {
+  button: "Plan again with Claude",
+  /** Why the button is off: the answer to the question "why can I not press it". */
+  lockedUnsaved: "Save or discard your unsaved changes first. Claude plans again from the saved rows.",
+  lockedLooking: "Wait until the page has been read, then plan again.",
+  title: "Plan again with Claude?",
+  /** How many rows go to Claude and how many stay as a person left them (counted from the rows on this page). */
+  counts: (send: number, keep: number): string => `${rowsOf(send)} will be sent to Claude. ${keep === 0 ? "No row was changed by a person." : `${rowsOf(keep)} you changed ${keep === 1 ? "is" : "are"} kept.`}`,
+  explain: [
+    "Rows you changed yourself are kept exactly as they are.",
+    "Rows Claude proposed before are proposed again, and the new proposal replaces the old one.",
+    "After that the elements must be found on the page again and the plan must be reviewed and approved again.",
+    "Results that were already produced are not deleted.",
+  ],
+  confirm: "Send and plan again",
+  /** Planning again stopped part-way (`GET /analysis`: failed, replan, the checklist back in Analysed). */
+  failedTitle: "Planning again stopped part-way",
+  /** `reasonText` is null when the server gave no reason (for example after an edit made following the failure): a general sentence, never a blank or "null". */
+  failedText: (reasonText: string | null): string => `${reasonText ?? "Claude could not finish."} Your earlier plan is still here and can be used. Rows Claude had already planned again have their new plan; the other rows keep the plan they had.`,
+  /** A planning again finished, but Claude gave no usable answer for one group of rows: those rows keep their earlier plan. */
+  partialKept: "Planning again finished, but for some rows Claude could not give an answer that could be used. Those rows keep the plan they had before.",
+};
+
 export const approveWords = {
   title: "Approve this plan?",
   description: (url: string): string => `After you approve, the checks may run on ${url}.`,
@@ -717,6 +741,7 @@ export const conflictWords: Record<string, RefusalWords> = {
   no_results: { title: "No results yet", message: "There are no results for this plan yet. Approve the plan and run the checks first." },
   source_deleted: { title: "The original file is gone", message: "The uploaded file was deleted or changed, so it cannot be filled in. Upload it again as a new checklist." },
   not_analyzed: { title: "Not planned yet", message: "Let Claude plan the checks first." },
+  nothing_to_replan: { title: "Nothing to plan again", message: "Every row was changed by a person, so there is nothing left for Claude to propose again." },
   invalid_transition: { title: "This step is not possible right now", message: "The checklist moved on while this page was open. Reload to see where it is.", reload: true },
   no_failed_batches: { title: "Nothing to retry", message: "Every check finished, or the ones that did not need a setting first. There is nothing to run again." },
   source_rejected: { title: "A check could not be built", message: "One of the automatic checks could not be built from its settings. Open the rows marked A setting is missing, complete them and save." },

@@ -87,6 +87,7 @@ class AnalysisStatus:
     batches: list[AnalysisBatch]
     rows_total: int
     rows_done: int
+    replan: bool = False  # the latest request planned an already-planned checklist again
 
 
 @dataclass(frozen=True)
@@ -203,8 +204,17 @@ class ChecklistAnalyses:
             raise ConsentRefused(code)
         if accept_text_transfer is not True:
             raise ConsentRefused("transfer_not_acknowledged")
-        transition(ChecklistState(checklist.state), ChecklistState.ANALYZING)
+        state = ChecklistState(checklist.state)
+        if state is ChecklistState.RUNNING:
+            raise ChecklistConflict("checklist_running")
+        transition(state, ChecklistState.ANALYZING)
         rows = self._repository.list_rows(tenant_id, checklist.id)
+        replan = state is not ChecklistState.PARSED
+        if replan:
+            # Planning again keeps what a person decided: only the model's rows go back to it.
+            rows = [row for row in rows if row.plan_source != "human"]
+            if not rows:
+                raise ChecklistConflict("nothing_to_replan")
         size = self._settings.checklist_analysis_batch_rows
         for batch_no, start in enumerate(range(0, len(rows), size)):
             batch = rows[start:start + size]
@@ -213,7 +223,8 @@ class ChecklistAnalyses:
                 tenant_id=tenant_id, checklist_id=checklist.id, batch_no=batch_no,
                 provider=ANALYSIS_PROVIDER, model=ANALYSIS_MODEL, prompt_version=PROMPT_VERSION,
                 input_hash=self._batch_hash(request_key, batch_no),
-                output={"request_id": request_key, "row_nos": numbers},
+                output={"request_id": request_key, "row_nos": numbers}
+                | ({"replan": True} if replan else {}),
                 created_by=actor.subject,
             )
             self._outbox.append(
@@ -226,7 +237,9 @@ class ChecklistAnalyses:
             )
         self._repository.set_checklist_state(checklist, ChecklistState.ANALYZING.value)
         self._audit(
-            actor, f"checklist.analysis.requested:{ANALYSIS_PROVIDER}:{ANALYSIS_MODEL}:{len(rows)}",
+            actor,
+            f"checklist.analysis.requested:{ANALYSIS_PROVIDER}:{ANALYSIS_MODEL}:{len(rows)}"
+            + (":replan" if replan else ""),
             "checklist", checklist.id,
         )
         return self._status(tenant_id, checklist)
@@ -334,7 +347,11 @@ class ChecklistAnalyses:
         pending = any(a.state in ("queued", "running") for a in group)
         if pending:
             state = "running"
-        elif checklist.state == ChecklistState.PARSED.value and checklist.failure_reason:
+        elif (
+            checklist.state == ChecklistState.PARSED.value and checklist.failure_reason
+        ) or any((a.output or {}).get("aborted") for a in group):
+            # A request stopped in the middle; a batch whose answer was bad (its rows went
+            # `manual`) is not an abort and stays `completed`.
             state = "failed"
         else:
             state = "completed"
@@ -344,6 +361,7 @@ class ChecklistAnalyses:
             first.prompt_version, first.created_by, batches,
             sum(batch.rows for batch in batches),
             sum(batch.rows for batch in batches if batch.state not in ("queued", "running")),
+            bool((first.output or {}).get("replan")),
         )
 
     @staticmethod

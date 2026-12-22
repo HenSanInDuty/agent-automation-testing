@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Notice } from "../../components/agent-ui";
 import { ConfirmDialog } from "../../components/confirm-dialog";
 import { PageHeader } from "../../components/page-header";
 import { ErrorState, LoadingState } from "../../components/states";
 import { StatusBadge } from "../../components/status-badge";
 import { checklistExportUrl, decideChecklist, editChecklistRows, getAnalysis, getChecklist, getChecklistResults, getChecklistRows, getResolve, requestAnalysis, requestResolve, startChecklistRuns } from "../../checklist-api";
 import {
-  agentLimitOf, agentQueued, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageWords, planCounts, planGap, planLock, planOf, resultsHidden, reviewErrorView,
+  agentLimitOf, agentQueued, analysisFailureText, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, canReplan, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageWords, planCounts, planGap, planLock, planOf, replanCounts, replanFailure, replanPartial, replanLock, replanWords, resultsHidden, reviewErrorView,
   losesApproval, needsSecondPerson, saveConsequence, saveWarning, setDraft, shouldPollChecklist, sheetNeighbours, stalledAfterMs, stateView, summarizeRows, toastPlace, toasts, unionRows, unknownAgentLimit, unknownViewer, unmatchedItems, viewerOf, visibleRows, withoutRows, withoutSaved,
   type AgentLimit, type Drafts, type GuideAction, type Readiness, type ReviewErrorView, type RowFilter,
 } from "../../checklist-review-model";
@@ -33,7 +34,7 @@ import { UnsavedBar } from "../_components/unsaved-bar";
 type Loaded = { checklist: Checklist; rows: ChecklistRow[] };
 type Load = { kind: "loading" } | { kind: "error"; error: ReviewErrorView } | { kind: "ready"; value: Loaded };
 type Busy = "plan" | "save" | "resolve" | "approve" | "run" | null;
-type Dialog = "plan" | "approve" | "save" | "discard" | null;
+type Dialog = "plan" | "replan" | "approve" | "save" | "discard" | null;
 const pollMs = 2000;
 const watchMs = 15000;
 const hasPlan = (state: ChecklistState) => state !== "parsed" && state !== "analyzing";
@@ -124,8 +125,10 @@ export default function ChecklistReviewPage() {
       return null;
     }
     if (checklist.state === "analyzed" || checklist.state === "resolved" || checklist.state === "approved") {
-      const answer = await getResolve(apiUrl, id);
+      // In Analysed the last planning request tells whether a "Plan again" stopped part-way. A pure read; a failure of it only hides that notice.
+      const [answer, planning] = await Promise.all([getResolve(apiUrl, id), checklist.state === "analyzed" ? getAnalysis(apiUrl, id).catch(() => null) : Promise.resolve(null)]);
       if (disposed.current) return null;
+      if (planning) setAnalysis(planning);
       setResolve(answer);
       if (checklist.state === "analyzed" && answer.state === "running") setResolving(true);
       return answer.checklist_state;
@@ -243,7 +246,7 @@ export default function ChecklistReviewPage() {
             const mine = hasFindAfterPlan(id, next.requested_by);
             clearFindAfterPlan(id);
             if (disposed.current) return;
-            if (now?.state === "analyzed" && mine && changedRows(rows, draftsRef.current).length === 0 && viewerOf(now).canEdit !== false) await findElements(true);
+            if (now?.state === "analyzed" && mine && next.state !== "failed" && changedRows(rows, draftsRef.current).length === 0 && viewerOf(now).canEdit !== false) await findElements(true);
             else if (now) await loadAside(now);
           }
         } else if (state === "analyzed") {
@@ -364,6 +367,9 @@ export default function ChecklistReviewPage() {
   const fixOrder = rows.filter((row) => attentionLevel(row) === "fix").map((row) => row.row_no);
   const order = sheetList === "fix" ? fixOrder : shown.map((row) => row.row_no);
   const position = openRow === null ? null : (sheetNeighbours(order, openRow) ?? sheetNeighbours(rows.map((row) => row.row_no), openRow));
+  const replanInfo = replanCounts(rows);
+  const replanOffered = canReplan(state, viewer);
+  const replanStopped = replanFailure(state, analysis, checklist.failure_reason);
   const saveBlocked = looking ? saveConsequence(state, true, secondPerson) : gaps[0] ? barWords.gap(gaps[0].rowNo, gaps[0].text) : null;
   const unmatched = unmatchedItems(rows, unmatchedNos ?? summary.unmatched);
   const approveLines = approvalLines(summary, groups === null ? null : minutesForGroups(groups), agent);
@@ -374,7 +380,7 @@ export default function ChecklistReviewPage() {
   const setState = (next: ChecklistState, extra: Partial<Checklist> = {}) => setLoad((current) => (current.kind === "ready" ? { kind: "ready", value: { ...current.value, checklist: { ...current.value.checklist, state: next, ...extra } } } : current));
 
   // Planning. The D3 tick is written only after the request succeeded, with the requester the server reported.
-  const plan = async (findAfterPlan: boolean) => {
+  const plan = async (findAfterPlan: boolean, replan = false) => {
     setBusy("plan");
     setNotice(null);
     try {
@@ -383,6 +389,7 @@ export default function ChecklistReviewPage() {
       else clearFindAfterPlan(id);
       progress.current = null;
       setAnalysis(answer);
+      if (replan) { setResolve(null); setResults(null); setResolving(false); setTab("plan"); }
       setState(answer.checklist_state, { failure_reason: null });
       toast.success(toasts.planStarted, toastPlace);
     } catch (error) {
@@ -507,6 +514,13 @@ export default function ChecklistReviewPage() {
         </AlertDescription>
       </Alert>}
 
+      {replanStopped && <Notice tone="warning" role="status" data-testid="replan-failed">
+        <p className="font-medium">{replanWords.failedTitle}</p>
+        <p>{replanWords.failedText(replanStopped.reason ? analysisFailureText(replanStopped.reason) : null)}</p>
+      </Notice>}
+
+      {replanPartial(state, analysis) && <Notice tone="neutral" role="status" data-testid="replan-partial">{replanWords.partialKept}</Notice>}
+
       {!planned ? <FilePreview state={state === "analyzing" ? "analyzing" : "parsed"} rows={rows} /> : <Tabs value={tab} onValueChange={(next) => setTab(next === "results" ? "results" : "plan")} className="gap-5">
         <TabsList aria-label={pageWords.tabsLabel} className="h-auto w-full flex-wrap justify-start sm:w-fit">
           <TabsTrigger value="plan">{pageWords.planTab(rows.length)}</TabsTrigger>
@@ -528,6 +542,7 @@ export default function ChecklistReviewPage() {
             onOpenRow={(rowNo) => openRowSheet(rowNo)}
             selected={selected}
             onSelectedChange={setSelected}
+            replan={replanOffered ? { lock: replanLock({ unsaved: dirtyRows.length, looking }), busy: busy !== null, onClick: () => setDialog("replan") } : null}
           />
         </TabsContent>
         <TabsContent value="results" className="space-y-6">
@@ -580,15 +595,16 @@ export default function ChecklistReviewPage() {
     />
 
     <PlanDialog
-      open={dialog === "plan"}
-      rowCount={checklist.row_count}
+      open={dialog === "plan" || dialog === "replan"}
+      rowCount={dialog === "replan" ? replanInfo.send : checklist.row_count}
+      replan={dialog === "replan" ? replanInfo : null}
       model={analysis?.model ?? analysisTarget.model}
       targetUrl={checklist.target_url}
       becomesAuthor={becomesAuthor}
       secondPerson={secondPerson}
       busy={busy === "plan"}
       onCancel={() => setDialog(null)}
-      onConfirm={(findAfterPlan) => void plan(findAfterPlan)}
+      onConfirm={(findAfterPlan) => void plan(findAfterPlan, dialog === "replan")}
     />
     <ApproveDialog
       open={dialog === "approve"}

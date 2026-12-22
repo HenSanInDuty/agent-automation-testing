@@ -55,6 +55,7 @@ from test_checklist_analysis_routes import (  # noqa: F401  (fixtures and helper
     edit,
     item,
     plans,
+    renamed,
 )
 from test_checklist_analysis_routes import world as analysis_world  # noqa: F401
 from test_checklist_resolve import finish_all, names_in, runs
@@ -980,3 +981,49 @@ def test_the_snapshot_migration_goes_down_and_up_again(disposable_database, monk
     assert "plan_snapshot" not in columns()
     command.upgrade(alembic, "head")
     assert "plan_snapshot" in columns()
+
+
+# ---- planning again keeps the gate shut (ADR-049 addendum D18) -----------------------------------
+
+
+def replan(world, checklist_id, key="replan"):
+    world.principal = AN
+    return analyze(world, checklist_id, key=key)
+
+
+@pytest.mark.parametrize("origin", ["approved", "done"])
+def test_after_planning_again_neither_a_run_nor_an_approval_is_possible_until_resolved(
+    world, origin
+):
+    checklist_id = prepare(world)
+    old_hash = digest(world, checklist_id)
+    approve(world, checklist_id)
+    if origin == "done":
+        assert start(world, checklist_id).status_code == 202
+        finish_score(world, outcomes({}))
+        assert results(world, checklist_id).json()["checklist_state"] == "done"
+    assert state_in_db(world, checklist_id) == origin
+    cells = count(world, ChecklistResultModel)
+    runs_before = len(score_runs(world))
+    assert replan(world, checklist_id).status_code == 202
+    # while the model works: the old approval does not let a run start
+    during = start(world, checklist_id, key="during")
+    assert (during.status_code, during.json()["detail"]["code"]) == (409, "plan_changed")
+    assert consume(world, Model(decide=renamed)).count("completed") == 1
+    new_hash = digest(world, checklist_id)
+    assert new_hash != old_hash and state_in_db(world, checklist_id) == "analyzed"
+    # the new plan has no approval and no resolve
+    refused_run = start(world, checklist_id, key="after")
+    assert (refused_run.status_code, refused_run.json()["detail"]["code"]) == (
+        409, "plan_changed")
+    refused_decision = decide(world, checklist_id, plan_hash=new_hash)
+    assert (refused_decision.status_code, refused_decision.json()["detail"]["code"]) == (
+        409, "resolve_stale")
+    assert len(score_runs(world)) == runs_before
+    # the old results are still there, tied to the old approval, and say so
+    assert count(world, ChecklistResultModel) == cells
+    if origin == "done":
+        assert cells > 0
+        assert results(world, checklist_id).json()["plan_current"] is False
+    assert count(world, ChecklistApprovalModel) == 1
+

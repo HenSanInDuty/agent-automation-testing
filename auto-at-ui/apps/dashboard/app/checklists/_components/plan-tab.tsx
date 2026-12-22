@@ -5,11 +5,11 @@ import { Section } from "../../components/section";
 import { areaOptions, byHandReasonOptions, pageOptions, planCounts, planOf, planWords, setDraft, visibleRows, withClass, type Drafts, type PlanLock, type RowFilter } from "../../checklist-review-model";
 import type { ChecklistRow, ChecklistState } from "../../checklist-types";
 import { BulkBar } from "./bulk-bar";
-import { PlanOverview } from "./plan-overview";
+import { PlanOverview, type ReplanAction } from "./plan-overview";
 import { RowFilters, ReviewTable } from "./review-table";
 
 /** Overview, notices, lock notice and the Rows section. It owns no state: the selection of rows (for the bulk bar) is the page's. */
-export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFilterChange, editable, lock, onUnlock, onDraftsChange, onOpenRow, selected, onSelectedChange }: {
+export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFilterChange, editable, lock, onUnlock, onDraftsChange, onOpenRow, selected, onSelectedChange, replan }: {
   idPrefix: string;
   state: ChecklistState;
   rows: ChecklistRow[];
@@ -25,6 +25,8 @@ export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFi
   /** The ticked rows. They live in the page, so they survive a visit to the Results tab; the page clears them (filter change, save, discard). */
   selected: ReadonlySet<number>;
   onSelectedChange: (next: ReadonlySet<number>) => void;
+  /** "Plan again with Claude"; null when this viewer or state is not offered it. */
+  replan?: ReplanAction | null;
 }) {
   const counts = planCounts(rows, drafts);
   const pages = pageOptions(rows);
@@ -38,7 +40,7 @@ export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFi
   /** The notes below invite a change only to someone who may make it: not a role that cannot edit, and not an approver who would give up approving. */
   const mayEdit = lock === null || (state !== "resolved" && lock.canUnlock);
   return <div className="space-y-4">
-    <PlanOverview rows={rows} drafts={drafts} filter={filter} onFilterChange={onFilterChange} />
+    <PlanOverview rows={rows} drafts={drafts} filter={filter} onFilterChange={onFilterChange} replan={replan} />
     {counts.analysisFailed > 0 && <Notice tone="warning" role="status">{planWords.unplanned(counts.analysisFailed)}</Notice>}
     {counts.manual > 0 && <Notice tone="neutral" role="status" data-testid="by-hand-note">{planWords.byHandNote(counts.manual, counts.byReason, mayEdit)}</Notice>}
     {pages.length > 1 && <Notice tone="warning" role="status" data-testid="pages-note">{planWords.pagesNote(pages, targetUrl, mayEdit)}</Notice>}

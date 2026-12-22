@@ -363,6 +363,7 @@ def test_a_crashed_checklist_batch_logs_the_error_class_and_not_the_row_text(
     repository = MagicMock()
     repository.claim_analysis.return_value = analysis
     repository.lock_checklist.return_value = checklist
+    repository.list_analyses.return_value = [analysis]  # the batch belongs to the newest request
     repository.rows_by_numbers.return_value = [SimpleNamespace(row_no=1)]
     repository.project_of.return_value = uuid4()
     processor = ChecklistAnalysisEventProcessor(

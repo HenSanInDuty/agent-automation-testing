@@ -444,7 +444,7 @@ def test_the_consumer_demotes_doubtful_rows_and_never_promotes(world):
     def decide(n):
         index = numbers.index(n)
         if index == 0:
-            return plan_for(n, confidence=0.59)
+            return plan_for(n, confidence=0.29)
         if index == 1:
             return RowPlan(row_no=n, row_class="agent", confidence=0.9,
                            agent_task="bấm nút Gửi form liên hệ")
@@ -688,3 +688,311 @@ def test_the_rows_listing_shows_the_plan_and_its_source(world):
     rows = world.client.get(f"{BASE}/{checklist_id}/rows").json()["items"]
     assert {r["plan_source"] for r in rows} == {"model"}
     assert all(r["plan"]["row_class"] == "check" for r in rows)
+
+
+# ---- plan again (ADR-049 addendum D18) ----------------------------------------------------------
+
+
+def consume_new(world, model) -> list[str]:
+    """`consume` without the outcomes of events an earlier pass already handled."""
+    return [o for o in consume(world, model) if o != "already_processed"]
+
+
+def renamed(n: int) -> RowPlan:
+    return plan_for(n, confidence=0.8, target=TargetRef(text="Mới"), params={"text": "Mới"})
+
+
+class FlakyModel(Model):
+    """Answers the first batch, then the bridge goes offline."""
+
+    async def analyze(self, job_id, payload):
+        if self.sent:
+            self.sent.append((job_id, payload))
+            return failed("bridge_offline")
+        return await super().analyze(job_id, payload)
+
+
+def sent_row_nos(model) -> list[int]:
+    return sorted(i["row_no"] for _, payload in model.sent for i in json.loads(payload)["rows"])
+
+
+def outputs(world) -> list[dict]:
+    with world.factory() as session:
+        return [a.output for a in session.scalars(select(ChecklistAnalysisModel))]
+
+
+def test_the_first_analysis_is_not_a_replan(world):
+    checklist_id = make_checklist(world, rows=10)
+    body = analyze(world, checklist_id).json()
+    assert body["replan"] is False
+    assert all("replan" not in o for o in outputs(world))
+    assert not any(a.endswith(":replan") for a in audits(world))
+
+
+def test_the_new_edges_exist_and_running_still_has_no_way_to_analyzing():
+    from auto_at.contracts.checklist import ChecklistState as S
+    from domain.checklist import can_transition
+
+    for state in (S.ANALYZED, S.RESOLVED, S.APPROVED, S.DONE):
+        assert can_transition(state, S.ANALYZING), state
+    assert not can_transition(S.RUNNING, S.ANALYZING)
+    assert not can_transition(S.ANALYZING, S.ANALYZING)
+
+
+@pytest.mark.parametrize("state", ["analyzed", "resolved", "approved", "done"])
+def test_a_planned_checklist_can_be_planned_again_and_gets_a_new_hash(world, state):
+    checklist_id = analyzed(world)
+    before = checklist_state(world, checklist_id)["plan_hash"]
+    force_state(world, checklist_id, state)
+    response = analyze(world, checklist_id, key="again")
+    assert response.status_code == 202, response.text
+    body = response.json()
+    assert (body["state"], body["checklist_state"], body["replan"]) == (
+        "running", "analyzing", True)
+    assert body["rows_total"] == 8
+    assert "checklist.analysis.requested:claude_cli:claude-opus-5-5:8:replan" in audits(world)
+    assert [o.get("replan") for o in outputs(world)][-1] is True
+    # the same request again is a replay, not a second batch
+    assert analyze(world, checklist_id, key="again").json() == body
+    assert consume_new(world, Model(decide=renamed)) == ["completed"]
+    detail = checklist_state(world, checklist_id)
+    assert detail["state"] == "analyzed" and detail["failure_reason"] is None
+    assert detail["plan_hash"] and detail["plan_hash"] != before
+    assert {p["target"]["text"] for p in plans(world, checklist_id).values()} == {"Mới"}
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert (progress["state"], progress["replan"]) == ("completed", True)
+
+
+def test_planning_again_while_running_is_a_conflict_and_queues_nothing(world):
+    checklist_id = analyzed(world)
+    force_state(world, checklist_id, "running")
+    before = count(world, ChecklistAnalysisModel)
+    response = analyze(world, checklist_id, key="again")
+    assert (response.status_code, response.json()["detail"]) == (409, {"code": "checklist_running"})
+    assert count(world, ChecklistAnalysisModel) == before
+    assert checklist_state(world, checklist_id)["state"] == "running"
+
+
+def test_planning_again_keeps_the_rows_a_person_edited_and_sends_only_the_others(world):
+    checklist_id = analyzed(world)
+    numbers = sorted(plans(world, checklist_id))
+    assert edit(world, checklist_id, item(numbers[0]), item(numbers[3])).status_code == 200
+    assert analyze(world, checklist_id, key="again").json()["rows_total"] == 6
+    model = Model(decide=renamed)
+    assert consume_new(world, model) == ["completed"]
+    assert sent_row_nos(model) == sorted(set(numbers) - {numbers[0], numbers[3]})
+    with world.factory() as session:
+        rows = {r.row_no: r for r in session.scalars(select(ChecklistRowModel))}
+    for number in (numbers[0], numbers[3]):
+        assert (rows[number].plan_source, rows[number].edited_by) == ("human", "uploader-1")
+        assert rows[number].plan["row_class"] == "manual"
+    for number in set(numbers) - {numbers[0], numbers[3]}:
+        assert (rows[number].plan_source, rows[number].plan["target"]["text"]) == ("model", "Mới")
+
+
+def test_when_every_row_is_a_persons_edit_there_is_nothing_to_plan_again(world):
+    checklist_id = analyzed(world, rows=3)
+    numbers = sorted(plans(world, checklist_id))
+    assert edit(world, checklist_id, *(item(n) for n in numbers)).status_code == 200
+    before = (count(world, ChecklistAnalysisModel), checklist_state(world, checklist_id))
+    response = analyze(world, checklist_id, key="again")
+    assert (response.status_code, response.json()["detail"]) == (409, {"code": "nothing_to_replan"})
+    assert (count(world, ChecklistAnalysisModel), checklist_state(world, checklist_id)) == before
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_planning_again_needs_the_same_consent_and_acknowledgement_as_the_first_time(world):
+    checklist_id = analyzed(world)
+    before = count(world, ChecklistAnalysisModel)
+    assert analyze(world, checklist_id, key="a", accept=False).status_code == 422
+    break_offline(world)
+    refused = analyze(world, checklist_id, key="b")
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "bridge_offline")
+    assert count(world, ChecklistAnalysisModel) == before
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+    world.principal = REVIEWER
+    assert analyze(world, checklist_id, key="c").status_code == 404
+
+
+def test_an_aborted_replan_keeps_every_plan_and_returns_to_analyzed_with_the_reason(world):
+    checklist_id = analyzed(world, rows=70)
+    old = plans(world, checklist_id)
+    assert analyze(world, checklist_id, key="again").json()["replan"] is True
+    model = FlakyModel(decide=renamed)
+    assert consume_new(world, model) == ["completed", "failed"]
+    stored = plans(world, checklist_id)
+    assert all(plan is not None for plan in stored.values())
+    new = {n for n, plan in stored.items() if plan["target"]["text"] == "Mới"}
+    assert len(new) == 35 and all(stored[n] == old[n] for n in set(stored) - new)
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["failure_reason"]) == ("analyzed", "bridge_offline")
+    with world.factory() as session:
+        checklist = session.get(ChecklistModel, checklist_id)
+        rows = list(session.scalars(select(ChecklistRowModel)))
+        assert detail["plan_hash"] == plan_hash(
+            [r.plan for r in rows], checklist.target_url, checklist.column_map)
+        assert {r.plan_source for r in rows} == {"model"}
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert (progress["state"], progress["replan"], progress["checklist_state"]) == (
+        "failed", True, "analyzed")
+    assert "checklist.analysis.failed:bridge_offline" in audits(world)
+    # a later replan that works clears the reason
+    assert analyze(world, checklist_id, key="third").status_code == 202
+    assert consume_new(world, Model(decide=renamed)) == ["completed", "completed"]
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["failure_reason"]) == ("analyzed", None)
+    assert world.client.get(f"{BASE}/{checklist_id}/analysis").json()["state"] == "completed"
+
+
+def test_a_replan_whose_first_batch_is_aborted_changes_no_plan(world):
+    checklist_id = analyzed(world, rows=10)
+    old, before = plans(world, checklist_id), checklist_state(world, checklist_id)["plan_hash"]
+    analyze(world, checklist_id, key="again")
+    assert consume_new(world, Model(responses=[failed("bridge_offline")])) == ["failed"]
+    assert plans(world, checklist_id) == old
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["plan_hash"]) == ("analyzed", before)
+
+
+def test_a_replan_batch_answered_badly_is_completed_not_failed(world):
+    checklist_id = analyzed(world, rows=10)
+    analyze(world, checklist_id, key="again")
+    bad = ChecklistAnalysisResponse(
+        request_hash="a" * 64, output=ChecklistAnalysis(rows=[plan_for(9999)]))
+    assert consume_new(world, Model(responses=[bad, bad])) == ["batch_failed"]
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert (progress["state"], progress["replan"]) == ("completed", True)
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_the_consumer_keeps_a_guess_between_03_and_06_and_demotes_below_03(world):
+    checklist_id = make_checklist(world, rows=4)
+    analyze(world, checklist_id)
+    with world.factory() as session:
+        numbers = sorted(r.row_no for r in session.scalars(select(ChecklistRowModel)))
+    confidences = dict(zip(numbers, (0.29, 0.3, 0.45, 0.59), strict=True))
+    consume_new(world, Model(decide=lambda n: plan_for(n, confidence=confidences[n])))
+    stored = plans(world, checklist_id)
+    assert [(stored[n]["row_class"], stored[n]["manual_reason"]) for n in numbers] == [
+        ("manual", "low_confidence"), ("check", None), ("check", None), ("check", None)]
+
+
+class CrashingModel(Model):
+    async def analyze(self, job_id, payload):
+        self.sent.append((job_id, payload))
+        raise RuntimeError("boom")
+
+
+def analysis_states(world) -> list[tuple[str, str | None]]:
+    with world.factory() as session:
+        return [(a.state, a.failure_reason) for a in session.scalars(
+            select(ChecklistAnalysisModel).order_by(
+                ChecklistAnalysisModel.created_at, ChecklistAnalysisModel.batch_no))]
+
+
+def test_an_event_of_an_older_request_arriving_late_writes_nothing(world):
+    checklist_id = analyzed(world, rows=6)
+    old_plans = plans(world, checklist_id)
+    assert analyze(world, checklist_id, key="r1").json()["replan"] is True
+    force_state(world, checklist_id, "analyzed")  # request r1 lost the checklist, its event stays
+    assert analyze(world, checklist_id, key="r2").status_code == 202
+    model = Model(decide=renamed)
+    assert consume_new(world, model) == ["completed"]  # r1 is dropped, r2 runs
+    assert len(model.sent) == 1 and len(sent_row_nos(model)) == 6
+    states = analysis_states(world)
+    # The two events are consumed in no fixed order: r1 first is dropped as superseded, r1 after
+    # r2 finds the checklist no longer analysing. Either way it is cancelled and sends nothing.
+    assert states[1][0] == "cancelled" and states[1][1] in {
+        "superseded_request", "checklist_not_analyzing"}
+    assert states[2] == ("completed", None)
+    assert {p["target"]["text"] for p in plans(world, checklist_id).values()} == {"Mới"}
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+    assert old_plans != plans(world, checklist_id)
+
+
+def test_a_late_event_of_an_older_request_changes_neither_plans_nor_state(world):
+    checklist_id = analyzed(world, rows=6)
+    analyze(world, checklist_id, key="r1")
+    force_state(world, checklist_id, "analyzed")
+    analyze(world, checklist_id, key="r2")
+    before = (plans(world, checklist_id), checklist_state(world, checklist_id)["state"])
+    # only the r1 event is processed: the r2 batch is claimed by nobody yet
+    with world.factory.begin() as session:
+        newest = session.scalars(select(ChecklistAnalysisModel).order_by(
+            ChecklistAnalysisModel.created_at.desc())).first()
+        newest.state = "running"
+    model = Model(decide=renamed)
+    assert consume_new(world, model) == []
+    assert model.sent == []
+    assert (plans(world, checklist_id), checklist_state(world, checklist_id)["state"]) == before
+
+
+def test_a_batch_of_a_replan_never_overwrites_a_row_that_became_a_persons(world):
+    checklist_id = analyzed(world, rows=6)
+    numbers = sorted(plans(world, checklist_id))
+    assert analyze(world, checklist_id, key="again").json()["rows_total"] == 6
+    force_state(world, checklist_id, "analyzed")  # row_nos is already fixed in the batch
+    assert edit(world, checklist_id, item(numbers[2])).status_code == 200
+    human = plans(world, checklist_id)[numbers[2]]
+    force_state(world, checklist_id, "analyzing")
+    model = Model(decide=renamed)
+    assert consume_new(world, model) == ["completed"]
+    assert sent_row_nos(model) == [n for n in numbers if n != numbers[2]]
+    with world.factory() as session:
+        rows = {r.row_no: r for r in session.scalars(select(ChecklistRowModel))}
+    assert (rows[numbers[2]].plan_source, rows[numbers[2]].plan) == ("human", human)
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_a_replan_batch_that_has_only_a_persons_rows_is_completed_without_a_model_call(world):
+    checklist_id = analyzed(world, rows=3)
+    numbers = sorted(plans(world, checklist_id))
+    analyze(world, checklist_id, key="again")
+    force_state(world, checklist_id, "analyzed")
+    assert edit(world, checklist_id, *(item(n) for n in numbers)).status_code == 200
+    force_state(world, checklist_id, "analyzing")
+    model = Model(decide=renamed)
+    assert consume_new(world, model) == ["completed"] and model.sent == []
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+@pytest.mark.parametrize("crash", [False, True])
+def test_a_replan_batch_answered_badly_keeps_the_old_plans_of_its_rows(world, crash):
+    checklist_id = analyzed(world, rows=6)
+    old = plans(world, checklist_id)
+    old_hash = checklist_state(world, checklist_id)["plan_hash"]
+    analyze(world, checklist_id, key="again")
+    bad = ChecklistAnalysisResponse(
+        request_hash="a" * 64, output=ChecklistAnalysis(rows=[plan_for(9999)]))
+    model = CrashingModel() if crash else Model(responses=[bad, bad])
+    assert consume_new(world, model) == ["batch_failed"]
+    assert plans(world, checklist_id) == old
+    detail = checklist_state(world, checklist_id)
+    assert (detail["state"], detail["plan_hash"], detail["failure_reason"]) == (
+        "analyzed", old_hash, None)
+    progress = world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+    assert [b["state"] for b in progress["batches"]] == ["failed"]
+    reason = "analysis_error" if crash else "invalid_output"
+    assert progress["batches"][0]["failure_reason"] == reason
+    # the overall state keeps the existing rule: only an abort is `failed`
+    assert (progress["state"], progress["replan"]) == ("completed", True)
+
+
+def test_a_first_analysis_batch_answered_badly_still_turns_its_rows_manual(world):
+    checklist_id = make_checklist(world, rows=6)
+    analyze(world, checklist_id)
+    assert consume_new(world, CrashingModel()) == ["batch_failed"]
+    assert {p["manual_reason"] for p in plans(world, checklist_id).values()} == {"analysis_failed"}
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_a_second_request_while_planning_again_is_refused_and_so_is_an_edit(world):
+    checklist_id = analyzed(world, rows=6)
+    analyze(world, checklist_id, key="again")
+    other = analyze(world, checklist_id, key="second")
+    assert (other.status_code, other.json()["detail"]["code"]) == (409, "invalid_transition")
+    refused = edit(world, checklist_id, item(sorted(plans(world, checklist_id))[0]))
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "not_analyzed")
+    assert checklist_state(world, checklist_id)["state"] == "analyzing"
+    assert count(world, ChecklistAnalysisModel) == 2  # the first analysis and this replan
+

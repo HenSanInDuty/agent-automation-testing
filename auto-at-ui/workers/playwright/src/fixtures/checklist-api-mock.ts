@@ -108,6 +108,11 @@ export type ChecklistApiState = {
   legacyRows: number[];
   /** How many times `GET /checklists` (the list) was answered. */
   listGets: number;
+  /**
+   * "Plan again": `active` is true from the POST until the poll that ends it; `failWith` makes that end a failure (the checklist goes back to
+   * Analysed with this `failure_reason`); `lastFailure` is what `GET /analysis` keeps answering in Analysed after such a failure.
+   */
+  replan: { active: boolean; failWith: string | null; lastFailure: string | null };
 };
 
 export const rowCount = 196;
@@ -172,6 +177,7 @@ export function newChecklistApiState(): ChecklistApiState {
     analysisRequests: [], edits: [], resolveRequests: [], decisions: [], runRequests: [], artifactRequests: [],
     viewer: null, filename: "checklist.xlsx", visionPolicy: null, visionProviders: null, projectPolicy: null, decisionReplies: [],
     requestedBy: "uploader@fixture.test", statusCounts: {}, pages: ["Home"], notReadRows: [], legacyRows: [], listGets: 0,
+    replan: { active: false, failWith: null, lastFailure: null },
   };
 }
 
@@ -237,10 +243,13 @@ function resultsOf(state: ChecklistApiState, finished: boolean): ChecklistResult
   return { checklist_state: finished ? "done" : "running", approval_id: "00000000-0000-4000-8000-0000000000aa", plan_hash: state.detail.plan_hash ?? hashOf(state.version), plan_current: true, runs_total: 10, runs_done: finished ? 10 : 0, counts, rows };
 }
 
+/** Rows the model is asked about: all of them for the first planning, only those not changed by a person when planning again. */
+const sentRows = (state: ChecklistApiState): number => (state.replan.active ? state.rows.filter((row) => row.plan_source !== "human").length : state.rows.length);
+
 const analysisOf = (state: ChecklistApiState, finished: boolean): AnalysisStatus => ({
-  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v2", requested_by: state.requestedBy,
+  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v3", requested_by: state.requestedBy, replan: state.replan.active,
   batches: [{ batch_no: 0, state: finished ? "completed" : "running", rows: state.rows.length, failure_reason: null, attempts: 1, input_tokens: 0, output_tokens: 0, classes: null }],
-  rows_total: state.rows.length, rows_done: finished ? state.rows.length : 0,
+  rows_total: sentRows(state), rows_done: finished ? sentRows(state) : 0,
 });
 
 const resolveStatusOf = (state: ChecklistApiState, finished: boolean): ResolveStatus => ({
@@ -323,7 +332,15 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
   if (rest === "/analysis" && method === "POST") {
     state.analysisRequests.push({ body, key });
     if (state.replies.analysis) return state.replies.analysis;
-    if (detail.state !== "parsed") return conflict("invalid_transition", { current: detail.state });
+    if (detail.state === "running") return conflict("checklist_running");
+    if (detail.state !== "parsed") {
+      // Planning again (analyzed, resolved, approved, done): only rows not changed by a person are sent.
+      if (!state.rows.some((row) => row.plan_source !== "human")) return conflict("nothing_to_replan");
+      state.replan = { ...state.replan, active: true, lastFailure: null };
+      state.detail = { ...detail, state: "analyzing", failure_reason: null };
+      state.analysisGets = 0;
+      return { status: 202, body: analysisOf(state, false) };
+    }
     state.detail = { ...detail, state: "analyzing", failure_reason: null };
     state.analysisGets = 0;
     return { status: 202, body: analysisOf(state, false) };
@@ -333,11 +350,26 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
     if (detail.state === "analyzing") {
       state.analysisGets += 1;
       if (state.analysisGets <= state.analysisPolls) return { status: 200, body: analysisOf(state, false) };
+      if (state.replan.active) {
+        const reason = state.replan.failWith;
+        state.replan = { ...state.replan, active: false, lastFailure: reason };
+        if (reason) {
+          // The old plan stays; the checklist is back in Analysed with the reason.
+          state.detail = { ...detail, state: "analyzed", failure_reason: reason };
+          return { status: 200, body: { ...analysisOf(state, true), state: "failed", replan: true, failure_reason: reason } };
+        }
+        // Done: the plan changed (a new hash), so the search and the approval start again; the results already produced stay.
+        state.version += 1;
+        for (const row of state.rows) { if (row.plan_source !== "human") row.resolve = null; }
+        state.detail = { ...detail, state: "analyzed", plan_hash: hashOf(state.version), resolved_plan_hash: null, failure_reason: null, class_counts: classCounts(state.rows) };
+        return { status: 200, body: { ...analysisOf(state, true), replan: true } };
+      }
       state.rows = buildRows(rowCount, true, state.problemRows, shapeOf(state));
       state.detail = { ...detail, state: "analyzed", plan_hash: hashOf(state.version), class_counts: classCounts(state.rows) };
       return { status: 200, body: analysisOf(state, true) };
     }
     if (detail.state === "parsed") return { status: 200, body: { ...analysisOf(state, false), state: "none", checklist_state: "parsed", provider: null, model: null, prompt_version: null, requested_by: null, batches: [], rows_total: 0, rows_done: 0, failure_reason: detail.failure_reason } };
+    if (detail.state === "analyzed" && state.replan.lastFailure) return { status: 200, body: { ...analysisOf(state, true), state: "failed", replan: true, failure_reason: state.replan.lastFailure } };
     return { status: 200, body: analysisOf(state, true) };
   }
   if (rest === "/rows" && method === "PUT") {

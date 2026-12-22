@@ -23,7 +23,6 @@ class Settings(BaseSettings):
     csrf_cookie_name: str = "auto_at_csrf"
     session_ttl_seconds: int = Field(default=28_800, ge=300, le=2_592_000)
     auth_login_max_attempts: int = Field(default=5, ge=1, le=100)
-    auth_login_window_seconds: int = Field(default=60, ge=1, le=3_600)
     dashboard_cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
@@ -49,9 +48,6 @@ class Settings(BaseSettings):
     agent_max_evidence_bytes_per_step: int = Field(default=250_000, ge=1_024, le=5_000_000)
     agent_max_concurrency: int = Field(default=1, ge=1, le=100)
     agent_generation_max_tokens: int = Field(default=4_000, ge=1, le=100_000)
-    agent_generation_max_concurrency: int = Field(default=1, ge=1, le=100)
-    agent_generation_max_requests_per_minute: int = Field(default=10, ge=1, le=10_000)
-    agent_generation_max_cost_usd: float = Field(default=1.0, gt=0, le=1_000)
     agent_generation_prompt_version: str = "test-generation-v5"
     agent_generation_redaction_policy_version: str = "generation-redaction-v1"
     vision_enabled: bool = False
@@ -105,13 +101,9 @@ class Settings(BaseSettings):
     vision_debug_evidence_previous_encryption_key: str | None = None
     vision_debug_evidence_previous_key_id: str | None = None
     vision_debug_evidence_retention_days: int = Field(default=7, ge=7, le=7)
-    vision_debug_evidence_max_payload_bytes: int = Field(default=16_384, ge=1_024, le=16_384)
     vision_debug_evidence_cleanup_interval_seconds: int = Field(default=3_600, ge=60, le=86_400)
     vision_debug_evidence_cleanup_batch_size: int = Field(default=100, ge=1, le=1_000)
     vision_worker_secret: str | None = None
-    supabase_url: str | None = None
-    supabase_service_role_key: str | None = None
-    supabase_vision_bucket: str = "vision-transient"
     google_drive_service_account_file: str | None = Field(
         default=None,
         validation_alias=AliasChoices(
@@ -152,7 +144,9 @@ class Settings(BaseSettings):
     checklist_zip_max_ratio: int = Field(default=100, ge=1, le=10_000)
     checklist_max_rows: int = Field(default=500, ge=1, le=5_000)
     # Read from the analysis (phase 3) and the run (phase 6) steps; defined here with the rest.
-    checklist_min_confidence: float = Field(default=0.6, ge=0, le=1)
+    # Below this the proposal becomes `manual`; between this and the dashboard's "not sure" label
+    # (0.6) the proposal is kept (ADR-049 addendum D18).
+    checklist_min_confidence: float = Field(default=0.3, ge=0, le=1)
     checklist_analysis_batch_rows: int = Field(default=35, ge=1, le=200)
     # A checklist run waits behind the worker slots, so its deadline is this base plus
     # `checklist_run_seconds_each` for every round of `run_dispatch_max_concurrent_runs` runs.
@@ -163,7 +157,6 @@ class Settings(BaseSettings):
     checklist_require_second_approver: bool = False
     # Commit of the running build (env GIT_SHA), recorded with each approved checklist plan.
     git_sha: str | None = None
-    runner_dispatch_enabled: bool = False
     playwright_worker_url: str = "http://127.0.0.1:7100"
     worker_progress_callback_secret: str | None = None
     # Read side of the log store (ADR-052). No default URL: unset answers 503 (unconfigured).

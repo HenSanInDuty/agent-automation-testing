@@ -134,11 +134,18 @@ def _merged_values(
 _TRANSITIONS: dict[ChecklistState, frozenset[ChecklistState]] = {
     ChecklistState.PARSED: frozenset({ChecklistState.ANALYZING}),
     ChecklistState.ANALYZING: frozenset({ChecklistState.ANALYZED, ChecklistState.PARSED}),
-    ChecklistState.ANALYZED: frozenset({ChecklistState.RESOLVED}),
-    ChecklistState.RESOLVED: frozenset({ChecklistState.APPROVED, ChecklistState.ANALYZED}),
-    ChecklistState.APPROVED: frozenset({ChecklistState.RUNNING, ChecklistState.ANALYZED}),
+    # Planning again (`-> ANALYZING`) is allowed from every state that has a plan, except `running`.
+    ChecklistState.ANALYZED: frozenset({ChecklistState.RESOLVED, ChecklistState.ANALYZING}),
+    ChecklistState.RESOLVED: frozenset(
+        {ChecklistState.APPROVED, ChecklistState.ANALYZED, ChecklistState.ANALYZING}
+    ),
+    ChecklistState.APPROVED: frozenset(
+        {ChecklistState.RUNNING, ChecklistState.ANALYZED, ChecklistState.ANALYZING}
+    ),
     ChecklistState.RUNNING: frozenset({ChecklistState.DONE}),
-    ChecklistState.DONE: frozenset({ChecklistState.RUNNING, ChecklistState.ANALYZED}),
+    ChecklistState.DONE: frozenset(
+        {ChecklistState.RUNNING, ChecklistState.ANALYZED, ChecklistState.ANALYZING}
+    ),
 }
 
 

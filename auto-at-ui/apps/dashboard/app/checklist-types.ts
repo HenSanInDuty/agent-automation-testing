@@ -29,7 +29,7 @@ export type ChecklistRow = { id: string; row_no: number; page: string; area: str
 export type ChecklistRows = { items: ChecklistRow[]; total: number };
 
 export type AnalysisBatch = { batch_no: number; state: string; rows: number; failure_reason: string | null; attempts: number; input_tokens: number; output_tokens: number; classes: Record<string, number> | null };
-export type AnalysisStatus = { state: string; checklist_state: ChecklistState; failure_reason: string | null; provider: string | null; model: string | null; prompt_version: string | null; requested_by: string | null; batches: AnalysisBatch[]; rows_total: number; rows_done: number };
+export type AnalysisStatus = { state: string; checklist_state: ChecklistState; failure_reason: string | null; provider: string | null; model: string | null; prompt_version: string | null; requested_by: string | null; batches: AnalysisBatch[]; rows_total: number; rows_done: number; /** True when the latest request was "Plan again"; a server that does not send it means false. */ replan?: boolean };
 export type EditRowsResult = { plan_hash: string; state: ChecklistState; updated: number };
 
 /** Phase 5: the read-only resolve run. `state` is `none` (no run for this plan), `running` or `completed`. */

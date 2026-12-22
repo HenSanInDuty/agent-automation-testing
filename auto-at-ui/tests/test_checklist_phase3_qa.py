@@ -223,15 +223,20 @@ def test_qa_a_replay_after_the_analysis_finished_queues_nothing_and_reports_the_
     assert consume(world, Model()) == ["already_processed"] * 2  # events still unpublished: no call
 
 
-@pytest.mark.parametrize("state", ["analyzed", "resolved", "approved", "running", "done"])
-def test_qa_a_new_analysis_cannot_start_from_a_state_that_would_drop_an_approval(world, state):
+# D18 (2026-12-22): a planned checklist may now be planned again, so only `running` (it holds run
+# results being produced) and `analyzing` (a request is already in flight) refuse a new analysis.
+@pytest.mark.parametrize(
+    ("state", "code"), [("running", "checklist_running"), ("analyzing", "invalid_transition")]
+)
+def test_qa_a_new_analysis_cannot_start_while_a_run_or_another_analysis_is_in_flight(
+    world, state, code
+):
     checklist_id = analyzed(world, rows=5)
     force_state(world, checklist_id, state)
     before = (count(world, ChecklistAnalysisModel), count(world, OutboxEventModel),
               plans(world, checklist_id))
     response = analyze(world, checklist_id, key="again")
-    assert (response.status_code, response.json()["detail"]["code"]) == (
-        409, "invalid_transition")
+    assert (response.status_code, response.json()["detail"]["code"]) == (409, code)
     assert checklist_state(world, checklist_id)["state"] == state
     assert (count(world, ChecklistAnalysisModel), count(world, OutboxEventModel),
             plans(world, checklist_id)) == before

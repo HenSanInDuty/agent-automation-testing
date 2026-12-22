@@ -1,7 +1,8 @@
 """Closed contracts for the model's analysis of an uploaded checklist, and the private bridge job.
 
 The model only proposes a `RowPlan` per row; the platform validates it (`plan_problem`), demotes
-anything doubtful to `manual` (`harden`, never the other way) and a human approves. Only the five
+anything invalid or below the confidence floor (`checklist_min_confidence`, default 0.3) to
+`manual` (`harden`, never the other way) and a human approves. Only the five
 text columns of a row ever reach the model; the verdict columns, notes, file name and target URL
 never do. Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
 """
@@ -44,7 +45,7 @@ ManualReason = Literal[
     "other",
 ]
 
-PROMPT_VERSION = "checklist-analysis-v2"
+PROMPT_VERSION = "checklist-analysis-v3"
 ANALYSIS_PROVIDER = "claude_cli"
 ANALYSIS_MODEL = "claude-opus-5-5"
 MAX_OUTPUT_BYTES = 65_536
@@ -135,6 +136,21 @@ class TargetRef(_Closed):
     alt: str | None = Field(default=None, max_length=200)
     label: str | None = Field(default=None, max_length=200)
     literal_id: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _name_without_role_is_text(cls, data: object) -> object:
+        """A name with no role cannot be looked up by role: read it as the visible text.
+
+        The model often names the control and leaves the role out; without this the whole
+        proposal was dropped as `target_missing`.
+        """
+        if isinstance(data, dict) and data.get("name") and not data.get("role"):
+            data = dict(data)
+            name = data.pop("name")
+            if not data.get("text"):
+                data["text"] = name
+        return data
 
     def is_empty(self) -> bool:
         return not any(
@@ -411,7 +427,7 @@ class ChecklistAnalysisJob(_Closed):
     provider: Literal["claude_cli"] = "claude_cli"
     model: Literal["claude-opus-5-5"] = "claude-opus-5-5"
     stage: Literal["analysis"] = "analysis"
-    prompt_version: Literal["checklist-analysis-v2"] = "checklist-analysis-v2"
+    prompt_version: Literal["checklist-analysis-v3"] = "checklist-analysis-v3"
     input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     input_bytes: int = Field(ge=1, le=100_000)
     max_output_bytes: int = Field(default=MAX_OUTPUT_BYTES, ge=1, le=MAX_OUTPUT_BYTES)

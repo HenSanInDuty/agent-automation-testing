@@ -1,8 +1,8 @@
 import { errorView, findWords, secondPersonNeeded, type ErrorView } from "./checklist-model.ts";
 import {
-  approverWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, planRejectedOther, planRejectedWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, manualReasonLabels, manualReasonShort, manualReasonText, mutatingAdvice, mutatingHardTerms, mutatingWordIn, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
+  approverWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, manualReasonLabels, manualReasonShort, manualReasonText, mutatingAdvice, mutatingHardTerms, mutatingWordIn, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
 } from "./checklist-words.ts";
-import type { Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
+import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
 import type { VisionPolicy, VisionProvider } from "./generation-types.ts";
 
 /*
@@ -18,7 +18,11 @@ export { findWords, secondPersonNeeded, toastPlace, toastLong } from "./checklis
 export const viewports: readonly Viewport[] = ["desktop", "mobile"];
 export const rowClasses: readonly RowClass[] = ["check", "agent", "manual"];
 
-/** Display hint only: the control plane already demoted low-confidence model output (`checklist_min_confidence`). */
+/**
+ * Display hint only, and it stays 0.6. The control plane now demotes only a proposal below 0.3 (`checklist_min_confidence`,
+ * to by hand with `low_confidence`); a proposal from 0.3 up to (not including) 0.6 is kept as proposed and the row gets the label
+ * "Claude was not sure" here.
+ */
 export const lowConfidence = 0.6;
 /** What the analysis step sends rows to. Mirrors `ANALYSIS_PROVIDER`/`ANALYSIS_MODEL` in the contract; `GET /analysis` only reports them after the first request. */
 export const analysisTarget = { provider: "claude_cli", model: "claude-opus-5-5" } as const;
@@ -738,6 +742,43 @@ export function planLock(state: ChecklistState, viewer: Viewer, unlocked: boolea
 }
 
 export const canEditNow = (state: ChecklistState, viewer: Viewer, unlocked: boolean): boolean => canEditRows(state) && viewer.canEdit !== false && planLock(state, viewer, unlocked) === null;
+
+// ---- Planning again -----------------------------------------------------------------------------------------------------
+
+const replanStates: ReadonlySet<ChecklistState> = new Set(["analyzed", "resolved", "approved", "done"]);
+
+/** "Plan again with Claude" is offered once a plan exists and is not being run, and only to someone who may edit (`viewer.can_edit` is true; unknown is not enough). */
+export const canReplan = (state: ChecklistState, viewer: Viewer): boolean => replanStates.has(state) && viewer.canEdit === true;
+
+/** How many rows go to Claude (every row not changed by a person) and how many are kept, counted from the rows held on this page. */
+export function replanCounts(rows: readonly Pick<ChecklistRow, "plan_source">[]): { send: number; keep: number } {
+  const keep = rows.filter((row) => row.plan_source === "human").length;
+  return { send: rows.length - keep, keep };
+}
+
+/** Why the button is off, or null. Unsaved edits and a running search both make the answer stale. */
+export function replanLock(input: { unsaved: number; looking: boolean }): string | null {
+  if (input.unsaved > 0) return replanWords.lockedUnsaved;
+  if (input.looking) return replanWords.lockedLooking;
+  return null;
+}
+
+/** A planning again that finished while some group of rows got no usable answer from Claude (batch failed): those rows keep their earlier plan. */
+export function replanPartial(state: ChecklistState, analysis: Pick<AnalysisStatus, "state" | "replan" | "batches" | "checklist_state"> | null): boolean {
+  if (state !== "analyzed" || !analysis || analysis.replan !== true || analysis.state === "failed" || analysis.checklist_state !== "analyzed") return false;
+  return (analysis.batches ?? []).some((batch) => batch.state === "failed");
+}
+
+/**
+ * The notice for a planning-again that stopped part-way. Only the latest request counts: `state: "failed"` with `replan: true`
+ * while the checklist is back in Analysed. A first planning that failed leaves the checklist in Parsed and is shown by the card,
+ * so a failed answer is told apart by `checklist_state`, never by `state` alone. Null reason = the server gave none.
+ */
+export function replanFailure(state: ChecklistState, analysis: Pick<AnalysisStatus, "state" | "replan" | "failure_reason" | "checklist_state"> | null, storedReason: string | null): { reason: string | null } | null {
+  if (state !== "analyzed" || !analysis) return null;
+  if (analysis.state !== "failed" || analysis.replan !== true || analysis.checklist_state !== "analyzed") return null;
+  return { reason: analysis.failure_reason ?? storedReason };
+}
 
 /** The one line that says why a row cannot be edited (spec 3.6); null when it can be, and has a plan. */
 export function editOffReason(input: { state: ChecklistState; viewer: Viewer; unlocked: boolean; hasPlan: boolean }): string | null {

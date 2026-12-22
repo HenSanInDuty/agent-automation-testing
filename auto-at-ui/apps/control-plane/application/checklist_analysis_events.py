@@ -3,7 +3,8 @@
 The processor never raises for a model or bridge problem: the outbox event would then be retried
 forever and block the publisher. Every outcome is written down instead (batch state, row plans,
 checklist state, audit). A bridge that cannot be used at all aborts the whole analysis and returns
-the checklist to `parsed`; a model that merely answers badly turns that batch into `manual` rows.
+the checklist to `parsed` (when planning again: to `analyzed`, every plan kept); a model that
+merely answers badly turns that batch into `manual` rows.
 """
 
 import logging
@@ -67,8 +68,21 @@ class ChecklistAnalysisEventProcessor:
         if checklist is None or checklist.state != ChecklistState.ANALYZING.value:
             self._finish(analysis, "cancelled", "checklist_not_analyzing")
             return "already_processed"
+        latest = self._repository.list_analyses(tenant_id, checklist.id)[-1]
+        if (latest.output or {}).get("request_id") != (analysis.output or {}).get("request_id"):
+            # A newer request took the checklist while this event waited: it must write nothing.
+            self._finish(analysis, "cancelled", "superseded_request")
+            return "already_processed"
+        replan = bool((analysis.output or {}).get("replan"))
         numbers = [int(number) for number in (analysis.output or {}).get("row_nos", [])]
         rows = self._repository.rows_by_numbers(tenant_id, checklist.id, numbers)
+        if replan:
+            # A person's row is never overwritten, even when `row_nos` was fixed before the edit.
+            rows = [row for row in rows if row.plan_source != "human"]
+            if not rows:
+                self._finish(analysis, "completed", None)
+                self._complete_if_last(checklist, analysis, correlation_id)
+                return "completed"
         project_id = self._repository.project_of(tenant_id, checklist.upload_id)
         check = self._check(tenant_id)
         code = check() if project_id is not None and rows else "analysis_unavailable"
@@ -100,6 +114,11 @@ class ChecklistAnalysisEventProcessor:
         if result.fatal is not None:
             self._abort(checklist, analysis, result.fatal, correlation_id, result)
             return "failed"
+        if replan and not result.completed:
+            # A bad answer while planning again keeps the plans the rows already have.
+            self._finish(analysis, "failed", result.failure_reason)
+            self._complete_if_last(checklist, analysis, correlation_id)
+            return "batch_failed"
         by_number = {plan.row_no: plan for plan in result.plans}
         for row in rows:
             self._repository.set_row_plan(
@@ -155,11 +174,32 @@ class ChecklistAnalysisEventProcessor:
         self, checklist: "ChecklistModel", analysis: "ChecklistAnalysisModel", reason: str,
         correlation_id: UUID, result: BatchResult | None = None,
     ) -> None:
-        """The bridge cannot be used: stop this request, drop partial plans, back to `parsed`."""
+        """The bridge cannot be used: stop this request.
+
+        A first analysis drops partial plans and goes back to `parsed`. Planning again
+        (`replan` in the batch output) keeps every plan, old or new, and goes to `analyzed`
+        with the hash of what is stored, so the table stays usable.
+        """
+        analysis.output = {**(analysis.output or {}), "aborted": True}
         self._finish(analysis, "failed", reason, result)
         for other in self._siblings(checklist, analysis):
             if other.state == "queued":
                 self._finish(other, "cancelled", reason)
+        if (analysis.output or {}).get("replan"):
+            try:
+                digest = checklist_plan_hash(
+                    checklist, self._repository.list_rows(checklist.tenant_id, checklist.id)
+                )
+            except ValueError:
+                digest = None  # a row without a plan: fall through to the first-analysis path
+            if digest is not None:
+                transition(ChecklistState.ANALYZING, ChecklistState.ANALYZED)
+                self._repository.set_checklist_state(
+                    checklist, ChecklistState.ANALYZED.value, plan_hash=digest,
+                    failure_reason=reason,
+                )
+                self._audit(checklist, f"checklist.analysis.failed:{reason}", correlation_id)
+                return
         self._repository.clear_model_plans(checklist.tenant_id, checklist.id)
         transition(ChecklistState.ANALYZING, ChecklistState.PARSED)
         self._repository.set_checklist_state(
