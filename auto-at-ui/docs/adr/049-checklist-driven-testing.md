@@ -270,3 +270,14 @@ Lần đo của D20 cho thấy trang đích có hai phần tử trùng vai trò 
 - **Không đổi:** cổng duyệt, bước tìm phần tử (vẫn do người bấm, vẫn đòi đúng một phần tử khớp), luật chỉ hạ cấp của `harden`, dữ liệu gửi cho Claude.
 - **Giới hạn đã biết.** Không phân biệt được hai bản trùng tên nằm trong cùng một phần; không có landmark có tên (`region "Tin tức"`), `form`, `search`; trang không dùng landmark thì `within` không giúp gì. Dàn ý được đọc ở khung desktop, nên một phần tử đổi chỗ trên mobile có thể khớp khác ở khung mobile; bước tìm phần tử sẽ cho thấy.
 - **Đã kiểm trên Chromium thật** (Playwright 1.50.1) với một trang mẫu có link trùng tên ở `nav` trong `header`, trong `main`, trong thanh nổi và trong `footer`: mỗi giá trị `within` khớp đúng một phần tử; `header` nằm trong `section` hay `article` không bị tính là landmark; không có `within` thì khớp ba. Chưa kiểm trên trang đích thật: việc đó là bước tìm phần tử.
+
+Đo thật ngày 2026-12-23 trên checklist `437f7a10` (một lần lập lại với prompt v6; trang được đọc một lần, 4,8 giây, dàn ý giống hệt lần đo của D20: 118 dòng, 4 909 byte). Vẫn là ước lượng ngoại tuyến bằng cách so target với dàn ý, chưa chạy bước tìm phần tử.
+
+| | target khớp đúng một dòng dàn ý | khớp hai dòng trở lên | không khớp dòng nào | dòng check mà mọi target khớp đúng một | dòng check dưới 0,6 |
+|---|---|---|---|---|---|
+| Prompt v5 (D20) | 25 trên 96 | 55 | 16 | 13 trên 60 | 39 |
+| Prompt v6 (D21) | 84 trên 89 | 0 | 5 | 49 trên 54 | 21 |
+
+- Model ghi `within` cho 62 target: 30 target của khu "Header" nhận `main`, 28 target của khu "Sidebar" nhận `outside`, 4 target của khu "Footer" nhận `contentinfo`. Không còn target nào khớp hai phần tử.
+- Năm target không khớp gì: "Xem Toàn Bộ" (hai dòng; khu tin tức đang hiện "Thông tin đang cập nhật"), link "TikTok" ở footer (hai dòng; footer của trang có FANPAGE, GROUP, YOUTUBE, không có TikTok, có thể là lỗi thật của trang hoặc checklist cũ), chữ "Hotline" (nằm giữa một đoạn chữ dài nên không khớp nguyên văn).
+- Số dòng theo loại: làm tay 114 (trong đó 9 dòng không có gì để kiểm), check 54, agent 33; lần đo D20 là 114, 60, 27. Bảy dòng check thành làm tay trong lần chạy này, trong đó bốn dòng `carousel_autoplay` (128, 129, 137, 138); phần đổi của prompt v6 không nói gì về slide, nên nhiều khả năng đây là dao động giữa hai lần chạy như đã ghi ở D18, nhưng một lần đo thì không khẳng định được. Tám dòng làm tay thành agent.
