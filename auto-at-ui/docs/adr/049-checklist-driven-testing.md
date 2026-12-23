@@ -192,3 +192,31 @@ Hai điều rút ra từ số đo, đã đưa vào code:
 118 dòng còn làm tay gồm: `design_comparison` 52 (không có bản thiết kế để so), `not_observable` 18 (dòng hỏi "đúng link không" mà không ghi link, hoặc trạng thái API mà không ghi địa chỉ request), `needs_account` 3, `other` 45. Trong 45 dòng `other`: 14 dòng hỏi hover trên cả một nhóm phần tử (một check chỉ phủ một phần tử, agent không hover được), 9 dòng không có câu hỏi (tiêu đề, dòng trống, dòng giữ chỗ), 6 dòng so cả một thẻ HTML, 16 dòng lẻ (zoom, vuốt, tìm kiếm, phân trang). Hướng tiếp theo, chưa làm: check trên nhiều phần tử trong một dòng; lý do riêng cho dòng không có câu hỏi để không tính là việc làm tay; nguồn thiết kế cho `design_comparison`; cho model thấy trang thật.
 
 Số đo phụ thuộc model: ba lần chạy cho ba kết quả khác nhau trên cùng dữ liệu, nên con số trên là một lần đo, không phải mức bảo đảm.
+
+## Bổ sung 2026-12-23: một dòng kiểm tra nhiều phần tử, và dòng không có gì để kiểm (D19)
+
+Bối cảnh: sau D18, trong 45 dòng `other` của checklist `437f7a10` có 14 dòng hỏi cùng một câu cho cả một nhóm phần tử ("Khi hover vào item thì con trỏ chuột có dạng bàn tay không?" của nhóm "Nhóm button tải game") và 9 dòng không hỏi gì (tiêu đề, dòng trống, "các yêu cầu khác thêm vào đây"). Dòng nhóm không tự động được vì một check chỉ phủ một phần tử và agent không hover được; dòng không hỏi gì bị đếm oan là việc phải làm tay.
+
+Quyết định:
+
+- **`RowPlan.targets`.** Một dòng `check` giữ `target` (một phần tử) hoặc `targets` (2 tới 8 phần tử, `MAX_TARGETS`), không bao giờ cả hai. Chỉ bốn loại hỏi mỗi phần tử cùng một câu, cùng params, mới nhận `targets` (`MULTI_TARGET_KINDS`): `viewport_visible`, `link_target_blank`, `cursor_on_hover`, `style_on_hover`. Dòng đạt khi mọi phần tử đạt. Chuẩn hoá khi đọc: `target` đứng cạnh `targets` thì nhập vào danh sách, phần tử lặp bị bỏ, danh sách còn một phần tử thành `target`. `plan_problem` hạ thành `manual` khi `targets` đi với loại khác (`params_not_allowed`), khi một phần tử trống (`target_missing`) hoặc khi một `literal_id` không có trong chữ của dòng.
+- **Một test cho cả dòng.** Dòng nhiều phần tử vẫn là một test `r<row>@<viewport>`: tải trang một lần rồi hỏi lần lượt từng phần tử (trên mongchiton.vn mỗi test tốn khoảng 7 giây dù không làm gì, nên mỗi phần tử một test sẽ chậm gấp nhiều lần). Mỗi phần tử sau phần tử đầu cộng 2,5 giây vào timeout của test (`PER_TARGET_TIMEOUT_MS`), và test chiếm số chỗ trong batch tương ứng với timeout đó (`_places`), nên trường hợp xấu nhất của một batch vẫn dưới 44 giây như trước.
+- **Tìm phần tử.** Spec `resolve` ghi `parts`: mỗi phần tử một bản ghi `{count, tag, name, html_excerpt}` theo thứ tự trong kế hoạch. Số `count` của dòng được tính lại ở server từ `parts` (phần tử đầu tiên không khớp đúng một, nếu có), nên luật "dòng đã tìm được khi `count == 1`" và cổng duyệt không đổi.
+- **Chấm.** Spec `score` đòi mọi phần tử khớp đúng một (không thì `AUTOAT_TARGET_UNRESOLVED`, tức `error`), hỏi hết các phần tử rồi mới kết luận, và khi hỏng thì nêu tên các phần tử hỏng: `AUTOAT_ASSERT 2 of 3 elements failed: Same tab, App Store. ...`.
+- **`no_question`.** Lý do `manual` mới cho dòng không có gì để kiểm. Ô kết quả của dòng này là `na` với mã `no_question` (xuất file ghi "Không áp dụng"), không còn là `manual`/"Cần kiểm tay"; màn hình không tính nó vào số dòng làm tay.
+- **Prompt `checklist-analysis-v4`.** Khi một dòng hỏi cả nhóm và các thành viên có tên, trong chính dòng đó hoặc ở cột label/item của dòng khác cùng trang, khu vực và item trong cùng batch, model đưa `targets`. Không dòng nào nêu tên thì vẫn là agent hoặc `manual` như v3. Dòng không có gì để kiểm thì `manual`/`no_question`; dòng có hỏi, dù mơ hồ, thì không.
+
+Hệ quả: không đổi schema database, không có migration (kế hoạch là JSON). Kế hoạch đã lưu không có khoá `targets` vẫn đọc được và `plan_hash` của nó không đổi. Tên lấy từ dòng khác là suy đoán của model, nên các dòng này có độ tin cậy 0,5 tới 0,7 và bước tìm phần tử cho thấy từng tên khớp gì trước khi duyệt.
+
+Đo thật ngày 2026-12-23 trên checklist `437f7a10` (một lần lập lại qua Claude bridge với prompt v4, chỉ gửi chữ của dòng, không mở trang đích):
+
+| | phải làm tay | không có gì để kiểm | check | agent |
+|---|---|---|---|---|
+| Sau D18 (prompt v3, lần 3) | 109 | 9 (khi đó tính là làm tay) | 47 | 36 |
+| Prompt v4 | 104 | 11 | 61 | 25 |
+
+15 dòng dùng `targets` (2 tới 4 phần tử mỗi dòng): 10 dòng hover trước đây là `manual`/`other`, 4 dòng "có đủ ... không" trước đây là agent, 1 dòng trước đây là check một phần tử. Tên lấy từ chính dòng ("Nhóm Button đến Facebook, cộng đồng, youtube") hoặc từ cột label của dòng cùng nhóm ("App Store", "Google Play", "APK", "Gỉa Lập"). 11 dòng `no_question` gồm 9 dòng đã đếm tay ở D18 và hai dòng mẫu câu bỏ lửng ("Khi loading ở khu vực header thì hiện........"). Cũng lần chạy này 6 dòng agent về tìm kiếm và phân trang thành `manual`/`other`: đó là dao động của model giữa hai lần chạy, không do thay đổi của D19. 30 dòng `other` còn lại: 6 dòng so cả một thẻ HTML, 5 dòng hover trên nhóm mà không dòng nào nêu tên thành viên, phần còn lại là tìm kiếm, phân trang, vuốt, SEO khi chia sẻ.
+
+Giới hạn đã biết: hai phần tử trong `targets` có thể cùng khớp một node (ví dụ một tên tìm theo vai trò, một tên tìm theo chữ); khi đó dòng đạt dù thực tế chỉ kiểm một phần tử, và người duyệt chỉ thấy điều này ở bước tìm phần tử (hai dòng khớp giống nhau). Một dòng có câu hỏi mà model gắn nhầm `no_question` sẽ rời khỏi số làm tay; màn hình báo riêng số dòng này và bộ lọc lý do tìm được chúng.
+
+Chưa làm: nhóm mà không dòng nào nêu tên thành viên (ví dụ "Nhóm tab List Thông tin"); muốn tự động được thì model phải thấy trang thật.

@@ -121,8 +121,21 @@ const hashOf = (version: number) => `${"ab12".repeat(15)}${String(version).padSt
 const areas = ["Header", "Footer", "Hero", "Menu", "Banner"];
 const checkKinds = ["text_present", "viewport_visible", "link_target_blank", "carousel_autoplay"] as const;
 
+/**
+ * Rows added for the several-elements and nothing-to-check cases (v4 prompt). `hover`: three elements, all found. `visible`: three elements, and
+ * when the row is in `problemRows` the second one is not found on the page. `nothing`: a row with no question in it.
+ */
+export const multiRows = { hover: 191, visible: 192, nothing: 193 } as const;
+export const multiTargets = {
+  hover: [{ role: "link", name: "App Store" }, { role: "link", name: "Google Play" }, { text: "Giả Lập" }],
+  visible: [{ role: "link", name: "Zalo" }, { role: "button", name: "Messenger" }, { text: "Hotline" }],
+};
+
 /** The plan the model proposes for row `n`: mostly checks, a few manual, agent and low-confidence rows. */
 export function modelPlan(n: number): RowPlan {
+  if (n === multiRows.hover) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "cursor_on_hover", target: null, targets: multiTargets.hover, params: {} };
+  if (n === multiRows.visible) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "viewport_visible", target: null, targets: multiTargets.visible, params: {} };
+  if (n === multiRows.nothing) return { row_no: n, row_class: "manual", confidence: 0.9, manual_reason: "no_question" };
   if (n % 10 === 0 && n % 30 !== 0 && n % 40 !== 0) return { row_no: n, row_class: "manual", confidence: 0.8, manual_reason: "design_comparison" };
   if (n % 17 === 0) return { row_no: n, row_class: "agent", confidence: 0.7, agent_task: "Open the menu and read the labels." };
   if (n % 30 === 0) return { row_no: n, row_class: "manual", confidence: 0.8, manual_reason: "agent_task_mutating" };
@@ -147,6 +160,12 @@ function resolveOf(n: number, plan: RowPlan, problems: number[], shape: RowShape
   if (plan.check_kind === "network_state") {
     const found = () => ({ count: 1, tag: "network", name: "2 request(s)", html_excerpt: networkRequests.join("\n"), requests: networkRequests });
     return { desktop: found(), mobile: found() };
+  }
+  if (plan.targets) {
+    const broken = problems.includes(n);
+    const parts = () => plan.targets!.map((item, at) => (broken && at === 1 ? { count: 0 } : { count: 1, tag: item.role === "button" ? "button" : item.text ? "span" : "a", name: item.name ?? item.text ?? "", html_excerpt: `<a href="/part-${at}">${item.name ?? item.text}</a>` }));
+    const entry = () => { const list = parts(); const first = list.find((part) => part.count !== 1) ?? list[0]; return { ...first, parts: list }; };
+    return { desktop: entry(), mobile: plan.check_kind === "cursor_on_hover" ? { count: null, reason: "not_applicable" } : entry() };
   }
   const one = (extra: object = {}) => ({ count: 1, tag: "a", name: `Item ${n}`, html_excerpt: `<a href="/item-${n}">Item ${n}</a>`, ...extra });
   if (n === 7) return { desktop: one({ html_excerpt: "<script>window.__pwned = true</script><b>x</b>" + "y".repeat(400) }), mobile: one() };
@@ -225,11 +244,13 @@ export function resultRows(rows: ChecklistRow[], legacy: number[] = []): Checkli
     const n = row.row_no;
     const plan = row.plan;
     const base = { row_no: n, row_class: plan?.row_class ?? "manual", check_kind: plan?.check_kind ?? null };
+    if (plan?.row_class === "manual" && plan.manual_reason === "no_question") return { ...base, cells: { desktop: cell("na", { detail: { code: "no_question" } }), mobile: cell("na", { detail: { code: "no_question" } }) } };
     if (plan?.row_class === "manual") return { ...base, cells: { desktop: cell("manual", { detail: { code: "manual_row" } }), mobile: cell("manual", { detail: { code: "manual_row" } }) } };
     if (plan?.row_class === "agent") return { ...base, cells: { desktop: cell("agent_advisory", { session_id: sessionId, detail: { code: "agent_task_assessment" } }), mobile: cell("manual", { detail: { code: "agent_desktop_only" } }) } };
     if (legacy.includes(n)) return { ...base, cells: { desktop: cell("manual", { detail: { code: "kind_not_supported" } }), mobile: cell("manual", { detail: { code: "kind_not_supported" } }) } };
     if (n === 2) return { ...base, cells: { desktop: tested(n, "desktop", "fail", { artifact_id: artifactId, detail: { code: "assertion_failed", message: pageMessage } }), mobile: tested(n, "mobile", "pass") } };
     if (n === 4) return { ...base, cells: { desktop: tested(n, "desktop", "error", { detail: { code: "target_unresolved", message: pageMessage } }), mobile: tested(n, "mobile", "pass", { artifact_id: artifactId }) } };
+    if (n === multiRows.hover) return { ...base, cells: { desktop: tested(n, "desktop", "pass"), mobile: cell("na", { detail: { code: "hover_on_mobile" } }) } };
     if (n === 6) return { ...base, cells: { desktop: tested(n, "desktop", "pass"), mobile: cell("na", { detail: { code: "hover_on_mobile" } }) } };
     if (n === 8) return { ...base, cells: { desktop: tested(n, "desktop", "not_run"), mobile: tested(n, "mobile", "not_run") } };
     return { ...base, cells: { desktop: tested(n, "desktop", "pass"), mobile: tested(n, "mobile", "pass") } };
@@ -247,7 +268,7 @@ function resultsOf(state: ChecklistApiState, finished: boolean): ChecklistResult
 const sentRows = (state: ChecklistApiState): number => (state.replan.active ? state.rows.filter((row) => row.plan_source !== "human").length : state.rows.length);
 
 const analysisOf = (state: ChecklistApiState, finished: boolean): AnalysisStatus => ({
-  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v3", requested_by: state.requestedBy, replan: state.replan.active,
+  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v4", requested_by: state.requestedBy, replan: state.replan.active,
   batches: [{ batch_no: 0, state: finished ? "completed" : "running", rows: state.rows.length, failure_reason: null, attempts: 1, input_tokens: 0, output_tokens: 0, classes: null }],
   rows_total: sentRows(state), rows_done: finished ? sentRows(state) : 0,
 });

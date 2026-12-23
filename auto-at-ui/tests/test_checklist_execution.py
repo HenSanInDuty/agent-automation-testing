@@ -172,8 +172,22 @@ def test_only_check_rows_that_did_not_resolve_to_one_element_block_approval():
         row(7, "attribute_literal", seen(0)),  # a missing literal id is a real `fail`
         row(8, None, None, row_class="manual"),
         row(9, "text_present", {"desktop": {"count": None, "reason": "resolve_missing"}}),
+        # several targets: the stored count is 1 only when every target matched one element
+        row(10, "viewport_visible", seen(1)),
+        row(11, "viewport_visible", seen(0)),
     ]
-    assert unresolved_rows(rows) == [2, 3, 4, 5, 6, 9]
+    assert unresolved_rows(rows) == [2, 3, 4, 5, 6, 9, 11]
+
+
+def test_a_row_with_several_targets_needs_one_recorded_match_per_target():
+    def listed(parts):
+        entry = {"count": 1, **({} if parts is None else {"parts": [{"count": 1}] * parts})}
+        plan = {"row_class": "check", "check_kind": "viewport_visible", "targets": [{}, {}, {}]}
+        return SimpleNamespace(row_no=1, plan=plan, resolve={"desktop": entry, "mobile": entry})
+
+    assert unresolved_rows([listed(3)]) == []
+    assert unresolved_rows([listed(2)]) == [1]  # a match is missing: never approved as resolved
+    assert unresolved_rows([listed(None)]) == [1]
 
 
 def test_hover_rows_are_judged_on_desktop_only():
@@ -200,6 +214,8 @@ def test_the_initial_cells_follow_the_plans_table():
         SimpleNamespace(row_no=4, plan={"row_class": "agent"}),
         SimpleNamespace(row_no=5, plan={"row_class": "manual"}),
         SimpleNamespace(row_no=6, plan={"row_class": "check"}),  # source refused
+        SimpleNamespace(row_no=7, plan={"row_class": "manual", "manual_reason": "no_question"}),
+        SimpleNamespace(row_no=8, plan={"row_class": "manual", "manual_reason": "other"}),
     ]
     cells = use_case._planned_cells(
         rows, {3: "kind_not_supported", 6: "source_rejected"}, frozenset({2}))
@@ -213,6 +229,9 @@ def test_the_initial_cells_follow_the_plans_table():
     assert cells[4]["mobile"][0] == "manual"
     assert {cell[0] for cell in cells[5].values()} == {"manual"}
     assert cells[6]["desktop"] == ("error", None, {"code": "source_rejected"})
+    # a heading or a note asks nothing: not applicable, so it is not left to do by hand
+    assert list(cells[7].values()) == [("na", None, {"code": "no_question"})] * 2
+    assert list(cells[8].values()) == [("manual", None, {"code": "manual_row"})] * 2
 
 
 def test_the_scoring_purpose_is_the_one_triage_and_reports_skip():

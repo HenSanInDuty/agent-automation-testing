@@ -91,12 +91,20 @@ export const kindLabel = (kind: string | null | undefined): string => {
 // ---- Reasons for "By hand" --------------------------------------------------------------------------------------
 
 /** The reasons a person may give; the platform's own demotion reasons are shown but not offered. */
-export const manualReasons = ["design_comparison", "needs_account", "not_observable", "other"] as const;
+export const manualReasons = ["design_comparison", "needs_account", "not_observable", "no_question", "other"] as const;
+
+/** The reason of a row that has nothing to check (a heading, a note, an empty row). It is not work for a person, so it is counted apart from the by-hand rows. */
+export const noQuestionReason = "no_question";
+
+/** The kinds that may name several elements in one row, and how many (mirror of `MULTI_TARGET_KINDS` and `MAX_TARGETS`, contracts checklist_analysis.py). */
+export const multiTargetKinds: readonly string[] = ["viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"];
+export const maxTargets = 8;
 
 export const manualReasonLabels: Record<string, string> = {
   design_comparison: "it has to be compared with the design",
   needs_account: "it needs signing in",
   not_observable: "a script cannot see this on the page",
+  no_question: "there is nothing to check in it (a heading, a note or an empty row)",
   other: "there is no automatic way to check it",
   analysis_failed: "Claude could not plan this row",
   low_confidence: "Claude was not sure how to check it",
@@ -112,6 +120,7 @@ export const manualReasonShort: Record<string, string> = {
   design_comparison: "to compare with the design",
   needs_account: "that need signing in",
   not_observable: "a script cannot see",
+  no_question: "with nothing to check",
   other: "with no automatic way to check",
   analysis_failed: "Claude could not plan",
   low_confidence: "where Claude was not sure",
@@ -125,6 +134,7 @@ export const manualReasonOptions: readonly { value: string; label: string }[] = 
   { value: "design_comparison", label: "It has to be compared with the design" },
   { value: "needs_account", label: "It needs signing in" },
   { value: "not_observable", label: "A script cannot see this on the page" },
+  { value: "no_question", label: "There is nothing to check (heading, note, empty row)" },
   { value: "other", label: "Another reason" },
 ];
 
@@ -417,7 +427,12 @@ export const planWords = {
   },
   cardName: (label: string, n: number): string => `${label}: ${rowsOf(n)}`,
   unplanned: (n: number): string => (n === 1 ? "1 row could not be planned by Claude and was set to By hand. Open the row to choose yourself how it is checked." : `${n} rows could not be planned by Claude and were set to By hand. Open a row to choose yourself how it is checked.`),
-  byHandNote: (manual: number, byReason: Record<string, number>, mayEdit: boolean = true): string => {
+  /** Rows with nothing to check are not by-hand work: they are told apart from the by-hand rows. */
+  noQuestionNote: (n: number): string => (n === 1 ? "1 row has nothing to check (a heading, a note or an empty row). It is not one of the rows left for a person." : `${n} rows have nothing to check (headings, notes or empty rows). They are not among the rows left for a person.`),
+  noQuestionCaption: (n: number): string => (n === 1 ? "1 more row has nothing to check." : `${n} more rows have nothing to check.`),
+  noQuestionSentence: "Nothing to check in this row (a heading, a note or an empty row). It is not one of the rows left for a person.",
+  byHandNote: (manual: number, allReasons: Record<string, number>, mayEdit: boolean = true): string => {
+    const byReason = Object.fromEntries(Object.entries(allReasons).filter(([code]) => code !== noQuestionReason));
     const parts = Object.entries(byReason).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([code, n]) => `${n} ${manualReasonShort[code] ?? humanize(code)}`).join(", ");
     return manual === 1
       ? `1 row is left for a person, because a script cannot judge it: ${parts}. You do not need to do anything with it here. In the file you download it is marked "Cần kiểm tay", so you know which row to check yourself.${mayEdit ? " If you think the row can be checked automatically, open it and change how it is checked." : ""}`
@@ -520,6 +535,18 @@ export const sheetWords = {
   unusedWays: (labels: string[]): string => `Other descriptions are also stored (${labels.join(", ")}). Only the first one is used.`,
   removeUnused: "Remove the unused ones",
   pageLevel: "This check looks at the whole page, so there is no element to find.",
+  /** Several elements in one row (only the kinds in `multiTargetKinds`). */
+  elementsLegend: "Which elements?",
+  elementsHelp: (max: number): string => `This row can name up to ${max} elements. It passes only when every one of them passes.`,
+  elementTitle: (n: number, total: number): string => `Element ${n} of ${total}`,
+  addElement: "Add another element",
+  addElementName: (n: number): string => `Add another element to row ${n}`,
+  removeElement: (n: number): string => `Remove element ${n}`,
+  removeElementName: (n: number, row: number): string => `Remove element ${n} of row ${row}`,
+  elementsAtMost: (max: number): string => `At most ${max} elements.`,
+  keepFirstOnly: "Keep only the first element",
+  elementFindBy: (n: number): string => `Find element ${n} by`,
+  elementControl: (label: string, n: number, row: number): string => `${label}, element ${n}, row ${row}`,
   settingsLegend: "Settings for this check",
   notSet: "Not set",
   yes: "Yes",
@@ -537,6 +564,22 @@ export const sheetWords = {
   control: (label: string, n: number): string => `${label}, row ${n}`,
   desktop: "Desktop",
   mobile: "Mobile",
+};
+
+/** "What we found on the page" for a row with several elements: one line for each. */
+export const partsWords = {
+  heading: "Each element",
+  line: (n: number, phrase: string, said: string): string => `${n}. ${phrase}: ${said}`,
+  elementFallback: (n: number): string => `Element ${n}`,
+  /** `name` is page text, already cut by the caller. */
+  found: (tag: string | null | undefined, name: string | null | undefined): string => (name ? `found 1 ${tagWord(tag)}: "${name}"` : `found 1 ${tagWord(tag)}`),
+  none: "nothing on the page matches",
+  several: (n: number): string => `${n} elements match, so it cannot tell which one you mean`,
+  unread: "the page could not be read",
+  summaryAll: (n: number): string => `all ${n} elements were found, one match each.`,
+  summaryBad: (bad: number, n: number): string => `${bad} of ${n} elements were not found, or were found more than once. See each element below.`,
+  problemMark: "Needs a fix",
+  okMark: "Found",
 };
 
 export const barWords = {
@@ -587,6 +630,13 @@ export const replanWords = {
   partialKept: "Planning again finished, but for some rows Claude could not give an answer that could be used. Those rows keep the plan they had before.",
 };
 
+/** What stops a row with several elements from being saved (mirror of the server's `params_not_allowed` and `target_missing`). */
+export const multiGapWords = {
+  notAllowed: "Several elements can only be used with: Is visible on the page, Link opens in a new tab, Mouse pointer changes over it, or Look changes under the mouse. Choose one of those, or keep only the first element.",
+  tooMany: (max: number): string => `A row can name at most ${max} elements.`,
+  element: (n: number, gap: string): string => `Element ${n}: ${gap}`,
+};
+
 export const approveWords = {
   title: "Approve this plan?",
   description: (url: string): string => `After you approve, the checks may run on ${url}.`,
@@ -612,6 +662,10 @@ export const approveWords = {
   approveAndRun: "Approve and run the checks",
   approve: "Approve plan",
 };
+
+/** Lines of the approve dialog about rows with nothing to check. */
+export const noQuestionApprove = (n: number): string => (n === 1 ? "1 row has nothing to check (a heading, a note or an empty row)." : `${n} rows have nothing to check (headings, notes or empty rows).`);
+export const noQuestionPlanned = (n: number): string => `${n} with nothing to check`;
 
 export const resultWords = {
   emptyTitle: "No results yet",
@@ -702,6 +756,7 @@ export const codeWords: Record<string, string> = {
   test_interrupted: `The check was interrupted. ${runAgain}`,
   hover_on_mobile: "Hover needs a mouse, so this is not checked on mobile.",
   manual_row: "You check this row by hand.",
+  no_question: "There is nothing to check in this row (a heading, a note or an empty row).",
   agent_desktop_only: "The AI agent works on desktop only. Check mobile by hand.",
   agent_rows_not_enabled: "The AI agent is not switched on for this server, so this row was not tried.",
   kind_not_supported: "There is no automatic check for this yet. Check it by hand.",

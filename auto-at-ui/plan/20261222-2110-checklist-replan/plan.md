@@ -207,3 +207,13 @@ Rules
 - Sau lần lập lại, checklist `437f7a10` ở `analyzed`: phải bấm "Find the elements" và duyệt lại (bước đó đọc trang production, do user tự làm).
 - Sao lưu trước khi đo: `auto-at-backup/auto_at-before-replan-20261222.dump` và `checklist-437f7a10-rows-20261222.json` (git bỏ qua).
 - Chưa làm: check nhiều phần tử trong một dòng, lý do riêng cho dòng không có câu hỏi, nguồn thiết kế, cho model thấy trang thật.
+
+## Làm tiếp 2026-12-23: nhiều phần tử trong một dòng, dòng không có gì để kiểm
+
+User yêu cầu làm tiếp theo đề xuất ở cuối đợt trước. Quyết định và số đo nằm ở ADR-049 addendum D19.
+
+- Backend: `RowPlan.targets` (2 tới 8 phần tử, bốn loại check), một test cho cả dòng, `parts` ở bước tìm phần tử, lý do `no_question` (ô kết quả `na`), prompt `checklist-analysis-v4`.
+- Dashboard: đọc, sửa (thêm, bớt phần tử) và xem kết quả tìm từng phần tử; dòng `no_question` không tính vào số làm tay. Báo cáo: `reports/fe-developer-r3.md`, review: `reports/leader-r3.md` (PASS, bốn ghi chú; hai ghi chú đã sửa: phần tử rỗng trong danh sách không còn bị bỏ im lặng, cổng duyệt đòi đủ một bản ghi khớp cho mỗi phần tử).
+- Kiểm: test Python của nhóm checklist qua (458 + 447 + 397 theo ba nhóm file, có file chạy lặp), dashboard 315 unit test, Playwright các ca mới ở hai viewport, spec nhiều phần tử chạy thật trên Chromium với trang mẫu (đạt, hỏng có nêu tên phần tử, không tìm thấy). Bộ Playwright đầy đủ của màn hình checklist chưa chạy hết (khoảng 100 trên 176 ca).
+- Đo trên `437f7a10`: phải làm tay 109 → 104, check 47 → 61, 15 dòng dùng `targets`, 11 dòng `no_question`.
+- Chưa làm: cho model thấy trang thật khi phân loại (đọc production, cần user đồng ý riêng).

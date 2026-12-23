@@ -43,6 +43,7 @@ export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFi
     <PlanOverview rows={rows} drafts={drafts} filter={filter} onFilterChange={onFilterChange} replan={replan} />
     {counts.analysisFailed > 0 && <Notice tone="warning" role="status">{planWords.unplanned(counts.analysisFailed)}</Notice>}
     {counts.manual > 0 && <Notice tone="neutral" role="status" data-testid="by-hand-note">{planWords.byHandNote(counts.manual, counts.byReason, mayEdit)}</Notice>}
+    {(counts.noQuestion ?? 0) > 0 && <Notice tone="neutral" role="status" data-testid="no-question-note">{planWords.noQuestionNote(counts.noQuestion ?? 0)}</Notice>}
     {pages.length > 1 && <Notice tone="warning" role="status" data-testid="pages-note">{planWords.pagesNote(pages, targetUrl, mayEdit)}</Notice>}
     {lock && <Notice tone="neutral" role="status" data-testid="plan-lock">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -51,7 +52,7 @@ export function PlanTab({ idPrefix, state, rows, drafts, targetUrl, filter, onFi
       </div>
     </Notice>}
     <Section title={planWords.rowsTitle} description={planWords.rowsHint(state)} aria-label={planWords.rowsTitle}>
-      <RowFilters idPrefix={idPrefix} filter={filter} areas={areaOptions(rows)} pages={pages} reasons={counts.manual > 0 ? byHandReasonOptions(rows, drafts) : undefined} shown={shown.length} total={rows.length} onChange={onFilterChange} />
+      <RowFilters idPrefix={idPrefix} filter={filter} areas={areaOptions(rows)} pages={pages} reasons={counts.manual + (counts.noQuestion ?? 0) > 0 ? byHandReasonOptions(rows, drafts) : undefined} shown={shown.length} total={rows.length} onChange={onFilterChange} />
       {editable && <BulkBar idPrefix={idPrefix} rows={rows} shown={shown} drafts={drafts} selected={inShown} onSelectedChange={onSelectedChange} onDraftsChange={onDraftsChange} />}
       <ReviewTable rows={shown} drafts={drafts} editable={editable} onClassChange={onClassChange} onOpen={(row) => onOpenRow(row.row_no)} selected={inShown} onSelectedChange={onSelectedChange} />
     </Section>

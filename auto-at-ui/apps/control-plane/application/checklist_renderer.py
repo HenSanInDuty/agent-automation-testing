@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-from auto_at.contracts.checklist_analysis import RowPlan, TargetRef
+from auto_at.contracts.checklist_analysis import MULTI_TARGET_KINDS, RowPlan, TargetRef
 from auto_at.contracts.execution import validate_playwright_test_source
 
 from application.vision_source_renderer import literal
@@ -44,6 +44,12 @@ MAX_BATCH_WEIGHT_MS = 8_000  # four average tests (weights are about 2 s each)
 LOAD_WAIT_MS = 3_000  # `load` is awaited this long after DOMContentLoaded, never longer
 ATTACH_WAIT_MS = 3_000  # a late element is not an error; a missing one is reported after this
 EXPECT_TIMEOUT_MS = 2_000
+# A row with several targets (`RowPlan.targets`) is one test that loads the page once and asks
+# each target in turn. Every target after the first adds this much to the test timeout (a hover
+# and its assertion are two waits of EXPECT_TIMEOUT_MS at worst) and to the batch weight; the
+# test then takes as many of the MAX_BATCH_TESTS places as its timeout is worth (`_places`).
+PER_TARGET_TIMEOUT_MS = 2_500
+PER_TARGET_WEIGHT_MS = 800
 MAX_VALUE_CHARS = 200
 
 # Properties compared before and after `hover()` (kebab-case, as `getPropertyValue` wants them).
@@ -260,21 +266,86 @@ def _by_literal_id(plan: RowPlan) -> bool:
     return bool(plan.target and plan.target.literal_id)
 
 
-def render_test(plan: RowPlan, viewport: str, target_url: str, mode: Mode) -> str:
-    """One `test(...)` block. Raises ValueError for a plan this renderer cannot express."""
-    renderer = CHECK_RENDERERS[plan.check_kind or ""]
-    # Built in both modes: a row the score spec would refuse is refused by resolve too, so the
-    # reviewer is told before approving, not after.
-    assertion = ["  " + line for line in renderer.assertion(plan)]
-    name = value_literal(name_of_test(plan.row_no, viewport))
-    timeout = TEST_TIMEOUT_MS + (renderer.timeout_extra_ms if mode == "score" else 0)
+def _target_word(target: TargetRef) -> str:
+    """The words a failure message names a target by (never a selector)."""
+    word = target.name or target.text or target.alt or target.label or target.literal_id or ""
+    return word[:40]
+
+
+def _extra_targets(plan: RowPlan) -> int:
+    return len(plan.targets) - 1 if plan.targets else 0
+
+
+def _many_targets(plan: RowPlan, assertion: list[str], mode: Mode) -> list[str]:
+    """The body of a test that asks the same question of every element in `plan.targets`.
+
+    `resolve` records one part per target and reports, as the row's own count, the first target
+    that did not match exactly one element (so the "resolved" rule of a row stays `count === 1`).
+    `score` needs every target to match one element, asks them all and fails with the names of
+    the targets that failed.
+    """
+    targets = plan.targets or []
     lines = [
-        f"test({name}, async ({{ page }}) => {{",
-        f"  test.setTimeout({timeout});",
-        f"  await page.goto({value_literal(target_url)}, {{ waitUntil: 'domcontentloaded' }});",
-        f"  await page.waitForLoadState('load', {{ timeout: {LOAD_WAIT_MS} }})",
-        "    .catch(() => undefined);",
+        "const targets = [",
+        *(f"  {locator_code(target)}," for target in targets),
+        "];",
+        "await Promise.all(targets.map((item) => item.first()",
+        f"  .waitFor({{ state: 'attached', timeout: {ATTACH_WAIT_MS} }}).catch(() => undefined)));",
     ]
+    if mode == "resolve":
+        return [
+            *lines,
+            "const parts = [];",
+            "for (const target of targets) {",
+            "  const found = await target.count();",
+            "  const info = found === 1 ? await target.evaluate((node) => ({",
+            "    tag: node.tagName.toLowerCase(),",
+            "    name: (node.getAttribute('aria-label') || node.textContent || '')",
+            "      .trim().slice(0, 120),",
+            "    html: node.outerHTML.slice(0, 300),",
+            "  })) : null;",
+            "  parts.push({ count: found, tag: info ? info.tag : null,",
+            "    name: info ? info.name : null, html_excerpt: info ? info.html : null });",
+            "}",
+            "const shown = parts.find((part) => part.count !== 1) || parts[0];",
+            "const record = { count: shown.count, tag: shown.tag, name: shown.name,",
+            "  html_excerpt: shown.html_excerpt, parts };",
+            *_PUSH_RESOLVE,
+        ]
+    names = ", ".join(value_literal(_target_word(target)) for target in targets)
+    return [
+        *lines,
+        "for (const target of targets) {",
+        "  if ((await target.count()) !== 1) throw new Error('AUTOAT_TARGET_UNRESOLVED');",
+        "}",
+        f"const names = [{names}];",
+        "await asserted(async () => {",
+        "  const failed: string[] = [];",
+        "  let first = '';",
+        "  for (let index = 0; index < targets.length; index += 1) {",
+        "    const target = targets[index];",
+        "    try {",
+        *("    " + line for line in assertion),
+        "    } catch (error) {",
+        "      const text = error instanceof Error ? error.message : String(error);",
+        "      if (!failed.length) {",
+        "        first = text.replace(/\\u001b\\[[0-9;]*m/g, '').replace(/\\s+/g, ' ')",
+        "          .slice(0, 120);",
+        "      }",
+        "      failed.push(names[index]);",
+        "    }",
+        "  }",
+        "  if (failed.length) {",
+        "    throw new Error(failed.length + ' of ' + targets.length + ' elements failed: '",
+        "      + failed.join(', ').slice(0, 140) + '. ' + first);",
+        "  }",
+        "});",
+    ]
+
+
+def _one_target(
+    plan: RowPlan, renderer: "CheckRenderer", assertion: list[str], mode: Mode
+) -> list[str]:
     body: list[str] = []
     if not renderer.page_level:
         body += [
@@ -285,17 +356,42 @@ def render_test(plan: RowPlan, viewport: str, target_url: str, mode: Mode) -> st
         ]
     if mode == "resolve":
         if renderer.resolve is None:
-            body += _resolve_record(renderer.page_level)
-        else:
-            body += [*renderer.resolve(plan), *_PUSH_RESOLVE]
-    else:
-        if not renderer.page_level:
-            lenient = renderer.missing_is_failure and _by_literal_id(plan)
-            unresolved = "found > 1" if lenient else "found !== 1"
-            body.append(f"if ({unresolved}) throw new Error('AUTOAT_TARGET_UNRESOLVED');")
-        if renderer.pre_assert is not None:
-            body += renderer.pre_assert(plan)
-        body += ["await asserted(async () => {", *assertion, "});"]
+            return body + _resolve_record(renderer.page_level)
+        return [*body, *renderer.resolve(plan), *_PUSH_RESOLVE]
+    if not renderer.page_level:
+        lenient = renderer.missing_is_failure and _by_literal_id(plan)
+        unresolved = "found > 1" if lenient else "found !== 1"
+        body.append(f"if ({unresolved}) throw new Error('AUTOAT_TARGET_UNRESOLVED');")
+    if renderer.pre_assert is not None:
+        body += renderer.pre_assert(plan)
+    return [*body, "await asserted(async () => {", *assertion, "});"]
+
+
+def render_test(plan: RowPlan, viewport: str, target_url: str, mode: Mode) -> str:
+    """One `test(...)` block. Raises ValueError for a plan this renderer cannot express."""
+    renderer = CHECK_RENDERERS[plan.check_kind or ""]
+    # Built in both modes: a row the score spec would refuse is refused by resolve too, so the
+    # reviewer is told before approving, not after.
+    assertion = ["  " + line for line in renderer.assertion(plan)]
+    name = value_literal(name_of_test(plan.row_no, viewport))
+    if plan.targets and plan.check_kind not in MULTI_TARGET_KINDS:
+        raise ValueError("targets_not_supported")
+    timeout = (
+        TEST_TIMEOUT_MS + PER_TARGET_TIMEOUT_MS * _extra_targets(plan)
+        + (renderer.timeout_extra_ms if mode == "score" else 0)
+    )
+    lines = [
+        f"test({name}, async ({{ page }}) => {{",
+        f"  test.setTimeout({timeout});",
+        f"  await page.goto({value_literal(target_url)}, {{ waitUntil: 'domcontentloaded' }});",
+        f"  await page.waitForLoadState('load', {{ timeout: {LOAD_WAIT_MS} }})",
+        "    .catch(() => undefined);",
+    ]
+    body = (
+        _many_targets(plan, assertion, mode) if plan.targets
+        else _one_target(plan, renderer, assertion, mode)
+    )
+    if mode == "score":
         kind = value_literal(plan.check_kind or "")
         body.append(
             f"test.info().annotations.push({{ type: 'AUTOAT_ASSERTED', description: {kind} }});"
@@ -360,6 +456,18 @@ class Rendering:
 Member = tuple[RenderRow, CheckRenderer]
 
 
+def _weight(member: Member) -> int:
+    row, renderer = member
+    return renderer.weight_ms + PER_TARGET_WEIGHT_MS * _extra_targets(row.plan)
+
+
+def _places(member: Member) -> int:
+    """How many of the batch's test places one test takes: 1, plus one for every further
+    `TEST_TIMEOUT_MS + RESPAWN_MS` its longer timeout can cost when it hangs."""
+    extra = PER_TARGET_TIMEOUT_MS * _extra_targets(member[0].plan)
+    return 1 + -(-extra // (TEST_TIMEOUT_MS + RESPAWN_MS))
+
+
 def _chunks(
     groups: Iterable[list[Member]], max_tests: int, max_weight_ms: int
 ) -> list[list[Member]]:
@@ -367,8 +475,9 @@ def _chunks(
     for group in groups:
         chunk: list[Member] = []
         for item in group:
-            weight = sum(renderer.weight_ms for _, renderer in chunk) + item[1].weight_ms
-            if chunk and (len(chunk) >= max_tests or weight > max_weight_ms):
+            weight = sum(_weight(member) for member in chunk) + _weight(item)
+            places = sum(_places(member) for member in chunk) + _places(item)
+            if chunk and (places > max_tests or weight > max_weight_ms):
                 chunks.append(chunk)
                 chunk = []
             chunk.append(item)
@@ -422,7 +531,7 @@ def render_checklist(
                 batch_no, viewport, source,
                 tuple(name_of_test(row.row_no, viewport) for row, _ in members),
                 tuple(row.row_no for row, _ in members),
-                sum(renderer.weight_ms for _, renderer in members),
+                sum(_weight(member) for member in members),
             ))
     return Rendering(tuple(batches), unrendered, frozenset(mobile_na))
 

@@ -10,8 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Disclosure, Hint, Notice } from "../../components/agent-ui";
 import { StatusBadge } from "../../components/status-badge";
 import {
-  checkKindSpec, checkKinds, clip, foundSentence, kindLabel, manualReasonOptions, manualReasonText, planGap, planSentence, resolveTag, roleChoices, rowClasses, rowClassLabels,
-  sentenceCase, setParam, sheetWords, targetFieldHints, targetFieldLabels, targetPhrase, targetWay, targetWayLabels, targetWays, unusedWays, viewports, withClass, withKind, withTarget, withTargetWay,
+  addTarget, checkKindSpec, checkKinds, clip, foundSentence, hasManyTargets, keepFirstTarget, kindLabel, manualReasonOptions, manualReasonText, maxTargets, partsWords, partViews, planGap, planSentence, removeTarget, resolveTag, roleChoices, rowClasses, rowClassLabels,
+  sentenceCase, setParam, sheetWords, takesManyTargets, targetFieldHints, targetFieldLabels, targetList, targetPhrase, targetWay, targetWayLabels, targetWays, unusedWays, viewports, withClass, withKind, withTarget, withTargetAt, withTargetWay,
   type CheckKind, type KindField, type TargetWay,
 } from "../../checklist-review-model";
 import { useFocusReturn } from "../../checklist-focus";
@@ -28,15 +28,22 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 }
 
 /** What was found on the page for the row, one box per screen. Page text is shown as text (cut to 200 characters). */
-function Found({ row, edited }: { row: ChecklistRow; edited: boolean }) {
+function Found({ row, plan, edited }: { row: ChecklistRow; plan: RowPlan | null; edited: boolean }) {
   if (!row.resolve) return <p className="text-sm text-muted-foreground">{sheetWords.notLooked}</p>;
   return <div className="space-y-3">
     {viewports.map((viewport) => {
       const entry = row.resolve?.[viewport];
       const tag = resolveTag(entry);
+      const parts = partViews(entry, plan);
       return <div key={viewport} className="min-w-0 space-y-1.5 rounded-lg border p-3" data-testid={`matched-${viewport}`}>
         {tag && <StatusBadge status={tag.label} tone={tag.tone} className="normal-case">{tag.label}</StatusBadge>}
         <p className="text-sm [overflow-wrap:anywhere]">{foundSentence(entry, viewport)}</p>
+        {parts && <ul className="space-y-1.5" aria-label={partsWords.heading} data-testid={`parts-${viewport}`}>
+          {parts.map((part) => <li key={part.index} data-testid={`part-${viewport}-${part.index + 1}`} data-problem={part.problem ? "true" : "false"} className={part.problem ? "flex flex-wrap items-center gap-2 rounded-md border-l-4 border-l-amber-500 bg-amber-500/10 px-2 py-1.5 text-sm" : "flex flex-wrap items-center gap-2 px-2 py-1.5 text-sm"}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{part.text}</span>
+            <StatusBadge status={part.tag.label} tone={part.tag.tone} className="normal-case">{part.problem ? part.tag.label : partsWords.okMark}</StatusBadge>
+          </li>)}
+        </ul>}
         {entry && (entry.tag || entry.html_excerpt) && <Disclosure variant="plain" title={sheetWords.technical}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             {entry.tag && <><dt className="text-muted-foreground">{sheetWords.tag}</dt><dd className="break-all font-mono text-xs">{entry.tag}</dd></>}
@@ -82,16 +89,19 @@ function Setting({ field, plan, row, id, disabled, onPlan }: { field: KindField;
   return <Field id={id} label={field.label} hint={field.hint}>{control}</Field>;
 }
 
-/** The editor of one row. It is keyed by the row number, so what it keeps locally (the chosen way, the typed numbers) belongs to one open row. */
-function Editor({ row, plan, editable, offReason, onPlan }: { row: ChecklistRow; plan: RowPlan; editable: boolean; offReason?: string | null; onPlan: (next: RowPlan) => void }) {
+/**
+ * The fields that describe ONE element: "Find it by", its kind and words, and the "Use ..." suggestions. A row with several elements shows one of these for each,
+ * keyed by its place and the number of elements, so what it keeps locally (the chosen way) never moves to another element after an add or a remove.
+ */
+function ElementFields({ row, plan, index, many, editable, onPlan }: { row: ChecklistRow; plan: RowPlan; index: number; many: boolean; editable: boolean; onPlan: (next: RowPlan) => void }) {
   const no = row.row_no;
-  const id = `row-${no}`;
+  const base = many ? `row-${no}-e${index}` : `row-${no}`;
   const disabled = !editable;
-  const [way, setWay] = useState<TargetWay | null>(() => targetWay(plan.target));
-  const [roleOther, setRoleOther] = useState<boolean>(() => !!plan.target?.role && !roleChoices.some((choice) => choice.value === plan.target?.role && choice.value !== "other"));
-  const spec = checkKinds.includes(plan.check_kind as CheckKind) ? checkKindSpec[plan.check_kind as CheckKind] : null;
-  const gap = planGap(plan, row);
-  const target = plan.target ?? null;
+  const target = (many ? targetList(plan)[index] : plan.target) ?? null;
+  const ctl = (label: string): string => (many ? sheetWords.elementControl(label, index + 1, no) : sheetWords.control(label, no));
+  const change = (edit: (single: RowPlan) => RowPlan) => onPlan(withTargetAt(plan, index, edit));
+  const [way, setWay] = useState<TargetWay | null>(() => targetWay(target));
+  const [roleOther, setRoleOther] = useState<boolean>(() => !!target?.role && !roleChoices.some((choice) => choice.value === target?.role && choice.value !== "other"));
   const storedRole = target?.role ?? "";
   const roleKnown = roleChoices.some((choice) => choice.value === storedRole && choice.value !== "other");
   const roleValue = roleOther || (storedRole !== "" && !roleKnown) ? "other" : storedRole;
@@ -99,11 +109,68 @@ function Editor({ row, plan, editable, offReason, onPlan }: { row: ChecklistRow;
   const inForce = targetWay(target);
   const phrase = targetPhrase(target);
   const suggestions = way && way !== "literal_id" ? [...new Set([row.label, row.item].map((cell) => cell.trim()).filter(Boolean))].slice(0, 2) : [];
+  const text = (key: keyof TargetRef, max: number) => <Field id={`${base}-target-${key}`} label={targetFieldLabels[key]} hint={targetFieldHints[key]}>
+    <Input id={`${base}-target-${key}`} aria-label={ctl(targetFieldLabels[key])} maxLength={max} disabled={disabled} value={target?.[key] ?? ""} onChange={(event) => change((single) => withTarget(single, key, event.target.value))} />
+  </Field>;
+  return <div className={many ? "min-w-0 space-y-3 rounded-lg border p-3" : "min-w-0 space-y-3"} data-testid={many ? `element-${index + 1}` : undefined}>
+    {many && <div className="flex items-center justify-between gap-2">
+      <p className="text-sm font-medium">{sheetWords.elementTitle(index + 1, targetList(plan).length)}</p>
+      {editable && <Button type="button" variant="ghost" size="sm" aria-label={sheetWords.removeElementName(index + 1, no)} onClick={() => onPlan(removeTarget(plan, index))}>{sheetWords.removeElement(index + 1)}</Button>}
+    </div>}
+    <Field id={`${base}-way`} label={many ? sheetWords.elementFindBy(index + 1) : sheetWords.findBy}>
+      <NativeSelect id={`${base}-way`} aria-label={ctl(sheetWords.findBy)} disabled={disabled} value={way ?? ""} onChange={(event) => {
+        const next = (event.target.value || null) as TargetWay | null;
+        setWay(next);
+        if (next) change((single) => withTargetWay(single, next));
+      }}>
+        {way === null && <NativeSelectOption value="">{sheetWords.findByPlaceholder}</NativeSelectOption>}
+        {targetWays.map((value) => <NativeSelectOption key={value} value={value}>{targetWayLabels[value]}</NativeSelectOption>)}
+      </NativeSelect>
+    </Field>
+    {way === "role_name" && <>
+      <Field id={`${base}-target-role`} label={targetFieldLabels.role}>
+        <NativeSelect id={`${base}-target-role`} aria-label={ctl(targetFieldLabels.role)} disabled={disabled} value={roleValue} onChange={(event) => {
+          if (event.target.value === "other") {
+            setRoleOther(true);
+            if (storedRole !== "" && roleKnown) change((single) => withTarget(single, "role", ""));
+          } else {
+            setRoleOther(false);
+            change((single) => withTarget(single, "role", event.target.value));
+          }
+        }}>
+          <NativeSelectOption value="">{sheetWords.kindPlaceholder}</NativeSelectOption>
+          {roleChoices.map((choice) => <NativeSelectOption key={choice.value} value={choice.value}>{choice.label}</NativeSelectOption>)}
+        </NativeSelect>
+      </Field>
+      {roleValue === "other" && <Field id={`${base}-target-other`} label={sheetWords.otherKind} hint={sheetWords.otherKindHint}>
+        <Input id={`${base}-target-other`} aria-label={ctl(sheetWords.otherKind)} maxLength={40} disabled={disabled} value={roleKnown ? "" : storedRole} onChange={(event) => change((single) => withTarget(single, "role", event.target.value))} />
+      </Field>}
+      {text("name", 200)}
+    </>}
+    {way && way !== "role_name" && text(way, 200)}
+    {editable && suggestions.length > 0 && <div className="flex flex-wrap gap-2">
+      {suggestions.map((cell) => <Button key={cell} type="button" variant="outline" size="sm" className="max-w-full" onClick={() => change((single) => withTarget(single, mainKey(way as TargetWay), cell))}><span className="truncate">{sheetWords.use(clip(cell, 40))}</span></Button>)}
+    </div>}
+    <p className="text-sm text-muted-foreground" aria-live="polite">{sheetWords.lookFor(phrase)}</p>
+    {unused.length > 0 && <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">{sheetWords.unusedWays(unused.map((value) => targetWayLabels[value]))}</p>
+      {editable && inForce && <Button type="button" variant="outline" size="sm" onClick={() => change((single) => withTargetWay(single, inForce))}>{sheetWords.removeUnused}</Button>}
+    </div>}
+  </div>;
+}
+
+/** The editor of one row. It is keyed by the row number, so what it keeps locally (the typed numbers) belongs to one open row. */
+function Editor({ row, plan, editable, offReason, onPlan }: { row: ChecklistRow; plan: RowPlan; editable: boolean; offReason?: string | null; onPlan: (next: RowPlan) => void }) {
+  const no = row.row_no;
+  const id = `row-${no}`;
+  const disabled = !editable;
+  const spec = checkKinds.includes(plan.check_kind as CheckKind) ? checkKindSpec[plan.check_kind as CheckKind] : null;
+  const gap = planGap(plan, row);
+  const many = hasManyTargets(plan);
+  const count = many ? targetList(plan).length : 1;
+  const kindTakesMany = takesManyTargets(plan.check_kind);
   const reasons = [...manualReasonOptions];
   if (plan.manual_reason && !reasons.some((option) => option.value === plan.manual_reason)) reasons.unshift({ value: plan.manual_reason, label: sentenceCase(manualReasonText(plan.manual_reason)) });
-  const text = (key: keyof TargetRef, max: number) => <Field id={`${id}-target-${key}`} label={targetFieldLabels[key]} hint={targetFieldHints[key]}>
-    <Input id={`${id}-target-${key}`} aria-label={sheetWords.control(targetFieldLabels[key], no)} maxLength={max} disabled={disabled} value={target?.[key] ?? ""} onChange={(event) => onPlan(withTarget(plan, key, event.target.value))} />
-  </Field>;
   return <section className="space-y-3" aria-label={sheetWords.how}>
     <h3 className="text-sm font-semibold">{sheetWords.how}</h3>
     <Field id={`${id}-class`} label={sheetWords.classLabel}>
@@ -119,50 +186,16 @@ function Editor({ row, plan, editable, offReason, onPlan }: { row: ChecklistRow;
           {checkKinds.map((kind) => <NativeSelectOption key={kind} value={kind}>{checkKindSpec[kind].label}</NativeSelectOption>)}
         </NativeSelect>
       </Field>
-      {spec?.needsElement && <fieldset className="min-w-0 space-y-3">
-        <legend className="mb-1 text-sm font-medium">{sheetWords.findLegend}</legend>
+      {(spec?.needsElement || many) && <fieldset className="min-w-0 space-y-3">
+        <legend className="mb-1 text-sm font-medium">{many ? sheetWords.elementsLegend : sheetWords.findLegend}</legend>
         <Hint className="text-xs">{sheetWords.findHelp}</Hint>
-        <Field id={`${id}-way`} label={sheetWords.findBy}>
-          <NativeSelect id={`${id}-way`} aria-label={sheetWords.control(sheetWords.findBy, no)} disabled={disabled} value={way ?? ""} onChange={(event) => {
-            const next = (event.target.value || null) as TargetWay | null;
-            setWay(next);
-            if (next) onPlan(withTargetWay(plan, next));
-          }}>
-            {way === null && <NativeSelectOption value="">{sheetWords.findByPlaceholder}</NativeSelectOption>}
-            {targetWays.map((value) => <NativeSelectOption key={value} value={value}>{targetWayLabels[value]}</NativeSelectOption>)}
-          </NativeSelect>
-        </Field>
-        {way === "role_name" && <>
-          <Field id={`${id}-target-role`} label={targetFieldLabels.role}>
-            <NativeSelect id={`${id}-target-role`} aria-label={sheetWords.control(targetFieldLabels.role, no)} disabled={disabled} value={roleValue} onChange={(event) => {
-              if (event.target.value === "other") {
-                setRoleOther(true);
-                if (storedRole !== "" && roleKnown) onPlan(withTarget(plan, "role", ""));
-              } else {
-                setRoleOther(false);
-                onPlan(withTarget(plan, "role", event.target.value));
-              }
-            }}>
-              <NativeSelectOption value="">{sheetWords.kindPlaceholder}</NativeSelectOption>
-              {roleChoices.map((choice) => <NativeSelectOption key={choice.value} value={choice.value}>{choice.label}</NativeSelectOption>)}
-            </NativeSelect>
-          </Field>
-          {roleValue === "other" && <Field id={`${id}-target-other`} label={sheetWords.otherKind} hint={sheetWords.otherKindHint}>
-            <Input id={`${id}-target-other`} aria-label={sheetWords.control(sheetWords.otherKind, no)} maxLength={40} disabled={disabled} value={roleKnown ? "" : storedRole} onChange={(event) => onPlan(withTarget(plan, "role", event.target.value))} />
-          </Field>}
-          {text("name", 200)}
-        </>}
-        {way && way !== "role_name" && text(way, 200)}
-        {editable && suggestions.length > 0 && <div className="flex flex-wrap gap-2">
-          {suggestions.map((cell) => <Button key={cell} type="button" variant="outline" size="sm" className="max-w-full" onClick={() => onPlan(withTarget(plan, mainKey(way as TargetWay), cell))}><span className="truncate">{sheetWords.use(clip(cell, 40))}</span></Button>)}
-        </div>}
-        <p className="text-sm text-muted-foreground" aria-live="polite">{sheetWords.lookFor(phrase)}</p>
-        {unused.length > 0 && <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">{sheetWords.unusedWays(unused.map((value) => targetWayLabels[value]))}</p>
-          {editable && inForce && <Button type="button" variant="outline" size="sm" onClick={() => onPlan(withTargetWay(plan, inForce))}>{sheetWords.removeUnused}</Button>}
-        </div>}
+        {kindTakesMany && <Hint className="text-xs">{sheetWords.elementsHelp(maxTargets)}</Hint>}
+        {Array.from({ length: count }, (_, index) => <ElementFields key={`${index}/${count}`} row={row} plan={plan} index={index} many={many} editable={editable} onPlan={onPlan} />)}
+        {editable && kindTakesMany && count < maxTargets && <Button type="button" variant="outline" size="sm" aria-label={sheetWords.addElementName(no)} onClick={() => onPlan(addTarget(plan))}>{sheetWords.addElement}</Button>}
+        {kindTakesMany && count >= maxTargets && <Hint className="text-xs">{sheetWords.elementsAtMost(maxTargets)}</Hint>}
+        {editable && many && !kindTakesMany && <Button type="button" variant="outline" size="sm" onClick={() => onPlan(keepFirstTarget(plan))}>{sheetWords.keepFirstOnly}</Button>}
       </fieldset>}
-      {spec && !spec.needsElement && <p className="text-sm text-muted-foreground">{sheetWords.pageLevel}</p>}
+      {spec && !spec.needsElement && !many && <p className="text-sm text-muted-foreground">{sheetWords.pageLevel}</p>}
       {spec && <fieldset className="min-w-0 space-y-3">
         <legend className="mb-1 text-sm font-medium">{sheetWords.settingsLegend}</legend>
         {spec.fields.length === 0 && <p className="text-sm text-muted-foreground">{sheetWords.noSettings}</p>}
@@ -229,7 +262,7 @@ export function RowSheet({ row, plan, edited, editable, onChange, onOpenChange, 
           {plan && <Notice tone="neutral">{planSentence(plan)}</Notice>}
           {plan?.row_class === "check" && <section className="space-y-3" aria-label={sheetWords.found}>
             <h3 className="text-sm font-semibold">{sheetWords.found}</h3>
-            <Found row={row} edited={edited} />
+            <Found row={row} plan={plan} edited={edited} />
           </section>}
           {plan
             ? <Editor key={row.row_no} row={row} plan={plan} editable={editable} offReason={offReason} onPlan={(next) => onChange(row, next)} />

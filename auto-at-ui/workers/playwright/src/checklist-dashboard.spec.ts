@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { ChecklistState } from "../../../apps/dashboard/app/checklist-types.js";
-import { artifactId, checklistId, installChecklistApi, modelPlan, newChecklistApiState, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type Reply } from "./fixtures/checklist-api-mock.js";
+import { artifactId, checklistId, installChecklistApi, modelPlan, multiRows, newChecklistApiState, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type Reply } from "./fixtures/checklist-api-mock.js";
 
 // Needs a running dashboard; the control plane is replaced by fixtures/checklist-api-mock.ts.
 const dashboard = process.env.VISION_DASHBOARD_URL;
@@ -289,7 +289,7 @@ for (const viewport of viewports) {
       const dialog = page.getByRole("dialog", { name: "Approve this plan?" });
       const checks = state.rows.filter((row) => row.plan?.row_class === "check").length;
       const agents = state.rows.filter((row) => row.plan?.row_class === "agent").length;
-      const manuals = state.rows.filter((row) => row.plan?.row_class === "manual").length;
+      const manuals = state.rows.filter((row) => row.plan?.row_class === "manual" && row.plan.manual_reason !== "no_question").length;
       const lines = dialog.getByTestId("approve-lines");
       await expect(lines).toContainText(`${checks} rows are checked automatically, on desktop and on mobile`);
       await expect(lines).toContainText(`${agents} rows are for the AI agent`);
@@ -1472,6 +1472,153 @@ for (const viewport of viewports) {
       const answer = await page.evaluate(async ({ id, payload }) => { const response = await fetch(`/api/v1/checklists/${id}/rows`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) }); return { status: response.status, json: await response.json() }; }, { id: checklistId, payload: body });
       expect(answer.status).toBe(422);
       expect(answer.json.detail).toMatchObject({ code: "plan_rejected", row_no: 60, reason: "agent_task_mutating" });
+    });
+
+    // ---- Several elements in one row, and rows with nothing to check (prompt v4).
+    const gapIn = (sheet: Locator, text: string | RegExp) => sheet.getByRole("status").filter({ hasText: text });
+    const openSheet = async (page: Page, rowNo: number) => {
+      await page.getByRole("button", { name: `Open row ${rowNo}`, exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: `Row ${rowNo}` });
+      await expect(sheet).toBeVisible();
+      return sheet;
+    };
+
+    test("several elements: the row reads in words and the sheet shows what each element matched", async ({ page }) => {
+      const requests = trackRequests(page);
+      await open(page, "resolved", (state) => { state.problemRows = [multiRows.visible]; });
+      await expect(page.getByTestId(`row-sentence-${multiRows.hover}`)).toHaveText('Checks that the mouse pointer turns into a hand over each of the link "App Store", the link "Google Play" and the text "Giả Lập". Desktop only.');
+      await expect(page.getByTestId(`row-sentence-${multiRows.visible}`)).toHaveText('Checks that each of the link "Zalo", the button "Messenger" and the text "Hotline" is visible on the page.');
+      await expect(page.getByTestId(`row-sentence-${multiRows.hover}`)).not.toContainText(/getBy|role=|\[|\{/);
+
+      let sheet = await openSheet(page, multiRows.hover);
+      await expect(sheet.getByTestId("parts-desktop").getByRole("listitem")).toHaveCount(3);
+      await expect(sheet.getByTestId("part-desktop-2")).toHaveText(/2\. the link "Google Play": found 1 link: "Google Play"/);
+      for (const at of [1, 2, 3]) await expect(sheet.getByTestId(`part-desktop-${at}`)).toHaveAttribute("data-problem", "false");
+      await expect(sheet.getByTestId("matched-desktop")).toContainText("all 3 elements were found, one match each");
+      await noOverflow(page);
+      await page.keyboard.press("Escape");
+
+      sheet = await openSheet(page, multiRows.visible);
+      await expect(sheet.getByTestId("matched-desktop")).toContainText("1 of 3 elements were not found, or were found more than once");
+      await expect(sheet.getByTestId("part-desktop-1")).toHaveAttribute("data-problem", "false");
+      await expect(sheet.getByTestId("part-desktop-2")).toHaveAttribute("data-problem", "true");
+      await expect(sheet.getByTestId("part-desktop-2")).toContainText('2. the button "Messenger": nothing on the page matches');
+      await expect(sheet.getByTestId("part-desktop-2")).toContainText("Not found on the page");
+      await expect(sheet.getByTestId("part-desktop-3")).toHaveAttribute("data-problem", "false");
+      await noOverflow(page);
+      expect(await sheet.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(rowOf(page, multiRows.visible)).toContainText("Not found on the page");
+      expect(writes(requests).filter((entry) => entry.startsWith("PUT") || entry === resolvePost)).toEqual([]);
+    });
+
+    test("several elements: add one, remove one, and two become one; the save sends targets, then target", async ({ page }) => {
+      const state = await open(page, "analyzed");
+      let sheet = await openSheet(page, multiRows.hover);
+      for (const at of [1, 2, 3]) await expect(sheet.getByTestId(`element-${at}`)).toBeVisible();
+      await expect(sheet.getByLabel("Words on it, element 2, row 191")).toHaveValue("Google Play");
+      await expect(sheet.getByLabel("Text, element 3, row 191")).toHaveValue("Giả Lập");
+      await noOverflow(page);
+
+      // Change nothing but another field: the elements are kept.
+      await sheet.getByLabel("Pointer to expect, row 191").fill("text");
+      await sheet.getByRole("button", { name: "Remove element 3 of row 191" }).click();
+      await expect(sheet.getByTestId("element-3")).toHaveCount(0);
+      await sheet.getByRole("button", { name: "Add another element to row 191" }).click();
+      await expect(sheet.getByTestId("element-3")).toBeVisible();
+      await expect(gapIn(sheet, "Element 3: Say how to find the element on the page.")).toBeVisible();
+      await sheet.getByLabel("Find it by, element 3, row 191").selectOption("text");
+      await sheet.getByLabel("Text, element 3, row 191").fill("Hà Nội");
+      await expect(gapIn(sheet, "Element 3: Say how to find the element on the page.")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Save changes (1)" }).click();
+      await expect(page.getByText("unsaved change")).toHaveCount(0);
+      expect(state.edits).toHaveLength(1);
+      expect(state.edits[0].rows).toEqual([{ row_no: 191, plan: { row_no: 191, row_class: "check", confidence: 0.9, check_kind: "cursor_on_hover", target: null, targets: [{ role: "link", name: "App Store" }, { role: "link", name: "Google Play" }, { text: "Hà Nội" }], params: { cursor: "text" } } }]);
+
+      // Down to one element: the plan is saved with `target` and no `targets`.
+      sheet = await openSheet(page, multiRows.hover);
+      await sheet.getByRole("button", { name: "Remove element 3 of row 191" }).click();
+      await sheet.getByRole("button", { name: "Remove element 2 of row 191" }).click();
+      await expect(sheet.getByTestId("element-1")).toHaveCount(0);
+      await expect(sheet.getByLabel("Words on it, row 191")).toHaveValue("App Store");
+      await expect(sheet.getByRole("button", { name: "Add another element to row 191" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Save changes (1)" }).click();
+      await expect(page.getByText("unsaved change")).toHaveCount(0);
+      expect(state.edits).toHaveLength(2);
+      const plan = state.edits[1].rows[0].plan;
+      expect(plan.target).toEqual({ role: "link", name: "App Store" });
+      expect("targets" in plan).toBe(false);
+      await expect(page.getByTestId(`row-sentence-${multiRows.hover}`)).toContainText('over the link "App Store". Desktop only.');
+    });
+
+    test("several elements: a kind that takes one element blocks the save until the person keeps the first; at most 8", async ({ page }) => {
+      const state = await open(page, "analyzed");
+      const sheet = await openSheet(page, multiRows.hover);
+      await sheet.getByLabel("What must be true?, row 191").selectOption("text_present");
+      await expect(gapIn(sheet, /Several elements can only be used with/)).toBeVisible();
+      await expect(sheet.getByTestId("element-3")).toBeVisible();
+      await expect(sheet.getByRole("button", { name: "Add another element to row 191" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Save changes (1)" })).toBeDisabled();
+      expect(state.edits).toEqual([]);
+      const reopened = await openSheet(page, multiRows.hover);
+      await reopened.getByRole("button", { name: "Keep only the first element" }).click();
+      await expect(gapIn(reopened, /Several elements can only be used with/)).toHaveCount(0);
+      await expect(reopened.getByTestId("element-1")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Save changes (1)" })).toBeEnabled();
+      await page.getByRole("button", { name: "Save changes (1)" }).click();
+      await expect(page.getByText("unsaved change")).toHaveCount(0);
+      expect(state.edits[0].rows[0].plan).toMatchObject({ check_kind: "text_present", target: { role: "link", name: "App Store" } });
+      expect("targets" in state.edits[0].rows[0].plan).toBe(false);
+
+      const again = await openSheet(page, multiRows.visible);
+      await again.getByRole("button", { name: "Add another element to row 192" }).click();
+      for (let at = 5; at <= 8; at += 1) await again.getByRole("button", { name: "Add another element to row 192" }).click();
+      await expect(again.getByTestId("element-8")).toBeVisible();
+      await expect(again.getByRole("button", { name: "Add another element to row 192" })).toHaveCount(0);
+      await expect(again.getByText("At most 8 elements.")).toBeVisible();
+      await expect(gapIn(again, "Element 4: Say how to find the element on the page.")).toBeVisible();
+      await noOverflow(page);
+    });
+
+    test("no question: the row is counted on its own, not as a row to check by hand, and the reason filter finds it", async ({ page }) => {
+      await open(page, "analyzed");
+      await expect(page.getByTestId(`row-sentence-${multiRows.nothing}`)).toContainText("Nothing to check in this row");
+      const note = page.getByTestId("no-question-note");
+      await expect(note).toContainText("1 row has nothing to check");
+      const handNote = page.getByTestId("by-hand-note");
+      await expect(handNote).not.toContainText("nothing to check");
+      const cardName = await page.getByRole("button", { name: /^By hand: \d+ rows$/ }).getAttribute("aria-label");
+      const manual = Number(/(\d+)/.exec(cardName ?? "")?.[1]);
+      await expect(handNote).toContainText(`${manual} rows are left for a person`);
+      await expect(page.getByRole("button", { name: /^By hand: / })).toContainText("1 more row has nothing to check.");
+      await page.getByRole("combobox", { name: "Why by hand", exact: true }).selectOption("no_question");
+      await expect(page.getByTestId("rows-shown")).toHaveText(`Showing 1 of ${rowCount} rows`);
+      await expect(page.getByRole("button", { name: `Open row ${multiRows.nothing}`, exact: true })).toBeVisible();
+      await noOverflow(page);
+      // A person can choose the reason for a row.
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      await page.getByRole("button", { name: "Open row 10", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "Row 10" });
+      await sheet.getByLabel("Why is this checked by hand?, row 10").selectOption("no_question");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: `By hand: ${manual - 1} rows` })).toBeVisible();
+      await expect(note).toContainText("2 rows have nothing to check");
+    });
+
+    test("no question: the approve dialog and the next-step card report it apart from the rows with a person", async ({ page }) => {
+      const state = await open(page, "resolved");
+      const manuals = state.rows.filter((row) => row.plan?.row_class === "manual" && row.plan.manual_reason !== "no_question").length;
+      await primary(page).click();
+      const dialog = page.getByRole("dialog", { name: "Approve this plan?" });
+      const lines = dialog.getByTestId("approve-lines");
+      await expect(lines).toContainText(`${manuals} rows stay with a person`);
+      await expect(lines).toContainText("1 row has nothing to check (a heading, a note or an empty row).");
+      await noOverflow(page);
     });
   });
 }

@@ -142,7 +142,7 @@ test("the approval summary counts rows per class and names what will not match",
     row(7, { plan: plan(7, { row_class: "manual", manual_reason: "other" }) }),
   ];
   const summary = approvalSummary(rows, { batches_total: 4 });
-  assert.deepEqual(summary, { check: 4, agent: 1, manual: 2, unmatched: [2], notRead: [], byHand: 1, runs: 4 });
+  assert.deepEqual(summary, { check: 4, agent: 1, manual: 2, noQuestion: 0, unmatched: [2], notRead: [], byHand: 1, runs: 4 });
   assert.equal(approvalSummary(rows, null).runs, null);
   // The page was never read: a missing screen counts, and so does resolve_missing on both screens.
   const unread = [

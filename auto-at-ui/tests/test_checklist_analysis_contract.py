@@ -282,7 +282,7 @@ def job(**changes):
 def test_the_job_carries_the_three_fields_the_claude_process_reads():
     item = job()
     assert (item.provider, item.model, item.stage) == ("claude_cli", "claude-opus-5-5", "analysis")
-    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v3"
+    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v4"
     assert item.max_output_bytes == 65_536
 
 
@@ -385,7 +385,7 @@ def test_a_list_of_quoted_names_is_accepted_but_a_quoted_instruction_is_not():
     assert agent_task_refusal('Check "the page and register an account" works') == "register"
 
 
-def test_prompt_v3_tells_the_model_how_its_answer_is_used_and_no_longer_prefers_manual():
+def test_the_prompt_tells_the_model_how_its_answer_is_used_and_no_longer_prefers_manual():
     text = " ".join(prompt.INSTRUCTIONS.split())
     for sentence in (
         "a person reviews every row before anything runs",
@@ -403,8 +403,8 @@ def test_prompt_v3_tells_the_model_how_its_answer_is_used_and_no_longer_prefers_
         assert sentence in text, sentence
     assert "Prefer \"manual\" over a guess" not in text
     assert "style_on_hover {property}" not in text
-    assert prompt.PROMPT_VERSION == "checklist-analysis-v3"
-    assert "checklist-analysis-v3" in (Path(prompt.__file__).parent / "README.md").read_text(
+    assert prompt.PROMPT_VERSION == "checklist-analysis-v4"
+    assert "checklist-analysis-v4" in (Path(prompt.__file__).parent / "README.md").read_text(
         encoding="utf-8")
 
 
@@ -416,3 +416,99 @@ def test_a_target_named_without_a_role_is_found_by_its_text():
     assert TargetRef(role="button", name="Facebook").name == "Facebook"
     assert TargetRef(name="Facebook", text="Trang Facebook").text == "Trang Facebook"
     assert TargetRef(role="button").is_empty()
+
+
+# ---- several targets in one row, and rows with nothing to check (prompt v4) ----------------------
+
+MANY = [TargetRef(text="App Store"), TargetRef(text="Google Play"), TargetRef(text="Giả Lập")]
+
+
+def many(kind="cursor_on_hover", targets=MANY, **fields):
+    return RowPlan(
+        row_no=3, row_class="check", confidence=0.9, check_kind=kind, targets=targets,
+        params=VALID_PARAMS[kind], **fields,
+    )
+
+
+def test_a_row_holds_one_target_or_a_list_of_two_or_more_never_both():
+    plan = many()
+    assert plan.target is None and plan.targets == MANY
+    # a `target` next to `targets` joins the list; a repeat is dropped
+    joined = many(targets=[MANY[1], MANY[0]], target=MANY[0])
+    assert joined.target is None and joined.targets == [MANY[0], MANY[1]]
+    # a list that is left with one element is a plain single target; an empty list is nothing
+    single = many(targets=[MANY[0], MANY[0]])
+    assert (single.target, single.targets) == (MANY[0], None)
+    assert many(targets=[], target=TARGET).targets is None
+    # the same holds for what the model writes (plain JSON), names without a role included
+    parsed = RowPlan.model_validate({
+        "row_no": 3, "row_class": "check", "confidence": 0.6, "check_kind": "style_on_hover",
+        "targets": [{"name": "Facebook"}, {"role": "link", "name": "Youtube"}],
+    })
+    assert parsed.targets == [TargetRef(text="Facebook"), TargetRef(role="link", name="Youtube")]
+    with pytest.raises(ValidationError):
+        many(targets=[TargetRef(text=f"Item {n}") for n in range(contract.MAX_TARGETS + 1)])
+
+
+def test_only_the_kinds_that_ask_each_element_the_same_question_take_several_targets():
+    assert contract.MULTI_TARGET_KINDS == {
+        "viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"}
+    for kind in VALID_PARAMS:
+        problem = plan_problem(many(kind), SOURCE, min_confidence=0.3)
+        assert problem == (None if kind in contract.MULTI_TARGET_KINDS else "params_not_allowed")
+    kept = harden(many(), SOURCE, min_confidence=0.3)
+    assert kept.row_class == "check" and kept.targets == MANY and kept.target is None
+
+
+def test_every_target_of_a_list_is_held_to_the_rules_of_a_single_target():
+    empty = many(targets=[MANY[0], TargetRef(role="button")])
+    assert plan_problem(empty, SOURCE, min_confidence=0.3) == "target_missing"
+    # an entry with nothing in it is not dropped on the way in: the row is refused, not shrunk
+    blank = RowPlan.model_validate({
+        "row_no": 3, "row_class": "check", "confidence": 0.9, "check_kind": "cursor_on_hover",
+        "targets": [{"text": "App Store"}, {}],
+    })
+    assert blank.targets is not None and len(blank.targets) == 2
+    assert plan_problem(blank, SOURCE, min_confidence=0.3) == "target_missing"
+    assert harden(blank, SOURCE, min_confidence=0.3).manual_reason == "target_missing"
+    by_id = [TargetRef(literal_id="buy"), TargetRef(literal_id="ghost")]
+    source = [*SOURCE[:4], 'id="buy"']
+    assert plan_problem(many(targets=by_id), source, min_confidence=0.3) == (
+        "literal_id_not_in_source")
+    assert plan_problem(
+        many(targets=by_id), [*source, "ghost"], min_confidence=0.3) is None
+
+
+def test_targets_never_survive_on_a_row_that_is_not_a_check():
+    as_agent = RowPlan(
+        row_no=3, row_class="agent", confidence=0.9, targets=MANY,
+        agent_task='Check that the "App Store" button is shown')
+    as_manual = RowPlan(
+        row_no=3, row_class="manual", confidence=0.9, targets=MANY, manual_reason="other")
+    for plan in (as_agent, as_manual):
+        assert harden(plan, SOURCE, min_confidence=0.3).targets is None
+
+
+def test_a_row_with_nothing_to_check_has_its_own_reason():
+    plan = harden(manual_plan(7, 0.9, "no_question"), SOURCE, min_confidence=0.3)
+    assert (plan.row_class, plan.manual_reason) == ("manual", "no_question")
+    reasons = json.loads(analysis_schema())["$defs"]["RowPlan"]["properties"]["manual_reason"]
+    assert "no_question" in reasons["anyOf"][0]["enum"]
+
+
+def test_prompt_v4_asks_for_targets_of_a_named_group_and_marks_rows_with_nothing_to_check():
+    text = " ".join(prompt.INSTRUCTIONS.split())
+    for sentence in (
+        'give "targets" (2 to 8 entries, each written like a target) and leave "target" out',
+        "Only viewport_visible, link_target_blank, cursor_on_hover and style_on_hover take",
+        "the row passes only when every element passes",
+        "other rows in this block that have the same page, area and item",
+        "Never add a member that none of those rows writes",
+        "When no row names them, choose agent when looking is enough and nothing is hovered",
+        "manual, no_question",
+        "A row that asks something, however vaguely, is not no_question",
+    ):
+        assert sentence in text, sentence
+    assert f"2 to {contract.MAX_TARGETS} entries" in text
+    for kind in contract.MULTI_TARGET_KINDS:
+        assert kind in text

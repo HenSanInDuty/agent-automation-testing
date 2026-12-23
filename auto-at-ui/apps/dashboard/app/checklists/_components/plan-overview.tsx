@@ -20,7 +20,7 @@ export function PlanOverview({ rows, drafts, filter, onFilterChange, replan = nu
   const cards: { key: "check" | "agent" | "manual" | "attention"; number: number; caption: string; pressed: boolean; press: () => void }[] = (["check", "agent", "manual"] as RowClass[]).map((rowClass) => ({
     key: rowClass,
     number: counts[rowClass],
-    caption: planWords.cards[rowClass].caption,
+    caption: rowClass === "manual" && (counts.noQuestion ?? 0) > 0 ? `${planWords.cards.manual.caption} ${planWords.noQuestionCaption(counts.noQuestion ?? 0)}` : planWords.cards[rowClass].caption,
     pressed: filter.rowClass === rowClass,
     press: () => onFilterChange({ ...filter, rowClass: filter.rowClass === rowClass ? "all" : rowClass }),
   }));

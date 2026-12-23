@@ -21,9 +21,12 @@ export type ChecklistList = { items: ChecklistSummary[]; total: number; second_p
 
 export type RowClass = "check" | "agent" | "manual";
 export type TargetRef = { role?: string | null; name?: string | null; text?: string | null; alt?: string | null; label?: string | null; literal_id?: string | null };
-export type RowPlan = { row_no: number; row_class: RowClass; confidence: number; check_kind?: string | null; target?: TargetRef | null; params?: Record<string, string | number | boolean>; agent_task?: string | null; manual_reason?: string | null };
+export type RowPlan = { row_no: number; row_class: RowClass; confidence: number; check_kind?: string | null; target?: TargetRef | null; /** Two to eight elements asked the same question (only the kinds in `multiTargetKinds`); then `target` is null. */ targets?: TargetRef[] | null; params?: Record<string, string | number | boolean>; agent_task?: string | null; manual_reason?: string | null };
 /** One viewport of `row.resolve` (control plane: `application/checklist_resolve.py`). `reason` appears when `count` is null. */
-export type ResolveEntry = { count: number | null; tag?: string | null; name?: string | null; html_excerpt?: string | null; reason?: string; requests?: string[] };
+/** One element of a multi-target row, in plan order. */
+export type ResolvePart = { count: number | null; tag?: string | null; name?: string | null; html_excerpt?: string | null };
+/** `parts` is there for a row with several targets; the entry's own count/tag/name is then the first part whose count is not 1 (the first part when all are 1). */
+export type ResolveEntry = { count: number | null; tag?: string | null; name?: string | null; html_excerpt?: string | null; reason?: string; requests?: string[]; parts?: ResolvePart[] };
 export type RowResolve = Partial<Record<"desktop" | "mobile", ResolveEntry>>;
 export type ChecklistRow = { id: string; row_no: number; page: string; area: string; item: string; content: string; label: string; orig_desktop: string; orig_mobile: string; plan: RowPlan | null; plan_source: string | null; edited_by: string | null; resolve: RowResolve | null };
 export type ChecklistRows = { items: ChecklistRow[]; total: number };

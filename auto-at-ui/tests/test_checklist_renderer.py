@@ -17,6 +17,7 @@ from application.checklist_renderer import (
     MAX_BATCH_TESTS,
     MAX_BATCH_WEIGHT_MS,
     MAX_VALUE_CHARS,
+    PER_TARGET_TIMEOUT_MS,
     RESPAWN_MS,
     TEST_TIMEOUT_MS,
     VIEWPORTS,
@@ -26,7 +27,13 @@ from application.checklist_renderer import (
     render_test,
     value_literal,
 )
-from auto_at.contracts.checklist_analysis import PARAM_RULES, RowPlan, TargetRef
+from auto_at.contracts.checklist_analysis import (
+    MAX_TARGETS,
+    MULTI_TARGET_KINDS,
+    PARAM_RULES,
+    RowPlan,
+    TargetRef,
+)
 from auto_at.contracts.execution import validate_playwright_test_source
 
 CORPUS = Path(__file__).resolve().parents[1] / "packages/contracts/fixtures/checklist-specs"
@@ -88,7 +95,23 @@ def dynamic_corpus_plans() -> dict[str, RowPlan]:
             expect_text="Không tải được"),
         "network_state_no_pattern": check(
             16, "network_state", None, state="empty", expect_text="Trống"),
+        # several targets in one row: one test, one page load, the same question for each
+        "cursor_on_hover_many": many(17, "cursor_on_hover", cursor="pointer"),
+        "link_target_blank_many": many(18, "link_target_blank"),
     }
+
+
+MANY = (
+    TargetRef(role="button", name="App Store"), TargetRef(text="Google Play"),
+    TargetRef(alt="Giả Lập"),
+)
+
+
+def many(row_no, kind, targets=MANY, **params) -> RowPlan:
+    return RowPlan(
+        row_no=row_no, row_class="check", confidence=0.9, check_kind=kind,
+        targets=list(targets), params=params,
+    )
 
 
 def corpus_files() -> dict[str, str]:
@@ -105,6 +128,8 @@ def corpus_files() -> dict[str, str]:
                 blocks.append(block)
             files[f"{mode}-all-kinds-{viewport}.spec.ts"] = assemble(viewport, mode, blocks)
             for key, plan in dynamic_corpus_plans().items():
+                if CHECK_RENDERERS[plan.check_kind].desktop_only and viewport == "mobile":
+                    continue
                 block = render_test(plan, viewport, URL, mode)
                 files[f"{mode}-{key}-{viewport}.spec.ts"] = assemble(viewport, mode, [block])
     return files
@@ -326,3 +351,66 @@ def test_hover_checks_have_no_mobile_test():
     rendering = render_checklist(rows, URL, "score")
     assert [b.viewport for b in rendering.batches] == ["desktop"]
     assert rendering.mobile_na == {1, 2}
+
+
+# -- several targets in one row ------------------------------------------------------------------
+
+
+def test_a_row_with_several_targets_is_one_test_that_asks_every_target():
+    plan = many(17, "cursor_on_hover", cursor="pointer")
+    resolve = render_test(plan, "desktop", URL, "resolve")
+    score = render_test(plan, "desktop", URL, "score")
+    for source in (resolve, score):
+        validate_playwright_test_source(source)
+        assert source.count("test(") == 1 and source.count("page.goto(") == 1
+        assert 'page.getByRole("button", { name: "App Store", exact: true }),' in source
+        assert 'page.getByText("Google Play", { exact: true }),' in source
+        assert 'page.getByAltText("Gi\\u1ea3 L\\u1eadp", { exact: true }),' in source or (
+            'page.getByAltText("Giả Lập", { exact: true }),' in source)
+        assert f"test.setTimeout({TEST_TIMEOUT_MS + 2 * PER_TARGET_TIMEOUT_MS})" in source
+    # resolve: one part per target, and the row's count is the first target that is not unique
+    assert "parts.push({ count: found" in resolve and "expect(" not in resolve
+    assert "parts.find((part) => part.count !== 1) || parts[0]" in resolve
+    assert resolve.count("AUTOAT_RESOLVE") == 1
+    # score: every target must match one element, all are asked, the failed ones are named
+    assert "if ((await target.count()) !== 1) throw new Error('AUTOAT_TARGET_UNRESOLVED');" in score
+    assert 'const names = ["App Store", "Google Play",' in score
+    assert score.count("await target.hover(") == 1 and "failed.push(names[index]);" in score
+    assert score.count("AUTOAT_ASSERTED") == 1 == score.count("asserted(async")
+
+
+def test_a_kind_that_takes_one_element_refuses_a_list_of_targets():
+    for kind in sorted(set(CHECK_RENDERERS) - MULTI_TARGET_KINDS):
+        plan = many(1, kind, **PARAMS.get(kind, {}))
+        with pytest.raises(ValueError, match="targets_not_supported"):
+            render_test(plan, "desktop", URL, "score")
+        rendering = render_checklist([RenderRow(1, "a", plan)], URL, "score")
+        assert rendering.batches == () and rendering.unrendered == {1: "source_rejected"}
+
+
+def test_a_test_with_many_targets_takes_the_batch_places_its_timeout_is_worth():
+    ceiling = MAX_BATCH_TESTS * (TEST_TIMEOUT_MS + RESPAWN_MS)
+    full = [TargetRef(text=f"Item {n}") for n in range(MAX_TARGETS)]
+    rows = [
+        RenderRow(n, "a", many(n, "viewport_visible", targets=full[:size]))
+        for n, size in enumerate((MAX_TARGETS, MAX_TARGETS, 2, 5, 3, MAX_TARGETS), start=1)
+    ] + [RenderRow(n, "a", check(n, "viewport_visible", TargetRef(text="One"))) for n in (7, 8)]
+    rendering = render_checklist(rows, URL, "score", max_weight_ms=10**9)
+    assert rendering.unrendered == {}
+    seen = []
+    for batch in rendering.batches:
+        timeouts = [int(value) for value in re.findall(r"test\.setTimeout\((\d+)\)", batch.source)]
+        assert len(timeouts) == len(batch.tests)
+        # the worst case of the batch: every test hangs until its own timeout, then a respawn
+        assert sum(value + RESPAWN_MS for value in timeouts) <= ceiling, batch.row_nos
+        if batch.viewport == "desktop":
+            seen += batch.row_nos
+    assert seen == [1, 2, 3, 4, 5, 6, 7, 8]
+    assert len({b.batch_no for b in rendering.batches}) > 2  # 8 one-target rows would take 2
+
+
+def test_extra_targets_add_to_the_weight_of_a_batch():
+    one = render_checklist(
+        [RenderRow(1, "a", check(1, "viewport_visible", TargetRef(text="One")))], URL, "score")
+    three = render_checklist([RenderRow(1, "a", many(1, "viewport_visible"))], URL, "score")
+    assert three.batches[0].weight_ms > one.batches[0].weight_ms

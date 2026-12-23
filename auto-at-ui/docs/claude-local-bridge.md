@@ -100,7 +100,7 @@ Switching provider clears consent. Rollback: stop `claude-bridge`, start
 ## Checklist analysis jobs
 
 The Claude engine also serves a second job type: classifying the rows of an uploaded QA checklist
-(`checklist-analysis-v3`, plan `plan/20261129-0856-checklist-upload`, phase 3). It is a separate,
+(`checklist-analysis-v4`, plan `plan/20261129-0856-checklist-upload`, phase 3). It is a separate,
 text-only protocol under `<spool>/.checklist`, handled by `ChecklistBridgeService`
 (`application/checklist_bridge.py`, `infrastructure/codex_bridge/checklist_*.py`). The Claude process,
 isolation flags and token are those of the Vision jobs; only the system prompt

@@ -42,10 +42,11 @@ ManualReason = Literal[
     "design_comparison",
     "needs_account",
     "not_observable",
+    "no_question",  # a heading, a note, an empty row: nothing to check, by hand or otherwise
     "other",
 ]
 
-PROMPT_VERSION = "checklist-analysis-v3"
+PROMPT_VERSION = "checklist-analysis-v4"
 ANALYSIS_PROVIDER = "claude_cli"
 ANALYSIS_MODEL = "claude-opus-5-5"
 MAX_OUTPUT_BYTES = 65_536
@@ -84,6 +85,12 @@ MUTATING_KEYWORDS = (*SUBSTRING_KEYWORDS, *WHOLE_WORD_KEYWORDS, *HARD_TERMS)
 
 # Kinds that describe a single page rather than an element need no `target`.
 PAGE_LEVEL_KINDS = frozenset({"url_slug", "seo_meta", "network_state"})
+# Kinds that can be asked of several named elements in one row (`RowPlan.targets`): the same
+# question, with the same params, for each of them. The row passes only when every one passes.
+MULTI_TARGET_KINDS = frozenset(
+    {"viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"}
+)
+MAX_TARGETS = 8
 
 _Param = str | StrictInt | StrictBool
 
@@ -166,11 +173,31 @@ class RowPlan(_Closed):
     confidence: float = Field(ge=0, le=1)
     check_kind: CheckKind | None = None
     target: TargetRef | None = None
+    # Two or more elements asked the same question (`MULTI_TARGET_KINDS`); then `target` is None.
+    targets: list[TargetRef] | None = Field(default=None, max_length=MAX_TARGETS)
     params: dict[Annotated[str, Field(max_length=40)], _Param] = Field(
         default_factory=dict, max_length=8
     )
     agent_task: str | None = Field(default=None, max_length=500)
     manual_reason: ManualReason | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_target_or_a_list(cls, data: object) -> object:
+        """`target` holds a single element and `targets` two or more, never both.
+
+        A `target` given next to `targets` joins the list, repeats are dropped, and a list that
+        is left with one element becomes `target`.
+        """
+        if not isinstance(data, dict) or not isinstance(data.get("targets"), list):
+            return data
+        data = dict(data)
+        # An empty entry is kept: it must be refused as `target_missing`, not dropped unseen.
+        listed = [item for item in (data.get("target"), *data["targets"]) if item is not None]
+        unique = [item for at, item in enumerate(listed) if item not in listed[:at]]
+        data["target"] = unique[0] if len(unique) == 1 else None
+        data["targets"] = unique if len(unique) > 1 else None
+        return data
 
     @model_validator(mode="after")
     def required_for_class(self) -> "RowPlan":
@@ -380,15 +407,25 @@ def plan_problem(
         key not in rules or not rules[key](value) for key, value in plan.params.items()
     ):
         return "params_not_allowed"
-    if plan.check_kind not in PAGE_LEVEL_KINDS and (
+    if plan.targets is not None:
+        if plan.check_kind not in MULTI_TARGET_KINDS:
+            return "params_not_allowed"
+        if any(target.is_empty() for target in plan.targets):
+            return "target_missing"
+    elif plan.check_kind not in PAGE_LEVEL_KINDS and (
         plan.target is None or plan.target.is_empty()
     ):
         return "target_missing"
-    literal_id = plan.target.literal_id if plan.target else None
-    if literal_id:
+    literal_ids = [
+        target.literal_id
+        for target in (plan.targets or [plan.target])
+        if target is not None and target.literal_id
+    ]
+    if literal_ids:
         cells = [unicodedata.normalize("NFC", text) for text in source_texts]
-        if not any(unicodedata.normalize("NFC", literal_id) in cell for cell in cells):
-            return "literal_id_not_in_source"
+        for literal_id in literal_ids:
+            if not any(unicodedata.normalize("NFC", literal_id) in cell for cell in cells):
+                return "literal_id_not_in_source"
     return None
 
 
@@ -427,7 +464,7 @@ class ChecklistAnalysisJob(_Closed):
     provider: Literal["claude_cli"] = "claude_cli"
     model: Literal["claude-opus-5-5"] = "claude-opus-5-5"
     stage: Literal["analysis"] = "analysis"
-    prompt_version: Literal["checklist-analysis-v3"] = "checklist-analysis-v3"
+    prompt_version: Literal["checklist-analysis-v4"] = "checklist-analysis-v4"
     input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     input_bytes: int = Field(ge=1, le=100_000)
     max_output_bytes: int = Field(default=MAX_OUTPUT_BYTES, ge=1, le=MAX_OUTPUT_BYTES)

@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from auto_at.contracts.checklist import ChecklistState
-from auto_at.contracts.checklist_analysis import RowPlan
+from auto_at.contracts.checklist_analysis import MAX_TARGETS, RowPlan
 from auto_at.contracts.execution import (
     ArtifactPolicy,
     PlaywrightTestSourceMode,
@@ -88,24 +88,40 @@ def missing() -> dict[str, object]:
     return {"count": None, "reason": "resolve_missing"}
 
 
+def _match(data: object) -> dict[str, object] | None:
+    """The four fields of one recorded match, or None when the count is not usable."""
+    count = data.get("count") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or type(count) is not int or count < 0:
+        return None
+
+    def text(key: str, limit: int) -> str | None:
+        value = data.get(key)
+        return value[:limit] if isinstance(value, str) else None
+
+    return {
+        "count": count, "tag": text("tag", 40), "name": text("name", 120),
+        "html_excerpt": text("html_excerpt", 300),
+    }
+
+
 def _entry(record: object) -> dict[str, object]:
     """One test's recorded match, or `resolve_missing` when the annotation is not usable."""
     try:
         data = json.loads(record) if isinstance(record, str) else None
     except ValueError:
         data = None
-    count = data.get("count") if isinstance(data, dict) else None
-    if type(count) is not int or count < 0:
+    entry = _match(data)
+    if entry is None or not isinstance(data, dict):
         return missing()
-
-    def text(key: str, limit: int) -> str | None:
-        value = data.get(key)
-        return value[:limit] if isinstance(value, str) else None
-
-    entry: dict[str, object] = {
-        "count": count, "tag": text("tag", 40), "name": text("name", 120),
-        "html_excerpt": text("html_excerpt", 300),
-    }
+    parts = data.get("parts")  # a row with several targets: one match each, in plan order
+    if isinstance(parts, list):
+        matches = [match for part in parts[:MAX_TARGETS] if (match := _match(part)) is not None]
+        if not matches or len(matches) != len(parts):
+            return missing()
+        # The row's own count is read from the parts, not trusted from the record: it is 1 only
+        # when every target matched exactly one element.
+        shown = next((match for match in matches if match["count"] != 1), matches[0])
+        entry = {**shown, "parts": matches}
     requests = data.get("requests")  # `network_state`: same-origin API URLs seen while loading
     if isinstance(requests, list):
         entry["requests"] = [

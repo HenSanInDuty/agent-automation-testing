@@ -131,6 +131,45 @@ def test_a_pending_run_is_unread_until_the_deadline_then_missing():
     assert read(batch, None) is None
 
 
+def part(count_, name="App Store"):
+    found = count_ == 1
+    return {
+        "count": count_, "tag": "button" if found else None, "name": name if found else None,
+        "html_excerpt": "<button>x</button>" if found else None,
+    }
+
+
+def many(*parts, count_=1) -> str:
+    # the record's own count is deliberately wrong here: the stored count is read from the parts
+    return json.dumps({"count": count_, "tag": "x", "name": "x", "html_excerpt": "x",
+                       "parts": list(parts)})
+
+
+def test_a_row_with_several_targets_keeps_one_match_per_target_and_counts_from_them():
+    run = view(tests=[
+        report("r1@desktop", many(part(1), part(1, "Google Play"))),
+        report("r2@desktop", many(part(1), part(0), part(3))),
+        report("r3@desktop", many(part(1), part(2))),
+    ])
+    entries = read(batch_of("r1@desktop", "r2@desktop", "r3@desktop"), run)
+    assert entries["r1@desktop"] == {**part(1), "parts": [part(1), part(1, "Google Play")]}
+    # the first target that is not unique is what the row shows; a wrong "count: 1" is ignored
+    assert entries["r2@desktop"]["count"] == 0 and entries["r2@desktop"]["name"] is None
+    assert [item["count"] for item in entries["r2@desktop"]["parts"]] == [1, 0, 3]
+    assert entries["r3@desktop"]["count"] == 2
+
+
+@pytest.mark.parametrize("parts", [
+    [],  # a list of targets with no match recorded
+    [part(1), "not a match"],
+    [part(1), {"count": "1"}],
+    [part(1), {"count": -1}],
+])
+def test_a_record_with_an_unusable_part_is_resolve_missing(parts):
+    run = view(tests=[report("r1@desktop", many(*parts))])
+    assert read(batch_of("r1@desktop"), run) == {"r1@desktop": missing()}
+
+
 def test_long_text_is_cut_to_the_stored_limits():
     run = view(tests=[report("r1@desktop", note(1, "x" * 99, "n" * 999, "h" * 9999))])
     entry = read(batch_of("r1@desktop"), run)["r1@desktop"]

@@ -244,6 +244,7 @@ def unresolved_rows(rows: Sequence["ChecklistRowModel"]) -> list[int]:
     """`check` rows with a renderer whose resolve count is not 1 at a viewport that will run.
 
     `attribute_literal` is exempt: an id that is not on the page is a real `fail` of the page.
+    A row with several targets also needs one recorded match per target.
     """
     found = []
     for row in rows:
@@ -258,7 +259,10 @@ def unresolved_rows(rows: Sequence["ChecklistRowModel"]) -> list[int]:
                 continue
             entry = resolve.get(viewport)
             count = entry.get("count") if isinstance(entry, dict) else None
-            if type(count) is not int or count != 1:
+            targets = plan.get("targets")
+            parts = entry.get("parts") if isinstance(entry, dict) else None
+            all_matched = not targets or (isinstance(parts, list) and len(parts) == len(targets))
+            if type(count) is not int or count != 1 or not all_matched:
                 found.append(row.row_no)
                 break
     return found
@@ -625,6 +629,9 @@ class ChecklistExecutions:
                         cells[viewport] = ("not_run", None, {"code": "agent_rows_not_enabled"})
                     else:
                         cells[viewport] = ("manual", None, {"code": "agent_desktop_only"})
+                elif plan.get("manual_reason") == "no_question":
+                    # a heading or a note: nothing to check, so nothing is left to do by hand
+                    cells[viewport] = ("na", None, {"code": "no_question"})
                 else:
                     cells[viewport] = ("manual", None, {"code": "manual_row"})
             planned[row.row_no] = cells

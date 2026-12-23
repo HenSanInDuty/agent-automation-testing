@@ -1,8 +1,8 @@
 import { errorView, findWords, secondPersonNeeded, type ErrorView } from "./checklist-model.ts";
 import {
-  approverWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, manualReasonLabels, manualReasonShort, manualReasonText, mutatingAdvice, mutatingHardTerms, mutatingWordIn, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
+  approverWords, planWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
 } from "./checklist-words.ts";
-import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
+import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolvePart, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
 import type { VisionPolicy, VisionProvider } from "./generation-types.ts";
 
 /*
@@ -139,8 +139,10 @@ export function relevant(plan: RowPlan): RowPlan {
   const base = { row_no: plan.row_no, row_class: plan.row_class, confidence: plan.confidence };
   if (plan.row_class === "manual") return { ...base, manual_reason: plan.manual_reason ?? null };
   if (plan.row_class === "agent") return { ...base, agent_task: plan.agent_task ?? null };
-  const target = plan.target && Object.values(plan.target).some((entry) => entry) ? Object.fromEntries(Object.entries(plan.target).filter(([, entry]) => entry)) : null;
-  return { ...base, check_kind: plan.check_kind ?? null, target, params: plan.params ?? {} };
+  const clean = (item: TargetRef | null | undefined): TargetRef | null => (item && Object.values(item).some((entry) => entry) ? Object.fromEntries(Object.entries(item).filter(([, entry]) => entry)) : null);
+  // Several elements stay several: they are never cut down to `target`. An entry with nothing in it stays as `{}` so that the gap is shown instead of the element vanishing.
+  if (plan.targets && plan.targets.length >= 2) return { ...base, check_kind: plan.check_kind ?? null, target: null, targets: plan.targets.map((item) => clean(item) ?? {}), params: plan.params ?? {} };
+  return { ...base, check_kind: plan.check_kind ?? null, target: clean(plan.targets?.length === 1 ? plan.targets[0] : plan.target), params: plan.params ?? {} };
 }
 
 export const samePlan = (a: RowPlan | null, b: RowPlan | null): boolean => canonical(a && relevant(a)) === canonical(b && relevant(b));
@@ -180,6 +182,44 @@ export function withTarget(plan: RowPlan, key: keyof TargetRef, value: string): 
   return { ...plan, target: Object.values(target).some((entry) => entry) ? target : null };
 }
 
+// ---- Several elements in one row -----------------------------------------------------------------------------------
+
+/** The elements a row names, in order: `targets` when there are several, else the one `target` (nothing when none is set). */
+export const targetList = (plan: RowPlan): TargetRef[] => (plan.targets && plan.targets.length > 0 ? plan.targets : plan.target ? [plan.target] : []);
+
+/** Does this row hold a list of elements (two or more)? */
+export const hasManyTargets = (plan: RowPlan): boolean => (plan.targets?.length ?? 0) >= 2;
+
+/** Does this kind take several elements? */
+export const takesManyTargets = (kind: string | null | undefined): boolean => !!kind && multiTargetKinds.includes(kind);
+
+const withoutList = (plan: RowPlan): RowPlan => { const { targets: _unused, ...rest } = plan; void _unused; return rest; };
+
+/** Run an edit made for one element (`withTarget`, `withTargetWay`) on the element at `index`; a row with one element is edited as before. An element left empty stays in the list as `{}`. */
+export function withTargetAt(plan: RowPlan, index: number, change: (single: RowPlan) => RowPlan): RowPlan {
+  if (!hasManyTargets(plan)) return change(plan);
+  const list = [...targetList(plan)];
+  list[index] = change({ ...withoutList(plan), target: list[index] ?? null }).target ?? {};
+  return { ...plan, target: null, targets: list };
+}
+
+/** One more element (at most `maxTargets`). From one element it becomes two; an empty one is added for the person to describe. */
+export function addTarget(plan: RowPlan): RowPlan {
+  const list = targetList(plan);
+  if (list.length >= maxTargets) return plan;
+  return { ...plan, target: null, targets: [...(list.length === 0 ? [{}] : list), {}] };
+}
+
+/** Take one element out. Two elements become one, and the plan then holds `target` and no `targets`. */
+export function removeTarget(plan: RowPlan, index: number): RowPlan {
+  const rest = targetList(plan).filter((_, at) => at !== index);
+  if (rest.length >= 2) return { ...plan, target: null, targets: rest };
+  return { ...withoutList(plan), target: rest[0] && Object.values(rest[0]).some((entry) => entry) ? rest[0] : null };
+}
+
+/** For a kind that takes one element: keep the first and drop the others. Only done when the person asks. */
+export const keepFirstTarget = (plan: RowPlan): RowPlan => (hasManyTargets(plan) ? { ...withoutList(plan), target: targetList(plan)[0] ?? null } : plan);
+
 /** Params keep the type they have: a number stays a number and a flag stays a flag. A value that does not parse is ignored. Kept for the old row sheet; `setParam` types by the kind. */
 export function withParam(plan: RowPlan, key: string, raw: string): RowPlan {
   const current = plan.params?.[key];
@@ -199,7 +239,7 @@ function isKind(kind: string | null | undefined): kind is CheckKind {
   return !!kind && (checkKinds as readonly string[]).includes(kind);
 }
 
-/** Choose the kind of check: only the settings the new kind allows survive (for style_on_hover a stored `property` is kept, though it is not offered). The same kind returns the same plan. */
+/** Choose the kind of check (the elements stay as they are: a kind that takes one element while several are named is reported by `planGap` until the person keeps one). Only the settings the new kind allows survive (for style_on_hover a stored `property` is kept, though it is not offered). The same kind returns the same plan. */
 export function withKind(plan: RowPlan, kind: string | null): RowPlan {
   if ((plan.check_kind ?? null) === kind) return plan;
   const allowed = new Set<string>(isKind(kind) ? checkKindSpec[kind].fields.map((field) => field.key) : []);
@@ -289,15 +329,27 @@ const param = (plan: RowPlan, key: string): string => {
   return value === undefined || value === null ? "" : String(value);
 };
 
+const notDescribed = "an element that is not described yet";
+
+/** "a, b and c" */
+const joinWords = (items: string[]): string => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+
+/** The element or elements of a plan as words: one phrase, or "each of ... and ...". */
+function elementsPhrase(plan: RowPlan): string {
+  if (!hasManyTargets(plan)) return targetPhrase(plan.targets?.length === 1 ? plan.targets[0] : plan.target) ?? notDescribed;
+  return `each of ${joinWords(targetList(plan).map((item) => targetPhrase(item) ?? notDescribed))}`;
+}
+
 /** The sentence a person reads instead of the plan (spec 2.4). "" for no plan. */
 export function planSentence(plan: RowPlan | null): string {
   if (!plan) return "";
   if (plan.row_class === "agent") return `The AI agent tries: ${quote(plan.agent_task, 120)}. Advice only.`;
+  if (plan.row_class === "manual" && plan.manual_reason === noQuestionReason) return planWords.noQuestionSentence;
   if (plan.row_class === "manual") return `By hand: ${manualReasonText(plan.manual_reason) || "(not set yet)"}.`;
   const kind = plan.check_kind;
   if (!kind) return "No check chosen yet. Open the row and choose what must be true.";
   if (!isKind(kind)) return `Automatic check: ${humanize(kind)}.`;
-  const element = targetPhrase(plan.target) ?? "an element that is not described yet";
+  const element = elementsPhrase(plan);
   switch (kind) {
     case "text_present": {
       const text = param(plan, "text") || plan.target?.text || "";
@@ -330,6 +382,23 @@ export function planSentence(plan: RowPlan | null): string {
 
 const nfc = (value: string): string => value.normalize("NFC");
 
+const oneTargetGap = (target: TargetRef | null | undefined): string => (filled(target?.role) || filled(target?.name) ? "Choose the kind of element and type the words on it." : "Say how to find the element on the page.");
+
+/** The gap of a row that names several elements: the kind must take them, there are at most `maxTargets`, every one must be described (the server answers `params_not_allowed` and `target_missing`). */
+function manyTargetsGap(plan: RowPlan, row?: ChecklistRow): string | null {
+  const list = targetList(plan);
+  if (!takesManyTargets(plan.check_kind)) return multiGapWords.notAllowed;
+  if (list.length > maxTargets) return multiGapWords.tooMany(maxTargets);
+  for (const [at, item] of list.entries()) {
+    if (targetWay(item) === null) return multiGapWords.element(at + 1, oneTargetGap(item));
+    if (targetWay(item) === "literal_id" && row) {
+      const id = nfc(item.literal_id ?? "");
+      if (![row.page, row.area, row.item, row.content, row.label].some((cell) => nfc(cell ?? "").includes(id))) return multiGapWords.element(at + 1, "This id is not written in this row of your file, so it would be refused.");
+    }
+  }
+  return null;
+}
+
 /**
  * A hint about what the control plane would refuse (`RowPlan` needs these per class); it stays the authority. First match
  * wins, in the order of spec 4.4. `row` lets it also test an id against the row's own cells.
@@ -340,7 +409,8 @@ export function planGap(plan: RowPlan, row?: ChecklistRow): string | null {
     if (isKind(plan.check_kind)) {
       const spec = checkKindSpec[plan.check_kind];
       const target = plan.target;
-      if (spec.needsElement && targetWay(target) === null) return filled(target?.role) || filled(target?.name) ? "Choose the kind of element and type the words on it." : "Say how to find the element on the page.";
+      if (hasManyTargets(plan)) return manyTargetsGap(plan, row);
+      if (spec.needsElement && targetWay(target) === null) return oneTargetGap(target);
       if (targetWay(target) === "literal_id" && row) {
         const id = nfc(target?.literal_id ?? "");
         if (![row.page, row.area, row.item, row.content, row.label].some((cell) => nfc(cell ?? "").includes(id))) return "This id is not written in this row of your file, so it would be refused.";
@@ -457,10 +527,34 @@ export function rowResolveTag(row: ChecklistRow, plan: RowPlan | null = row.plan
   return tags.find((tag) => tag.kind === "by_hand") ?? worstProblem(row) ?? tags.find((tag) => tag.tone === "success") ?? tags[0] ?? null;
 }
 
+export type PartView = { index: number; phrase: string; text: string; tag: ResolveTag; problem: boolean };
+
+/** The line of one element of a multi-target row: its words, what matched. `phrase` comes from the plan's element at the same place (parts are in plan order). */
+export function partView(part: ResolvePart, index: number, target: TargetRef | null | undefined): PartView {
+  const tag = resolveTag({ count: part.count, tag: part.tag, name: part.name }) ?? { kind: "not_read" as const, label: "Page could not be read", tone: "warning" as Tone };
+  const phrase = targetPhrase(target) ?? partsWords.elementFallback(index + 1);
+  const said = part.count === 1 ? partsWords.found(part.tag, part.name ? clip(part.name, 80) : null)
+    : part.count === 0 ? partsWords.none
+    : typeof part.count === "number" ? partsWords.several(part.count)
+    : partsWords.unread;
+  return { index, phrase, text: partsWords.line(index + 1, phrase, said), tag, problem: part.count !== 1 };
+}
+
+/** One line for each element of the entry, or null when the entry has no `parts` (a row with one element). */
+export function partViews(entry: ResolveEntry | undefined, plan: RowPlan | null): PartView[] | null {
+  if (!entry?.parts || entry.parts.length < 2) return null;
+  const list = plan ? targetList(plan) : [];
+  return entry.parts.map((part, index) => partView(part, index, list[index]));
+}
+
 /** One sentence per screen for the row sheet (spec 3.6), starting with "Desktop: " or "Mobile: ". */
 export function foundSentence(entry: ResolveEntry | undefined, screen: Viewport): string {
   const prefix = screen === "desktop" ? "Desktop: " : "Mobile: ";
   if (!entry) return `${prefix}not looked for yet.`;
+  if (entry.parts && entry.parts.length > 1 && !entry.reason) {
+    const bad = entry.parts.filter((part) => part.count !== 1).length;
+    return `${prefix}${bad === 0 ? partsWords.summaryAll(entry.parts.length) : partsWords.summaryBad(bad, entry.parts.length)}`;
+  }
   if (entry.reason === "kind_not_supported") return `${prefix}there is no automatic check for this yet. The row is marked as to be checked by hand.`;
   if (entry.reason === "not_applicable") return `${prefix}not checked. Hover needs a mouse.`;
   if (entry.reason === "source_rejected") return `${prefix}this check is not complete. Fill in its settings below.`;
@@ -584,17 +678,22 @@ export function visibleRows(rows: readonly ChecklistRow[], drafts: Drafts, filte
   return kept.map((row) => ({ row, rank: rank(row) })).sort((a, b) => a.rank - b.rank || a.row.row_no - b.row.row_no).map((item) => item.row);
 }
 
-export type PlanCounts = { total: number; check: number; agent: number; manual: number; unplanned: number; attention: number; fix: number; look: number; analysisFailed: number; byReason: Record<string, number> };
+/** `manual` is the rows to check by hand: the rows with nothing to check (`noQuestion`) are not in it. `byReason` has every manual reason, `no_question` too, so the reason filter finds them. */
+export type PlanCounts = { total: number; check: number; agent: number; manual: number; noQuestion?: number; unplanned: number; attention: number; fix: number; look: number; analysisFailed: number; byReason: Record<string, number> };
 
 /** Classes and reasons from the edited plan; "needs a look" from the saved plan. */
 export function planCounts(rows: readonly ChecklistRow[], drafts: Drafts): PlanCounts {
-  const counts: PlanCounts = { total: rows.length, check: 0, agent: 0, manual: 0, unplanned: 0, attention: 0, fix: 0, look: 0, analysisFailed: 0, byReason: {} };
+  const counts: PlanCounts = { total: rows.length, check: 0, agent: 0, manual: 0, noQuestion: 0, unplanned: 0, attention: 0, fix: 0, look: 0, analysisFailed: 0, byReason: {} };
   for (const row of rows) {
     const plan = planOf(row, drafts);
     if (!plan) counts.unplanned += 1;
     else {
-      counts[plan.row_class] += 1;
-      if (plan.row_class === "manual") { const reason = plan.manual_reason ?? "other"; counts.byReason[reason] = (counts.byReason[reason] ?? 0) + 1; }
+      if (plan.row_class === "manual") {
+        const reason = plan.manual_reason ?? "other";
+        counts.byReason[reason] = (counts.byReason[reason] ?? 0) + 1;
+        if (reason === noQuestionReason) counts.noQuestion = (counts.noQuestion ?? 0) + 1;
+        else counts.manual += 1;
+      } else counts[plan.row_class] += 1;
     }
     if (row.plan?.row_class === "manual" && row.plan.manual_reason === "analysis_failed") counts.analysisFailed += 1;
     const level = attentionLevel(row);
@@ -617,15 +716,16 @@ export function pageLoads(rows: readonly ChecklistRow[], drafts: Drafts): number
 // ---- Approval ----------------------------------------------------------------------------------------------------
 
 /** `unmatched` follows `unresolved_rows`; use it in state resolved only (before that no row has an entry). `notRead` is the part of it where the page was never read. */
-export type ApprovalSummary = { check: number; agent: number; manual: number; unmatched: number[]; notRead: number[]; byHand: number; runs: number | null };
+export type ApprovalSummary = { check: number; agent: number; manual: number; noQuestion?: number; unmatched: number[]; notRead: number[]; byHand: number; runs: number | null };
 
 /** Mirror of application/checklist_execution.py:242-263: what the person is about to approve, and the rows that did not match exactly one element. */
 export function approvalSummary(rows: readonly ChecklistRow[], resolve: Pick<ResolveStatus, "batches_total"> | null): ApprovalSummary {
-  const summary: ApprovalSummary = { check: 0, agent: 0, manual: 0, unmatched: [], notRead: [], byHand: 0, runs: resolve ? resolve.batches_total : null };
+  const summary: ApprovalSummary = { check: 0, agent: 0, manual: 0, noQuestion: 0, unmatched: [], notRead: [], byHand: 0, runs: resolve ? resolve.batches_total : null };
   for (const row of rows) {
     const plan = row.plan;
     if (!plan) continue;
-    summary[plan.row_class] += 1;
+    if (plan.row_class === "manual" && plan.manual_reason === noQuestionReason) summary.noQuestion = (summary.noQuestion ?? 0) + 1;
+    else summary[plan.row_class] += 1;
     if (plan.row_class !== "check") continue;
     if (viewports.some((screen) => row.resolve?.[screen]?.reason === "kind_not_supported")) { summary.byHand += 1; continue; }
     if (!isKind(plan.check_kind) || plan.check_kind === "attribute_literal") continue;
@@ -643,6 +743,7 @@ export function approvalLines(summary: ApprovalSummary, minutes: [number, number
   const agentLine = agentRunLine(summary.agent, agent);
   if (agentLine) lines.push(agentLine);
   if (summary.manual > 0) lines.push(`${plural(summary.manual, "row stays", "rows stay")} with a person and ${summary.manual === 1 ? "is" : "are"} marked as to be checked by hand.`);
+  if ((summary.noQuestion ?? 0) > 0) lines.push(noQuestionApprove(summary.noQuestion ?? 0));
   if (summary.byHand > 0) lines.push(summary.byHand === 1 ? "1 of the automatic rows has no automatic check yet; it is also marked as to be checked by hand." : `${summary.byHand} of the automatic rows have no automatic check yet; they are also marked as to be checked by hand.`);
   return lines;
 }
@@ -851,6 +952,7 @@ export function guideFor(input: GuideInput): Guide {
   const a = counts?.check ?? 0;
   const b = counts?.agent ?? 0;
   const c = counts?.manual ?? 0;
+  const q = counts?.noQuestion ?? 0;
   const x = counts?.fix ?? 0;
   const y = counts?.look ?? 0;
   const searchMinutes = input.groups !== null ? aboutMinutes(minutesForGroups(input.groups)) : null;
@@ -861,7 +963,7 @@ export function guideFor(input: GuideInput): Guide {
   });
   const fixButton: GuideButton[] = x > 0 ? [{ action: "review_fix", label: `Review the ${plural(x, "row that needs", "rows that need")} a fix` }] : [];
   const lookButton: GuideButton[] = y > 0 ? [{ action: "review_look", label: `Show the ${plural(y, "row", "rows")} worth a look` }] : [];
-  const planLine = `Claude planned ${plural(input.rowCount, "row", "rows")}: ${plural(a, "automatic check", "automatic checks")}, ${plural(b, "AI suggestion", "AI suggestions")} (advice only), ${c} by hand.`;
+  const planLine = `Claude planned ${plural(input.rowCount, "row", "rows")}: ${plural(a, "automatic check", "automatic checks")}, ${plural(b, "AI suggestion", "AI suggestions")} (advice only), ${c} by hand${q > 0 ? `, ${noQuestionPlanned(q)}` : ""}.`;
   const fixLine = x > 0 ? (x === 1 ? "1 row needs a fix before it can be checked." : `${x} rows need a fix before they can be checked.`) : null;
   const lookLine = y > 0 ? (y === 1 ? "1 more row is worth a look but needs no fix: Claude was not sure, or left it for you. You can leave it as it is." : `${y} more rows are worth a look but need no fix: Claude was not sure, or left them for you. You can leave them as they are.`) : null;
   const whatToCheck = a > 0 || b > 0 ? `What to check: the ${[a > 0 ? plural(a, "automatic check", "automatic checks") : null, b > 0 ? plural(b, "AI task", "AI tasks") : null].filter(Boolean).join(" and the ")}. Does each sentence say what the row means? The by-hand rows need no decision.` : null;

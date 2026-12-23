@@ -290,7 +290,7 @@ test("planCounts reads classes from the edited plan and attention from the saved
     row(7, { plan: plan(7, { row_class: "manual", manual_reason: undefined }) }),
   ];
   const result = planCounts(rows, {});
-  assert.deepEqual(result, { total: 7, check: 3, agent: 0, manual: 3, unplanned: 1, attention: 4, fix: 2, look: 2, analysisFailed: 1, byReason: { design_comparison: 1, analysis_failed: 1, other: 1 } });
+  assert.deepEqual(result, { total: 7, check: 3, agent: 0, manual: 3, noQuestion: 0, unplanned: 1, attention: 4, fix: 2, look: 2, analysisFailed: 1, byReason: { design_comparison: 1, analysis_failed: 1, other: 1 } });
   assert.equal(result.attention, result.fix + result.look);
   const drafts = setDraft({}, rows[0], { ...rows[0].plan!, row_class: "manual", manual_reason: "needs_account" });
   const edited = planCounts(rows, drafts);
@@ -378,7 +378,7 @@ test("checkKindSpec holds exactly the ten kinds", () => {
   for (const kind of ["cursor_on_hover", "style_on_hover"] as const) assert.equal(checkKindSpec[kind].desktopOnly, true, kind);
   assert.equal(checkKinds.filter((kind) => checkKindSpec[kind].desktopOnly).length, 2);
   assert.deepEqual(checkKindSpec.carousel_autoplay.fields.map((field) => [field.key, field.min, field.max]), [["interval_ms", 100, 15000], ["pause_on_hover", undefined, undefined]]);
-  assert.deepEqual(manualReasonOptions.map((option) => option.value), ["design_comparison", "needs_account", "not_observable", "other"]);
+  assert.deepEqual(manualReasonOptions.map((option) => option.value), ["design_comparison", "needs_account", "not_observable", "no_question", "other"]);
 });
 
 test("targetPhrase follows the way the server uses, and a role without a name is nothing", () => {
