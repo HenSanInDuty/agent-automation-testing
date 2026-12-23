@@ -13,8 +13,8 @@ export const createChecklist = (apiUrl: string, payload: { upload_id: string; sh
 export const listChecklists = (apiUrl: string, projectId: string) => apiRequest<ChecklistList>(apiUrl, `${base}?project_id=${encodeURIComponent(projectId)}`, { cache: "no-store" });
 export const getChecklist = (apiUrl: string, id: string) => apiRequest<Checklist>(apiUrl, idPath(id), { cache: "no-store" });
 export const getChecklistRows = (apiUrl: string, id: string) => apiRequest<ChecklistRows>(apiUrl, `${idPath(id)}/rows`, { cache: "no-store" });
-/** `accept_text_transfer` is always the JSON `true`; the control plane refuses anything else (422 `transfer_not_acknowledged`). */
-export const requestAnalysis = (apiUrl: string, id: string) => apiRequest<AnalysisStatus>(apiUrl, `${idPath(id)}/analysis`, json("POST", { accept_text_transfer: true }, true));
+/** `accept_text_transfer` is always the JSON `true`; the control plane refuses anything else (422 `transfer_not_acknowledged`). `read_page` (D20) is always sent, as a real boolean. */
+export const requestAnalysis = (apiUrl: string, id: string, readPage: boolean) => apiRequest<AnalysisStatus>(apiUrl, `${idPath(id)}/analysis`, json("POST", { accept_text_transfer: true, read_page: readPage }, true));
 export const getAnalysis = (apiUrl: string, id: string) => apiRequest<AnalysisStatus>(apiUrl, `${idPath(id)}/analysis`, { cache: "no-store" });
 export const editChecklistRows = (apiUrl: string, id: string, rows: { row_no: number; plan: RowPlan }[]) => apiRequest<EditRowsResult>(apiUrl, `${idPath(id)}/rows`, json("PUT", { rows }));
 export const requestResolve = (apiUrl: string, id: string) => apiRequest<ResolveStatus>(apiUrl, `${idPath(id)}/resolve`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey() } });

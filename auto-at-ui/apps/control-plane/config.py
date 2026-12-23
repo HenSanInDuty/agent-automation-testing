@@ -148,6 +148,12 @@ class Settings(BaseSettings):
     # (0.6) the proposal is kept (ADR-049 addendum D18).
     checklist_min_confidence: float = Field(default=0.3, ge=0, le=1)
     checklist_analysis_batch_rows: int = Field(default=35, ge=1, le=200)
+    # Decision D20: planning opens the target page once, read-only, and sends its outline (roles
+    # and names) to the analysis model with the rows. False never opens the page when planning.
+    checklist_page_grounding: bool = True
+    # How long a batch waits for that page run, counted from the run's creation. After it the
+    # batch is planned from the checklist text alone.
+    checklist_page_wait_seconds: int = Field(default=90, ge=0, le=600)
     # A checklist run waits behind the worker slots, so its deadline is this base plus
     # `checklist_run_seconds_each` for every round of `run_dispatch_max_concurrent_runs` runs.
     checklist_run_deadline_seconds: int = Field(default=600, ge=1, le=7_200)

@@ -113,7 +113,14 @@ export type ChecklistApiState = {
    * Analysed with this `failure_reason`); `lastFailure` is what `GET /analysis` keeps answering in Analysed after such a failure.
    */
   replan: { active: boolean; failWith: string | null; lastFailure: string | null };
+  /**
+   * D20 page reading. `readPage` is the `read_page` of the last analysis request. `outcome` null: the answer follows the request (box ticked: `read`,
+   * unticked: `off` + `not_asked`, still running: `pending`); a name makes the finished answer say that instead. `old` sends no page field at all.
+   */
+  pageRead: { readPage: boolean | null; outcome: PageOutcome | null };
 };
+
+export type PageOutcome = "read" | "partial" | "missing" | "not_asked" | "target_origin_not_allowed" | "disabled" | "source_rejected" | "old";
 
 export const rowCount = 196;
 export const problemRowNos = [3, 9];
@@ -197,6 +204,7 @@ export function newChecklistApiState(): ChecklistApiState {
     viewer: null, filename: "checklist.xlsx", visionPolicy: null, visionProviders: null, projectPolicy: null, decisionReplies: [],
     requestedBy: "uploader@fixture.test", statusCounts: {}, pages: ["Home"], notReadRows: [], legacyRows: [], listGets: 0,
     replan: { active: false, failWith: null, lastFailure: null },
+    pageRead: { readPage: null, outcome: null },
   };
 }
 
@@ -267,9 +275,24 @@ function resultsOf(state: ChecklistApiState, finished: boolean): ChecklistResult
 /** Rows the model is asked about: all of them for the first planning, only those not changed by a person when planning again. */
 const sentRows = (state: ChecklistApiState): number => (state.replan.active ? state.rows.filter((row) => row.plan_source !== "human").length : state.rows.length);
 
+/** `page`, `page_reason` and the batches (with their `page`) of an analysis answer; see `ChecklistApiState.pageRead`. */
+function pageFields(state: ChecklistApiState, finished: boolean): Pick<AnalysisStatus, "batches"> & Partial<Pick<AnalysisStatus, "page" | "page_reason">> {
+  const { readPage, outcome } = state.pageRead;
+  const make = (pages: ("read" | "missing" | null)[], extra: Partial<AnalysisStatus> = {}) => ({
+    batches: pages.map((page, index) => ({ batch_no: index, state: finished ? "completed" : "running", rows: state.rows.length, failure_reason: null, attempts: 1, input_tokens: 0, output_tokens: 0, classes: null, page })),
+    ...extra,
+  });
+  if (outcome === "old") return { batches: [{ batch_no: 0, state: finished ? "completed" : "running", rows: state.rows.length, failure_reason: null, attempts: 1, input_tokens: 0, output_tokens: 0, classes: null }] };
+  const chosen = outcome ?? (readPage === false ? "not_asked" : "read");
+  if (chosen === "read") return make([finished ? "read" : null], finished ? { page: "read", page_reason: null } : { page: "pending", page_reason: null });
+  if (chosen === "partial") return make(finished ? ["read", "missing", "read"] : [null, null, null], finished ? { page: "partial", page_reason: null } : { page: "pending", page_reason: null });
+  if (chosen === "missing") return make([finished ? "missing" : null], { page: finished ? "missing" : "pending", page_reason: null });
+  return make([null], { page: "off", page_reason: chosen });
+}
+
 const analysisOf = (state: ChecklistApiState, finished: boolean): AnalysisStatus => ({
-  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v4", requested_by: state.requestedBy, replan: state.replan.active,
-  batches: [{ batch_no: 0, state: finished ? "completed" : "running", rows: state.rows.length, failure_reason: null, attempts: 1, input_tokens: 0, output_tokens: 0, classes: null }],
+  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v5", requested_by: state.requestedBy, replan: state.replan.active,
+  ...pageFields(state, finished),
   rows_total: sentRows(state), rows_done: finished ? sentRows(state) : 0,
 });
 
@@ -352,6 +375,7 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
   if (rest === "/rows" && method === "GET") { state.gets.rows += 1; return state.replies.rows ?? { status: 200, body: { items: state.rows, total: state.rows.length } }; }
   if (rest === "/analysis" && method === "POST") {
     state.analysisRequests.push({ body, key });
+    state.pageRead.readPage = typeof body.read_page === "boolean" ? body.read_page : null;
     if (state.replies.analysis) return state.replies.analysis;
     if (detail.state === "running") return conflict("checklist_running");
     if (detail.state !== "parsed") {

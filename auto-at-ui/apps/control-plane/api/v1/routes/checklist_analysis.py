@@ -6,6 +6,10 @@ missing condition for sending text to the model 409 with that condition's `code`
 be stored 422 `plan_rejected`. Asking again for an already planned checklist plans it again (the
 rows a person edited are kept), except 409 `checklist_running` and 409 `nothing_to_replan` (every
 row is a person's edit).
+
+A request also opens the target page once, read-only, so the model can name real elements
+(decision D20). `read_page: false` in the body leaves the page alone; the response's `page` says
+what became of it (off / pending / read / partial / missing) and `page_reason` why it is off.
 """
 
 from collections.abc import Iterator
@@ -24,7 +28,7 @@ from auto_at.contracts.checklist_analysis import RowPlan
 from domain.authorization import AuthorizationError, Principal
 from domain.checklist import ChecklistConflict
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from api.v1.dependencies.authorization import current_principal, current_tenant, require_csrf
 from api.v1.dependencies.checklists import checklist_analyses
@@ -38,6 +42,7 @@ class AnalysisRequest(BaseModel):
     # Any JSON value is accepted here so that only the JSON `true` counts: "true", "yes", 1 and "1"
     # reach the use case as "not acknowledged" (422 `transfer_not_acknowledged`), never coerced.
     accept_text_transfer: object = False
+    read_page: StrictBool = True
 
 
 class BatchResponse(BaseModel):
@@ -49,6 +54,7 @@ class BatchResponse(BaseModel):
     input_tokens: int
     output_tokens: int
     classes: dict[str, int] | None
+    page: str | None
 
 
 class AnalysisResponse(BaseModel):
@@ -63,6 +69,8 @@ class AnalysisResponse(BaseModel):
     rows_total: int
     rows_done: int
     replan: bool
+    page: str
+    page_reason: str | None
 
 
 class RowEditRequest(BaseModel):
@@ -91,7 +99,7 @@ def _analysis(item: AnalysisStatus) -> AnalysisResponse:
         prompt_version=item.prompt_version, requested_by=item.requested_by,
         batches=[BatchResponse(**vars(batch)) for batch in item.batches],
         rows_total=item.rows_total, rows_done=item.rows_done,
-        replan=item.replan,
+        replan=item.replan, page=item.page, page_reason=item.page_reason,
     )
 
 
@@ -132,7 +140,7 @@ def request_analysis(
             service.request_analysis(
                 tenant_id=tenant_id, principal=principal, checklist_id=checklist_id,
                 accept_text_transfer=payload.accept_text_transfer is True,
-                idempotency_key=idempotency_key,
+                idempotency_key=idempotency_key, read_page=payload.read_page,
             )
         )
 

@@ -206,7 +206,8 @@ def test_qa_no_corpus_file_has_a_banned_call_or_a_page_action():
 def test_qa_resolve_specs_hold_no_scoring_assertion_and_score_specs_do():
     for path in corpus():
         text = path.read_text(encoding="utf-8")
-        if path.name.startswith("resolve-"):
+        # `page-` is the spec that reads the target page when planning (D20): it only reads
+        if path.name.startswith(("resolve-", "page-")):
             assert "AUTOAT_ASSERT" not in text, path.name
             assert "expect(" not in text and "asserted(" not in text, path.name
         else:

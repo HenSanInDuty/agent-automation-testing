@@ -220,3 +220,41 @@ Hệ quả: không đổi schema database, không có migration (kế hoạch l�
 Giới hạn đã biết: hai phần tử trong `targets` có thể cùng khớp một node (ví dụ một tên tìm theo vai trò, một tên tìm theo chữ); khi đó dòng đạt dù thực tế chỉ kiểm một phần tử, và người duyệt chỉ thấy điều này ở bước tìm phần tử (hai dòng khớp giống nhau). Một dòng có câu hỏi mà model gắn nhầm `no_question` sẽ rời khỏi số làm tay; màn hình báo riêng số dòng này và bộ lọc lý do tìm được chúng.
 
 Chưa làm: nhóm mà không dòng nào nêu tên thành viên (ví dụ "Nhóm tab List Thông tin"); muốn tự động được thì model phải thấy trang thật.
+
+## Bổ sung 2026-12-23: đọc trang đích khi lập kế hoạch (D20)
+
+Bối cảnh: sau D19 còn các dòng mà checklist không ghi tên phần tử ("Nhóm tab List Thông tin", "hover vào từng item"), và nhiều tên do model ghép từ chữ của dòng không khớp phần tử nào trên trang. Model chỉ thấy chữ của checklist nên không biết trang có gì. User đồng ý ngày 2026-12-23 cho hệ thống đọc trang đích khi lập kế hoạch và yêu cầu bật mặc định cho mọi trang đích ("đồng ý, đặt làm mặc định với các trang khác luôn").
+
+Quyết định:
+
+- **Một lần đọc, chỉ đọc.** Mỗi yêu cầu lập kế hoạch (`POST /checklists/{id}/analysis`, cả lần đầu lẫn lập lại) tạo thêm đúng một run Playwright (`purpose: checklist_page`, `application/checklist_page.py`): mở địa chỉ đích ở viewport desktop, chờ tải như một check, rồi ghi **dàn ý trợ năng** của trang (`ariaSnapshot`: vai trò và tên, ví dụ `- link "App Store"`, `- tab "Sự Kiện"`) vào một annotation `AUTOAT_PAGE`. Spec cố định, chỉ nhận địa chỉ đích; không click, không gõ, không hover, không assert. Yêu cầu lặp lại cùng `Idempotency-Key` không tạo run thứ hai; yêu cầu bị từ chối (thiếu consent, sai trạng thái) không tạo run nào.
+- **Bật mặc định, tắt được ở ba chỗ.** `CHECKLIST_PAGE_GROUNDING` (mặc định `true`) tắt cho cả server; `read_page: false` trong request tắt cho một lần (hộp thoại lập kế hoạch có ô chọn, mặc định bật); địa chỉ đích không nằm trong origin được phép của project thì không đọc (cùng luật với bước tìm phần tử) và kế hoạch vẫn được lập từ chữ. Trạng thái trả về ở `page` (`off`/`pending`/`read`/`partial`/`missing`) và `page_reason`.
+- **Trang không bao giờ làm hỏng việc lập kế hoạch.** Mỗi batch chờ run đọc trang tối đa `CHECKLIST_PAGE_WAIT_SECONDS` (mặc định 90 giây, tính từ lúc tạo run). Không có dàn ý đúng hạn (run lỗi, trang không tải, hàng đợi dài) thì batch được lập từ chữ như v4 và ghi `page: missing`; run còn `queued` lúc đó bị huỷ để không mở trang vô ích về sau. Cũng vậy khi yêu cầu kết thúc mà chưa batch nào chờ trang (bridge hỏng, yêu cầu bị yêu cầu mới thay thế, mọi dòng đã do người sửa): run còn `queued` bị huỷ.
+- **Dữ liệu gửi cho model.** Thêm vào payload của mỗi batch tối đa 30 000 byte dàn ý, cắt theo nguyên dòng (mỗi dòng tối đa 200 ký tự), qua cùng bộ lọc `redact_value` như các ô. Không có HTML, không có địa chỉ link, không có phần tử ẩn. Trong prompt nó là khối không tin cậy thứ hai (`<<<UNTRUSTED_PAGE_OUTLINE … UNTRUSTED_PAGE_OUTLINE>>>`); chữ của trang không đóng được khối. Consent: dùng lại đúng đồng ý chuyển DOM sang `claude_cli` của mục 2 (đây chính là nghĩa gốc của consent đó) cộng `accept_text_transfer: true` từng lần; hộp thoại nói rõ trang sẽ được mở và tên các phần tử sẽ được gửi.
+- **Dữ liệu lưu lại.** Dàn ý (tối đa 30 000 ký tự) nằm trong `result` của run đọc trang, như `html_excerpt` của bước tìm phần tử. Audit, log và `output` của batch chỉ ghi `read`/`missing`, không ghi nội dung trang. Run `checklist_page` thuộc `MODEL_FREE_PURPOSES`: agent triage và agent báo cáo không bao giờ nhận nó; model duy nhất thấy dàn ý là model phân tích checklist.
+- **Prompt `checklist-analysis-v5`.** Mục mới "The page outline": ghi target bằng vai trò và tên của đúng dòng trong dàn ý, chép nguyên văn; vai trò và tên xuất hiện nhiều lần thì không chỉ ra một phần tử; thành viên của một nhóm được lấy từ các dòng dàn ý đứng cùng nhau (tối đa 8, không đoán khi không rõ nhóm kết thúc ở đâu); dàn ý không đổi điều dòng hỏi và `params` vẫn chỉ lấy từ dòng; dòng nói về thứ dàn ý không có thì trả lời như khi không có dàn ý.
+
+Không đổi: model vẫn chỉ đề xuất; `plan_problem`/`harden` chỉ hạ; người duyệt và bước tìm phần tử vẫn là cổng trước khi chạy; không đổi schema database (không migration); `plan_hash` không đổi cách tính.
+
+Giới hạn đã biết: dàn ý là trang lúc vừa tải ở viewport desktop, nên thứ chỉ hiện sau khi click, sau khi cuộn tải thêm, hoặc chỉ có ở mobile thì model không thấy; trang dài bị cắt ở 30 000 byte (`cut: true`), phần cuối trang có thể thiếu. Nền tảng không kiểm chứng rằng tên trong target có trong dàn ý hay `params` có trong dòng (chỉ `literal_id` được kiểm); chữ trên trang là dữ liệu của bên thứ ba và có thể cố điều khiển model, hàng rào là khối không tin cậy, output có schema đóng, luật 2 cho `agent_task` (D17), và người duyệt. Mỗi lần lập kế hoạch là một lần tải trang đích thật.
+
+Đo thật ngày 2026-12-23 trên checklist `437f7a10` (một lần lập lại với prompt v5, đọc trang bật; hệ thống mở mongchiton.vn đúng một lần, test đọc trang chạy 4,4 giây, cả 6 batch nhận được dàn ý, toàn bộ lần lập lại mất khoảng 2 phút 15 giây). Dàn ý của trang chỉ có 118 dòng, 4 909 byte, không bị cắt.
+
+| | phải làm tay | không có gì để kiểm | check | agent |
+|---|---|---|---|---|
+| Prompt v4 (chỉ chữ) | 104 | 11 | 61 | 25 |
+| Prompt v5 (có dàn ý trang) | 103 | 11 | 60 | 27 |
+
+Số dòng theo loại gần như không đổi (11 dòng đổi loại, hai chiều, phần lớn là dao động giữa hai lần chạy). Cái thay đổi là **tên phần tử**. So các target với dàn ý vừa đọc (ước lượng ngoại tuyến, chưa chạy bước tìm phần tử):
+
+| | target khớp đúng một dòng dàn ý | khớp hai dòng trở lên | không khớp dòng nào | dòng check mà mọi target khớp đúng một |
+|---|---|---|---|---|
+| Prompt v4 | 0 trên 95 | 26 | 69 | 0 trên 61 |
+| Prompt v5 | 25 trên 96 | 55 | 16 | 13 trên 60 |
+
+Với v4 model viết tên theo chữ của checklist ("App Store", "Logo", "Đăng Ký" dạng button) trong khi trang ghi "APPSTORE", "logo_app", link "ĐĂNG KÝ"; không target nào khớp đúng một phần tử. Với v5, 86 trên 96 target là vai trò và tên chép từ dàn ý. Hai điều còn chặn:
+
+- **Tên trùng trên trang.** Trang có hai bản của hầu hết link chính ("NẠP THẺ", "ĐĂNG KÝ", "APPSTORE", "GOOGLE PLAY", "APK", "Facebook", "Youtube", "CHƠI NGAY"): một trong `main`, một ở thanh nổi ngoài `main`. `TargetRef` không có cách nói "cái nằm trong main", nên 35 dòng check có target khớp hai phần tử và sẽ không qua bước tìm phần tử. Model thấy điều này và hạ độ tin cậy: 39 trên 60 dòng check dưới 0,6 (v4: 13 trên 61), tức màn hình gắn nhãn "Claude was not sure" đúng chỗ.
+- **Thứ trang không có lúc tải.** Khu tin tức đang hiện "Thông tin đang cập nhật", các nút chuyển slide không có tên; các dòng về tab tin tức, phân trang, slide vẫn là agent hoặc làm tay.
+
+Chưa làm, đề xuất tiếp: cho `TargetRef` một phạm vi (`within`: vùng `main`, `navigation`, `contentinfo`...) để chọn một trong hai bản trùng tên; theo số trên, việc đó mở được 35 dòng check của checklist này.

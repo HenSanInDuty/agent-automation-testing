@@ -6,6 +6,7 @@ import logging
 from application.artifact_retention import ExpireArtifacts
 from application.checklist_analysis import read_vision_policy
 from application.checklist_analysis_events import ChecklistAnalysisEventProcessor
+from application.checklist_execution import cancel_queued
 from application.generation_events import GenerationEventProcessor
 from application.reporting_events import ReportingEventProcessor
 from application.runs import PublishOutbox
@@ -21,6 +22,7 @@ from infrastructure.codex_bridge.generation_model import generation_model_factor
 from infrastructure.observability import configure_logging, log_event
 from infrastructure.persistence.checklist_repository import SqlAlchemyChecklistRepository
 from infrastructure.persistence.repositories import (
+    ConcurrentRunUpdateError,
     SqlAlchemyActivityEventRepository,
     SqlAlchemyArtifactRepository,
     SqlAlchemyAuditEventRepository,
@@ -70,10 +72,28 @@ def checklist_analysis_processor(session, session_factory, settings: Settings):
             correlation_id=correlation_id, check=check,
         )
 
+    def read_page_run(tenant_id: str, key: str):
+        # A fresh session each time: the publisher's own transaction would keep showing the run
+        # as it was when it first looked.
+        with session_factory() as fresh:
+            return SqlAlchemyChecklistRepository(fresh).run_by_key(tenant_id, key)
+
+    def cancel_page_run(tenant_id: str, key: str) -> None:
+        try:
+            with transactional_session(session_factory) as fresh:
+                cancel_queued(
+                    SqlAlchemyRunRepository(fresh), SqlAlchemyOutboxEventRepository(fresh),
+                    SqlAlchemyAuditEventRepository(fresh), tenant_id,
+                    SqlAlchemyChecklistRepository(fresh).run_by_key(tenant_id, key),
+                )
+        except ConcurrentRunUpdateError:
+            pass  # the dispatch lane started the run between the read and the cancel: let it run
+
     return ChecklistAnalysisEventProcessor(
         SqlAlchemyChecklistRepository(session), SqlAlchemyAuditEventRepository(session),
         settings, read_policy=read_policy, readiness=FileReadiness(settings),
-        model_factory=model_factory,
+        model_factory=model_factory, read_page_run=read_page_run,
+        cancel_page_run=cancel_page_run,
     )
 
 

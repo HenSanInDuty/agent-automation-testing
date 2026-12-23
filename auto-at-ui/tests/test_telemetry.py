@@ -368,7 +368,7 @@ def test_a_crashed_checklist_batch_logs_the_error_class_and_not_the_row_text(
     repository.project_of.return_value = uuid4()
     processor = ChecklistAnalysisEventProcessor(
         repository, MagicMock(), Settings(), read_policy=MagicMock(), readiness=MagicMock(),
-        model_factory=MagicMock(),
+        model_factory=MagicMock(), read_page_run=MagicMock(), cancel_page_run=MagicMock(),
     )
 
     async def crash(*_args, **_kwargs):

@@ -30,6 +30,8 @@ files:
     role: model
   - path: apps/dashboard/app/checklist-multitarget.test.ts
     role: test
+  - path: apps/dashboard/app/checklist-pageread.test.ts
+    role: test
   - path: apps/dashboard/app/checklist-replan.test.ts
     role: test
   - path: apps/dashboard/app/checklist-results.test.ts
@@ -163,22 +165,23 @@ Cập nhật: 2026-12-23 · `hgraph sync checklist-dashboard --apply` để tạ
 |---|---|---|---|
 | `apps/dashboard/app/api-client.ts` | other | — | `apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.test.ts`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/run-api.ts` |
 | `apps/dashboard/app/checklist-agent-rule.test.ts` | test | `apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
-| `apps/dashboard/app/checklist-api.ts` | other | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | `apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
+| `apps/dashboard/app/checklist-api.ts` | other | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | `apps/dashboard/app/checklist-pageread.test.ts`<br>`apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
 | `apps/dashboard/app/checklist-focus.test.ts` | test | `apps/dashboard/app/checklist-focus.ts`<br>`apps/dashboard/app/checklist-leave.ts`<br>`apps/dashboard/app/checklist-model.ts` | — |
 | `apps/dashboard/app/checklist-focus.ts` | other | — | `apps/dashboard/app/checklist-focus.test.ts`<br>`apps/dashboard/app/checklists/_components/approve-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/plan-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx` |
 | `apps/dashboard/app/checklist-leave.ts` | other | — | `apps/dashboard/app/checklist-focus.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx` |
 | `apps/dashboard/app/checklist-model.test.ts` | test | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
 | `apps/dashboard/app/checklist-model.ts` | model | `apps/dashboard/app/checklist-types.ts` | `apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-focus.test.ts`<br>`apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-second-person.test.ts`<br>`apps/dashboard/app/checklist-words.ts`<br>`apps/dashboard/app/checklists/_components/map-columns.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
 | `apps/dashboard/app/checklist-multitarget.test.ts` | test | `apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
+| `apps/dashboard/app/checklist-pageread.test.ts` | test | `apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
 | `apps/dashboard/app/checklist-replan.test.ts` | test | `apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
 | `apps/dashboard/app/checklist-results.test.ts` | test | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
 | `apps/dashboard/app/checklist-review-model.test.ts` | test | `apps/dashboard/app/api-client.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
-| `apps/dashboard/app/checklist-review-model.ts` | model | `apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-words.ts`<br>`apps/dashboard/app/checklist-types.ts`<br>`apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/checklist-multitarget.test.ts`<br>`apps/dashboard/app/checklist-agent-rule.test.ts`<br>`apps/dashboard/app/checklist-replan.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.test.ts`<br>`apps/dashboard/app/checklist-review-rules.test.ts`<br>`apps/dashboard/app/checklist-second-person.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/approve-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/bulk-bar.tsx`<br>`apps/dashboard/app/checklists/_components/file-preview.tsx`<br>`apps/dashboard/app/checklists/_components/journey.tsx`<br>`apps/dashboard/app/checklists/_components/next-step-card.tsx`<br>`apps/dashboard/app/checklists/_components/plan-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/plan-overview.tsx`<br>`apps/dashboard/app/checklists/_components/plan-tab.tsx`<br>`apps/dashboard/app/checklists/_components/result-matrix.tsx`<br>`apps/dashboard/app/checklists/_components/results-tab.tsx`<br>`apps/dashboard/app/checklists/_components/review-table.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/unsaved-bar.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
+| `apps/dashboard/app/checklist-review-model.ts` | model | `apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-words.ts`<br>`apps/dashboard/app/checklist-types.ts`<br>`apps/dashboard/app/generation-types.ts` | `apps/dashboard/app/checklist-pageread.test.ts`<br>`apps/dashboard/app/checklist-agent-rule.test.ts`<br>`apps/dashboard/app/checklist-multitarget.test.ts`<br>`apps/dashboard/app/checklist-replan.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.test.ts`<br>`apps/dashboard/app/checklist-review-rules.test.ts`<br>`apps/dashboard/app/checklist-second-person.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/approve-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/bulk-bar.tsx`<br>`apps/dashboard/app/checklists/_components/file-preview.tsx`<br>`apps/dashboard/app/checklists/_components/journey.tsx`<br>`apps/dashboard/app/checklists/_components/next-step-card.tsx`<br>`apps/dashboard/app/checklists/_components/plan-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/plan-overview.tsx`<br>`apps/dashboard/app/checklists/_components/plan-tab.tsx`<br>`apps/dashboard/app/checklists/_components/result-matrix.tsx`<br>`apps/dashboard/app/checklists/_components/results-tab.tsx`<br>`apps/dashboard/app/checklists/_components/review-table.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/unsaved-bar.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
 | `apps/dashboard/app/checklist-review-rules.test.ts` | test | `apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts`<br>`apps/dashboard/app/generation-types.ts` | — |
 | `apps/dashboard/app/checklist-second-person.test.ts` | test | `apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | — |
 | `apps/dashboard/app/checklist-storage.test.ts` | test | `apps/dashboard/app/checklist-storage.ts` | — |
 | `apps/dashboard/app/checklist-storage.ts` | other | — | `apps/dashboard/app/checklist-storage.test.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx` |
-| `apps/dashboard/app/checklist-types.ts` | other | — | `apps/dashboard/app/checklist-multitarget.test.ts`<br>`apps/dashboard/app/checklist-agent-rule.test.ts`<br>`apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-replan.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.test.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-review-rules.test.ts`<br>`apps/dashboard/app/checklist-second-person.test.ts`<br>`apps/dashboard/app/checklist-words.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/bulk-bar.tsx`<br>`apps/dashboard/app/checklists/_components/file-preview.tsx`<br>`apps/dashboard/app/checklists/_components/map-columns.tsx`<br>`apps/dashboard/app/checklists/_components/plan-overview.tsx`<br>`apps/dashboard/app/checklists/_components/plan-tab.tsx`<br>`apps/dashboard/app/checklists/_components/result-matrix.tsx`<br>`apps/dashboard/app/checklists/_components/results-tab.tsx`<br>`apps/dashboard/app/checklists/_components/review-table.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx`<br>`workers/playwright/src/checklist-dashboard.spec.ts`<br>`workers/playwright/src/fixtures/checklist-api-mock.ts` |
+| `apps/dashboard/app/checklist-types.ts` | other | — | `apps/dashboard/app/checklist-pageread.test.ts`<br>`apps/dashboard/app/checklist-agent-rule.test.ts`<br>`apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-model.test.ts`<br>`apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-multitarget.test.ts`<br>`apps/dashboard/app/checklist-replan.test.ts`<br>`apps/dashboard/app/checklist-results.test.ts`<br>`apps/dashboard/app/checklist-review-model.test.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-review-rules.test.ts`<br>`apps/dashboard/app/checklist-second-person.test.ts`<br>`apps/dashboard/app/checklist-words.ts`<br>`apps/dashboard/app/checklists/[id]/page.tsx`<br>`apps/dashboard/app/checklists/_components/bulk-bar.tsx`<br>`apps/dashboard/app/checklists/_components/file-preview.tsx`<br>`apps/dashboard/app/checklists/_components/map-columns.tsx`<br>`apps/dashboard/app/checklists/_components/plan-overview.tsx`<br>`apps/dashboard/app/checklists/_components/plan-tab.tsx`<br>`apps/dashboard/app/checklists/_components/result-matrix.tsx`<br>`apps/dashboard/app/checklists/_components/results-tab.tsx`<br>`apps/dashboard/app/checklists/_components/review-table.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/screenshot-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/upload-dialog.tsx`<br>`apps/dashboard/app/checklists/page.tsx`<br>`workers/playwright/src/checklist-dashboard.spec.ts`<br>`workers/playwright/src/fixtures/checklist-api-mock.ts` |
 | `apps/dashboard/app/checklist-words.ts` | other | `apps/dashboard/app/checklist-model.ts`<br>`apps/dashboard/app/checklist-types.ts` | `apps/dashboard/app/checklist-review-model.ts` |
 | `apps/dashboard/app/checklists/[id]/page.tsx` | other | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/confirm-dialog.tsx`<br>`apps/dashboard/app/components/page-header.tsx`<br>`apps/dashboard/app/components/states.tsx`<br>`apps/dashboard/app/components/status-badge.tsx`<br>`apps/dashboard/app/checklist-api.ts`<br>`apps/dashboard/app/checklist-review-model.ts`<br>`apps/dashboard/app/checklist-leave.ts`<br>`apps/dashboard/app/checklist-storage.ts`<br>`apps/dashboard/app/checklist-types.ts`<br>`apps/dashboard/app/generation-api.ts`<br>`apps/dashboard/app/checklists/_components/approve-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/file-preview.tsx`<br>`apps/dashboard/app/checklists/_components/journey.tsx`<br>`apps/dashboard/app/checklists/_components/next-step-card.tsx`<br>`apps/dashboard/app/checklists/_components/plan-dialog.tsx`<br>`apps/dashboard/app/checklists/_components/plan-tab.tsx`<br>`apps/dashboard/app/checklists/_components/results-tab.tsx`<br>`apps/dashboard/app/checklists/_components/row-sheet.tsx`<br>`apps/dashboard/app/checklists/_components/unsaved-bar.tsx` | — |
 | `apps/dashboard/app/checklists/_components/approve-dialog.tsx` | other | `apps/dashboard/app/components/agent-ui.tsx`<br>`apps/dashboard/app/components/confirm-dialog-model.ts`<br>`apps/dashboard/app/checklist-focus.ts`<br>`apps/dashboard/app/checklist-review-model.ts` | `apps/dashboard/app/checklists/[id]/page.tsx` |
@@ -240,55 +243,56 @@ graph LR
   n8["checklist-leave.ts<br/><small>apps/dashboard/app</small>"]
   n9["checklist-model.test.ts<br/><small>apps/dashboard/app</small>"]
   n10["checklist-multitarget.test.ts<br/><small>apps/dashboard/app</small>"]
-  n11["checklist-replan.test.ts<br/><small>apps/dashboard/app</small>"]
-  n12["checklist-results.test.ts<br/><small>apps/dashboard/app</small>"]
-  n13["checklist-review-model.test.ts<br/><small>apps/dashboard/app</small>"]
-  n14["checklist-words.ts<br/><small>apps/dashboard/app</small>"]
-  n15["generation-types.ts<br/><small>apps/dashboard/app</small>"]
-  n16["checklist-review-rules.test.ts<br/><small>apps/dashboard/app</small>"]
-  n17["checklist-second-person.test.ts<br/><small>apps/dashboard/app</small>"]
-  n18["checklist-storage.test.ts<br/><small>apps/dashboard/app</small>"]
-  n19["checklist-storage.ts<br/><small>apps/dashboard/app</small>"]
-  n20["page.tsx<br/><small>apps/dashboard/app/checklists/[id]</small>"]
-  n21["agent-ui.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n22["confirm-dialog.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n23["page-header.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n24["states.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n25["status-badge.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n26["generation-api.ts<br/><small>apps/dashboard/app</small>"]
-  n27["approve-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n28["file-preview.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n29["journey.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n30["next-step-card.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n31["plan-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n32["plan-tab.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n33["results-tab.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n34["row-sheet.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n35["unsaved-bar.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n36["confirm-dialog-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n37["bulk-bar.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n38["tri-checkbox.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n39["data-table.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n40["section.tsx<br/><small>apps/dashboard/app/components</small>"]
-  n41["hinted-checkbox.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n42["map-columns.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n43["plan-overview.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n44["review-table.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n45["result-matrix.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n46["screenshot-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n47["upload-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
-  n48["page.tsx<br/><small>apps/dashboard/app/checklists</small>"]
-  n49["run-api.ts<br/><small>apps/dashboard/app</small>"]
-  n50["data-table.test.ts<br/><small>apps/dashboard/app/components</small>"]
-  n51["data-table-rows.ts<br/><small>apps/dashboard/app/components</small>"]
-  n52["state-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n53["status-model.ts<br/><small>apps/dashboard/app/components</small>"]
-  n54["checklist-dashboard.spec.ts<br/><small>workers/playwright/src</small>"]
-  n55["checklist-api-mock.ts<br/><small>workers/playwright/src/fixtures</small>"]
-  n56["checklist-upload-qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n57["checklist-upload.spec.ts<br/><small>workers/playwright/src</small>"]
-  n58["checklist-phase10-qa.spec.ts<br/><small>workers/playwright/src</small>"]
-  n59["checklist-spec-corpus.spec.ts<br/><small>workers/playwright/src</small>"]
+  n11["checklist-pageread.test.ts<br/><small>apps/dashboard/app</small>"]
+  n12["checklist-replan.test.ts<br/><small>apps/dashboard/app</small>"]
+  n13["checklist-results.test.ts<br/><small>apps/dashboard/app</small>"]
+  n14["checklist-review-model.test.ts<br/><small>apps/dashboard/app</small>"]
+  n15["checklist-words.ts<br/><small>apps/dashboard/app</small>"]
+  n16["generation-types.ts<br/><small>apps/dashboard/app</small>"]
+  n17["checklist-review-rules.test.ts<br/><small>apps/dashboard/app</small>"]
+  n18["checklist-second-person.test.ts<br/><small>apps/dashboard/app</small>"]
+  n19["checklist-storage.test.ts<br/><small>apps/dashboard/app</small>"]
+  n20["checklist-storage.ts<br/><small>apps/dashboard/app</small>"]
+  n21["page.tsx<br/><small>apps/dashboard/app/checklists/[id]</small>"]
+  n22["agent-ui.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n23["confirm-dialog.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n24["page-header.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n25["states.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n26["status-badge.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n27["generation-api.ts<br/><small>apps/dashboard/app</small>"]
+  n28["approve-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n29["file-preview.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n30["journey.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n31["next-step-card.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n32["plan-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n33["plan-tab.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n34["results-tab.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n35["row-sheet.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n36["unsaved-bar.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n37["confirm-dialog-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n38["bulk-bar.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n39["tri-checkbox.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n40["data-table.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n41["section.tsx<br/><small>apps/dashboard/app/components</small>"]
+  n42["hinted-checkbox.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n43["map-columns.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n44["plan-overview.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n45["review-table.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n46["result-matrix.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n47["screenshot-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n48["upload-dialog.tsx<br/><small>apps/dashboard/app/checklists/_components</small>"]
+  n49["page.tsx<br/><small>apps/dashboard/app/checklists</small>"]
+  n50["run-api.ts<br/><small>apps/dashboard/app</small>"]
+  n51["data-table.test.ts<br/><small>apps/dashboard/app/components</small>"]
+  n52["data-table-rows.ts<br/><small>apps/dashboard/app/components</small>"]
+  n53["state-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n54["status-model.ts<br/><small>apps/dashboard/app/components</small>"]
+  n55["checklist-dashboard.spec.ts<br/><small>workers/playwright/src</small>"]
+  n56["checklist-api-mock.ts<br/><small>workers/playwright/src/fixtures</small>"]
+  n57["checklist-upload-qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n58["checklist-upload.spec.ts<br/><small>workers/playwright/src</small>"]
+  n59["checklist-phase10-qa.spec.ts<br/><small>workers/playwright/src</small>"]
+  n60["checklist-spec-corpus.spec.ts<br/><small>workers/playwright/src</small>"]
   n0 --> n1
   n0 --> n2
   n3 --> n4
@@ -304,143 +308,146 @@ graph LR
   n5 --> n2
   n10 --> n1
   n10 --> n2
+  n11 --> n3
   n11 --> n1
   n11 --> n2
-  n12 --> n4
   n12 --> n1
-  n12 --> n5
   n12 --> n2
   n13 --> n4
   n13 --> n1
+  n13 --> n5
   n13 --> n2
+  n14 --> n4
+  n14 --> n1
+  n14 --> n2
   n1 --> n5
-  n1 --> n14
-  n1 --> n2
   n1 --> n15
-  n16 --> n1
-  n16 --> n2
-  n16 --> n15
-  n17 --> n5
+  n1 --> n2
+  n1 --> n16
   n17 --> n1
   n17 --> n2
-  n18 --> n19
-  n14 --> n5
-  n14 --> n2
-  n20 --> n21
-  n20 --> n22
-  n20 --> n23
-  n20 --> n24
-  n20 --> n25
-  n20 --> n3
-  n20 --> n1
-  n20 --> n8
-  n20 --> n19
-  n20 --> n2
-  n20 --> n26
-  n20 --> n27
-  n20 --> n28
-  n20 --> n29
-  n20 --> n30
-  n20 --> n31
-  n20 --> n32
-  n20 --> n33
-  n20 --> n34
-  n20 --> n35
-  n27 --> n21
-  n27 --> n36
-  n27 --> n7
-  n27 --> n1
-  n37 --> n21
-  n37 --> n38
-  n37 --> n1
-  n37 --> n2
-  n28 --> n39
-  n28 --> n40
+  n17 --> n16
+  n18 --> n5
+  n18 --> n1
+  n18 --> n2
+  n19 --> n20
+  n15 --> n5
+  n15 --> n2
+  n21 --> n22
+  n21 --> n23
+  n21 --> n24
+  n21 --> n25
+  n21 --> n26
+  n21 --> n3
+  n21 --> n1
+  n21 --> n8
+  n21 --> n20
+  n21 --> n2
+  n21 --> n27
+  n21 --> n28
+  n21 --> n29
+  n21 --> n30
+  n21 --> n31
+  n21 --> n32
+  n21 --> n33
+  n21 --> n34
+  n21 --> n35
+  n21 --> n36
+  n28 --> n22
+  n28 --> n37
+  n28 --> n7
   n28 --> n1
-  n28 --> n2
-  n41 --> n21
+  n38 --> n22
+  n38 --> n39
+  n38 --> n1
+  n38 --> n2
+  n29 --> n40
+  n29 --> n41
   n29 --> n1
-  n42 --> n5
-  n42 --> n2
+  n29 --> n2
+  n42 --> n22
   n30 --> n1
-  n31 --> n21
-  n31 --> n41
-  n31 --> n36
-  n31 --> n7
-  n31 --> n1
-  n43 --> n21
-  n43 --> n40
-  n43 --> n1
+  n43 --> n5
   n43 --> n2
-  n32 --> n21
-  n32 --> n40
-  n32 --> n1
-  n32 --> n2
+  n31 --> n1
+  n32 --> n22
+  n32 --> n42
   n32 --> n37
-  n32 --> n43
-  n32 --> n44
-  n45 --> n39
-  n45 --> n24
-  n45 --> n25
-  n45 --> n1
-  n45 --> n2
-  n45 --> n46
-  n33 --> n21
-  n33 --> n22
-  n33 --> n24
-  n33 --> n40
-  n33 --> n1
-  n33 --> n2
-  n33 --> n45
-  n44 --> n39
-  n44 --> n24
-  n44 --> n25
+  n32 --> n7
+  n32 --> n1
+  n44 --> n22
+  n44 --> n41
   n44 --> n1
   n44 --> n2
-  n34 --> n21
-  n34 --> n25
-  n34 --> n1
-  n34 --> n7
-  n34 --> n2
-  n46 --> n4
-  n46 --> n7
+  n33 --> n22
+  n33 --> n41
+  n33 --> n1
+  n33 --> n2
+  n33 --> n38
+  n33 --> n44
+  n33 --> n45
+  n46 --> n40
+  n46 --> n25
+  n46 --> n26
   n46 --> n1
   n46 --> n2
+  n46 --> n47
+  n34 --> n22
+  n34 --> n23
+  n34 --> n25
+  n34 --> n41
+  n34 --> n1
+  n34 --> n2
+  n34 --> n46
+  n45 --> n40
+  n45 --> n25
+  n45 --> n26
+  n45 --> n1
+  n45 --> n2
+  n35 --> n22
+  n35 --> n26
   n35 --> n1
+  n35 --> n7
+  n35 --> n2
+  n47 --> n4
   n47 --> n7
-  n47 --> n21
-  n47 --> n41
-  n47 --> n3
-  n47 --> n5
   n47 --> n1
-  n47 --> n19
   n47 --> n2
-  n47 --> n26
-  n47 --> n42
-  n48 --> n39
-  n48 --> n23
-  n48 --> n24
-  n48 --> n25
+  n36 --> n1
+  n48 --> n7
+  n48 --> n22
+  n48 --> n42
   n48 --> n3
   n48 --> n5
   n48 --> n1
-  n48 --> n19
+  n48 --> n20
   n48 --> n2
-  n48 --> n49
-  n48 --> n47
-  n22 --> n36
-  n50 --> n51
-  n39 --> n51
-  n24 --> n52
+  n48 --> n27
+  n48 --> n43
+  n49 --> n40
+  n49 --> n24
+  n49 --> n25
+  n49 --> n26
+  n49 --> n3
+  n49 --> n5
+  n49 --> n1
+  n49 --> n20
+  n49 --> n2
+  n49 --> n50
+  n49 --> n48
+  n23 --> n37
+  n51 --> n52
+  n40 --> n52
   n25 --> n53
-  n26 --> n4
-  n26 --> n15
-  n49 --> n4
-  n54 --> n2
-  n54 --> n55
-  n56 --> n55
-  n57 --> n55
+  n26 --> n54
+  n27 --> n4
+  n27 --> n16
+  n50 --> n4
   n55 --> n2
+  n55 --> n56
+  n57 --> n56
+  n58 --> n56
+  n56 --> n2
 ```
 
 <!-- hgraph:end auto -->

@@ -1,8 +1,10 @@
 """Ask the model to classify a checklist's rows, and let people correct the table afterwards.
 
 Requesting an analysis only records intent (batches, outbox events, audit) in one transaction; the
-model runs later, in the event processor. Nothing here promotes a row: the model's proposal and a
-person's edit both go through `plan_problem` / `harden`, which can only demote to `manual`.
+model runs later, in the event processor. The same request also creates the one read-only run
+that reads the target page (`application.checklist_page`, decision D20), unless that is off.
+Nothing here promotes a row: the model's proposal and a person's edit both go through
+`plan_problem` / `harden`, which can only demote to `manual`.
 """
 
 import hashlib
@@ -33,9 +35,11 @@ from domain.authorization import (
     require,
 )
 from domain.checklist import ChecklistConflict, plan_hash, transition
-from domain.ports import AuditEventRepository, ConfigurationRepository
+from domain.ports import AuditEventRepository, ConfigurationRepository, RunRepository
 from domain.runs import AuditEvent, OutboxEvent
 from pydantic import ValidationError
+
+from application.checklist_page import page_off_reason, request_page_run
 
 if TYPE_CHECKING:
     from infrastructure.persistence.checklist_repository import SqlAlchemyChecklistRepository
@@ -73,6 +77,7 @@ class AnalysisBatch:
     input_tokens: int = 0
     output_tokens: int = 0
     classes: dict[str, int] | None = None  # counts per row_class once the batch finished
+    page: str | None = None  # read / missing once the batch finished, when the page was asked for
 
 
 @dataclass(frozen=True)
@@ -88,6 +93,10 @@ class AnalysisStatus:
     rows_total: int
     rows_done: int
     replan: bool = False  # the latest request planned an already-planned checklist again
+    # The target page for this request: off / pending / read / partial / missing. `page_reason`
+    # says why it is off (disabled / not_asked / target_origin_not_allowed / source_rejected).
+    page: str = "off"
+    page_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -171,6 +180,7 @@ class ChecklistAnalyses:
         readiness,
         settings: Settings,
         correlation_id: UUID,
+        runs: RunRepository,
     ) -> None:
         self._repository = repository
         self._audits = audits
@@ -179,12 +189,13 @@ class ChecklistAnalyses:
         self._readiness = readiness
         self._settings = settings
         self._correlation_id = correlation_id
+        self._runs = runs
 
     # -- request ---------------------------------------------------------------------------------
 
     def request_analysis(
         self, *, tenant_id: str, principal: Principal, checklist_id: UUID,
-        accept_text_transfer: bool, idempotency_key: str,
+        accept_text_transfer: bool, idempotency_key: str, read_page: bool = True,
     ) -> AnalysisStatus:
         checklist, actor = self._writable(tenant_id, principal, checklist_id)
         request_key = hashlib.sha256(f"{checklist.id}\n{idempotency_key}".encode()).hexdigest()
@@ -215,6 +226,8 @@ class ChecklistAnalyses:
             rows = [row for row in rows if row.plan_source != "human"]
             if not rows:
                 raise ChecklistConflict("nothing_to_replan")
+        page_off = self._request_page(tenant_id, checklist, request_key, read_page)
+        page = {"page": "requested"} if page_off is None else {"page_off": page_off}
         size = self._settings.checklist_analysis_batch_rows
         for batch_no, start in enumerate(range(0, len(rows), size)):
             batch = rows[start:start + size]
@@ -224,7 +237,7 @@ class ChecklistAnalyses:
                 provider=ANALYSIS_PROVIDER, model=ANALYSIS_MODEL, prompt_version=PROMPT_VERSION,
                 input_hash=self._batch_hash(request_key, batch_no),
                 output={"request_id": request_key, "row_nos": numbers}
-                | ({"replan": True} if replan else {}),
+                | ({"replan": True} if replan else {}) | page,
                 created_by=actor.subject,
             )
             self._outbox.append(
@@ -242,7 +255,27 @@ class ChecklistAnalyses:
             + (":replan" if replan else ""),
             "checklist", checklist.id,
         )
+        if page_off is None:
+            self._audit(actor, "checklist.page.requested", "checklist", checklist.id)
         return self._status(tenant_id, checklist)
+
+    def _request_page(
+        self, tenant_id: str, checklist: "ChecklistModel", request_key: str, asked: bool
+    ) -> str | None:
+        """Create the run that reads the target page; the reason when the page is not read."""
+        project_id = self._repository.project_of(tenant_id, checklist.upload_id)
+        origins = (
+            self._repository.allowed_origins(tenant_id, project_id) if project_id else None
+        )
+        reason = page_off_reason(self._settings, asked, checklist.target_url, origins)
+        if reason is not None or project_id is None:
+            return reason or "target_origin_not_allowed"
+        return request_page_run(
+            self._repository, self._runs, self._outbox, self._audits,
+            tenant_id=tenant_id, checklist=checklist, project_id=project_id,
+            origins=list(origins or []), request_id=request_key,
+            correlation_id=self._correlation_id,
+        )
 
     # -- status ----------------------------------------------------------------------------------
 
@@ -362,7 +395,25 @@ class ChecklistAnalyses:
             sum(batch.rows for batch in batches),
             sum(batch.rows for batch in batches if batch.state not in ("queued", "running")),
             bool((first.output or {}).get("replan")),
+            *self._page(group),
         )
+
+    @staticmethod
+    def _page(group) -> tuple[str, str | None]:
+        """What became of the target page for one request, from what its batches recorded."""
+        values = [(analysis.output or {}).get("page") for analysis in group]
+        if not any(values):
+            reason = (group[0].output or {}).get("page_off")
+            return "off", reason if isinstance(reason, str) else None
+        if any(
+            value == "requested" and analysis.state in ("queued", "running")
+            for value, analysis in zip(values, group, strict=True)
+        ):
+            return "pending", None
+        if "read" not in values:
+            return "missing", None
+        # A batch that was cancelled before it ran recorded nothing and does not count.
+        return ("partial" if "missing" in values else "read"), None
 
     @staticmethod
     def _batch(analysis) -> AnalysisBatch:
@@ -373,6 +424,7 @@ class ChecklistAnalyses:
             analysis.failure_reason, int(output.get("attempts", 0)),
             int(output.get("input_tokens", 0)), int(output.get("output_tokens", 0)),
             dict(classes) if isinstance(classes, dict) else None,
+            page if (page := output.get("page")) in ("read", "missing") else None,
         )
 
     def _audit(self, actor: Actor, action: str, entity_type: str, entity_id: UUID) -> None:

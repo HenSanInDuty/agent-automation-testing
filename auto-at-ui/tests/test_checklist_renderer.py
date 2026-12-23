@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from application.checklist_page import render_page_spec
 from application.checklist_renderer import (
     CHECK_RENDERERS,
     MAX_BATCH_TESTS,
@@ -132,6 +133,8 @@ def corpus_files() -> dict[str, str]:
                     continue
                 block = render_test(plan, viewport, URL, mode)
                 files[f"{mode}-{key}-{viewport}.spec.ts"] = assemble(viewport, mode, [block])
+    # The spec that reads the target page when a checklist is planned (decision D20).
+    files["page-desktop.spec.ts"] = render_page_spec(URL)
     return files
 
 
@@ -180,6 +183,9 @@ def test_resolve_specs_assert_nothing_and_score_specs_always_mark_an_assertion()
         if path.name.startswith("resolve-"):
             assert "AUTOAT_ASSERT" not in text and "expect(" not in text, path.name
             assert text.count("AUTOAT_RESOLVE") == text.count("test(")
+        elif path.name.startswith("page-"):
+            assert "AUTOAT_ASSERT" not in text and "expect(" not in text, path.name
+            assert text.count("AUTOAT_PAGE") == text.count("test(") == 1
         else:
             tests = text.count("test(")
             assert text.count("AUTOAT_ASSERTED") == tests == text.count("asserted(async")

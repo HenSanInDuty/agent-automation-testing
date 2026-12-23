@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { ChecklistState } from "../../../apps/dashboard/app/checklist-types.js";
-import { artifactId, checklistId, installChecklistApi, modelPlan, multiRows, newChecklistApiState, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type Reply } from "./fixtures/checklist-api-mock.js";
+import { artifactId, checklistId, installChecklistApi, modelPlan, multiRows, newChecklistApiState, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type PageOutcome, type Reply } from "./fixtures/checklist-api-mock.js";
 
 // Needs a running dashboard; the control plane is replaced by fixtures/checklist-api-mock.ts.
 const dashboard = process.env.VISION_DASHBOARD_URL;
@@ -117,7 +117,7 @@ for (const viewport of viewports) {
       await noOverflow(page);
       await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
       await expect.poll(() => state.analysisRequests.length).toBe(1);
-      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true });
+      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: true });
       expect(state.analysisRequests[0].key).toMatch(/.+/);
       await expect(page.getByRole("progressbar", { name: "Analysis progress" })).toBeVisible();
       await expect(page.getByTestId("next-step-progress")).toHaveText(`0 of ${rowCount} rows planned`);
@@ -136,6 +136,57 @@ for (const viewport of viewports) {
       expect(state.resolveRequests).toEqual([]);
       await noOverflow(page);
     });
+
+    const pageBoxName = "Read the page so Claude can name real elements";
+    const pageLine = (page: Page) => page.getByTestId("page-read-line");
+
+    test("page reading: the box is ticked by default, says what planning does, sends true, and the line follows the answer", async ({ page }) => {
+      const state = await open(page, "parsed", (next) => { readyPlanning(next); next.analysisPolls = 1; });
+      await primary(page).click();
+      const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
+      await expect(dialog.getByRole("checkbox", { name: pageBoxName, exact: true })).toBeChecked();
+      await expect(dialog).toContainText("opens");
+      await expect(dialog).toContainText("once, read-only, and sends the names of what is on the page (buttons, links, headings, text) to Claude together with the rows");
+      await noOverflow(page);
+      await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
+      await expect.poll(() => state.analysisRequests.length).toBe(1);
+      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: true });
+      await expect(pageLine(page)).toHaveText("Reading the page…");
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+      await expect(pageLine(page)).toHaveText("Claude saw the page: element names come from the page as it first loads.");
+      await noOverflow(page);
+    });
+
+    test("page reading: an unticked box sends false and the line says the page was not read", async ({ page }) => {
+      const state = await open(page, "parsed", readyPlanning);
+      await primary(page).click();
+      const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
+      await dialog.getByRole("checkbox", { name: pageBoxName, exact: true }).uncheck();
+      await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
+      await expect.poll(() => state.analysisRequests.length).toBe(1);
+      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: false });
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+      await expect(pageLine(page)).toHaveText("The page was not read (you chose not to).");
+    });
+
+    const pageOutcomes: [PageOutcome, string | null][] = [
+      ["partial", "The page was read for 2 of 3 parts of this plan."],
+      ["missing", "The page could not be read. This plan comes from the checklist text only; plan again to retry."],
+      ["target_origin_not_allowed", "The page was not read: its address is not in this project's allowed origins."],
+      ["disabled", "Page reading is turned off on this server."],
+      ["source_rejected", "The page was not read."],
+      ["old", null],
+    ];
+    for (const [outcome, line] of pageOutcomes) {
+      test(`page reading: result line for ${outcome}`, async ({ page }) => {
+        await open(page, "parsed", (next) => { readyPlanning(next); next.pageRead.outcome = outcome; });
+        await sendPlan(page);
+        await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+        if (line) await expect(pageLine(page)).toHaveText(line);
+        else await expect(pageLine(page)).toHaveCount(0);
+        await noOverflow(page);
+      });
+    }
 
     test("a refused analysis says which condition failed and where to turn it on", async ({ page }) => {
       const state = await open(page, "parsed", (next) => { next.replies.analysis = conflict("dom_transfer_not_accepted"); });
@@ -779,7 +830,7 @@ for (const viewport of viewports) {
       expect(state.analysisRequests).toHaveLength(0);
       await confirmReplan(page);
       await expect.poll(() => state.analysisRequests.length).toBe(1);
-      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true });
+      expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: true });
       expect(state.analysisRequests[0].key).toMatch(/.+/);
       await expect(page.getByRole("progressbar", { name: "Analysis progress" })).toBeVisible();
       // Only the rows sent are counted, so the total is smaller than the table.

@@ -8,7 +8,7 @@ import { Notice } from "../../components/agent-ui";
 import { HintedCheckbox } from "./hinted-checkbox";
 import { dialogKeyboardAction, initialDialogFocus } from "../../components/confirm-dialog-model";
 import { useFocusReturn } from "../../checklist-focus";
-import { aboutMinutes, findWords, minutesForPlanning, planDialogWords, replanWords } from "../../checklist-review-model";
+import { aboutMinutes, findWords, minutesForPlanning, pageReadWords, planDialogWords, replanWords } from "../../checklist-review-model";
 
 /** What "Plan again" tells that the first planning does not: rows sent to Claude and rows kept as a person left them. */
 export type ReplanInfo = { send: number; keep: number };
@@ -19,14 +19,14 @@ export type ReplanInfo = { send: number; keep: number };
  * `rowCount` is then the number of rows that go to Claude.
  */
 export function PlanDialog({ open, rowCount, replan = null, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
-  open: boolean; rowCount: number; replan?: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
+  open: boolean; rowCount: number; replan?: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean, readPage: boolean) => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const focus = useFocusReturn();
   return <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onCancel(); }}>
     <DialogContent
       showCloseButton={false}
-      className="sm:max-w-lg"
+      className="max-h-[90svh] overflow-y-auto sm:max-w-lg"
       onCloseAutoFocus={focus.onCloseAutoFocus}
       onOpenAutoFocus={(event) => { focus.onOpenAutoFocus(); event.preventDefault(); cancelRef.current?.focus(); }}
       onEscapeKeyDown={(event) => { if (dialogKeyboardAction(event.key, busy) !== "cancel") event.preventDefault(); }}
@@ -39,9 +39,10 @@ export function PlanDialog({ open, rowCount, replan = null, model, targetUrl, be
 
 /** Mounted only while the dialog is open, so the box starts unticked every time. */
 function PlanBody({ cancelRef, rowCount, replan, model, targetUrl, becomesAuthor, secondPerson, busy, onCancel, onConfirm }: {
-  cancelRef: RefObject<HTMLButtonElement | null>; rowCount: number; replan: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean) => void;
+  cancelRef: RefObject<HTMLButtonElement | null>; rowCount: number; replan: ReplanInfo | null; model: string; targetUrl: string; becomesAuthor: boolean; secondPerson: boolean; busy: boolean; onCancel: () => void; onConfirm: (findAfterPlan: boolean, readPage: boolean) => void;
 }) {
   const [find, setFind] = useState(false);
+  const [readPage, setReadPage] = useState(true);
   return <>
     <DialogHeader>
       <DialogTitle>{replan ? replanWords.title : planDialogWords.title}</DialogTitle>
@@ -52,10 +53,11 @@ function PlanBody({ cancelRef, rowCount, replan, model, targetUrl, becomesAuthor
       <ul className="mt-1 list-disc space-y-1 pl-5">{replanWords.explain.map((line) => <li key={line}>{line}</li>)}</ul>
     </Notice>}
     {becomesAuthor && <Notice tone="warning">{planDialogWords.becomesAuthor}</Notice>}
+    <HintedCheckbox checked={readPage} onCheckedChange={setReadPage} disabled={busy} label={pageReadWords.box} hint={pageReadWords.boxHint(targetUrl)} />
     <HintedCheckbox checked={find} onCheckedChange={setFind} disabled={busy} label={findWords.box} hint={findWords.boxHint(targetUrl)} />
     <DialogFooter>
       <Button ref={cancelRef} data-initial-focus={initialDialogFocus} type="button" variant="outline" onClick={onCancel} disabled={busy}>{planDialogWords.cancel}</Button>
-      <Button type="button" onClick={() => onConfirm(find)} disabled={busy}>{busy && <Spinner />}{replan ? replanWords.confirm : planDialogWords.confirm}</Button>
+      <Button type="button" onClick={() => onConfirm(find, readPage)} disabled={busy}>{busy && <Spinner />}{replan ? replanWords.confirm : planDialogWords.confirm}</Button>
     </DialogFooter>
   </>;
 }

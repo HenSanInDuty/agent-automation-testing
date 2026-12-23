@@ -1,9 +1,10 @@
 """Classify one batch of checklist rows through a bounded model, with one retry on a bad answer.
 
-The model is a port (`AnalysisModel`); this module owns what is sent (five text columns only), how
-the answer is checked (exact row coverage, then `harden` per row) and what a failure costs: the
-rows of that batch become `manual` / `analysis_failed`. Failures of the bridge itself that no retry
-can fix are reported as `fatal` so the caller can stop the whole analysis instead.
+The model is a port (`AnalysisModel`); this module owns what is sent (five text columns of each row
+and, when the page was read, a bounded outline of it), how the answer is checked (exact row
+coverage, then `harden` per row) and what a failure costs: the rows of that batch become `manual`
+/ `analysis_failed`. Failures of the bridge itself that no retry can fix are reported as `fatal`
+so the caller can stop the whole analysis instead.
 """
 
 import json
@@ -31,6 +32,10 @@ FATAL_CODES = frozenset({
 RETRYABLE_CODES = frozenset({"bridge_malformed_output"})
 CELL_LIMITS = (400, 200, 100)
 MAX_PAYLOAD_BYTES = 100_000
+# The page outline (decision D20) takes at most this much of the payload, in whole lines, each
+# line at most PAGE_LINE_CHARS long. Sent again with every batch, so it is kept small.
+PAGE_BYTES = 30_000
+PAGE_LINE_CHARS = 200
 TEXT_COLUMNS = ("page", "area", "item", "content", "label")
 
 
@@ -58,19 +63,41 @@ class BatchResult:
     output_tokens: int = 0
 
 
-def build_payload(rows: Sequence[SourceRow]) -> bytes:
-    """The only row data that leaves the platform: row_no and the five text columns, redacted of
-    credential-looking assignments and cut short."""
+def page_block(outline: str | None) -> dict[str, object] | None:
+    """The page part of the payload: the first whole lines of the outline that fit `PAGE_BYTES`,
+    redacted like the cells. `cut` tells the model that the page goes on."""
+    lines: list[str] = []
+    size, cut = 0, False
+    for raw in str(redact_value(outline or "")).splitlines():
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        if len(line) > PAGE_LINE_CHARS:
+            line = line[:PAGE_LINE_CHARS] + " …"
+        size += len(line.encode()) + 1
+        if size > PAGE_BYTES:
+            cut = True
+            break
+        lines.append(line)
+    return {"outline": "\n".join(lines), "cut": cut} if lines else None
+
+
+def build_payload(rows: Sequence[SourceRow], page: str | None = None) -> bytes:
+    """All that leaves the platform: row_no and the five text columns of each row, redacted of
+    credential-looking assignments and cut short, and the page outline when there is one."""
     cells = [
         {name: str(redact_value(getattr(row, name))) for name in TEXT_COLUMNS} for row in rows
     ]
+    block = page_block(page)
     for limit in CELL_LIMITS:
-        document = {
+        document: dict[str, object] = {
             "rows": [
                 {"row_no": row.row_no} | {name: text[:limit] for name, text in cell.items()}
                 for row, cell in zip(rows, cells, strict=True)
             ]
         }
+        if block is not None:
+            document["page"] = block
         data = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode()
         if len(data) <= MAX_PAYLOAD_BYTES:
             return data
@@ -89,11 +116,13 @@ def _manual_batch(
 
 
 async def analyze_batch(
-    model: AnalysisModel, rows: Sequence[SourceRow], *, job_id: UUID, min_confidence: float
+    model: AnalysisModel, rows: Sequence[SourceRow], *, job_id: UUID, min_confidence: float,
+    page: str | None = None,
 ) -> BatchResult:
+    """`page` is the outline of the target page, or None when it was not read."""
     rows = sorted(rows, key=lambda row: row.row_no)
     try:
-        payload = build_payload(rows)
+        payload = build_payload(rows, page)
     except ValueError:
         return _manual_batch(rows, "payload_too_large")
     by_number = {row.row_no: row for row in rows}

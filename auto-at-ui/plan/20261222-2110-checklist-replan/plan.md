@@ -217,3 +217,15 @@ User yêu cầu làm tiếp theo đề xuất ở cuối đợt trước. Quyế
 - Kiểm: test Python của nhóm checklist qua (458 + 447 + 397 theo ba nhóm file, có file chạy lặp), dashboard 315 unit test, Playwright các ca mới ở hai viewport, spec nhiều phần tử chạy thật trên Chromium với trang mẫu (đạt, hỏng có nêu tên phần tử, không tìm thấy). Bộ Playwright đầy đủ của màn hình checklist chưa chạy hết (khoảng 100 trên 176 ca).
 - Đo trên `437f7a10`: phải làm tay 109 → 104, check 47 → 61, 15 dòng dùng `targets`, 11 dòng `no_question`.
 - Chưa làm: cho model thấy trang thật khi phân loại (đọc production, cần user đồng ý riêng).
+
+## Làm tiếp 2026-12-23 (2): đọc trang đích khi lập kế hoạch
+
+User đồng ý cho bước ba và yêu cầu bật mặc định cho mọi trang đích. Quyết định và số đo ở ADR-049 addendum D20.
+
+- Backend: mỗi yêu cầu lập kế hoạch tạo một run chỉ đọc (`application/checklist_page.py`) ghi dàn ý trợ năng của trang; mỗi batch chờ run đó tối đa 90 giây rồi gửi tối đa 30 000 byte dàn ý cùng các dòng; prompt `checklist-analysis-v5`; tắt được bằng `CHECKLIST_PAGE_GROUNDING=false` hoặc `read_page: false`; origin không được phép thì không đọc. Trang không đọc được thì vẫn lập kế hoạch từ chữ.
+- Dashboard: ô chọn "Read the page so Claude can name real elements" (mặc định bật) trong hộp thoại lập kế hoạch, lập lại và bước tạo checklist; một dòng báo trang đã được đọc hay chưa và vì sao. Báo cáo: `reports/fe-developer-r4.md`.
+- Review: `reports/leader-r4.md` (PASS, không lỗi chặn). Đã sửa theo ghi chú: huỷ run đọc trang còn trong hàng đợi khi yêu cầu kết thúc sớm, bắt lỗi tranh chấp khi huỷ, bỏ các tham số tuỳ chọn thừa, giảm bản ghi dàn ý xuống 30 000 ký tự.
+- Kiểm: spec đọc trang chạy thật trên Chromium với trang mẫu; test Python các file checklist, run, outbox, telemetry qua; dashboard 320 unit test; Playwright các ca kế hoạch và ca mới ở hai viewport (34 ca). Chưa chạy: toàn bộ 4700 test Python, phần còn lại của `checklist-dashboard.spec.ts`.
+- Đo trên `437f7a10` (mở mongchiton.vn một lần, chỉ đọc): số dòng theo loại gần như không đổi (làm tay 104 → 103, check 61 → 60, agent 25 → 27); target khớp đúng một phần tử trên trang, ước lượng từ dàn ý: 0 trên 95 → 25 trên 96; 35 dòng check còn bị chặn vì trang có hai link trùng tên.
+- Sao lưu trước khi đo: `auto-at-backup/auto_at-before-v5-20261223.dump`; sau khi đo: `checklist-437f7a10-rows-after5.json`, `checklist-437f7a10-counts-after5.txt` (git bỏ qua).
+- Chưa làm: phạm vi cho target (`within`) để chọn một trong hai phần tử trùng tên; bước tìm phần tử và chạy check trên `437f7a10` vẫn do user bấm.

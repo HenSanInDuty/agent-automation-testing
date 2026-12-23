@@ -30,8 +30,13 @@ from pydantic import HttpUrl
 
 CHECKLIST_RESOLVE_PURPOSE = "checklist_resolve"
 CHECKLIST_SCORE_PURPOSE = "checklist_score"
-# Runs of these test cases carry page content that must never reach a model.
-MODEL_FREE_PURPOSES = frozenset({CHECKLIST_RESOLVE_PURPOSE, CHECKLIST_SCORE_PURPOSE})
+CHECKLIST_PAGE_PURPOSE = "checklist_page"
+# Runs of these test cases carry page content that the triage and report agents must never be
+# sent. The outline of a `checklist_page` run does go to one model, the checklist analysis, under
+# the tenant's DOM-transfer consent (`application.checklist_page`); nothing else may read it.
+MODEL_FREE_PURPOSES = frozenset(
+    {CHECKLIST_RESOLVE_PURPOSE, CHECKLIST_SCORE_PURPOSE, CHECKLIST_PAGE_PURPOSE}
+)
 
 
 class TestCaseLookup(Protocol):

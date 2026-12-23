@@ -2,9 +2,10 @@
 
 The model only proposes a `RowPlan` per row; the platform validates it (`plan_problem`), demotes
 anything invalid or below the confidence floor (`checklist_min_confidence`, default 0.3) to
-`manual` (`harden`, never the other way) and a human approves. Only the five
-text columns of a row ever reach the model; the verdict columns, notes, file name and target URL
-never do. Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
+`manual` (`harden`, never the other way) and a human approves. Of a row, only the five
+text columns ever reach the model; the verdict columns, notes, file name and target URL never do.
+Since prompt v5 the model may also get an outline of the target page (roles and names, decision
+D20). Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
 """
 
 import json
@@ -46,7 +47,7 @@ ManualReason = Literal[
     "other",
 ]
 
-PROMPT_VERSION = "checklist-analysis-v4"
+PROMPT_VERSION = "checklist-analysis-v5"
 ANALYSIS_PROVIDER = "claude_cli"
 ANALYSIS_MODEL = "claude-opus-5-5"
 MAX_OUTPUT_BYTES = 65_536
@@ -464,7 +465,7 @@ class ChecklistAnalysisJob(_Closed):
     provider: Literal["claude_cli"] = "claude_cli"
     model: Literal["claude-opus-5-5"] = "claude-opus-5-5"
     stage: Literal["analysis"] = "analysis"
-    prompt_version: Literal["checklist-analysis-v4"] = "checklist-analysis-v4"
+    prompt_version: Literal["checklist-analysis-v5"] = "checklist-analysis-v5"
     input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     input_bytes: int = Field(ge=1, le=100_000)
     max_output_bytes: int = Field(default=MAX_OUTPUT_BYTES, ge=1, le=MAX_OUTPUT_BYTES)

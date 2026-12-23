@@ -16,7 +16,11 @@ from agents.shared.runtime import VisionPolicy
 from api.v1.dependencies import checklists as dependency
 from api.v1.dependencies.authorization import current_principal, current_tenant
 from application.checklist_analysis import consent_failure, read_vision_policy
-from application.checklist_analysis_events import ChecklistAnalysisEventProcessor
+from application.checklist_analysis_events import (
+    PAGE_POLL_SECONDS,
+    ChecklistAnalysisEventProcessor,
+)
+from application.checklist_page import render_page_spec
 from auto_at.contracts.checklist_analysis import (
     ChecklistAnalysis,
     ChecklistAnalysisResponse,
@@ -39,12 +43,15 @@ from infrastructure.persistence.models import (
     OutboxEventModel,
     ProjectExecutionPolicyModel,
     ProjectModel,
+    TestCaseModel,
+    TestRunModel,
 )
 from infrastructure.persistence.repositories import (
     SqlAlchemyAuditEventRepository,
     SqlAlchemyConfigurationRepository,
     SqlAlchemyOutboxEventRepository,
 )
+from infrastructure.workflows.job_worker import checklist_analysis_processor
 from main import app
 from sqlalchemy import func, select
 from sqlalchemy.orm import sessionmaker
@@ -114,6 +121,11 @@ def count(world, model, *where) -> int:
         return session.scalar(select(func.count()).select_from(model).where(*where)) or 0
 
 
+def events(world) -> int:
+    """Analysis events only: a request also records the event of the run that reads the page."""
+    return count(world, OutboxEventModel, OutboxEventModel.event_type == EVENT)
+
+
 def audits(world) -> list[str]:
     with world.factory() as session:
         return list(session.scalars(select(AuditEventModel.action)))
@@ -130,9 +142,15 @@ def make_checklist(world, data=None, filename="list.xlsx", url=ORIGIN + "/", row
     return created.json()["id"]
 
 
-def analyze(world, checklist_id, key="key-1", accept=True, **kwargs):
+def analyze(world, checklist_id, key="key-1", accept=True, read_page=False, **kwargs):
+    """Ask for a plan. The suites that only need a planned checklist leave the target page alone
+    (`read_page: false`); the D20 tests below omit the field (`read_page=None`), which is the
+    default of the API: the page is read."""
+    body = {"accept_text_transfer": accept}
+    if read_page is not None:
+        body["read_page"] = read_page
     return world.client.post(
-        f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": accept},
+        f"{BASE}/{checklist_id}/analysis", json=body,
         headers={"Idempotency-Key": key}, **kwargs)
 
 
@@ -184,6 +202,7 @@ def consume(world, model, *, policy_reader=None) -> list[str]:
                 SqlAlchemyChecklistRepository(session), SqlAlchemyAuditEventRepository(session),
                 world.settings, read_policy=policy_reader or default_policy,
                 readiness=world.ready, model_factory=lambda *_: model,
+                read_page_run=lambda *_: None, cancel_page_run=lambda *_: None,
             )
             for event in SqlAlchemyOutboxEventRepository(session).list_unpublished(100):
                 outcomes.append(await processor.execute(event))
@@ -215,9 +234,10 @@ def test_a_request_queues_one_batch_and_one_event_per_35_rows(world):
     assert (body["rows_total"], body["rows_done"], body["requested_by"]) == (70, 0, "uploader-1")
     assert count(world, ChecklistAnalysisModel) == 2
     with world.factory() as session:
-        events = list(session.scalars(select(OutboxEventModel)))
-    assert [e.event_type for e in events] == [EVENT, EVENT]
-    assert {json.dumps(sorted(e.payload)) for e in events} == {'["analysis_id", "checklist_id"]'}
+        queued = list(session.scalars(
+            select(OutboxEventModel).where(OutboxEventModel.event_type == EVENT)))
+    assert [e.event_type for e in queued] == [EVENT, EVENT]
+    assert {json.dumps(sorted(e.payload)) for e in queued} == {'["analysis_id", "checklist_id"]'}
     assert "checklist.analysis.requested:claude_cli:claude-opus-5-5:70" in audits(world)
     assert checklist_state(world, checklist_id)["state"] == "analyzing"
     assert world.client.get(f"{BASE}/{checklist_id}/analysis").json()["state"] == "running"
@@ -228,7 +248,7 @@ def test_the_same_request_again_is_a_replay_and_another_one_meanwhile_is_a_confl
     first = analyze(world, checklist_id)
     again = analyze(world, checklist_id)
     assert (again.status_code, again.json()) == (202, first.json())
-    assert count(world, ChecklistAnalysisModel) == 2 and count(world, OutboxEventModel) == 2
+    assert count(world, ChecklistAnalysisModel) == 2 and events(world) == 2
     other = analyze(world, checklist_id, key="key-2")
     assert other.status_code == 409 and other.json()["detail"]["code"] == "invalid_transition"
     assert count(world, ChecklistAnalysisModel) == 2
@@ -300,7 +320,7 @@ def test_each_missing_condition_has_its_own_code_and_writes_no_job(world, code, 
     breaker(world)
     response = analyze(world, checklist_id)
     assert (response.status_code, response.json()["detail"]) == (409, {"code": code})
-    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert count(world, ChecklistAnalysisModel) == 0 and events(world) == 0
     assert checklist_state(world, checklist_id)["state"] == "parsed"
     assert not any(action.startswith("checklist.analysis") for action in audits(world))
 
@@ -312,7 +332,7 @@ def test_a_stored_policy_that_enables_claude_without_consent_is_refused_as_disab
     response = analyze(world, checklist_id)
     assert (response.status_code, response.json()["detail"]) == (
         409, {"code": "vision_policy_disabled"})
-    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert count(world, ChecklistAnalysisModel) == 0 and events(world) == 0
 
 
 def valid_policy(**changes):
@@ -361,7 +381,7 @@ def test_only_the_json_true_counts_as_the_acknowledgement(world, accept):
         headers={"Idempotency-Key": "k"})
     assert (response.status_code, response.json()["detail"]) == (
         422, {"code": "transfer_not_acknowledged"})
-    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert count(world, ChecklistAnalysisModel) == 0 and events(world) == 0
 
 
 @pytest.mark.parametrize("accept", [False, None])
@@ -372,7 +392,7 @@ def test_without_the_per_request_acknowledgement_nothing_is_queued(world, accept
                                  headers={"Idempotency-Key": "k"})
     assert (response.status_code, response.json()["detail"]) == (
         422, {"code": "transfer_not_acknowledged"})
-    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert count(world, ChecklistAnalysisModel) == 0 and events(world) == 0
 
 
 def test_only_a_contributor_of_the_tenant_may_request_but_a_reviewer_may_read_progress(world):
@@ -996,3 +1016,304 @@ def test_a_second_request_while_planning_again_is_refused_and_so_is_an_edit(worl
     assert checklist_state(world, checklist_id)["state"] == "analyzing"
     assert count(world, ChecklistAnalysisModel) == 2  # the first analysis and this replan
 
+
+
+# ---- the target page (decision D20) -------------------------------------------------------------
+
+def analyze_page(world, checklist_id, key="key-1", accept=True):
+    return analyze(world, checklist_id, key=key, accept=accept, read_page=None)
+
+
+PAGE_OUTLINE = '- banner:\n  - link "App Store"\n  - button "Đăng Ký"'
+
+
+def page_runs(world) -> list[TestRunModel]:
+    with world.factory() as session:
+        cases = {
+            case.id for case in session.scalars(select(TestCaseModel))
+            if case.specification.get("purpose") == "checklist_page"
+        }
+        return [run for run in session.scalars(select(TestRunModel)) if run.test_case_id in cases]
+
+
+def finish_page(world, outline=PAGE_OUTLINE, status="passed", runs=None) -> None:
+    note = {"type": "AUTOAT_PAGE", "description": json.dumps({"outline": outline})}
+    with world.factory.begin() as session:
+        for run in page_runs(world) if runs is None else runs:
+            stored = session.get(TestRunModel, run.id)
+            stored.status = status
+            stored.result = {"runner_metadata": {"tests": [
+                {"title": "page@desktop", "status": status, "annotations": [note]}]}}
+
+
+def consume_like_the_worker(world, model, **overrides) -> tuple[list[str], list[float]]:
+    """One publisher pass with the job worker's own wiring (page reader, canceller) and a
+    scripted model; the second value lists the waits the processor asked for."""
+    waits: list[float] = []
+
+    async def no_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    async def go():
+        with world.factory() as session:
+            processor = checklist_analysis_processor(session, world.factory, world.settings)
+            processor._model_factory = lambda *_: model
+            processor._readiness = world.ready
+            processor._sleep = no_sleep
+            for name, value in overrides.items():
+                setattr(processor, name, value)
+            outcomes = [
+                await processor.execute(event)
+                for event in SqlAlchemyOutboxEventRepository(session).list_unpublished(100)
+            ]
+            session.commit()
+        return outcomes
+
+    return asyncio.run(go()), waits
+
+
+def pages_sent(model) -> list[dict | None]:
+    return [json.loads(payload).get("page") for _, payload in model.calls]
+
+
+def progress(world, checklist_id) -> dict:
+    return world.client.get(f"{BASE}/{checklist_id}/analysis").json()
+
+
+class Recording(Model):
+    def __init__(self):
+        super().__init__()
+        self.calls = []
+
+    async def analyze(self, job_id, payload):
+        self.calls.append((job_id, payload))
+        return await super().analyze(job_id, payload)
+
+
+def test_a_request_also_creates_the_one_run_that_reads_the_target_page(world):
+    checklist_id = make_checklist(world)
+    body = analyze_page(world, checklist_id).json()
+    assert (body["page"], body["page_reason"]) == ("pending", None)
+    assert [batch["page"] for batch in body["batches"]] == [None, None]
+    (run,) = page_runs(world)
+    assert run.status == "queued"
+    with world.factory() as session:
+        case = session.get(TestCaseModel, run.test_case_id)
+        stored = session.get(TestRunModel, run.id)
+        assert case.specification["playwright_test_source"] == render_page_spec(ORIGIN + "/")
+        assert case.specification["checklist_id"] == checklist_id
+        request = stored.request
+    assert request["target_url"].rstrip("/") == ORIGIN
+    assert request["runner_config"]["allowed_origins"] == [ORIGIN]
+    assert request["runner_config"]["playwright_test_source"] == render_page_spec(ORIGIN + "/")
+    assert [o["page"] for o in outputs(world)] == ["requested", "requested"]
+    assert audits(world).count("checklist.page.requested") == 1
+
+
+def test_the_same_request_again_creates_no_second_page_run(world):
+    checklist_id = make_checklist(world, rows=5)
+    first = analyze_page(world, checklist_id)
+    assert analyze_page(world, checklist_id).json() == first.json()
+    assert len(page_runs(world)) == 1
+
+
+def test_a_request_can_leave_the_page_alone(world):
+    checklist_id = make_checklist(world, rows=5)
+    response = analyze(world, checklist_id, key="k", read_page=False)
+    assert response.status_code == 202
+    assert (response.json()["page"], response.json()["page_reason"]) == ("off", "not_asked")
+    assert page_runs(world) == [] and "checklist.page.requested" not in audits(world)
+    assert outputs(world)[0]["page_off"] == "not_asked" and "page" not in outputs(world)[0]
+    model = Recording()
+    assert consume_like_the_worker(world, model) == (["completed"], [])
+    assert pages_sent(model) == [None]
+    assert progress(world, checklist_id)["page"] == "off"
+
+
+@pytest.mark.parametrize("value", ["false", "yes", 0, 1, None, [False]])
+def test_only_a_json_boolean_is_accepted_for_read_page(world, value):
+    checklist_id = make_checklist(world, rows=5)
+    response = world.client.post(
+        f"{BASE}/{checklist_id}/analysis",
+        json={"accept_text_transfer": True, "read_page": value},
+        headers={"Idempotency-Key": "k"})
+    assert response.status_code == 422
+    assert count(world, ChecklistAnalysisModel) == 0 and page_runs(world) == []
+
+
+def test_the_setting_turns_page_reading_off_for_every_request(world):
+    world.settings = make_settings(
+        world.settings.codex_bridge_host_spool, checklist_page_grounding=False)
+    checklist_id = make_checklist(world, rows=5)
+    body = analyze_page(world, checklist_id).json()
+    assert (body["page"], body["page_reason"]) == ("off", "disabled")
+    assert page_runs(world) == []
+
+
+def test_a_target_outside_the_allowed_origins_is_planned_without_its_page(world):
+    checklist_id = make_checklist(world, rows=5)
+    with world.factory.begin() as session:
+        policy = session.scalar(select(ProjectExecutionPolicyModel))
+        policy.allowed_origins = ["https://other.test"]
+    body = analyze_page(world, checklist_id).json()
+    assert body["state"] == "running"  # not a refusal: the checklist text is still planned
+    assert (body["page"], body["page_reason"]) == ("off", "target_origin_not_allowed")
+    assert page_runs(world) == []
+
+
+def test_a_refused_request_creates_no_page_run(world):
+    checklist_id = make_checklist(world, rows=5)
+    assert analyze_page(world, checklist_id, accept=False).status_code == 422
+    world.ready.value = world.ready.value.model_copy(update={"online": False})
+    assert analyze_page(world, checklist_id, key="k2").status_code == 409
+    assert page_runs(world) == [] and count(world, OutboxEventModel) == 0
+
+
+def test_every_batch_gets_the_outline_once_the_page_run_has_finished(world):
+    checklist_id = make_checklist(world)
+    analyze_page(world, checklist_id)
+    finish_page(world)
+    model = Recording()
+    outcomes, waits = consume_like_the_worker(world, model)
+    assert outcomes == ["completed", "completed"] and waits == []
+    assert pages_sent(model) == [{"outline": PAGE_OUTLINE, "cut": False}] * 2
+    status = progress(world, checklist_id)
+    assert (status["state"], status["page"], status["page_reason"]) == ("completed", "read", None)
+    assert [batch["page"] for batch in status["batches"]] == ["read", "read"]
+    assert [o["page"] for o in outputs(world)] == ["read", "read"]
+    assert PAGE_OUTLINE not in json.dumps(outputs(world))  # counts only, never page content
+
+
+def test_a_batch_waits_for_a_page_run_that_is_still_going(world):
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    seen = []
+
+    def reader(tenant_id, key):
+        seen.append(key)
+        if len(seen) == 3:
+            finish_page(world)
+        with world.factory() as fresh:
+            return SqlAlchemyChecklistRepository(fresh).run_by_key(tenant_id, key)
+
+    model = Recording()
+    outcomes, waits = consume_like_the_worker(world, model, _read_page_run=reader)
+    assert outcomes == ["completed"] and waits == [PAGE_POLL_SECONDS] * 2
+    assert len(set(seen)) == 1 and seen[0].startswith(f"checklist-page:{checklist_id}:")
+    assert pages_sent(model) == [{"outline": PAGE_OUTLINE, "cut": False}]
+    assert progress(world, checklist_id)["page"] == "read"
+
+
+def test_a_page_that_is_not_read_in_time_is_dropped_and_its_queued_run_cancelled(world):
+    world.settings = make_settings(
+        world.settings.codex_bridge_host_spool, checklist_page_wait_seconds=0)
+    checklist_id = make_checklist(world)
+    analyze_page(world, checklist_id)
+    model = Recording()
+    outcomes, waits = consume_like_the_worker(world, model)
+    assert outcomes == ["completed", "completed"] and waits == []
+    assert pages_sent(model) == [None, None]
+    status = progress(world, checklist_id)
+    assert (status["state"], status["checklist_state"]) == ("completed", "analyzed")
+    assert (status["page"], [batch["page"] for batch in status["batches"]]) == (
+        "missing", ["missing", "missing"])
+    (run,) = page_runs(world)
+    assert run.status == "cancelled"  # it will not open the page for nothing later
+    assert all(plan is not None for plan in plans(world, checklist_id).values())
+
+
+@pytest.mark.parametrize("status", ["failed", "errored"])
+def test_a_page_run_that_failed_does_not_stop_the_planning(world, status):
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    with world.factory.begin() as session:
+        stored = session.get(TestRunModel, page_runs(world)[0].id)
+        stored.status = status
+        stored.result = {"runner_metadata": {"tests": [
+            {"title": "page@desktop", "status": "failed", "annotations": []}]}}
+    model = Recording()
+    assert consume_like_the_worker(world, model)[0] == ["completed"]
+    assert pages_sent(model) == [None]
+    assert progress(world, checklist_id)["page"] == "missing"
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_a_request_that_is_aborted_cancels_its_page_run_while_still_queued(world):
+    checklist_id = make_checklist(world, rows=10)
+    analyze_page(world, checklist_id)
+    break_policy_disabled(world)
+    model = Recording()
+    assert consume_like_the_worker(world, model) == (["failed"], []) and model.calls == []
+    assert checklist_state(world, checklist_id)["state"] == "parsed"
+    assert [run.status for run in page_runs(world)] == ["cancelled"]
+
+
+def test_a_superseded_request_cancels_its_own_page_run_and_leaves_the_new_one(world):
+    checklist_id = make_checklist(world, rows=6)
+    analyze_page(world, checklist_id, key="r1")
+    (old,) = page_runs(world)
+    force_state(world, checklist_id, "parsed")  # request r1 lost the checklist, its event stays
+    assert analyze_page(world, checklist_id, key="r2").status_code == 202
+    (new,) = [run for run in page_runs(world) if run.id != old.id]
+    finish_page(world, runs=[new])
+    model = Recording()
+    outcomes, _ = consume_like_the_worker(world, model)
+    assert sorted(outcomes) == ["already_processed", "completed"]
+    assert pages_sent(model) == [{"outline": PAGE_OUTLINE, "cut": False}]
+    by_id = {run.id: run.status for run in page_runs(world)}
+    assert (by_id[old.id], by_id[new.id]) == ("cancelled", "passed")
+
+
+def test_the_last_batch_cancels_a_page_run_that_no_batch_waited_for(world):
+    checklist_id = analyzed(world, rows=4)
+    numbers = sorted(plans(world, checklist_id))
+    edit(world, checklist_id, *(item(number) for number in numbers[:-1]))
+    analyze_page(world, checklist_id, key="again")
+    queued = page_runs(world)
+    assert [run.status for run in queued] == ["queued"]
+    # every remaining row becomes a person's row before the event is consumed: nothing to send
+    with world.factory.begin() as session:
+        for row in session.scalars(select(ChecklistRowModel)):
+            row.plan_source = "human"
+    model = Recording()
+    outcomes, waits = consume_like_the_worker(world, model)
+    assert "completed" in outcomes and model.calls == [] and waits == []
+    assert [run.status for run in page_runs(world)] == ["cancelled"]
+
+
+def test_one_batch_with_the_page_and_one_without_is_reported_as_partial(world):
+    checklist_id = make_checklist(world)
+    analyze_page(world, checklist_id)
+    calls = []
+
+    def reader(tenant_id, key):
+        calls.append(key)
+        if len(calls) == 1:
+            return None  # the first batch finds no run; the second one finds it finished
+        with world.factory() as fresh:
+            return SqlAlchemyChecklistRepository(fresh).run_by_key(tenant_id, key)
+
+    finish_page(world)
+    model = Recording()
+    consume_like_the_worker(world, model, _read_page_run=reader)
+    assert [page is not None for page in pages_sent(model)] == [False, True]
+    status = progress(world, checklist_id)
+    # the two events are consumed in no fixed order, so either batch may be the one without it
+    assert (status["page"], sorted(b["page"] for b in status["batches"])) == (
+        "partial", ["missing", "read"])
+
+
+def test_planning_again_reads_the_page_again_with_its_own_run(world):
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    finish_page(world)
+    consume_like_the_worker(world, Model())
+    assert (len(page_runs(world)), progress(world, checklist_id)["page"]) == (1, "read")
+    body = analyze_page(world, checklist_id, key="again").json()
+    assert (body["replan"], body["page"]) == (True, "pending")
+    assert len(page_runs(world)) == 2
+    finish_page(world, outline='- link "Mới"')
+    model = Recording()
+    # the event of the first analysis is still in the queue of this fixture: it is skipped
+    assert sorted(consume_like_the_worker(world, model)[0]) == ["already_processed", "completed"]
+    assert pages_sent(model) == [{"outline": '- link "Mới"', "cut": False}]

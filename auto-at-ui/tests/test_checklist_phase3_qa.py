@@ -35,7 +35,6 @@ from infrastructure.persistence.models import (
     AuditEventModel,
     ChecklistAnalysisModel,
     ChecklistRowModel,
-    OutboxEventModel,
 )
 from infrastructure.persistence.repositories import (
     SqlAlchemyAuditEventRepository,
@@ -56,6 +55,7 @@ from test_checklist_analysis_routes import (  # noqa: F401  (fixtures and helper
     consume,
     count,
     edit,
+    events,
     force_state,
     item,
     make_checklist,
@@ -128,7 +128,8 @@ def consume_through_the_spool(world, snoop: Snoop, spool: ChecklistSpool) -> lis
                 processor = ChecklistAnalysisEventProcessor(
                     SqlAlchemyChecklistRepository(session),
                     SqlAlchemyAuditEventRepository(session), world.settings,
-                    read_policy=policy, readiness=world.ready, model_factory=model_factory)
+                    read_policy=policy, readiness=world.ready, model_factory=model_factory,
+                    read_page_run=lambda *_: None, cancel_page_run=lambda *_: None,)
                 for event in SqlAlchemyOutboxEventRepository(session).list_unpublished(100):
                     outcomes.append(await asyncio.wait_for(processor.execute(event), 30))
                 session.commit()
@@ -193,7 +194,7 @@ def test_qa_batch_boundaries(world, rows, sizes):
     assert [b["rows"] for b in body["batches"]] == sizes
     assert body["rows_total"] == rows
     assert count(world, ChecklistAnalysisModel) == len(sizes)
-    assert count(world, OutboxEventModel) == len(sizes)
+    assert events(world) == len(sizes)
     assert consume(world, Model()) == ["completed"] * len(sizes)
     state = checklist_state(world, checklist_id)
     assert state["state"] == "analyzed" and state["plan_hash"]
@@ -209,7 +210,7 @@ def test_qa_the_same_key_on_another_checklist_is_independent(world):
     first, second = make_checklist(world, rows=3), make_checklist(world, rows=4)
     assert analyze(world, first, key="same").status_code == 202
     assert analyze(world, second, key="same").status_code == 202
-    assert count(world, ChecklistAnalysisModel) == 2 and count(world, OutboxEventModel) == 2
+    assert count(world, ChecklistAnalysisModel) == 2 and events(world) == 2
 
 
 def test_qa_a_replay_after_the_analysis_finished_queues_nothing_and_reports_the_result(world):
@@ -219,7 +220,7 @@ def test_qa_a_replay_after_the_analysis_finished_queues_nothing_and_reports_the_
     again = analyze(world, checklist_id, key="k")
     assert again.status_code == 202
     assert again.json()["state"] == "completed" and again.json()["checklist_state"] == "analyzed"
-    assert count(world, ChecklistAnalysisModel) == 2 and count(world, OutboxEventModel) == 2
+    assert count(world, ChecklistAnalysisModel) == 2 and events(world) == 2
     assert consume(world, Model()) == ["already_processed"] * 2  # events still unpublished: no call
 
 
@@ -233,12 +234,12 @@ def test_qa_a_new_analysis_cannot_start_while_a_run_or_another_analysis_is_in_fl
 ):
     checklist_id = analyzed(world, rows=5)
     force_state(world, checklist_id, state)
-    before = (count(world, ChecklistAnalysisModel), count(world, OutboxEventModel),
+    before = (count(world, ChecklistAnalysisModel), events(world),
               plans(world, checklist_id))
     response = analyze(world, checklist_id, key="again")
     assert (response.status_code, response.json()["detail"]["code"]) == (409, code)
     assert checklist_state(world, checklist_id)["state"] == state
-    assert (count(world, ChecklistAnalysisModel), count(world, OutboxEventModel),
+    assert (count(world, ChecklistAnalysisModel), events(world),
             plans(world, checklist_id)) == before
 
 
@@ -253,7 +254,7 @@ def test_qa_concurrent_requests_queue_exactly_one_set_of_batches(world):
     [t.start() for t in threads]
     [t.join(60) for t in threads]
     assert count(world, ChecklistAnalysisModel) == 2, codes
-    assert count(world, OutboxEventModel) == 2, codes
+    assert events(world) == 2, codes
     assert sorted(codes)[0] == 202 and all(c in (202, 409) for c in codes), codes
     assert sum(1 for a in audits(world) if a.startswith("checklist.analysis.requested")) == 1
 
@@ -308,7 +309,7 @@ def test_qa_both_new_write_routes_require_csrf_with_a_session_cookie(world):
     post = world.client.post(f"{BASE}/{other}/analysis", json={"accept_text_transfer": True},
                              headers=cookie | {"Idempotency-Key": "k"})
     assert post.status_code == 403
-    assert count(world, OutboxEventModel) == 1  # only the one of the first `analyzed` fixture
+    assert events(world) == 1  # only the one of the first `analyzed` fixture
     assert (plans(world, checklist_id), checklist_state(world, checklist_id)["plan_hash"],
             count(world, AuditEventModel)) == before
 
@@ -320,7 +321,7 @@ def test_qa_the_acknowledgement_must_be_the_boolean_true(world, flag):
         f"{BASE}/{checklist_id}/analysis", json={"accept_text_transfer": flag},
         headers={"Idempotency-Key": "k"})
     assert response.status_code in (400, 422), (flag, response.status_code, response.text)
-    assert count(world, ChecklistAnalysisModel) == 0 and count(world, OutboxEventModel) == 0
+    assert count(world, ChecklistAnalysisModel) == 0 and events(world) == 0
 
 
 # ---- Q-EDIT: table edit edges -------------------------------------------------------------------
@@ -408,7 +409,8 @@ def test_qa_an_analysis_event_for_an_unknown_batch_is_dropped_without_a_crash(wo
             processor = ChecklistAnalysisEventProcessor(
                 SqlAlchemyChecklistRepository(session), SqlAlchemyAuditEventRepository(session),
                 world.settings, read_policy=lambda t: None, readiness=world.ready,
-                model_factory=lambda *_: Model())
+                model_factory=lambda *_: Model(),
+                read_page_run=lambda *_: None, cancel_page_run=lambda *_: None,)
             return await processor.execute(ghost)
 
     assert asyncio.run(go()) == "already_processed"

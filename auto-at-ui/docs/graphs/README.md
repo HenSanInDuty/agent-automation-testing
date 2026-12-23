@@ -8,8 +8,8 @@ File này do `hgraph` tự sinh — đừng sửa tay.
 | Graph | Chức năng | Owner | Số file | Cập nhật |
 |---|---|---|---|---|
 | [`agent-task-draft`](agent-task-draft.md) | Bản nháp test Playwright từ phiên agent-loop (ADR-047) | be | 37 | 2026-12-22 |
-| [`checklist-dashboard`](checklist-dashboard.md) | Dashboard chạy test theo checklist xlsx/csv: tải lên, map cột, xem bảng, duyệt, kết quả (ADR-049) | fe | 60 | 2026-12-23 |
-| [`checklist-upload`](checklist-upload.md) | Chạy test theo checklist xlsx/csv: tải lên, phân tích bằng Claude, duyệt, chạy, xuất (ADR-049) | be | 130 | 2026-12-22 |
+| [`checklist-dashboard`](checklist-dashboard.md) | Dashboard chạy test theo checklist xlsx/csv: tải lên, map cột, xem bảng, duyệt, kết quả (ADR-049) | fe | 61 | 2026-12-23 |
+| [`checklist-upload`](checklist-upload.md) | Chạy test theo checklist xlsx/csv: tải lên, phân tích bằng Claude, duyệt, chạy, xuất (ADR-049) | be | 132 | 2026-12-23 |
 | [`codex-bridge`](codex-bridge.md) | Bridge Codex/Claude local | be | 42 | 2026-12-22 |
 | [`observability-logs`](observability-logs.md) | Log của mọi service vào ClickHouse và đọc theo phiên (ADR-052) | be | 16 | 2026-12-19 |
 | [`playwright-vision-worker`](playwright-vision-worker.md) | Worker Playwright Vision | be | 54 | 2026-12-22 |

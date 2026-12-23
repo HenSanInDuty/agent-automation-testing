@@ -322,7 +322,7 @@ for (const viewport of viewports) {
         await dialog.getByRole("button", { name: "Create and plan with Claude" }).click();
         await expect(page).toHaveURL(new RegExp(`/checklists/${checklistId}$`));
         await expect.poll(() => state.analysisRequests.length).toBe(1);
-        expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true });
+        expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: true });
         expect(state.created).toHaveLength(1);
         const order = writes(requests);
         expect(order.indexOf("POST /checklists")).toBeLessThan(order.indexOf(`POST /checklists/${checklistId}/analysis`));

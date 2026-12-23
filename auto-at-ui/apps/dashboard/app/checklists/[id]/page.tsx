@@ -13,7 +13,7 @@ import { ErrorState, LoadingState } from "../../components/states";
 import { StatusBadge } from "../../components/status-badge";
 import { checklistExportUrl, decideChecklist, editChecklistRows, getAnalysis, getChecklist, getChecklistResults, getChecklistRows, getResolve, requestAnalysis, requestResolve, startChecklistRuns } from "../../checklist-api";
 import {
-  agentLimitOf, agentQueued, analysisFailureText, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, canReplan, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageWords, planCounts, planGap, planLock, planOf, replanCounts, replanFailure, replanPartial, replanLock, replanWords, resultsHidden, reviewErrorView,
+  agentLimitOf, agentQueued, analysisFailureText, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, canReplan, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageReadLine, pageWords, planCounts, planGap, planLock, planOf, replanCounts, replanFailure, replanPartial, replanLock, replanWords, resultsHidden, reviewErrorView,
   losesApproval, needsSecondPerson, saveConsequence, saveWarning, setDraft, shouldPollChecklist, sheetNeighbours, stalledAfterMs, stateView, summarizeRows, toastPlace, toasts, unionRows, unknownAgentLimit, unknownViewer, unmatchedItems, viewerOf, visibleRows, withoutRows, withoutSaved,
   type AgentLimit, type Drafts, type GuideAction, type Readiness, type ReviewErrorView, type RowFilter,
 } from "../../checklist-review-model";
@@ -369,6 +369,7 @@ export default function ChecklistReviewPage() {
   const position = openRow === null ? null : (sheetNeighbours(order, openRow) ?? sheetNeighbours(rows.map((row) => row.row_no), openRow));
   const replanInfo = replanCounts(rows);
   const replanOffered = canReplan(state, viewer);
+  const pageLine = state === "analyzing" || state === "analyzed" ? pageReadLine(analysis) : null;
   const replanStopped = replanFailure(state, analysis, checklist.failure_reason);
   const saveBlocked = looking ? saveConsequence(state, true, secondPerson) : gaps[0] ? barWords.gap(gaps[0].rowNo, gaps[0].text) : null;
   const unmatched = unmatchedItems(rows, unmatchedNos ?? summary.unmatched);
@@ -380,11 +381,11 @@ export default function ChecklistReviewPage() {
   const setState = (next: ChecklistState, extra: Partial<Checklist> = {}) => setLoad((current) => (current.kind === "ready" ? { kind: "ready", value: { ...current.value, checklist: { ...current.value.checklist, state: next, ...extra } } } : current));
 
   // Planning. The D3 tick is written only after the request succeeded, with the requester the server reported.
-  const plan = async (findAfterPlan: boolean, replan = false) => {
+  const plan = async (findAfterPlan: boolean, readPage: boolean, replan = false) => {
     setBusy("plan");
     setNotice(null);
     try {
-      const answer = await requestAnalysis(apiUrl, id);
+      const answer = await requestAnalysis(apiUrl, id, readPage);
       if (findAfterPlan) rememberFindAfterPlan(id, answer.requested_by);
       else clearFindAfterPlan(id);
       progress.current = null;
@@ -519,6 +520,8 @@ export default function ChecklistReviewPage() {
         <p>{replanWords.failedText(replanStopped.reason ? analysisFailureText(replanStopped.reason) : null)}</p>
       </Notice>}
 
+      {pageLine && <p className="text-sm text-muted-foreground" role="status" data-testid="page-read-line">{pageLine}</p>}
+
       {replanPartial(state, analysis) && <Notice tone="neutral" role="status" data-testid="replan-partial">{replanWords.partialKept}</Notice>}
 
       {!planned ? <FilePreview state={state === "analyzing" ? "analyzing" : "parsed"} rows={rows} /> : <Tabs value={tab} onValueChange={(next) => setTab(next === "results" ? "results" : "plan")} className="gap-5">
@@ -604,7 +607,7 @@ export default function ChecklistReviewPage() {
       secondPerson={secondPerson}
       busy={busy === "plan"}
       onCancel={() => setDialog(null)}
-      onConfirm={(findAfterPlan) => void plan(findAfterPlan, dialog === "replan")}
+      onConfirm={(findAfterPlan, readPage) => void plan(findAfterPlan, readPage, dialog === "replan")}
     />
     <ApproveDialog
       open={dialog === "approve"}

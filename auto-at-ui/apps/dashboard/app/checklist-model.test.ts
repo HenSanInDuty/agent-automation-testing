@@ -93,10 +93,10 @@ test("a JSON request still gets application/json, and an explicit content type i
   assert.equal(explicit.headers.get("content-type"), "text/plain");
 });
 
-test("an analysis request sends the JSON true and an idempotency key", async () => {
-  const received = await capture(() => requestAnalysis("http://cp", "abc"), new Response("{}", { status: 202 }));
+test("an analysis request sends the JSON true, an explicit read_page and an idempotency key", async () => {
+  const received = await capture(() => requestAnalysis("http://cp", "abc", true), new Response("{}", { status: 202 }));
   assert.match(received.url, /\/api\/v1\/checklists\/abc\/analysis$/);
-  assert.deepEqual(await received.json(), { accept_text_transfer: true });
+  assert.deepEqual(await received.json(), { accept_text_transfer: true, read_page: true });
   assert.ok(received.headers.get("idempotency-key"));
 });
 

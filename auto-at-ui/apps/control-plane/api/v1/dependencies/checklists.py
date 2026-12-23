@@ -68,7 +68,7 @@ def checklist_analyses(
         yield ChecklistAnalyses(
             SqlAlchemyChecklistRepository(session), SqlAlchemyAuditEventRepository(session),
             SqlAlchemyOutboxEventRepository(session), SqlAlchemyConfigurationRepository(session),
-            readiness, settings, correlation_id,
+            readiness, settings, correlation_id, SqlAlchemyRunRepository(session),
         )
 
 

@@ -5,11 +5,18 @@ forever and block the publisher. Every outcome is written down instead (batch st
 checklist state, audit). A bridge that cannot be used at all aborts the whole analysis and returns
 the checklist to `parsed` (when planning again: to `analyzed`, every plan kept); a model that
 merely answers badly turns that batch into `manual` rows.
+
+When the request asked for the target page (`page: requested` in the batch), the batch first waits
+for that run, at most `checklist_page_wait_seconds` from the run's creation, and sends the outline
+with its rows. A page that could not be read is recorded as `missing` and the batch is planned from
+the text alone. When a request ends (its last batch, an abort, a superseded request) a page run
+that is still queued is cancelled, so the page is never opened for a plan nobody is waiting for.
 """
 
+import asyncio
 import logging
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
@@ -24,17 +31,25 @@ from domain.checklist import transition
 from domain.runs import AuditEvent, OutboxEvent
 
 from application.checklist_analysis import EVENT_TYPE, checklist_plan_hash, consent_failure
+from application.checklist_page import page_key, read_page
 
 if TYPE_CHECKING:
-    from infrastructure.persistence.checklist_repository import SqlAlchemyChecklistRepository
+    from infrastructure.persistence.checklist_repository import (
+        RunView,
+        SqlAlchemyChecklistRepository,
+    )
     from infrastructure.persistence.models import ChecklistAnalysisModel, ChecklistModel
 
 logger = logging.getLogger(__name__)
 ACTOR = "checklist-analyzer"
 _PENDING = ("queued", "running")
+PAGE_POLL_SECONDS = 2.0
 
 # (tenant_id, project_id, correlation_id, check) -> the model used for one batch.
 ModelFactory = Callable[[str, UUID, UUID, Callable[[], FailureCode | None]], AnalysisModel]
+# (tenant_id, idempotency key of the page run) -> the run as it is now, read outside the
+# processor's own transaction, so a run that finishes while a batch waits is seen.
+PageRunReader = Callable[[str, str], "RunView | None"]
 
 
 class ChecklistAnalysisEventProcessor:
@@ -47,6 +62,9 @@ class ChecklistAnalysisEventProcessor:
         read_policy: Callable[[str], VisionPolicy | None],
         readiness,
         model_factory: ModelFactory,
+        read_page_run: PageRunReader,
+        cancel_page_run: Callable[[str, str], None],
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._repository = repository
         self._audits = audits
@@ -54,6 +72,9 @@ class ChecklistAnalysisEventProcessor:
         self._read_policy = read_policy
         self._readiness = readiness
         self._model_factory = model_factory
+        self._read_page_run = read_page_run
+        self._cancel_page_run = cancel_page_run
+        self._sleep = sleep
 
     async def execute(self, event: OutboxEvent) -> str:
         if event.event_type != EVENT_TYPE:
@@ -67,11 +88,13 @@ class ChecklistAnalysisEventProcessor:
         checklist = self._repository.lock_checklist(tenant_id, analysis.checklist_id)
         if checklist is None or checklist.state != ChecklistState.ANALYZING.value:
             self._finish(analysis, "cancelled", "checklist_not_analyzing")
+            self._release_page(analysis)
             return "already_processed"
         latest = self._repository.list_analyses(tenant_id, checklist.id)[-1]
         if (latest.output or {}).get("request_id") != (analysis.output or {}).get("request_id"):
             # A newer request took the checklist while this event waited: it must write nothing.
             self._finish(analysis, "cancelled", "superseded_request")
+            self._release_page(analysis)
             return "already_processed"
         replan = bool((analysis.output or {}).get("replan"))
         numbers = [int(number) for number in (analysis.output or {}).get("row_nos", [])]
@@ -89,11 +112,12 @@ class ChecklistAnalysisEventProcessor:
         if code or project_id is None:
             self._abort(checklist, analysis, code or "analysis_unavailable", correlation_id)
             return "failed"
+        outline = await self._page_outline(tenant_id, checklist, analysis)
         model = self._model_factory(tenant_id, project_id, correlation_id, check)
         try:
             result = await analyze_batch(
                 model, rows, job_id=analysis.id,
-                min_confidence=self._settings.checklist_min_confidence,
+                min_confidence=self._settings.checklist_min_confidence, page=outline,
             )
         except Exception as error:  # noqa: BLE001 - a bug must not wedge the outbox; batch goes manual
             # `application` does not import `infrastructure.observability.log_event`, so the same
@@ -131,6 +155,42 @@ class ChecklistAnalysisEventProcessor:
         self._complete_if_last(checklist, analysis, correlation_id)
         return "completed" if result.completed else "batch_failed"
 
+    # -- the target page -------------------------------------------------------------------------
+
+    async def _page_outline(
+        self, tenant_id: str, checklist: "ChecklistModel", analysis: "ChecklistAnalysisModel"
+    ) -> str | None:
+        """The outline for this batch, after waiting for the page run; None without one.
+
+        Records `page: read` or `page: missing` on the batch. A run that is still queued when the
+        wait ends is cancelled, so the page is not opened for nothing later.
+        """
+        output = analysis.output or {}
+        if output.get("page") != "requested":
+            return None
+        key = page_key(checklist.id, str(output.get("request_id")))
+        while True:
+            read = read_page(
+                self._read_page_run(tenant_id, key), now=datetime.now(UTC),
+                wait_seconds=self._settings.checklist_page_wait_seconds,
+            )
+            if read.state != "pending":
+                break
+            await self._sleep(PAGE_POLL_SECONDS)
+        if read.state == "missing":
+            self._cancel_page_run(tenant_id, key)
+        analysis.output = {**output, "page": read.state}
+        self._repository.flush()
+        return read.outline
+
+    def _release_page(self, analysis: "ChecklistAnalysisModel") -> None:
+        """The request of this batch is over: its page run, if still queued, is cancelled."""
+        output = analysis.output or {}
+        if "page" in output:
+            self._cancel_page_run(
+                analysis.tenant_id, page_key(analysis.checklist_id, str(output.get("request_id")))
+            )
+
     # -- outcomes --------------------------------------------------------------------------------
 
     def _finish(
@@ -158,6 +218,7 @@ class ChecklistAnalysisEventProcessor:
     ) -> None:
         if any(other.state in _PENDING for other in self._siblings(checklist, analysis)):
             return
+        self._release_page(analysis)
         rows = self._repository.list_rows(checklist.tenant_id, checklist.id)
         try:
             digest = checklist_plan_hash(checklist, rows)
@@ -182,6 +243,7 @@ class ChecklistAnalysisEventProcessor:
         """
         analysis.output = {**(analysis.output or {}), "aborted": True}
         self._finish(analysis, "failed", reason, result)
+        self._release_page(analysis)
         for other in self._siblings(checklist, analysis):
             if other.state == "queued":
                 self._finish(other, "cancelled", reason)

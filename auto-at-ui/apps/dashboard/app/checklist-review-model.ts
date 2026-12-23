@@ -1,6 +1,6 @@
 import { errorView, findWords, secondPersonNeeded, type ErrorView } from "./checklist-model.ts";
 import {
-  approverWords, planWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
+  approverWords, planWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, pageReadWords, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
 } from "./checklist-words.ts";
 import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolvePart, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
 import type { VisionPolicy, VisionProvider } from "./generation-types.ts";
@@ -862,6 +862,27 @@ export function replanLock(input: { unsaved: number; looking: boolean }): string
   if (input.unsaved > 0) return replanWords.lockedUnsaved;
   if (input.looking) return replanWords.lockedLooking;
   return null;
+}
+
+/** D20: the one line that says what happened to the page, or null (an older server sends no `page`, or `off` with no reason: show nothing). */
+export function pageReadLine(analysis: Pick<AnalysisStatus, "page" | "page_reason" | "batches"> | null): string | null {
+  if (!analysis) return null;
+  switch (analysis.page) {
+    case "pending": return pageReadWords.reading;
+    case "read": return pageReadWords.read;
+    case "partial": {
+      const batches = analysis.batches ?? [];
+      return pageReadWords.partial(batches.filter((batch) => batch.page === "read").length, batches.length);
+    }
+    case "missing": return pageReadWords.missing;
+    case "off":
+      if (!analysis.page_reason) return null;
+      if (analysis.page_reason === "not_asked") return pageReadWords.notAsked;
+      if (analysis.page_reason === "target_origin_not_allowed") return pageReadWords.originNotAllowed;
+      if (analysis.page_reason === "disabled") return pageReadWords.disabled;
+      return pageReadWords.neutral;
+    default: return null;
+  }
 }
 
 /** A planning again that finished while some group of rows got no usable answer from Claude (batch failed): those rows keep their earlier plan. */

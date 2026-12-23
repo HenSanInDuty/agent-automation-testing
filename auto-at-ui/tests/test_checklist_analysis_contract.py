@@ -282,7 +282,7 @@ def job(**changes):
 def test_the_job_carries_the_three_fields_the_claude_process_reads():
     item = job()
     assert (item.provider, item.model, item.stage) == ("claude_cli", "claude-opus-5-5", "analysis")
-    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v4"
+    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v5"
     assert item.max_output_bytes == 65_536
 
 
@@ -403,8 +403,8 @@ def test_the_prompt_tells_the_model_how_its_answer_is_used_and_no_longer_prefers
         assert sentence in text, sentence
     assert "Prefer \"manual\" over a guess" not in text
     assert "style_on_hover {property}" not in text
-    assert prompt.PROMPT_VERSION == "checklist-analysis-v4"
-    assert "checklist-analysis-v4" in (Path(prompt.__file__).parent / "README.md").read_text(
+    assert prompt.PROMPT_VERSION == "checklist-analysis-v5"
+    assert "checklist-analysis-v5" in (Path(prompt.__file__).parent / "README.md").read_text(
         encoding="utf-8")
 
 
@@ -503,8 +503,8 @@ def test_prompt_v4_asks_for_targets_of_a_named_group_and_marks_rows_with_nothing
         "Only viewport_visible, link_target_blank, cursor_on_hover and style_on_hover take",
         "the row passes only when every element passes",
         "other rows in this block that have the same page, area and item",
-        "Never add a member that none of those rows writes",
-        "When no row names them, choose agent when looking is enough and nothing is hovered",
+        "Never add a member that neither those rows nor the outline writes",
+        "When nothing names them, choose agent when looking is enough and nothing is hovered",
         "manual, no_question",
         "A row that asks something, however vaguely, is not no_question",
     ):

@@ -842,3 +842,17 @@ export const verdictWords = {
   byHandDetail: (n: number): string => `${n} by hand`,
   naDetail: (n: number): string => `${n} ${n === 1 ? "does" : "do"} not apply`,
 };
+
+/** D20 "page reading": the box next to every "plan" button and the one line that says what happened to the page. */
+export const pageReadWords = {
+  box: "Read the page so Claude can name real elements",
+  boxHint: (url: string): string => `Planning opens ${url} once, read-only, and sends the names of what is on the page (buttons, links, headings, text) to Claude together with the rows. Nothing on the page is clicked or changed.`,
+  reading: "Reading the page…",
+  read: "Claude saw the page: element names come from the page as it first loads.",
+  partial: (read: number, total: number): string => `The page was read for ${read} of ${total} parts of this plan.`,
+  missing: "The page could not be read. This plan comes from the checklist text only; plan again to retry.",
+  notAsked: "The page was not read (you chose not to).",
+  originNotAllowed: "The page was not read: its address is not in this project's allowed origins.",
+  disabled: "Page reading is turned off on this server.",
+  neutral: "The page was not read.",
+};
