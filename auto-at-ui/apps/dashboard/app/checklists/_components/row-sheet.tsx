@@ -11,7 +11,7 @@ import { Disclosure, Hint, Notice } from "../../components/agent-ui";
 import { StatusBadge } from "../../components/status-badge";
 import {
   addTarget, checkKindSpec, checkKinds, clip, foundSentence, hasManyTargets, keepFirstTarget, kindLabel, manualReasonOptions, manualReasonText, maxTargets, partsWords, partViews, planGap, planSentence, removeTarget, resolveTag, roleChoices, rowClasses, rowClassLabels,
-  sentenceCase, setParam, sheetWords, takesManyTargets, targetFieldHints, targetFieldLabels, targetList, targetPhrase, targetWay, targetWayLabels, targetWays, unusedWays, viewports, withClass, withKind, withTarget, withTargetAt, withTargetWay,
+  sentenceCase, setParam, sheetWords, takesManyTargets, targetFieldHints, targetFieldLabels, targetList, targetPhrase, targetWay, targetWayLabels, targetWays, unusedWays, viewports, withinChoices, withClass, withKind, withTarget, withTargetAt, withTargetWay,
   type CheckKind, type KindField, type TargetWay,
 } from "../../checklist-review-model";
 import { useFocusReturn } from "../../checklist-focus";
@@ -151,6 +151,11 @@ function ElementFields({ row, plan, index, many, editable, onPlan }: { row: Chec
     {editable && suggestions.length > 0 && <div className="flex flex-wrap gap-2">
       {suggestions.map((cell) => <Button key={cell} type="button" variant="outline" size="sm" className="max-w-full" onClick={() => change((single) => withTarget(single, mainKey(way as TargetWay), cell))}><span className="truncate">{sheetWords.use(clip(cell, 40))}</span></Button>)}
     </div>}
+    {way && <Field id={`${base}-target-within`} label={targetFieldLabels.within} hint={targetFieldHints.within}>
+      <NativeSelect id={`${base}-target-within`} aria-label={ctl(targetFieldLabels.within)} disabled={disabled} value={target?.within ?? ""} onChange={(event) => change((single) => withTarget(single, "within", event.target.value))}>
+        {withinChoices.map((choice) => <NativeSelectOption key={choice.value} value={choice.value}>{choice.label}</NativeSelectOption>)}
+      </NativeSelect>
+    </Field>}
     <p className="text-sm text-muted-foreground" aria-live="polite">{sheetWords.lookFor(phrase)}</p>
     {unused.length > 0 && <div className="space-y-2">
       <p className="text-sm text-muted-foreground">{sheetWords.unusedWays(unused.map((value) => targetWayLabels[value]))}</p>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   actionsFor, agentLimitOf, bulkChangedCount, cardFoundCounts, summarizeResults, barWords, planDialogWords, planWords, resultWords, sheetWords, agentRunLine, aboutMinutes, analysisFailureText, analysisReadiness, approvalSummary, areaOptions, attentionItems, attentionLevel, attentionReasons, blockers, bulkSetAgent, bulkSetManual, canEditNow, checkKindSpec, checkKinds, discardDrafts, editOffReason, filterRows, foundLines, foundSentence, guideFor, journey, listNextStep, manualReasonOptions, matchesSearch, minutesForGroups, minutesForPlanning, mutatingWordIn, needsLook, noFilter, pageLoads, pageOptions, planCounts,
-  planGap, planLock, planSentence, rowOutcome, rowResolveTag, resolveTag, saveConsequence, saveWarning, setDraft, setParam, sheetNeighbours, stalledAfterMs, stateView, summarizeRows, tagWord, targetPhrase, targetWay, unionRows, unknownAgentLimit, unknownViewer, unmatchedItems, unusedWays, viewerOf, visibleRows, withKind, withoutRows, withTargetWay,
+  planGap, planLock, planSentence, rowOutcome, rowResolveTag, resolveTag, saveConsequence, saveWarning, setDraft, setParam, sheetNeighbours, stalledAfterMs, stateView, summarizeRows, tagWord, targetPhrase, targetWay, unionRows, unknownAgentLimit, unknownViewer, unmatchedItems, unusedWays, viewerOf, visibleRows, withKind, withoutRows, withTargetWay, relevant, samePlan, withTarget, withinChoices, withinWords,
   type AgentLimit, type GuideInput, type PlanCounts, type Viewer,
 } from "./checklist-review-model.ts";
 import type { ChecklistResultRow, ChecklistRow, ChecklistState, ResultStatus, RowPlan } from "./checklist-types.ts";
@@ -457,7 +457,7 @@ test("foundSentence gives the sentences of the row sheet", () => {
   assert.equal(foundSentence({ count: 0, tag: "network", requests: ["/api/a"] }, "desktop"), "Desktop: choose which data request to delay or block, under Settings for this check.");
   assert.equal(foundSentence({ count: 0, tag: "network", requests: [] }, "desktop"), "Desktop: the page made no data request that could be seen.");
   assert.match(foundSentence({ count: 0 }, "desktop"), /^Desktop: nothing on the page matches\. Check the words/);
-  assert.equal(foundSentence({ count: 3 }, "mobile"), "Mobile: 3 elements match, so the check cannot tell which one you mean. Find it in a more specific way.");
+  assert.equal(foundSentence({ count: 3 }, "mobile"), "Mobile: 3 elements match, so the check cannot tell which one you mean. Say which part of the page it is in, or find it in a more specific way.");
   assert.match(foundSentence({ count: null, reason: "resolve_missing" }, "desktop"), /^Desktop: the page could not be read this time/);
   assert.equal(foundSentence({ count: null, reason: "source_rejected" }, "desktop"), "Desktop: this check is not complete. Fill in its settings below.");
   assert.match(foundSentence({ count: null, reason: "kind_not_supported" }, "desktop"), /there is no automatic check for this yet/);
@@ -515,6 +515,28 @@ test("targetWay, unusedWays and withTargetWay", () => {
   assert.deepEqual(withTargetWay({ ...p, target: { text: "Logo" } }, "literal_id").target, null, "an id is never carried over");
   assert.deepEqual(withTargetWay({ ...p, target: { alt: "Logo" } }, "label").target, { label: "Logo" });
   assert.deepEqual(withTargetWay({ ...p, target: { role: "button", name: "Go", text: "Go" } }, "role_name").target, { role: "button", name: "Go" });
+});
+
+test("the part of the page (within) narrows a target and is not a way of finding it", () => {
+  const p = plan(1);
+  assert.equal(targetWay({ within: "main" }), null, "a part alone finds nothing");
+  assert.equal(planGap({ ...p, target: { within: "main" } }), "Say how to find the element on the page.");
+  assert.equal(planGap({ ...p, target: { role: "link", name: "APK", within: "main" } }), null);
+  assert.equal(targetPhrase({ role: "link", name: "APK", within: "main" }), 'the link "APK" in the main content');
+  assert.equal(targetPhrase({ text: "APK", within: "outside" }), 'the text "APK" outside the header, menu, main content, side panel and footer');
+  assert.equal(targetPhrase({ alt: "Logo", within: "banner" }), 'the image described as "Logo" in the header at the top of the page');
+  assert.equal(targetPhrase({ role: "link", name: "APK" }), 'the link "APK"');
+  assert.equal(targetPhrase({ role: "link", name: "APK", within: "somewhere" }), 'the link "APK"', "a part this screen does not know adds no words");
+  // changing how the element is found keeps the part; an id is still never carried over
+  assert.deepEqual(withTargetWay({ ...p, target: { role: "link", name: "APK", within: "main" } }, "text").target, { text: "APK", within: "main" });
+  assert.deepEqual(withTargetWay({ ...p, target: { text: "APK", within: "outside" } }, "literal_id").target, { within: "outside" });
+  assert.deepEqual(unusedWays({ role: "link", name: "APK", within: "main" }), []);
+  // the choice "Anywhere on the page" is the empty value: it removes the field
+  assert.deepEqual(relevant(withTarget({ ...p, target: { role: "link", name: "APK", within: "main" } }, "within", "")).target, { role: "link", name: "APK" });
+  assert.deepEqual(relevant(withTarget({ ...p, target: { role: "link", name: "APK" } }, "within", "contentinfo")).target, { role: "link", name: "APK", within: "contentinfo" });
+  assert.equal(samePlan({ ...p, target: { role: "link", name: "APK", within: "main" } }, { ...p, target: { role: "link", name: "APK" } }), false);
+  assert.deepEqual(withinChoices.map((choice) => choice.value), ["", "banner", "navigation", "main", "complementary", "contentinfo", "outside"]);
+  for (const choice of withinChoices) if (choice.value) assert.ok(withinWords[choice.value], choice.value);
 });
 
 test("planGap names what is missing, in the order of the table", () => {

@@ -1,6 +1,6 @@
 import { errorView, findWords, secondPersonNeeded, type ErrorView } from "./checklist-model.ts";
 import {
-  approverWords, planWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, pageReadWords, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
+  approverWords, planWords, withinWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, pageReadWords, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
 } from "./checklist-words.ts";
 import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolvePart, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
 import type { VisionPolicy, VisionProvider } from "./generation-types.ts";
@@ -306,6 +306,8 @@ export function withTargetWay(plan: RowPlan, way: TargetWay): RowPlan {
     const value = filled(target[way]) ? target[way] : words;
     if (filled(value)) next[way] = value;
   }
+  // The part of the page is not a way of finding the element: it stays whatever way is chosen.
+  if (filled(target.within)) next.within = target.within;
   return { ...plan, target: Object.keys(next).length ? next : null };
 }
 
@@ -315,11 +317,12 @@ const quote = (value: string | null | undefined, limit: number = 60): string => 
 export function targetPhrase(target: TargetRef | null | undefined): string | null {
   const way = targetWay(target);
   if (!way || !target) return null;
-  if (way === "role_name") return roleWords[target.role as string] ? `the ${roleWords[target.role as string]} ${quote(target.name)}` : `the ${quote(target.role)} element ${quote(target.name)}`;
-  if (way === "text") return `the text ${quote(target.text)}`;
-  if (way === "alt") return `the image described as ${quote(target.alt)}`;
-  if (way === "label") return `the form field labelled ${quote(target.label)}`;
-  return `the element with id ${quote(target.literal_id)}`;
+  const part = filled(target.within) && withinWords[target.within] ? ` ${withinWords[target.within]}` : "";
+  if (way === "role_name") return (roleWords[target.role as string] ? `the ${roleWords[target.role as string]} ${quote(target.name)}` : `the ${quote(target.role)} element ${quote(target.name)}`) + part;
+  if (way === "text") return `the text ${quote(target.text)}${part}`;
+  if (way === "alt") return `the image described as ${quote(target.alt)}${part}`;
+  if (way === "label") return `the form field labelled ${quote(target.label)}${part}`;
+  return `the element with id ${quote(target.literal_id)}${part}`;
 }
 
 // ---- What a plan says, in a sentence -----------------------------------------------------------------------------------
@@ -569,7 +572,7 @@ export function foundSentence(entry: ResolveEntry | undefined, screen: Viewport)
       if (entry.tag === "network") return entry.requests && entry.requests.length > 0 ? `${prefix}choose which data request to delay or block, under Settings for this check.` : `${prefix}the page made no data request that could be seen.`;
       return `${prefix}nothing on the page matches. Check the words for typing mistakes, capital letters and extra spaces; they must match exactly.`;
     }
-    return `${prefix}${entry.count} elements match, so the check cannot tell which one you mean. Find it in a more specific way.`;
+    return `${prefix}${entry.count} elements match, so the check cannot tell which one you mean. Say which part of the page it is in, or find it in a more specific way.`;
   }
   return `${prefix}the page could not be read this time (it took too long or the browser stopped). You do not need to change this row: the check looks for the element again when it runs. Looking again before approval is only possible after a row of the plan was changed and saved.`;
 }

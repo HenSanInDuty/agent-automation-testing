@@ -229,3 +229,12 @@ User đồng ý cho bước ba và yêu cầu bật mặc định cho mọi tran
 - Đo trên `437f7a10` (mở mongchiton.vn một lần, chỉ đọc): số dòng theo loại gần như không đổi (làm tay 104 → 103, check 61 → 60, agent 25 → 27); target khớp đúng một phần tử trên trang, ước lượng từ dàn ý: 0 trên 95 → 25 trên 96; 35 dòng check còn bị chặn vì trang có hai link trùng tên.
 - Sao lưu trước khi đo: `auto-at-backup/auto_at-before-v5-20261223.dump`; sau khi đo: `checklist-437f7a10-rows-after5.json`, `checklist-437f7a10-counts-after5.txt` (git bỏ qua).
 - Chưa làm: phạm vi cho target (`within`) để chọn một trong hai phần tử trùng tên; bước tìm phần tử và chạy check trên `437f7a10` vẫn do user bấm.
+
+## Làm tiếp 2026-12-23 (3): chọn phần tử theo phần của trang
+
+User đồng ý đề xuất ở cuối mục trên ("có, làm đi"). Quyết định ở ADR-049 addendum D21.
+
+- Hợp đồng: `TargetRef.within` (năm landmark hoặc `outside`), prompt `checklist-analysis-v6`.
+- Bộ sinh spec: `locator_code` thu hẹp theo landmark, hoặc lọc phần tử nằm ngoài mọi landmark bằng một selector cố định; thêm bốn ca vào kho spec mẫu (`*_within*`).
+- Dashboard: ô chọn "Part of the page" trong bảng sửa dòng, câu mô tả phần tử và câu báo trùng. Ảnh: `screens/within-sheet-desktop.png`, `within-sheet-mobile.png`.
+- Kiểm: locator chạy thật trên Chromium với trang mẫu (23 ca đếm và chấm, đúng như thiết kế); test Python của các file checklist, run, outbox, telemetry, bridge qua; kho spec mẫu qua phía worker (80 file); dashboard 321 unit test, typecheck, lint; Playwright ca mới và các ca bảng sửa dòng ở hai viewport (10 ca). Chưa chạy: toàn bộ test Python, phần còn lại của `checklist-dashboard.spec.ts`.

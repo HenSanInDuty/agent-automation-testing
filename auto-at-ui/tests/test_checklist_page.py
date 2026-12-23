@@ -311,4 +311,4 @@ def test_prompt_v5_tells_the_model_how_to_use_the_outline_and_what_it_must_not_c
     ):
         assert sentence in text, sentence
     assert "or the page outline" in prompt.SYSTEM_PROMPT
-    assert prompt.PROMPT_VERSION == "checklist-analysis-v5"
+    assert prompt.PROMPT_VERSION == "checklist-analysis-v6"

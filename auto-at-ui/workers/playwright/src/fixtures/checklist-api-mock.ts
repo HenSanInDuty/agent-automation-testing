@@ -291,7 +291,7 @@ function pageFields(state: ChecklistApiState, finished: boolean): Pick<AnalysisS
 }
 
 const analysisOf = (state: ChecklistApiState, finished: boolean): AnalysisStatus => ({
-  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v5", requested_by: state.requestedBy, replan: state.replan.active,
+  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v6", requested_by: state.requestedBy, replan: state.replan.active,
   ...pageFields(state, finished),
   rows_total: sentRows(state), rows_done: finished ? sentRows(state) : 0,
 });

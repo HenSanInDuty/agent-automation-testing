@@ -282,7 +282,7 @@ def job(**changes):
 def test_the_job_carries_the_three_fields_the_claude_process_reads():
     item = job()
     assert (item.provider, item.model, item.stage) == ("claude_cli", "claude-opus-5-5", "analysis")
-    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v5"
+    assert item.prompt_version == prompt.PROMPT_VERSION == "checklist-analysis-v6"
     assert item.max_output_bytes == 65_536
 
 
@@ -403,8 +403,8 @@ def test_the_prompt_tells_the_model_how_its_answer_is_used_and_no_longer_prefers
         assert sentence in text, sentence
     assert "Prefer \"manual\" over a guess" not in text
     assert "style_on_hover {property}" not in text
-    assert prompt.PROMPT_VERSION == "checklist-analysis-v5"
-    assert "checklist-analysis-v5" in (Path(prompt.__file__).parent / "README.md").read_text(
+    assert prompt.PROMPT_VERSION == "checklist-analysis-v6"
+    assert "checklist-analysis-v6" in (Path(prompt.__file__).parent / "README.md").read_text(
         encoding="utf-8")
 
 
@@ -512,3 +512,53 @@ def test_prompt_v4_asks_for_targets_of_a_named_group_and_marks_rows_with_nothing
     assert f"2 to {contract.MAX_TARGETS} entries" in text
     for kind in contract.MULTI_TARGET_KINDS:
         assert kind in text
+
+
+# -- the part of the page a target is in (decision D21) ----------------------------------------
+
+
+def test_within_is_one_of_six_closed_values_and_finds_nothing_alone():
+    for part in ("banner", "navigation", "main", "contentinfo", "complementary", "outside"):
+        assert TargetRef(role="link", name="APK", within=part).within == part
+    for bad in ("header", "Main", "", "main >> a", 3):
+        with pytest.raises(ValidationError):
+            TargetRef.model_validate({"role": "link", "name": "APK", "within": bad})
+    assert TargetRef(within="main").is_empty()
+    alone = RowPlan(
+        row_no=1, row_class="check", confidence=0.9, check_kind="viewport_visible",
+        target=TargetRef(within="main"),
+    )
+    assert plan_problem(alone, [], min_confidence=0.3) == "target_missing"
+    schema = json.loads(contract.analysis_schema())
+    choices = schema["$defs"]["TargetRef"]["properties"]["within"]["anyOf"][0]["enum"]
+    assert choices == ["banner", "navigation", "main", "contentinfo", "complementary", "outside"]
+
+
+def test_two_targets_that_differ_only_in_within_stay_two_targets():
+    plan = RowPlan.model_validate({
+        "row_no": 1, "row_class": "check", "confidence": 0.9,
+        "check_kind": "link_target_blank",
+        "targets": [
+            {"role": "link", "name": "APK", "within": "main"},
+            {"role": "link", "name": "APK", "within": "outside"},
+        ],
+    })
+    assert [target.within for target in plan.targets] == ["main", "outside"]
+    assert harden(plan, [], min_confidence=0.3) == plan
+    # A name without a role still becomes the text, and keeps its part of the page.
+    loose = TargetRef.model_validate({"name": "APK", "within": "main"})
+    assert (loose.text, loose.within) == ("APK", "main")
+
+
+def test_prompt_v6_tells_the_model_when_to_give_within():
+    text = " ".join(prompt.INSTRUCTIONS.split())
+    for sentence in (
+        'Say which copy the row means with "within": the part of the page the line sits under',
+        "banner, navigation, main, contentinfo (the footer) and complementary (a side panel)",
+        'write "outside" for a line that sits under none of them',
+        "check that the role and name occur exactly once in it",
+        'Give "within" only for a name the outline lists more than once, and only a part the '
+        "outline shows",
+        'keep the name, leave "within" out and lower the confidence',
+    ):
+        assert sentence in text, sentence

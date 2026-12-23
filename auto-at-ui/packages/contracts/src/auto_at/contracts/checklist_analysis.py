@@ -5,7 +5,8 @@ anything invalid or below the confidence floor (`checklist_min_confidence`, defa
 `manual` (`harden`, never the other way) and a human approves. Of a row, only the five
 text columns ever reach the model; the verdict columns, notes, file name and target URL never do.
 Since prompt v5 the model may also get an outline of the target page (roles and names, decision
-D20). Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
+D20); since v6 a target can say which part of the page it is in (`within`, decision D21).
+Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
 """
 
 import json
@@ -47,7 +48,7 @@ ManualReason = Literal[
     "other",
 ]
 
-PROMPT_VERSION = "checklist-analysis-v5"
+PROMPT_VERSION = "checklist-analysis-v6"
 ANALYSIS_PROVIDER = "claude_cli"
 ANALYSIS_MODEL = "claude-opus-5-5"
 MAX_OUTPUT_BYTES = 65_536
@@ -92,6 +93,10 @@ MULTI_TARGET_KINDS = frozenset(
     {"viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"}
 )
 MAX_TARGETS = 8
+# The part of the page a target is in (`TargetRef.within`): one of the five page landmarks, as
+# the page outline writes them, or "outside" for an element that is in none of them (a floating
+# bar, a pop-up). It tells two elements with the same role and name apart.
+Within = Literal["banner", "navigation", "main", "contentinfo", "complementary", "outside"]
 
 _Param = str | StrictInt | StrictBool
 
@@ -144,6 +149,8 @@ class TargetRef(_Closed):
     alt: str | None = Field(default=None, max_length=200)
     label: str | None = Field(default=None, max_length=200)
     literal_id: str | None = Field(default=None, max_length=200)
+    # Narrows any of the ways above to one part of the page; alone it finds nothing.
+    within: Within | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -465,7 +472,7 @@ class ChecklistAnalysisJob(_Closed):
     provider: Literal["claude_cli"] = "claude_cli"
     model: Literal["claude-opus-5-5"] = "claude-opus-5-5"
     stage: Literal["analysis"] = "analysis"
-    prompt_version: Literal["checklist-analysis-v5"] = "checklist-analysis-v5"
+    prompt_version: Literal["checklist-analysis-v6"] = "checklist-analysis-v6"
     input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     input_bytes: int = Field(ge=1, le=100_000)
     max_output_bytes: int = Field(default=MAX_OUTPUT_BYTES, ge=1, le=MAX_OUTPUT_BYTES)

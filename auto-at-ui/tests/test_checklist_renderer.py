@@ -18,12 +18,14 @@ from application.checklist_renderer import (
     MAX_BATCH_TESTS,
     MAX_BATCH_WEIGHT_MS,
     MAX_VALUE_CHARS,
+    OUTSIDE_LANDMARKS,
     PER_TARGET_TIMEOUT_MS,
     RESPAWN_MS,
     TEST_TIMEOUT_MS,
     VIEWPORTS,
     RenderRow,
     assemble,
+    locator_code,
     render_checklist,
     render_test,
     value_literal,
@@ -99,12 +101,23 @@ def dynamic_corpus_plans() -> dict[str, RowPlan]:
         # several targets in one row: one test, one page load, the same question for each
         "cursor_on_hover_many": many(17, "cursor_on_hover", cursor="pointer"),
         "link_target_blank_many": many(18, "link_target_blank"),
+        # the same name twice on the page: told apart by the part of the page (decision D21)
+        "viewport_visible_within": check(
+            19, "viewport_visible", TargetRef(role="link", name="Nạp thẻ", within="main")),
+        "link_target_blank_within_many": many(20, "link_target_blank", WITHIN),
     }
 
 
 MANY = (
     TargetRef(role="button", name="App Store"), TargetRef(text="Google Play"),
     TargetRef(alt="Giả Lập"),
+)
+
+
+WITHIN = (
+    TargetRef(role="link", name="APK", within="main"),
+    TargetRef(role="link", name="APK", within="outside"),
+    TargetRef(text="Fanpage", within="contentinfo"),
 )
 
 
@@ -383,6 +396,47 @@ def test_a_row_with_several_targets_is_one_test_that_asks_every_target():
     assert 'const names = ["App Store", "Google Play",' in score
     assert score.count("await target.hover(") == 1 and "failed.push(names[index]);" in score
     assert score.count("AUTOAT_ASSERTED") == 1 == score.count("asserted(async")
+
+
+def test_within_narrows_every_way_of_finding_a_target_to_one_part_of_the_page():
+    inside = 'page.getByRole("main")'
+    assert locator_code(TargetRef(role="link", name="APK", within="main")) == (
+        inside + '.getByRole("link", { name: "APK", exact: true })')
+    assert locator_code(TargetRef(text="APK", within="main")) == (
+        inside + '.getByText("APK", { exact: true })')
+    assert locator_code(TargetRef(alt="Logo", within="banner")).startswith(
+        'page.getByRole("banner").getByAltText(')
+    assert locator_code(TargetRef(label="Email", within="contentinfo")).startswith(
+        'page.getByRole("contentinfo").getByLabel(')
+    assert locator_code(TargetRef(literal_id="apk", within="navigation")).startswith(
+        'page.getByRole("navigation").locator(')
+    # no part given: the whole page, exactly as before
+    assert locator_code(TargetRef(role="link", name="APK")) == (
+        'page.getByRole("link", { name: "APK", exact: true })')
+
+
+def test_outside_keeps_the_elements_that_sit_in_no_landmark():
+    code = locator_code(TargetRef(role="link", name="APK", within="outside"))
+    assert code == (
+        'page.getByRole("link", { name: "APK", exact: true })'
+        f".and(page.locator({json.dumps(OUTSIDE_LANDMARKS)}))"
+    )
+    # A fixed selector of the platform: nothing of the target reaches it.
+    assert "APK" not in OUTSIDE_LANDMARKS and OUTSIDE_LANDMARKS.startswith(":not(:is(main, ")
+    for part in ("nav", "aside", "[role=banner]", "[role=contentinfo]", "header:not(", "footer:not("):  # noqa: E501
+        assert part in OUTSIDE_LANDMARKS
+    with pytest.raises(ValueError, match="target_missing"):
+        locator_code(TargetRef(within="outside"))
+
+
+def test_a_scoped_target_renders_in_both_modes_and_passes_the_source_check():
+    for mode in ("resolve", "score"):
+        source = assemble("desktop", mode, [
+            render_test(many(20, "link_target_blank", WITHIN), "desktop", URL, mode)])
+        validate_playwright_test_source(source)
+        assert source.count('page.getByRole("main").getByRole("link"') == 1
+        assert source.count(".and(page.locator(") == 1
+        assert 'page.getByRole("contentinfo").getByText("Fanpage"' in source
 
 
 def test_a_kind_that_takes_one_element_refuses_a_list_of_targets():

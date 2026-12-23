@@ -3,7 +3,8 @@
 Of each row the model sees only the five text columns (page, area, item, content, label), inside
 one untrusted block of JSON. It never sees the note column, the verdict columns, the file name or
 the target URL. When the platform read the target page before planning (decision D20), a second
-untrusted block holds its outline: the roles and names a browser reports, nothing else. Its answer
+untrusted block holds its outline: the roles and names a browser reports, nothing else. A name
+the outline lists twice is told apart by the part of the page it is in (`within`, D21). Its answer
 is a proposal: the platform validates it, demotes invalid or very
 unsure rows (below `checklist_min_confidence`) to `manual` and a human approves before anything
 runs.
@@ -88,8 +89,16 @@ The page outline
 - Use it to name targets. When a row is about something the outline lists, write the target as
   that line's role and name, copied exactly (role "link", name "App Store"); for a text or
   paragraph line use "text". This is better than a name made from the row's words.
-- A role and name that the outline lists more than once does not point at one element. Choose
-  another line that does, or keep the name and lower the confidence.
+- A role and name that the outline lists more than once does not point at one element. Say
+  which copy the row means with "within": the part of the page the line sits under. The parts
+  are the lines banner, navigation, main, contentinfo (the footer) and complementary (a side
+  panel); write "outside" for a line that sits under none of them (often a floating bar or a
+  pop-up). Choose the copy from the row's page, area and item words. Those words are loose
+  ("Header" may be the top of main, "Sidebar" a floating bar outside every part): take the part
+  of the outline that fits them best, and check that the role and name occur exactly once in
+  it. Give "within" only for a name the outline lists more than once, and only a part the
+  outline shows. When the copies sit in the same part, or nothing in the row says which copy it
+  means, keep the name, leave "within" out and lower the confidence.
 - A group the row or its area names ("Nhóm button tải game", "each tab", "all icons"): when the
   outline shows the members together (lines next to each other, or under one list, navigation
   or tablist), give them as "targets", 8 at most. When there are more than 8, or you cannot tell
@@ -134,7 +143,8 @@ Rules
   0.8 or more when the kind is clear and the target's name comes straight from the row, or is
   the one outline line that is plainly what the row is about; 0.5 to 0.7 when the kind is clear
   but you chose the target's name from the item or area words, chose among several outline
-  lines that could fit, or took the names in "targets" from other rows or from the outline;
+  lines that could fit, chose "within" from loose area words, or took the names in "targets"
+  from other rows or from the outline;
   below 0.3 choose "manual" instead.
 - Never invent text, ids, URLs or attribute values that are not in the row. A target's name
   must be made of words from the row or be copied exactly from a line of the page outline; a

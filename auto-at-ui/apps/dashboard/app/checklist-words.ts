@@ -140,7 +140,6 @@ export const manualReasonOptions: readonly { value: string; label: string }[] = 
 
 // ---- How to find the element ------------------------------------------------------------------------------------
 
-export const targetKeys: readonly (keyof TargetRef)[] = ["role", "name", "text", "alt", "label", "literal_id"];
 export const targetWays = ["role_name", "text", "alt", "label", "literal_id"] as const;
 export type TargetWay = (typeof targetWays)[number];
 export const targetWayLabels: Record<TargetWay, string> = {
@@ -150,12 +149,23 @@ export const targetWayLabels: Record<TargetWay, string> = {
   label: "The label of a form field",
   literal_id: "An id written in this row of your file",
 };
-export const targetFieldLabels: Record<keyof TargetRef, string> = { role: "Kind of element", name: "Words on it", text: "Text", alt: "Image description", label: "Label of the field", literal_id: "Id" };
+export const targetFieldLabels: Record<keyof TargetRef, string> = { role: "Kind of element", name: "Words on it", text: "Text", alt: "Image description", label: "Label of the field", literal_id: "Id", within: "Part of the page" };
 export const targetFieldHints: Partial<Record<keyof TargetRef, string>> = {
   name: "Exactly as shown on the page.",
   text: "The whole text of the element, exactly as shown.",
   label: "The words next to the box, for example Email.",
   literal_id: "Only an id that is written in this row of your spreadsheet can be used.",
+  within: "Choose a part when the page shows the same words twice, for example a link in the main content and again in a floating bar.",
+};
+/** The parts of a page a target can be narrowed to (contracts `Within`, D21). The empty value means no part: the whole page. */
+export const withinChoices: readonly { value: string; label: string }[] = [
+  { value: "", label: "Anywhere on the page" }, { value: "banner", label: "Header at the top of the page" }, { value: "navigation", label: "Navigation menu" }, { value: "main", label: "Main content" },
+  { value: "complementary", label: "Side panel" }, { value: "contentinfo", label: "Footer" }, { value: "outside", label: "Outside all of these (floating bar, pop-up)" },
+];
+/** How a part of the page is said after the element in a sentence. */
+export const withinWords: Record<string, string> = {
+  banner: "in the header at the top of the page", navigation: "in the navigation menu", main: "in the main content", complementary: "in the side panel", contentinfo: "in the footer",
+  outside: "outside the header, menu, main content, side panel and footer",
 };
 export const roleChoices: readonly { value: string; label: string }[] = [
   { value: "link", label: "Link" }, { value: "button", label: "Button" }, { value: "img", label: "Image" }, { value: "heading", label: "Heading" },

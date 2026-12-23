@@ -96,21 +96,47 @@ def _css_string(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def locator_code(target: TargetRef | None) -> str:
-    """The Playwright locator for a described target (role+name, text, alt, label, then id)."""
-    if target is None or target.is_empty():
-        raise ValueError("target_missing")
+# `TargetRef.within == "outside"`: the element is in none of the five landmarks. The page outline
+# the model reads is made by Playwright, so this follows Playwright's own rule (1.50.1,
+# `kAncestorPreventingLandmark`): a <header> or <footer> inside sectioning content is no landmark.
+# A platform constant, never built from checklist text.
+_SECTIONING = (
+    "article, aside, main, nav, section, [role=article], [role=complementary], [role=main], "
+    "[role=navigation], [role=region]"
+)
+_LANDMARKS = (
+    "main, [role=main], nav, [role=navigation], aside, [role=complementary], [role=banner], "
+    f"[role=contentinfo], header:not(:is({_SECTIONING}) *), footer:not(:is({_SECTIONING}) *)"
+)
+OUTSIDE_LANDMARKS = f":not(:is({_LANDMARKS}) *)"
+
+
+def _found_by(scope: str, target: TargetRef) -> str:
     if target.role and target.name:
         role, name = value_literal(target.role), value_literal(target.name)
-        return f"page.getByRole({role}, {{ name: {name}, exact: true }})"
+        return f"{scope}.getByRole({role}, {{ name: {name}, exact: true }})"
     if target.text:
-        return f"page.getByText({value_literal(target.text)}, {{ exact: true }})"
+        return f"{scope}.getByText({value_literal(target.text)}, {{ exact: true }})"
     if target.alt:
-        return f"page.getByAltText({value_literal(target.alt)}, {{ exact: true }})"
+        return f"{scope}.getByAltText({value_literal(target.alt)}, {{ exact: true }})"
     if target.label:
-        return f"page.getByLabel({value_literal(target.label)}, {{ exact: true }})"
+        return f"{scope}.getByLabel({value_literal(target.label)}, {{ exact: true }})"
     selector = "[id=" + _css_string(target.literal_id or "") + "]"
-    return f"page.locator({value_literal(selector)})"
+    return f"{scope}.locator({value_literal(selector)})"
+
+
+def locator_code(target: TargetRef | None) -> str:
+    """The Playwright locator for a described target (role+name, text, alt, label, then id).
+
+    `within` narrows it to one landmark of the page, or to what is in no landmark.
+    """
+    if target is None or target.is_empty():
+        raise ValueError("target_missing")
+    if target.within == "outside":
+        return f"{_found_by('page', target)}.and(page.locator({literal(OUTSIDE_LANDMARKS)}))"
+    if target.within:
+        return _found_by(f"page.getByRole({value_literal(target.within)})", target)
+    return _found_by("page", target)
 
 
 def _param(plan: RowPlan, key: str, default: str | None = None) -> str:

@@ -333,6 +333,39 @@ for (const viewport of viewports) {
       expect(typeof state.edits[0].rows[0].plan.params?.interval_ms).toBe("number");
     });
 
+    test("row sheet: a target can be narrowed to one part of the page (D21)", async ({ page }) => {
+      const state = await open(page, "analyzed");
+      await page.getByRole("button", { name: "Open row 7", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "Row 7" });
+      const part = sheet.getByLabel("Part of the page, row 7");
+      await expect(part).toHaveValue("");
+      await expect(sheet.getByText('We will look for: the link "Item 7"', { exact: true })).toBeVisible();
+      await part.selectOption("outside");
+      await expect(sheet.getByText('We will look for: the link "Item 7" outside the header, menu, main content, side panel and footer', { exact: true })).toBeVisible();
+      await part.selectOption("main");
+      await expect(sheet.getByText('We will look for: the link "Item 7" in the main content', { exact: true })).toBeVisible();
+      // Changing how the element is found keeps the part (the kind of element is asked again, as before).
+      await sheet.getByLabel("Find it by, row 7").selectOption("text");
+      await expect(part).toHaveValue("main");
+      await sheet.getByLabel("Find it by, row 7").selectOption("role_name");
+      await sheet.getByLabel("Kind of element, row 7").selectOption("link");
+      await expect(part).toHaveValue("main");
+      await part.scrollIntoViewIfNeeded();
+      if (process.env.CHECKLIST_SHOTS) await page.screenshot({ path: `${process.env.CHECKLIST_SHOTS}/within-sheet-${page.viewportSize()?.width === 390 ? "mobile" : "desktop"}.png` });
+      await noOverflow(page);
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Save changes (1)" }).click();
+      await expect(page.getByText("unsaved change")).toHaveCount(0);
+      expect(state.edits[0].rows[0].plan.target).toEqual({ name: "Item 7", within: "main", role: "link" });
+      // "Anywhere on the page" removes the field again.
+      await page.getByRole("button", { name: "Open row 7", exact: true }).click();
+      await sheet.getByLabel("Part of the page, row 7").selectOption("");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Save changes (1)" }).click();
+      await expect(page.getByText("unsaved change")).toHaveCount(0);
+      expect(state.edits[1].rows[0].plan.target).toEqual({ role: "link", name: "Item 7" });
+    });
+
     test("approve: the dialog summarises the plan and the decision carries the plan hash", async ({ page }) => {
       const state = await open(page, "resolved");
       const hash = expectedPlanHash(state);

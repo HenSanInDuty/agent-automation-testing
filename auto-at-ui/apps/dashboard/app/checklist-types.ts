@@ -20,7 +20,8 @@ export type Checklist = ChecklistSummary & { column_map: Record<string, unknown>
 export type ChecklistList = { items: ChecklistSummary[]; total: number; second_person_required?: boolean };
 
 export type RowClass = "check" | "agent" | "manual";
-export type TargetRef = { role?: string | null; name?: string | null; text?: string | null; alt?: string | null; label?: string | null; literal_id?: string | null };
+/** `within` (D21) narrows any way of finding the element to one part of the page: a landmark, or `outside` for what is in none. Alone it finds nothing. */
+export type TargetRef = { role?: string | null; name?: string | null; text?: string | null; alt?: string | null; label?: string | null; literal_id?: string | null; within?: string | null };
 export type RowPlan = { row_no: number; row_class: RowClass; confidence: number; check_kind?: string | null; target?: TargetRef | null; /** Two to eight elements asked the same question (only the kinds in `multiTargetKinds`); then `target` is null. */ targets?: TargetRef[] | null; params?: Record<string, string | number | boolean>; agent_task?: string | null; manual_reason?: string | null };
 /** One viewport of `row.resolve` (control plane: `application/checklist_resolve.py`). `reason` appears when `count` is null. */
 /** One element of a multi-target row, in plan order. */
