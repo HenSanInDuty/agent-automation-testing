@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
-import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistSummary, ChecklistViewer, ResolveStatus, ResultCell, RowPlan, UploadPreview } from "../../../../apps/dashboard/app/checklist-types.js";
+import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistSummary, ChecklistViewer, ResolveEntry, ResolveStatus, ResultCell, RowPlan, UploadPreview } from "../../../../apps/dashboard/app/checklist-types.js";
 
 /*
  * Stand-in for `/api/v1/*` used by the checklist dashboard specs (phase 4 upload, phase 8 review and results).
@@ -118,8 +118,22 @@ export type ChecklistApiState = {
    * unticked: `off` + `not_asked`, still running: `pending`); a name makes the finished answer say that instead. `old` sends no page field at all.
    */
   pageRead: { readPage: boolean | null; outcome: PageOutcome | null };
+  /**
+   * The page scan (plan checklist-scan-first). `mode` "old" sends no `scan` field and answers 404 on `/page-map`: a server or a checklist from before
+   * page scans. "none" is a new server whose checklist has no map. "done" and "partial" (desktop only) have a map: the check rows are matched to it
+   * (plan targets carry `element`, `resolve` is written with `source: "scan"`) except `unmatched` (described by hand, no resolve) and `unsure`
+   * (confidence 0.5). With none unmatched, finishing the analysis moves the checklist straight to "resolved" like the control plane. "empty" is a
+   * finished scan that saw no element, "failed" one that failed with `reason`, "running" one that never ends. Answers of an analysis still
+   * running say "running" for every mode but "old" and "none".
+   */
+  scan: { mode: ScanMode; unmatched: number[]; unsure: number[]; reason: string | null; /** Rows whose element is only on desktop (mobile has no picture and the element is not there). */ oneScreen?: number[]; /** Rows whose pictures do not load (the artifact route answers 404 for them). */ broken?: number[]; /** The page map has no element at all (a finished scan of a page with nothing selectable). */ emptyMap?: boolean; /** A marker value the map and its requests carry in keys the contract does not have (a backend that sent too much). */ leak?: string };
+  /** Number of rows of the checklist; the default is the 196-row fixture. A spec that wants another size sets it before `seedChecklist`. */
+  rowTotal: number;
+  /** How many times `GET /page-map` was answered (with a map or with 404). */
+  pageMapGets: number;
 };
 
+export type ScanMode = "old" | "none" | "running" | "done" | "partial" | "failed" | "empty";
 export type PageOutcome = "read" | "partial" | "missing" | "not_asked" | "target_origin_not_allowed" | "disabled" | "source_rejected" | "old";
 
 export const rowCount = 196;
@@ -138,8 +152,15 @@ export const multiTargets = {
   visible: [{ role: "link", name: "Zalo" }, { role: "button", name: "Messenger" }, { text: "Hotline" }],
 };
 
+/** Rows of the four kinds of the page scan (phase 9): a page-level request check, an image, a link, a text that must match a field of a reply. */
+export const newKindRows = { requestOk: 184, image: 185, link: 186, text: 188 } as const;
+
 /** The plan the model proposes for row `n`: mostly checks, a few manual, agent and low-confidence rows. */
 export function modelPlan(n: number): RowPlan {
+  if (n === newKindRows.requestOk) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "request_ok", target: null, params: { url_pattern: "/api/" } };
+  if (n === newKindRows.image) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "image_loaded", target: { role: "img", name: `Item ${n}` }, params: {} };
+  if (n === newKindRows.link) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "link_ok", target: { role: "link", name: `Item ${n}` }, params: {} };
+  if (n === newKindRows.text) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "api_text_match", target: { role: "heading", name: `Item ${n}` }, params: { url_pattern: "/api/items", field: "items[].title" } };
   if (n === multiRows.hover) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "cursor_on_hover", target: null, targets: multiTargets.hover, params: {} };
   if (n === multiRows.visible) return { row_no: n, row_class: "check", confidence: 0.9, check_kind: "viewport_visible", target: null, targets: multiTargets.visible, params: {} };
   if (n === multiRows.nothing) return { row_no: n, row_class: "manual", confidence: 0.9, manual_reason: "no_question" };
@@ -155,8 +176,21 @@ export function modelPlan(n: number): RowPlan {
 }
 
 /** What differs per row besides the plan: the rows whose page could not be read, legacy rows, and the page names. */
-export type RowShape = { notRead?: number[]; legacy?: number[]; pages?: string[] };
-const shapeOf = (state: ChecklistApiState): RowShape => ({ notRead: state.notReadRows, legacy: state.legacyRows, pages: state.pages });
+export type RowShape = { notRead?: number[]; legacy?: number[]; pages?: string[]; scan?: { unmatched: number[]; unsure: number[]; oneScreen?: number[]; broken?: number[] } };
+const hasMap = (state: ChecklistApiState) => state.scan.mode === "done" || state.scan.mode === "partial";
+const shapeOf = (state: ChecklistApiState): RowShape => ({ notRead: state.notReadRows, legacy: state.legacyRows, pages: state.pages, ...(hasMap(state) ? { scan: { unmatched: state.scan.unmatched, unsure: state.scan.unsure, oneScreen: state.scan.oneScreen ?? [], broken: state.scan.broken ?? [] } } : {}) });
+
+/** The id of the stored picture of an element on a screen. A "broken" element has pictures that the artifact route refuses (`crop-broken-...`). */
+const cropId = (code: string, view: "desktop" | "mobile", broken = false) => `crop-${broken ? "broken-" : ""}${code}-${view}`;
+
+/** What the control plane writes for a row the scan matched: the entry plus `source: "scan"`, the element code and the stored picture (the artifact route answers any id with a 1 px PNG). */
+const scanned = (resolve: ChecklistRow["resolve"], code: string, shape: { oneScreen?: boolean; broken?: boolean } = {}): ChecklistRow["resolve"] => {
+  if (!resolve) return resolve;
+  const mark = (entry: ResolveEntry, view: "desktop" | "mobile"): ResolveEntry => entry.count !== 1 ? entry : entry.tag === "page" ? { ...entry, source: "scan" } : { ...entry, source: "scan", element: code, crop: { run_id: runId, artifact_id: cropId(code, view, shape.broken) }, facts: view === "desktop" ? { cursor: "pointer", target: "_blank", href_host: "fixture.test", href_path: "/item" } : {}, ...(entry.parts ? { parts: entry.parts.map((part, at) => ({ ...part, source: "scan" as const, element: `${code}-${at}` })) } : {}) };
+  // An element that is only on desktop: on mobile the scan found nothing (count 0, no picture).
+  const mobile = resolve.mobile && shape.oneScreen && resolve.mobile.count === 1 ? { count: 0 } : resolve.mobile;
+  return { ...(resolve.desktop ? { desktop: mark(resolve.desktop, "desktop") } : {}), ...(mobile ? { mobile: mark(mobile, "mobile") } : {}) };
+};
 
 const networkRequests = ["https://fixture.test/api/items", "https://fixture.test/api/news"];
 
@@ -168,6 +202,8 @@ function resolveOf(n: number, plan: RowPlan, problems: number[], shape: RowShape
     const found = () => ({ count: 1, tag: "network", name: "2 request(s)", html_excerpt: networkRequests.join("\n"), requests: networkRequests });
     return { desktop: found(), mobile: found() };
   }
+  // A page-level check: the document says the page was read (the title of the page), whether it came from a search or from the scan.
+  if (plan.check_kind === "request_ok") return { desktop: { count: 1, tag: "page", name: "Fixture page" }, mobile: { count: 1, tag: "page", name: "Fixture page" } };
   if (plan.targets) {
     const broken = problems.includes(n);
     const parts = () => plan.targets!.map((item, at) => (broken && at === 1 ? { count: 0 } : { count: 1, tag: item.role === "button" ? "button" : item.text ? "span" : "a", name: item.name ?? item.text ?? "", html_excerpt: `<a href="/part-${at}">${item.name ?? item.text}</a>` }));
@@ -184,10 +220,18 @@ export function buildRows(total: number = rowCount, analysed = false, problems: 
   const pages = shape.pages?.length ? shape.pages : ["Home"];
   return Array.from({ length: total }, (_, index) => {
     const n = index + 1;
-    const plan = analysed ? modelPlan(n) : null;
+    let plan = analysed ? modelPlan(n) : null;
+    // With a page map every check row is matched to it, except the rows the spec names as described by hand.
+    const viaScan = !!plan && !!shape.scan && plan.row_class === "check" && !shape.scan.unmatched.includes(n) && !shape.legacy?.includes(n) && !shape.notRead?.includes(n);
+    if (plan && viaScan) {
+      if (plan.target) plan = { ...plan, target: { ...plan.target, element: `e${n}` } };
+      if (plan.targets) plan = { ...plan, targets: plan.targets.map((target, at) => ({ ...target, element: `e${n}-${at}` })) };
+      if (shape.scan!.unsure.includes(n)) plan = { ...plan, confidence: 0.5 };
+    }
+    const byHand = !!plan && !!shape.scan && plan.row_class === "check" && shape.scan.unmatched.includes(n);
     return {
       id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, row_no: n, page: pages[n % pages.length], area: areas[n % areas.length], item: `Item ${n}`, content: `Content of item ${n}`, label: `Label ${n}`,
-      orig_desktop: "", orig_mobile: "", plan, plan_source: analysed ? "model" : null, edited_by: null, resolve: plan ? resolveOf(n, plan, problems, shape) : null,
+      orig_desktop: "", orig_mobile: "", plan, plan_source: analysed ? "model" : null, edited_by: null, resolve: !plan || byHand ? null : viaScan ? scanned(resolveOf(n, plan, problems, shape), `e${n}`, { oneScreen: shape.scan?.oneScreen?.includes(n) ?? false, broken: shape.scan?.broken?.includes(n) ?? false }) : resolveOf(n, plan, problems, shape),
     };
   });
 }
@@ -205,6 +249,7 @@ export function newChecklistApiState(): ChecklistApiState {
     requestedBy: "uploader@fixture.test", statusCounts: {}, pages: ["Home"], notReadRows: [], legacyRows: [], listGets: 0,
     replan: { active: false, failWith: null, lastFailure: null },
     pageRead: { readPage: null, outcome: null },
+    scan: { mode: "old", unmatched: [], unsure: [], reason: null }, rowTotal: rowCount, pageMapGets: 0,
   };
 }
 
@@ -231,10 +276,14 @@ const classCounts = (rows: ChecklistRow[]) => rows.reduce<Record<string, number>
 /** Put the checklist in `at` as the control plane would have left it (rows analysed, matched, approved, results ready). */
 export function seedChecklist(state: ChecklistApiState, at: ChecklistState) {
   const analysed = at !== "parsed" && at !== "analyzing";
-  state.rows = buildRows(rowCount, analysed, state.problemRows, shapeOf(state));
+  state.rows = buildRows(state.rowTotal, analysed, state.problemRows, shapeOf(state));
   const matched = at === "resolved" || at === "approved" || at === "running" || at === "done";
-  if (!matched) for (const row of state.rows) row.resolve = null;
-  state.detail = { ...state.detail, state: at, plan_hash: analysed ? hashOf(state.version) : null, resolved_plan_hash: matched ? hashOf(state.version) : null, class_counts: classCounts(state.rows) };
+  // The search fills what the scan could not match; before it only the scan's own documents are there.
+  for (const row of state.rows) {
+    if (!matched) { if (row.resolve?.desktop?.source !== "scan") row.resolve = null; }
+    else if (!row.resolve && row.plan) row.resolve = resolveOf(row.row_no, row.plan, state.problemRows, shapeOf(state));
+  }
+  state.detail = { ...state.detail, row_count: state.rowTotal, state: at, plan_hash: analysed ? hashOf(state.version) : null, resolved_plan_hash: matched ? hashOf(state.version) : null, class_counts: classCounts(state.rows) };
   state.resultsGets = 0;
 }
 
@@ -290,11 +339,57 @@ function pageFields(state: ChecklistApiState, finished: boolean): Pick<AnalysisS
   return make([null], { page: "off", page_reason: chosen });
 }
 
+/** The `scan` of an analysis answer; see `ChecklistApiState.scan`. Absent for an older server. */
+function scanFields(state: ChecklistApiState, finished: boolean): Pick<AnalysisStatus, "scan"> | Record<string, never> {
+  const { mode, reason } = state.scan;
+  if (mode === "old") return {};
+  const empty = { scanned_at: null, elements: 0, requests: 0, viewports: {}, truncated: false, reason: null };
+  if (mode === "none") return { scan: { state: "none", ...empty } };
+  if (mode === "running" || !finished) return { scan: { state: "running", ...empty, viewports: { desktop: true, mobile: false } } };
+  const at = "2026-12-25T21:40:00Z";
+  if (mode === "failed") return { scan: { state: "failed", ...empty, reason } };
+  if (mode === "empty") return { scan: { state: "done", ...empty, scanned_at: at, viewports: { desktop: true, mobile: true } } };
+  return { scan: { state: mode, scanned_at: at, elements: 412, requests: 38, viewports: { desktop: true, mobile: mode === "done" }, truncated: false, reason: null } };
+}
+
 const analysisOf = (state: ChecklistApiState, finished: boolean): AnalysisStatus => ({
-  state: finished ? "completed" : "running", checklist_state: finished ? "analyzed" : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v6", requested_by: state.requestedBy, replan: state.replan.active,
+  state: finished ? "completed" : "running", checklist_state: finished ? (hasMap(state) && state.detail.state === "resolved" ? "resolved" : "analyzed") : "analyzing", failure_reason: null, provider: "claude_cli", model: "claude-opus-5-5", prompt_version: "checklist-analysis-v7", requested_by: state.requestedBy, replan: state.replan.active,
   ...pageFields(state, finished),
+  ...scanFields(state, finished),
   rows_total: sentRows(state), rows_done: finished ? sentRows(state) : 0,
 });
+
+/** `GET /page-map`: one element per row (with a picture for each screen) and a few data requests; null before any scan or on a checklist without a map. */
+const targetsOfPlan = (plan: RowPlan) => plan.targets ?? (plan.target ? [plan.target] : []);
+
+const mapElement = (code: string, name: string, state: ChecklistApiState, rowNo: number, role = "link") => {
+  const both = state.scan.mode === "done" && !state.scan.oneScreen?.includes(rowNo);
+  const broken = state.scan.broken?.includes(rowNo) ?? false;
+  return {
+    id: code, kind: role, role, name, region: "Footer", within: "contentinfo",
+    screens: { desktop: { present: true, visible: true, unique: true }, ...(both ? { mobile: { present: true, visible: true, unique: true } } : {}) },
+    selectable: true, crop: { desktop: { run_id: runId, artifact_id: cropId(code, "desktop", broken) }, ...(both ? { mobile: { run_id: runId, artifact_id: cropId(code, "mobile", broken) } } : {}) },
+    preview: { cursor: "pointer", opens_new_tab: true, href_host: "fixture.test", href_path: "/item" },
+  };
+};
+
+function pageMapOf(state: ChecklistApiState): Reply {
+  if (!hasMap(state)) return { status: 404, body: { detail: "Checklist resource not found." } };
+  const both = state.scan.mode === "done";
+  // One element per check row (the elements of a row with several are `e<n>-<at>`), all links in the footer so the picker has siblings to offer.
+  const elements = (state.scan.emptyMap ? [] : state.rows.filter((row) => row.plan?.row_class === "check")).flatMap((row) => row.plan?.targets
+    ? row.plan.targets.map((target, at) => mapElement(`e${row.row_no}-${at}`, target.name ?? target.text ?? "", state, row.row_no, target.role === "button" ? "button" : "link"))
+    : [mapElement(`e${row.row_no}`, `Item ${row.row_no}`, state, row.row_no)]);
+  // Three data requests: one that answered, one that failed (its reply was not read, so no field names), one made with `fetch`.
+  // `leak` makes the map carry a marker value in a key the contract does not have, on the map and on every request (a backend that sent too much): no screen may show it.
+  const leak = state.scan.leak;
+  const requests = [
+    { id: "r1", method: "GET", path: "/api/items", status: 200, content_type: "application/json", kind: "xhr", screens: ["desktop", "mobile"], fields: ["items[].title", "items[].price"], body_read: true, ...(leak ? { sample: leak, body: { items: [{ title: leak }] } } : {}) },
+    { id: "r2", method: "POST", path: "/api/cart", status: 500, content_type: "application/json", kind: "xhr", screens: ["desktop"], fields: [], body_read: false, ...(leak ? { sample: leak } : {}) },
+    { id: "r3", method: "GET", path: "/api/news", status: 200, content_type: "application/json; charset=utf-8", kind: "fetch", screens: ["desktop", "mobile"], fields: ["news[].headline"], body_read: true, ...(leak ? { sample: leak } : {}) },
+  ];
+  return { status: 200, body: { scanned_at: "2026-12-25T21:40:00Z", truncated: false, viewports: { desktop: { w: 1280, h: 720, scanned: true, count: elements.length, unnamed: 0 }, ...(both ? { mobile: { w: 390, h: 844, scanned: true, count: elements.length, unnamed: 0 } } : {}) }, elements, requests, ...(leak ? { internal_note: leak } : {}) } };
+}
 
 const resolveStatusOf = (state: ChecklistApiState, finished: boolean): ResolveStatus => ({
   state: finished ? "completed" : state.resolveStarted ? "running" : "none", checklist_state: state.detail.state, failure_reason: null, resolved_plan_hash: state.detail.resolved_plan_hash,
@@ -344,6 +439,7 @@ export async function installChecklistApi(page: Page, origin: string, state: Che
     }
     if (/^\/runs\/[^/]+\/artifacts\/[^/]+$/.test(path) && method === "GET") {
       state.artifactRequests.push(path);
+      if (/\/artifacts\/crop-broken-/.test(path)) return route.fulfill({ status: 404, json: { detail: "Artifact not found." }, headers: cors });
       return route.fulfill({ status: 200, body: png, contentType: "image/png", headers: cors });
     }
     const answer = reviewReply(state, path, method, request.headers()["idempotency-key"] ?? "", request.postData());
@@ -372,6 +468,7 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
     const shown = { ...detail, filename: state.filename, status_counts: { ...detail.status_counts, ...state.statusCounts }, ...(state.viewer ? { viewer: viewerShown(state) } : {}) };
     return state.replies.detail ?? { status: 200, body: shown };
   }
+  if (rest === "/page-map" && method === "GET") { state.pageMapGets += 1; return pageMapOf(state); }
   if (rest === "/rows" && method === "GET") { state.gets.rows += 1; return state.replies.rows ?? { status: 200, body: { items: state.rows, total: state.rows.length } }; }
   if (rest === "/analysis" && method === "POST") {
     state.analysisRequests.push({ body, key });
@@ -409,8 +506,10 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
         state.detail = { ...detail, state: "analyzed", plan_hash: hashOf(state.version), resolved_plan_hash: null, failure_reason: null, class_counts: classCounts(state.rows) };
         return { status: 200, body: { ...analysisOf(state, true), replan: true } };
       }
-      state.rows = buildRows(rowCount, true, state.problemRows, shapeOf(state));
-      state.detail = { ...detail, state: "analyzed", plan_hash: hashOf(state.version), class_counts: classCounts(state.rows) };
+      state.rows = buildRows(state.rowTotal, true, state.problemRows, shapeOf(state));
+      // With a map every row matched: like the control plane, the checklist goes straight to "resolved" (no search to run).
+      const settled = hasMap(state) && state.scan.unmatched.length === 0;
+      state.detail = { ...detail, state: settled ? "resolved" : "analyzed", plan_hash: hashOf(state.version), resolved_plan_hash: settled ? hashOf(state.version) : null, class_counts: classCounts(state.rows) };
       return { status: 200, body: analysisOf(state, true) };
     }
     if (detail.state === "parsed") return { status: 200, body: { ...analysisOf(state, false), state: "none", checklist_state: "parsed", provider: null, model: null, prompt_version: null, requested_by: null, batches: [], rows_total: 0, rows_done: 0, failure_reason: detail.failure_reason } };
@@ -434,6 +533,23 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
       if (row) Object.assign(row, { plan: item.plan, plan_source: "human", edited_by: "reviewer@fixture.test" });
     }
     state.version += 1;
+    // Rows that name an element of the page map (a code in every target): the control plane rebuilds their `resolve` from the map and, when
+    // nothing else is left to look for, the checklist stays "resolved" (no search, no new run). Any other edit sends it back to "analyzed".
+    const byMap = (plan: RowPlan) => plan.row_class !== "check" || (targetsOfPlan(plan).length > 0 && targetsOfPlan(plan).every((target) => !!target.element));
+    if (hasMap(state) && detail.state === "resolved" && edit.rows.every((item) => item.plan.row_class === "check" && byMap(item.plan))) {
+      const known = (pageMapOf(state).body as { elements: { id: string; name: string; role: string; crop: Partial<Record<"desktop" | "mobile", { run_id: string; artifact_id: string }>> }[] }).elements;
+      for (const item of edit.rows) {
+        const row = state.rows.find((entry) => entry.row_no === item.row_no);
+        const first = known.find((element) => element.id === targetsOfPlan(item.plan)[0]?.element);
+        if (!row || !first) continue;
+        const entry = (view: "desktop" | "mobile"): ResolveEntry | undefined => (first.crop[view] ? { count: 1, tag: first.role === "button" ? "button" : "a", name: first.name, source: "scan", element: first.id, crop: first.crop[view], facts: {} } : { count: 0 });
+        row.resolve = { desktop: entry("desktop")!, mobile: entry("mobile")! };
+      }
+      state.detail = { ...detail, state: "resolved", plan_hash: hashOf(state.version), resolved_plan_hash: hashOf(state.version), class_counts: classCounts(state.rows) };
+      return { status: 200, body: { plan_hash: hashOf(state.version), state: "resolved", updated: edit.rows.length } };
+    }
+    // With a map, a check row now described by hand has no document until the search runs.
+    if (hasMap(state)) for (const item of edit.rows) { const row = state.rows.find((entry) => entry.row_no === item.row_no); if (row && item.plan.row_class === "check" && !byMap(item.plan)) row.resolve = null; }
     state.resolveStarted = false;
     state.detail = { ...detail, state: "analyzed", plan_hash: hashOf(state.version), resolved_plan_hash: null, class_counts: classCounts(state.rows) };
     return { status: 200, body: { plan_hash: hashOf(state.version), state: "analyzed", updated: edit.rows.length } };
@@ -451,7 +567,8 @@ function reviewReply(state: ChecklistApiState, path: string, method: string, key
     if (detail.state === "analyzed" && state.resolveStarted) {
       state.resolveGets += 1;
       if (state.resolveGets <= state.resolvePolls) return { status: 200, body: resolveStatusOf(state, false) };
-      for (const row of state.rows) row.resolve = row.plan ? resolveOf(row.row_no, row.plan, state.problemRows, shapeOf(state)) : null;
+      // What the scan wrote stays; the search fills the rest (and writes no `source: "scan"`).
+      for (const row of state.rows) if (row.resolve?.desktop?.source !== "scan") row.resolve = row.plan ? resolveOf(row.row_no, row.plan, state.problemRows, shapeOf(state)) : null;
       state.detail = { ...detail, state: "resolved", resolved_plan_hash: detail.plan_hash };
       return { status: 200, body: resolveStatusOf(state, true) };
     }

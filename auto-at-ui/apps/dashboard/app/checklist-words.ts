@@ -27,10 +27,11 @@ export const rowClassHelp: Record<RowClass, string> = {
 
 // ---- Check kinds and their settings -----------------------------------------------------------------------------
 
-export const checkKinds = ["text_present", "viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover", "attribute_literal", "seo_meta", "url_slug", "carousel_autoplay", "network_state"] as const;
+export const checkKinds = ["text_present", "viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover", "attribute_literal", "seo_meta", "url_slug", "carousel_autoplay", "network_state", "request_ok", "image_loaded", "link_ok", "api_text_match"] as const;
 export type CheckKind = (typeof checkKinds)[number];
 
-export type KindField = { key: string; label: string; hint?: string; type: "text" | "number" | "yesno" | "choice"; required: boolean; choices?: readonly { value: string; label: string }[]; min?: number; max?: number };
+/** `request` is the address of a data request the page made (a list when the page was scanned); `request_field` is a field name of the reply of the request chosen before it. */
+export type KindField = { key: string; label: string; hint?: string; type: "text" | "number" | "yesno" | "choice" | "request" | "request_field"; required: boolean; choices?: readonly { value: string; label: string }[]; min?: number; max?: number };
 export type KindSpec = { label: string; needsElement: boolean; desktopOnly: boolean; fields: readonly KindField[] };
 
 /**
@@ -72,7 +73,7 @@ export const checkKindSpec: Record<CheckKind, KindSpec> = {
     { key: "pause_on_hover", label: "Must it stop while the mouse is over it?", type: "yesno", required: false },
   ] },
   network_state: { label: "Shows the right message while loading, when empty or on error", needsElement: false, desktopOnly: false, fields: [
-    { key: "url_pattern", label: "Which data request to delay or block", type: "text", required: false, hint: "Pick one of the requests the page made. The list appears after the elements were looked for." },
+    { key: "url_pattern", label: "Which data request to delay or block", type: "request", required: false, hint: "Pick one of the requests the page made." },
     { key: "state", label: "Situation to show", type: "choice", required: true, choices: [
       { value: "loading", label: "Still loading" },
       { value: "empty", label: "No data" },
@@ -80,6 +81,29 @@ export const checkKindSpec: Record<CheckKind, KindSpec> = {
     ] },
     { key: "expect_text", label: "Text the page must show then", type: "text", required: true },
   ] },
+  // The four kinds of the page scan (contracts PARAM_RULES / REQUIRED_PARAMS / PAGE_LEVEL_KINDS / MULTI_TARGET_KINDS): none of them is desktop only.
+  request_ok: { label: "No request fails when the page loads", needsElement: false, desktopOnly: false, fields: [
+    { key: "url_pattern", label: "Only the requests whose address holds this", type: "request", required: false, hint: "Leave empty to watch every request the page makes." },
+  ] },
+  image_loaded: { label: "The image has loaded", needsElement: true, desktopOnly: false, fields: [] },
+  link_ok: { label: "The link opens a page that works", needsElement: true, desktopOnly: false, fields: [] },
+  api_text_match: { label: "The text matches the data from the server", needsElement: true, desktopOnly: false, fields: [
+    { key: "url_pattern", label: "Which data request holds the text", type: "request", required: true, hint: "Pick one of the requests the page made." },
+    { key: "field", label: "Which field of its reply", type: "request_field", required: true, hint: "Only the name of the field is shown, never its value." },
+  ] },
+};
+
+/** The words of the data request lists in the settings of a check. */
+export const requestWords = {
+  /** Said of a network check on a checklist without a page map: the list exists only after a search. */
+  afterFind: "The list appears after the elements were looked for.",
+  groupOk: "Answered normally",
+  groupError: "Answered with an error",
+  chooseRequestFirst: "Choose the data request first",
+  noFields: "No field names were read for this request. Type the name of the field, for example items[].title.",
+  pickFirstHint: "The fields come from the request chosen above.",
+  /** Page text in the label of an option is cut so a long address never breaks the sheet; `title` keeps the whole label. */
+  optionMax: 90,
 };
 
 /** "Url slug" style fallbacks are never shown: an unknown code becomes its words. */
@@ -97,7 +121,7 @@ export const manualReasons = ["design_comparison", "needs_account", "not_observa
 export const noQuestionReason = "no_question";
 
 /** The kinds that may name several elements in one row, and how many (mirror of `MULTI_TARGET_KINDS` and `MAX_TARGETS`, contracts checklist_analysis.py). */
-export const multiTargetKinds: readonly string[] = ["viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"];
+export const multiTargetKinds: readonly string[] = ["viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover", "image_loaded"];
 export const maxTargets = 8;
 
 export const manualReasonLabels: Record<string, string> = {
@@ -149,7 +173,7 @@ export const targetWayLabels: Record<TargetWay, string> = {
   label: "The label of a form field",
   literal_id: "An id written in this row of your file",
 };
-export const targetFieldLabels: Record<keyof TargetRef, string> = { role: "Kind of element", name: "Words on it", text: "Text", alt: "Image description", label: "Label of the field", literal_id: "Id", within: "Part of the page" };
+export const targetFieldLabels: Record<keyof TargetRef, string> = { role: "Kind of element", name: "Words on it", text: "Text", alt: "Image description", label: "Label of the field", literal_id: "Id", within: "Part of the page", element: "Element on the page" };
 export const targetFieldHints: Partial<Record<keyof TargetRef, string>> = {
   name: "Exactly as shown on the page.",
   text: "The whole text of the element, exactly as shown.",
@@ -642,7 +666,7 @@ export const replanWords = {
 
 /** What stops a row with several elements from being saved (mirror of the server's `params_not_allowed` and `target_missing`). */
 export const multiGapWords = {
-  notAllowed: "Several elements can only be used with: Is visible on the page, Link opens in a new tab, Mouse pointer changes over it, or Look changes under the mouse. Choose one of those, or keep only the first element.",
+  notAllowed: "Several elements can only be used with: Is visible on the page, Link opens in a new tab, Mouse pointer changes over it, Look changes under the mouse, or The image has loaded. Choose one of those, or keep only the first element.",
   tooMany: (max: number): string => `A row can name at most ${max} elements.`,
   element: (n: number, gap: string): string => `Element ${n}: ${gap}`,
 };
@@ -668,6 +692,8 @@ export const approveWords = {
   runNote: (url: string): string => `Approve and run the checks starts them now on ${url}.`,
   footnote: "If anyone edits a row afterwards, this approval is cancelled.",
   cancel: "Cancel",
+  /** The line of the approval about the scan; `when` is `scanTime` of the map. */
+  scanned: (n: number, when: string): string => `${plural(n, "row was", "rows were")} matched against a scan of the page from ${when}.`,
   approveOnly: "Approve only",
   approveAndRun: "Approve and run the checks",
   approve: "Approve plan",
@@ -730,7 +756,6 @@ export const resultWords = {
 export const toasts = {
   planStarted: "Sent to Claude. Planning has started.",
   findStarted: "Looking on the page for the elements.",
-  findAuto: "The plan is ready. Looking on the page for the elements, as you asked.",
   saved: (n: number, mustFindAgain: boolean): string => `Saved ${rowsOf(n)}.${mustFindAgain ? " The elements must be found on the page again." : ""}`,
   approved: "Plan approved.",
   approvedAndRunning: "Plan approved. The checks are running.",
@@ -784,6 +809,11 @@ export const codeWords: Record<string, string> = {
   assessment_missing: "The AI agent finished without an answer.",
   target_origin_not_allowed: "This website is not allowed for this project, so the AI agent did not try this row.",
   agent_task_assessment: "",
+};
+
+/** The same codes said for a row that was matched to an element of the page scan: the element was chosen from the scan, so a miss means the page moved on. */
+export const scannedCodeWords: Record<string, string> = {
+  target_unresolved: "The element on the page changed since the scan: it was not found, or was found more than once. Plan again, or pick the element again in the row.",
 };
 
 /** What the AI agent thought (`detail.assessment_status`, `checklist_agent_rows.py:112-116`). */
@@ -853,10 +883,13 @@ export const verdictWords = {
   naDetail: (n: number): string => `${n} ${n === 1 ? "does" : "do"} not apply`,
 };
 
-/** D20 "page reading": the box next to every "plan" button and the one line that says what happened to the page. */
+/**
+ * D20 "page reading" and the page scan: the one box next to every "plan" button, and the one line that says what happened
+ * to the page. The lines from `reading` down are for a server that does not send `scan` (see `scanWords` for the others).
+ */
 export const pageReadWords = {
-  box: "Read the page so Claude can name real elements",
-  boxHint: (url: string): string => `Planning opens ${url} once, read-only, and sends the names of what is on the page (buttons, links, headings, text) to Claude together with the rows. Nothing on the page is clicked or changed.`,
+  box: "Scan the page first",
+  boxHint: (url: string): string => `Opens ${url.trim() === "" ? "the page" : url.trim()} once on desktop and mobile, read-only. Claude gets the names of the elements it finds (never a picture), so it can point at real elements; you see a picture of each when you review. Nothing on the page is clicked or changed.`,
   reading: "Reading the page…",
   read: "Claude saw the page: element names come from the page as it first loads.",
   partial: (read: number, total: number): string => `The page was read for ${read} of ${total} parts of this plan.`,
@@ -865,4 +898,82 @@ export const pageReadWords = {
   originNotAllowed: "The page was not read: its address is not in this project's allowed origins.",
   disabled: "Page reading is turned off on this server.",
   neutral: "The page was not read.",
+};
+
+/** The page scan (plan checklist-scan-first): the line under the journey, and the next-step card of a checklist whose rows were matched to the scan. */
+export const scanWords = {
+  running: "Scanning the page…",
+  runningViews: (done: string, working: string): string => `Scanning the page… ${done} done, ${working} in progress.`,
+  done: (elements: number, requests: number, when: string): string => `Scanned ${plural(elements, "element", "elements")} and ${plural(requests, "data request", "data requests")} on desktop and mobile, ${when}.`,
+  partial: (elements: number, requests: number, shown: string, missing: string, when: string): string => `Scanned ${plural(elements, "element", "elements")} and ${plural(requests, "data request", "data requests")} on ${shown} only, ${when}. The ${missing} screen could not be scanned, so rows that need it stay unmatched.`,
+  truncated: "The page has more elements than a scan keeps; the rest are not listed.",
+  failed: (why: string): string => `The page could not be scanned${why}. This plan comes from the checklist text only and every row is written by hand; plan again to retry.`,
+  failedWhy: { timeout: ": it did not finish loading in time", load_failed: ": it could not be opened", too_large: ": it is too large to scan" } as Record<string, string>,
+  empty: "The scan found no elements. The page may render only after sign-in, or needs longer to load. Describe the elements yourself, or plan again.",
+  originNotAllowed: "The page was not scanned: its address is not in this project's allowed origins.",
+  disabled: "Page scanning is turned off on this server.",
+  notAsked: "The page was not scanned (you chose not to).",
+  views: { desktop: "desktop", mobile: "mobile" } as Record<string, string>,
+  matched: (matched: number, checks: number): string => `Claude matched ${matched} of ${plural(checks, "row", "rows")} to elements it saw on the page. Matched rows need nothing from you.`,
+  uncertainTitle: (n: number): string => `Check the ${plural(n, "uncertain row", "uncertain rows")}, then approve`,
+  uncertainBody: (n: number): string => `Open the ${plural(n, "row", "rows")} marked "Needs a look" and pick the right element from the crops.`,
+  approveTitle: "Approve the plan",
+  approve: "Approve the plan",
+  showRows: (n: number): string => `Show the ${plural(n, "row", "rows")}`,
+  unmatchedTitle: (n: number): string => `${plural(n, "element is", "elements are")} not matched yet`,
+  findOther: (n: number): string => `Find the other ${plural(n, "element", "elements")}`,
+};
+
+/** How a check row stands against the page map (the badges of the review table and the two kinds of "needs a look" that come from it). */
+export const bindWords = {
+  unbound: "Not matched yet",
+  unsure: (confidence: number): string => `Claude is unsure (${Math.round(confidence * 100)}%)`,
+  byHand: "Written by hand",
+};
+
+const elementWord = (role: string | null | undefined, name: string | null | undefined): string => {
+  const kind = role ? (roleWords[role] ?? role) : "element";
+  return name ? `${kind} "${name}"` : `unnamed ${kind}`;
+};
+
+/** The pictures of elements that the scan took (table, picker, row sheet) and what they say about themselves. */
+export const cropWords = {
+  element: elementWord,
+  caption: { desktop: "Desktop", mobile: "Mobile" } as Record<Viewport, string>,
+  alt: (role: string | null | undefined, name: string | null | undefined, screen: Viewport, rowNo: number | null): string => `Picture of the ${elementWord(role, name)} on ${screenName(screen)}${rowNo === null ? "" : `, row ${rowNo}`}`,
+  enlarge: (role: string | null | undefined, name: string | null | undefined, screen: Viewport, rowNo: number | null): string => `Enlarge picture of the ${elementWord(role, name)} on ${screenName(screen)}${rowNo === null ? "" : `, row ${rowNo}`}`,
+  largeAlt: (role: string | null | undefined, name: string | null | undefined, screen: Viewport): string => `Large picture of the ${elementWord(role, name)} on ${screenName(screen)}`,
+  title: (role: string | null | undefined, name: string | null | undefined, screen: Viewport): string => `The ${elementWord(role, name)} on ${screenSize(screen)}`,
+  taken: "Taken when the page was scanned. It is not a result of the check.",
+  notOn: (screen: Viewport): string => `Not on ${screenName(screen)}`,
+  noPicture: "No picture",
+  onlyOn: (screen: Viewport): string => `Only on ${screenName(screen)}`,
+  openImage: "Open picture",
+};
+
+/** The picker of an element of the page map, and the "Found" block of the row sheet when the scan matched the row. */
+export const pickerWords = {
+  section: "Element on the page",
+  legend: "Choose from the page",
+  legendMany: (n: number): string => `Element ${n} on the page`,
+  hint: "Pick the one this row means. Claude's best guess comes first.",
+  bestGuess: "best guess",
+  chosen: "chosen",
+  place: (region: string | null, screens: Viewport[]): string => `${region || "Page"}, ${screens.length === 2 ? "desktop and mobile" : screens.length === 1 ? `${screenName(screens[0])} only` : "not seen on either screen"}`,
+  searchLabel: "Not these? Search the page",
+  searchPlaceholder: "Type part of the name, e.g. shipping",
+  noMatch: (query: string): string => `No element on the page has "${query}" in its name.`,
+  emptyTitle: "No element to pick from",
+  emptyText: "The scan has no element for this row. Describe it yourself below.",
+  currentGone: "The element chosen is no longer in the page map. Pick another, or describe it yourself.",
+  readOnly: "Only the chosen element is shown. This row cannot be changed now.",
+  handTitle: "Describe it yourself",
+  handHint: "Only when the list above has no element for it. Picking an element clears these fields; typing here clears the pick.",
+  bound: (name: string): string => `Matched to ${name} from the scan of the page.`,
+  scanFacts: "Seen when the page was scanned, not a result of a check",
+  cursor: "Pointer",
+  newTab: "Opens in a new tab",
+  link: "Link to",
+  yes: "yes",
+  no: "no",
 };

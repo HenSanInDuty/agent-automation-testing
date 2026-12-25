@@ -40,6 +40,8 @@ class RunView:
     status: str
     result: dict[str, object] | None
     created_at: datetime
+    # `(id, kind)` of the pictures of a scan run (kind `scan@...`); empty for any other run.
+    artifacts: tuple[tuple[UUID, str], ...] = ()
 
 
 class SqlAlchemyChecklistRepository:
@@ -393,7 +395,31 @@ class SqlAlchemyChecklistRepository:
         )
         if found is None:
             return None
-        return RunView(found.id, found.status, found.result, found.created_at)
+        pictures = self._session.execute(
+            select(ArtifactModel.id, ArtifactModel.kind)
+            .where(
+                ArtifactModel.tenant_id == tenant_id,
+                ArtifactModel.run_id == found.id,
+                ArtifactModel.kind.like("scan@%"),
+            )
+            .order_by(ArtifactModel.kind)
+        )
+        return RunView(
+            found.id, found.status, found.result, found.created_at,
+            tuple((artifact_id, kind) for artifact_id, kind in pictures),
+        )
+
+    def set_page_map(self, checklist: ChecklistModel, document: dict[str, object] | None) -> None:
+        """Keep the page map of the checklist; the same scan (same `run_id`) written again changes
+        nothing. The map is read as `checklist.page_map`."""
+        stored = checklist.page_map
+        if (
+            document is not None and stored is not None
+            and stored.get("run_id") == document.get("run_id")
+        ):
+            return
+        checklist.page_map = document
+        self._session.flush()
 
     def set_row_resolve(self, row: ChecklistRowModel, resolve: dict[str, object] | None) -> None:
         if row.resolve != resolve:

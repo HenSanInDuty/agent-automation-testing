@@ -15,11 +15,10 @@ import { Notice } from "../../components/agent-ui";
 import { HintedCheckbox } from "./hinted-checkbox";
 import { createChecklist, deleteChecklistUpload, listChecklists, requestAnalysis, uploadChecklist } from "../../checklist-api";
 import {
-  columnProblems, columnRoles, duplicateUploadId, duplicateView, errorView, findWords, isTooLarge, originOf, suggestColumns, suggestedTarget, targetProblem,
+  columnProblems, columnRoles, duplicateUploadId, duplicateView, errorView, isTooLarge, originOf, suggestColumns, suggestedTarget, targetProblem,
   targetProblemText, toColumnMap, toastLong, tooLargeView, uploadWords, type ColumnDraft, type ErrorView,
 } from "../../checklist-model";
 import { analysisReadiness, analysisTarget, pageReadWords, stateView } from "../../checklist-review-model";
-import { rememberFindAfterPlan } from "../../checklist-storage";
 import type { ChecklistSummary, ColumnRole, UploadPreview } from "../../checklist-types";
 import { getPolicy, getVisionPolicy, getVisionProviders } from "../../generation-api";
 import { MapColumns } from "./map-columns";
@@ -53,7 +52,6 @@ export function UploadDialog({ apiUrl, projectId, projectName, existing, secondP
   const [reads, setReads] = useState<Reads>(unknownReads);
   const [targetUrl, setTargetUrl] = useState("");
   const [planNow, setPlanNow] = useState(false);
-  const [findAfter, setFindAfter] = useState(false);
   const [readPage, setReadPage] = useState(true);
   const [busy, setBusy] = useState<"upload" | "create" | null>(null);
   const [error, setError] = useState<ErrorView | null>(null);
@@ -96,7 +94,7 @@ export function UploadDialog({ apiUrl, projectId, projectName, existing, secondP
   }
 
   function clearChoices() {
-    setPlanNow(false); setFindAfter(false); setReadPage(true);
+    setPlanNow(false); setReadPage(true);
   }
 
   function reset(keepUpload = false) {
@@ -193,8 +191,7 @@ export function UploadDialog({ apiUrl, projectId, projectName, existing, secondP
       if (created.row_count < sheet.row_count) toast.message(uploadWords.skippedRows(created.row_count, sheet.row_count), toastLong);
       if (planning) {
         try {
-          const answer = await requestAnalysis(apiUrl, created.id, readPage);
-          if (findAfter) rememberFindAfterPlan(created.id, answer.requested_by ?? null);
+          await requestAnalysis(apiUrl, created.id, readPage);
         } catch {
           toast.warning(uploadWords.planNotStarted, toastLong);
         }
@@ -285,11 +282,9 @@ export function UploadDialog({ apiUrl, projectId, projectName, existing, secondP
               <MapColumns header={sheet.header} draft={draft} showMissing={attempted} idPrefix={id} onChange={(role: ColumnRole, value) => setDraft({ ...draft, [role]: value })} />
               <p className="text-xs text-muted-foreground">{uploadWords.rowRule}</p>
               {attempted && problems.length > 0 && <p className="text-sm text-destructive" role="alert">{uploadWords.fixColumns}</p>}
-              <HintedCheckbox checked={planning} disabled={blocked} onCheckedChange={(next) => { setPlanNow(next); if (!next) setFindAfter(false); }}
+              <HintedCheckbox checked={planning} disabled={blocked} onCheckedChange={setPlanNow}
                 label={uploadWords.planNow} hint={blocked ? uploadWords.planNowBlocked(readiness.text) : uploadWords.planNowHint(analysisTarget.model, secondPerson)} />
-              {planning && <HintedCheckbox checked={readPage} onCheckedChange={setReadPage} label={pageReadWords.box} hint={pageReadWords.boxHint(targetUrl)} />}
-              {planning && <HintedCheckbox checked={findAfter} onCheckedChange={setFindAfter} label={findWords.box} hint={findWords.boxHint(targetUrl)} />}
-            </>}
+              {planning && <HintedCheckbox checked={readPage} onCheckedChange={setReadPage} label={pageReadWords.box} hint={pageReadWords.boxHint(targetUrl)} />}            </>}
         </>}
 
         {attempted && preview && urlProblem && <p className="text-sm text-destructive" role="alert">{uploadWords.fixAddress}</p>}

@@ -20,7 +20,10 @@ from application.checklist_analysis_events import (
     PAGE_POLL_SECONDS,
     ChecklistAnalysisEventProcessor,
 )
+from application.checklist_execution import unresolved_rows
+from application.checklist_map import element_id
 from application.checklist_page import render_page_spec
+from application.checklist_scan import SCAN_NOTE
 from auto_at.contracts.checklist_analysis import (
     ChecklistAnalysis,
     ChecklistAnalysisResponse,
@@ -34,6 +37,7 @@ from domain.checklist import plan_hash
 from fastapi.testclient import TestClient
 from infrastructure.persistence.checklist_repository import SqlAlchemyChecklistRepository
 from infrastructure.persistence.models import (
+    ArtifactModel,
     AuditEventModel,
     Base,
     ChecklistAnalysisModel,
@@ -55,7 +59,12 @@ from infrastructure.workflows.job_worker import checklist_analysis_processor
 from main import app
 from sqlalchemy import func, select
 from sqlalchemy.orm import sessionmaker
+from test_checklist_map import MAP
 from test_checklist_routes import COLUMN_MAP, OUTSIDER, REVIEWER, UPLOADER, multipart
+from test_checklist_scan import call as scan_call
+from test_checklist_scan import el as scan_el
+from test_checklist_scan import note as scan_note
+from test_checklist_scan import outline_note, scan_test
 from test_checklist_upload import FakeStorage
 
 pytest_plugins = ["vision_trace_fixtures"]
@@ -1043,7 +1052,7 @@ def finish_page(world, outline=PAGE_OUTLINE, status="passed", runs=None) -> None
             stored = session.get(TestRunModel, run.id)
             stored.status = status
             stored.result = {"runner_metadata": {"tests": [
-                {"title": "page@desktop", "status": status, "annotations": [note]}]}}
+                {"title": "scan@desktop", "status": status, "annotations": [note]}]}}
 
 
 def consume_like_the_worker(world, model, **overrides) -> tuple[list[str], list[float]]:
@@ -1230,7 +1239,7 @@ def test_a_page_run_that_failed_does_not_stop_the_planning(world, status):
         stored = session.get(TestRunModel, page_runs(world)[0].id)
         stored.status = status
         stored.result = {"runner_metadata": {"tests": [
-            {"title": "page@desktop", "status": "failed", "annotations": []}]}}
+            {"title": "scan@desktop", "status": "failed", "annotations": []}]}}
     model = Recording()
     assert consume_like_the_worker(world, model)[0] == ["completed"]
     assert pages_sent(model) == [None]
@@ -1317,3 +1326,422 @@ def test_planning_again_reads_the_page_again_with_its_own_run(world):
     # the event of the first analysis is still in the queue of this fixture: it is skipped
     assert sorted(consume_like_the_worker(world, model)[0]) == ["already_processed", "completed"]
     assert pages_sent(model) == [{"outline": '- link "Mới"', "cut": False}]
+
+
+# ---- planning from the page map (plan checklist-scan-first, phase 5) ----------------------------
+# The first test below was written before the map was wired in: it records what a checklist with
+# no map ends as, and must keep passing unchanged.
+
+
+def rows_of(world, checklist_id) -> list[dict]:
+    return world.client.get(f"{BASE}/{checklist_id}/rows").json()["items"]
+
+
+def no_check_rows(n: int) -> RowPlan:
+    return RowPlan(row_no=n, row_class="manual", confidence=0.9, manual_reason="no_question")
+
+
+@pytest.mark.parametrize("decide", [plan_for, no_check_rows], ids=["check rows", "no check rows"])
+def test_without_a_map_the_end_state_is_what_it_was_before_the_scan(world, decide):
+    checklist_id = make_checklist(world, rows=6)
+    analyze(world, checklist_id)
+    assert consume(world, Model(decide=decide)) == ["completed"]
+    body = checklist_state(world, checklist_id)
+    assert (body["state"], body["resolved_plan_hash"], body["failure_reason"]) == (
+        "analyzed", None, None)
+    assert body["plan_hash"] is not None
+    assert [row["resolve"] for row in rows_of(world, checklist_id)] == [None] * 6
+    assert not [action for action in audits(world) if "resolve" in action]
+    with world.factory() as session:
+        assert session.get(ChecklistModel, checklist_id).page_map is None
+    assert page_runs(world) == []
+
+
+# -- the scan finished: a map, codes in the answer, rows found without a run ---------------------
+
+
+def code_of_element(role, name, region, n=0):
+    return element_id(role, name, region, n)
+
+
+NAV = code_of_element("link", "Liên hệ", "navigation")
+FOOT = code_of_element("link", "Liên hệ", "contentinfo")
+BUY = code_of_element("button", "Mua ngay", "main")
+CART = code_of_element("button", "Thêm vào giỏ", "main")
+PRODUCTS = "/api/scan/products"
+
+
+def scan_elements(crop=True):
+    return [
+        scan_el("Liên hệ", "link", "navigation", within="navigation", crop="c1" if crop else None),
+        scan_el("Liên hệ", "link", "contentinfo", within="contentinfo"),
+        scan_el("Mua ngay", "button", "main"),
+        scan_el("Thêm vào giỏ", "button", "main", unique=False),
+        scan_el("Thêm vào giỏ", "button", "main", unique=False),
+    ]
+
+
+def finish_scan(world, *, desktop=None, mobile=None, crop=True, status="passed", runs=None):
+    """Record what the worker would have for the scan run(s): both tests, the outline, and (with
+    `crop`) the picture of the first link. `mobile=False` is a mobile test that failed."""
+    requests = [scan_call(PRODUCTS, fields=["data.shop.name"])]
+    elements = scan_elements(crop) if desktop is None else desktop
+    seen = scan_note("desktop", elements, requests)
+    tests = [scan_test(
+        "desktop", seen, attachments=[("c1", "scan@desktop-c1")] if crop else [],
+        notes=[{"type": SCAN_NOTE, "description": json.dumps(seen)}, outline_note(PAGE_OUTLINE)])]
+    if mobile is False:
+        tests.append(scan_test("mobile", {}, status="failed", notes=[]))
+    else:
+        tests.append(scan_test("mobile", scan_note(
+            "mobile", scan_elements(False) if mobile is None else mobile, requests)))
+    pictures = {}
+    waiting = [run for run in page_runs(world) if run.status == "queued"]
+    with world.factory.begin() as session:
+        for run in waiting if runs is None else runs:
+            stored = session.get(TestRunModel, run.id)
+            stored.status, stored.result = status, {"runner_metadata": {"tests": tests}}
+            if crop:
+                pictures[run.id] = uuid4()
+                session.add(ArtifactModel(
+                    id=pictures[run.id], tenant_id=TENANT, run_id=run.id, kind="scan@desktop-c1",
+                    uri="mem://c1", checksum="0" * 64, size=1, content_type="image/jpeg"))
+    return pictures
+
+
+def chose(code, kind="viewport_visible", **params):
+    return lambda n: RowPlan(
+        row_no=n, row_class="check", confidence=0.9, check_kind=kind,
+        target=TargetRef(element=code), params=params)
+
+
+def on_page(kind, **params):
+    return lambda n: RowPlan(
+        row_no=n, row_class="check", confidence=0.9, check_kind=kind, params=params)
+
+
+def by_words(n):
+    return plan_for(n, check_kind="viewport_visible", target=TargetRef(role="button", name="Mua"),
+                    params={})
+
+
+def planned(world, *makers, rows=6, key="key-1", model=None, **scan):
+    """Plan a checklist whose scan has finished: row k gets `makers[k](row_no)`, the rest are
+    rows with nothing to check. Returns (checklist id, row numbers, the pictures by run)."""
+    checklist_id = make_checklist(world, rows=rows)
+    analyze_page(world, checklist_id, key=key)
+    pictures = finish_scan(world, **scan)
+    numbers = sorted(row["row_no"] for row in rows_of(world, checklist_id))
+    table = {n: (makers[i](n) if i < len(makers) else no_check_rows(n))
+             for i, n in enumerate(numbers)}
+    model = model or Recording()
+    model.decide = table.__getitem__
+    consume_like_the_worker(world, model)
+    return checklist_id, numbers, pictures
+
+
+def stored_rows(world, checklist_id):
+    with world.factory() as session:
+        return list(session.scalars(
+            select(ChecklistRowModel).where(ChecklistRowModel.checklist_id == checklist_id)
+            .order_by(ChecklistRowModel.row_no)))
+
+
+def resolve_documents(world, checklist_id) -> dict[int, dict | None]:
+    return {row.row_no: row.resolve for row in stored_rows(world, checklist_id)}
+
+
+def resolve_cases(world) -> int:
+    with world.factory() as session:
+        return sum(
+            1 for case in session.scalars(select(TestCaseModel))
+            if case.specification.get("purpose") == "checklist_resolve")
+
+
+def found_row_kinds():
+    return (
+        chose(BUY), chose(NAV, "text_present", text="Liên hệ"), on_page("url_slug", slug="sp"),
+        on_page("network_state", url_pattern=PRODUCTS, state="loading"),
+    )
+
+
+def test_every_row_the_map_finds_resolves_the_checklist_with_no_find_run(world):  # criterion 4
+    checklist_id, numbers, pictures = planned(world, *found_row_kinds())
+    body = checklist_state(world, checklist_id)
+    assert body["state"] == "resolved"
+    assert body["resolved_plan_hash"] == body["plan_hash"] and body["plan_hash"]
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)  # only the scan run
+    assert "checklist.resolve.from_map" in audits(world)
+    documents = resolve_documents(world, checklist_id)
+    buy, nav, slug, network = (documents[n] for n in numbers[:4])
+    assert buy["desktop"] == {
+        "count": 1, "tag": "a", "name": "Mua ngay", "html_excerpt": "", "source": "scan",
+        "element": BUY, "crop": None, "facts": buy["desktop"]["facts"]}
+    assert buy["mobile"]["source"] == "scan" and buy["mobile"]["element"] == BUY
+    ((scan_run, picture),) = pictures.items()
+    assert nav["desktop"]["crop"] == {"run_id": str(scan_run), "artifact_id": str(picture)}
+    assert nav["mobile"]["crop"] is None  # a missing picture is not an error
+    assert (slug["desktop"]["tag"], slug["desktop"]["name"], slug["mobile"]["count"]) == (
+        "page", "Trang chủ", 1)
+    assert network["desktop"]["requests"] == [PRODUCTS] and network["mobile"]["count"] == 1
+    assert [documents[n] for n in numbers[4:]] == [None, None]  # rows with nothing to check
+    with world.factory() as session:
+        rows = list(session.scalars(select(ChecklistRowModel)))
+        assert unresolved_rows(rows) == []
+        stored = session.get(ChecklistModel, checklist_id)
+        assert stored.page_map["run_id"] == str(page_runs(world)[0].id)
+    scan = progress(world, checklist_id)["scan"]
+    assert scan == {
+        "state": "done", "scanned_at": scan["scanned_at"], "elements": 5, "requests": 1,
+        "viewports": {"desktop": True, "mobile": True}, "truncated": False, "reason": None}
+    assert scan["scanned_at"] is not None
+
+
+def test_a_missing_picture_changes_nothing_about_the_state(world):
+    checklist_id, numbers, _ = planned(world, *found_row_kinds(), crop=False)
+    assert checklist_state(world, checklist_id)["state"] == "resolved"
+    assert resolve_documents(world, checklist_id)[numbers[1]]["desktop"]["crop"] is None
+
+
+def test_a_map_and_only_page_level_rows_or_none_at_all_is_resolved(world):
+    checklist_id, _, _ = planned(world, on_page("url_slug", slug="sp"))
+    assert checklist_state(world, checklist_id)["state"] == "resolved"
+    other, _, _ = planned(world, rows=7)  # nothing but rows with nothing to check
+    assert checklist_state(world, other)["state"] == "resolved"
+
+
+@pytest.mark.parametrize(
+    "unfound",
+    [by_words, on_page("network_state", url_pattern="/api/other", state="loading")],
+    ids=["a row described by hand", "a network row no request matches"],
+)
+def test_one_row_the_map_cannot_find_leaves_the_checklist_analyzed(world, unfound):
+    checklist_id, numbers, _ = planned(world, chose(BUY), unfound)
+    body = checklist_state(world, checklist_id)
+    assert (body["state"], body["resolved_plan_hash"]) == ("analyzed", None)
+    documents = resolve_documents(world, checklist_id)
+    assert documents[numbers[0]]["desktop"]["source"] == "scan"
+    assert documents[numbers[1]] is None  # it goes through the find-the-elements run
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)  # nothing started a run
+
+
+def test_a_code_that_is_not_in_the_map_never_becomes_a_target(world):  # criterion 2
+    checklist_id, numbers, _ = planned(
+        world, chose("e_00000000"), chose(CART), chose(BUY))
+    stored = plans(world, checklist_id)
+    for number in numbers[:2]:  # an unknown code, and a code the map cannot pick out
+        assert (stored[number]["row_class"], stored[number]["manual_reason"]) == (
+            "manual", "target_missing")
+        assert stored[number].get("target") is None
+    assert stored[numbers[2]]["target"]["element"] == BUY
+    body = checklist_state(world, checklist_id)
+    assert body["state"] == "resolved"  # the two hand rows are not "unfound" rows
+    with world.factory() as session:
+        assert unresolved_rows(list(session.scalars(select(ChecklistRowModel)))) == []
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)
+
+
+def test_the_elements_of_the_map_are_sent_with_every_batch(world):
+    model = Recording()
+    planned(world, chose(BUY), rows=70, model=model)
+    assert len(model.calls) == 2
+    for _, payload in model.calls:
+        page = json.loads(payload)["page"]
+        assert f'{BUY} button "Mua ngay" [main] shown: desktop+mobile' in page["elements"]
+        assert PRODUCTS in page["requests"] and page["outline"] == PAGE_OUTLINE
+
+
+def test_two_batches_of_one_scan_store_the_map_once_and_agree(world):
+    checklist_id, _, _ = planned(world, chose(BUY), rows=70)
+    assert checklist_state(world, checklist_id)["state"] == "resolved"
+    (run,) = page_runs(world)
+    with world.factory() as session:
+        assert session.get(ChecklistModel, checklist_id).page_map["run_id"] == str(run.id)
+    assert [o["scan"] for o in outputs(world)] == ["done", "done"]
+
+
+def test_storing_the_same_scan_twice_changes_nothing_and_a_new_scan_replaces_it(world):
+    checklist_id = make_checklist(world, rows=3)
+    with world.factory.begin() as session:
+        repository = SqlAlchemyChecklistRepository(session)
+        checklist = session.get(ChecklistModel, checklist_id)
+        first = MAP.model_dump(mode="json")
+        repository.set_page_map(checklist, first)
+        repository.set_page_map(checklist, {**first, "truncated": True})  # the same run
+        assert checklist.page_map == first
+        repository.set_page_map(checklist, {**first, "run_id": "run-2", "truncated": True})
+        assert checklist.page_map["run_id"] == "run-2"
+
+
+def test_the_mobile_scan_failing_sends_the_two_viewport_rows_the_old_way(world):  # criterion 9
+    checklist_id, numbers, _ = planned(
+        world, chose(BUY), chose(NAV, "cursor_on_hover", cursor="pointer"), mobile=False)
+    documents = resolve_documents(world, checklist_id)
+    assert documents[numbers[0]] is None  # runs on both viewports: the mobile one is unknown
+    assert documents[numbers[1]]["desktop"]["source"] == "scan"
+    assert documents[numbers[1]]["mobile"] == {"count": None, "reason": "not_applicable"}
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+    scan = progress(world, checklist_id)["scan"]
+    assert (scan["state"], scan["viewports"]) == ("partial", {"desktop": True, "mobile": False})
+    desktop_only, _, _ = planned(
+        world, chose(NAV, "cursor_on_hover", cursor="pointer"), rows=7, mobile=False)
+    assert checklist_state(world, desktop_only)["state"] == "resolved"
+
+
+@pytest.mark.parametrize("status", ["failed", "errored"])
+def test_a_scan_that_failed_plans_the_way_it_used_to_and_has_no_map(world, status):  # criterion 9
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    finish_scan(world, status=status)
+    model = Recording()
+    consume_like_the_worker(world, model)
+    assert pages_sent(model) == [None]  # a failed run is no source of anything sent
+    body = checklist_state(world, checklist_id)
+    assert (body["state"], body["resolved_plan_hash"]) == ("analyzed", None)
+    assert [row["resolve"] for row in rows_of(world, checklist_id)] == [None] * 5
+    scan = progress(world, checklist_id)["scan"]
+    assert (scan["state"], scan["reason"], scan["elements"]) == ("failed", "run_failed", 0)
+    with world.factory() as session:
+        assert session.get(ChecklistModel, checklist_id).page_map is None
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 404
+
+
+def test_a_scan_that_ran_out_of_time_is_not_a_map_either(world):  # criterion 9
+    world.settings = make_settings(
+        world.settings.codex_bridge_host_spool, checklist_page_wait_seconds=0)
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    consume_like_the_worker(world, Recording())
+    scan = progress(world, checklist_id)["scan"]
+    assert (scan["state"], scan["reason"]) == ("failed", "not_in_time")
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+
+
+def test_a_checklist_that_never_scanned_says_so_and_goes_the_old_way(world):  # criterion 8
+    checklist_id = analyzed(world, rows=5)
+    assert progress(world, checklist_id)["scan"] == {
+        "state": "none", "scanned_at": None, "elements": 0, "requests": 0, "viewports": {},
+        "truncated": False, "reason": None}
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+    edited = edit(world, checklist_id, item(sorted(plans(world, checklist_id))[0]))
+    assert edited.json()["state"] == "analyzed"  # no map: an edit never resolves
+    refused = edit(world, checklist_id, {"row_no": sorted(plans(world, checklist_id))[1], "plan": {
+        "row_no": sorted(plans(world, checklist_id))[1], "row_class": "check",
+        "confidence": 1.0, "check_kind": "viewport_visible", "params": {},
+        "target": {"element": BUY}}})
+    assert (refused.status_code, refused.json()["detail"]["reason"]) == (422, "target_missing")
+
+
+def test_the_scan_is_running_until_the_page_run_is_read(world):
+    checklist_id = make_checklist(world, rows=5)
+    analyze_page(world, checklist_id)
+    assert progress(world, checklist_id)["scan"]["state"] == "running"
+
+
+def test_a_row_that_a_person_moves_to_another_element_stays_resolved_with_a_new_hash(world):
+    checklist_id, numbers, _ = planned(world, *found_row_kinds())
+    before = checklist_state(world, checklist_id)
+    response = edit(world, checklist_id, {"row_no": numbers[0], "plan": {
+        "row_no": numbers[0], "row_class": "check", "confidence": 1.0,
+        "check_kind": "viewport_visible", "params": {},
+        "target": {"element": NAV, "name": "tự gõ", "role": "button"}}})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["state"], body["updated"]) == ("resolved", 1)
+    assert body["plan_hash"] != before["plan_hash"]
+    after = checklist_state(world, checklist_id)
+    assert (after["state"], after["resolved_plan_hash"]) == ("resolved", body["plan_hash"])
+    stored = plans(world, checklist_id)[numbers[0]]["target"]  # the map wins over typed words
+    assert (stored["element"], stored["role"], stored["name"], stored["within"]) == (
+        NAV, "link", "Liên hệ", "navigation")
+    document = resolve_documents(world, checklist_id)[numbers[0]]
+    assert (document["desktop"]["element"], document["desktop"]["source"]) == (NAV, "scan")
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)  # saving makes no run
+
+
+def test_a_row_a_person_describes_by_hand_goes_back_to_the_find_step(world):
+    checklist_id, numbers, _ = planned(world, *found_row_kinds())
+    before = resolve_documents(world, checklist_id)
+    response = edit(world, checklist_id, {"row_no": numbers[0], "plan": {
+        "row_no": numbers[0], "row_class": "check", "confidence": 1.0,
+        "check_kind": "viewport_visible", "params": {},
+        "target": {"role": "button", "name": "Mua ngay"}}})
+    assert (response.status_code, response.json()["state"]) == (200, "analyzed")
+    after = resolve_documents(world, checklist_id)
+    assert after[numbers[0]] is None  # the old document of the map is not left behind
+    assert {n: after[n] for n in numbers[1:]} == {n: before[n] for n in numbers[1:]}
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)
+
+
+def test_a_save_with_a_code_the_map_does_not_have_is_refused_and_creates_no_run(world):
+    checklist_id, numbers, _ = planned(world, *found_row_kinds())
+    before = (plans(world, checklist_id), checklist_state(world, checklist_id))
+    for code in ("e_00000000", CART):
+        refused = edit(world, checklist_id, {"row_no": numbers[0], "plan": {
+            "row_no": numbers[0], "row_class": "check", "confidence": 1.0,
+            "check_kind": "viewport_visible", "params": {}, "target": {"element": code}}})
+        assert (refused.status_code, refused.json()["detail"]["reason"]) == (
+            422, "target_missing"), code
+    assert (plans(world, checklist_id), checklist_state(world, checklist_id)) == before
+    assert (count(world, TestRunModel), resolve_cases(world)) == (1, 0)
+
+
+def test_planning_again_keeps_a_persons_row_and_finds_it_again_in_the_new_map(world):
+    checklist_id, numbers, _ = planned(world, chose(BUY), chose(NAV, "text_present", text="x"))
+    edit(world, checklist_id, {"row_no": numbers[1], "plan": {
+        "row_no": numbers[1], "row_class": "check", "confidence": 1.0,
+        "check_kind": "viewport_visible", "params": {}, "target": {"element": NAV}}})
+    kept = plans(world, checklist_id)[numbers[1]]
+    body = analyze_page(world, checklist_id, key="again").json()
+    assert (body["replan"], body["scan"]["state"]) == (True, "running")
+    (new,) = [run for run in page_runs(world) if run.status == "queued"]
+    # the button is gone from the page this time; the link is where it was
+    without = scan_elements()[:2] + scan_elements()[3:]
+    pictures = finish_scan(world, desktop=without, mobile=without)
+    again = Recording()
+    again.decide = chose(BUY)  # the model still points at the button
+    consume_like_the_worker(world, again)
+    now = plans(world, checklist_id)
+    assert now[numbers[1]] == kept  # a person's row is not touched
+    assert (now[numbers[0]]["row_class"], now[numbers[0]]["manual_reason"]) == (
+        "manual", "target_missing")
+    documents = resolve_documents(world, checklist_id)
+    assert documents[numbers[0]] is None  # the document of the old map went with the old plan
+    assert documents[numbers[1]]["desktop"]["crop"] == {
+        "run_id": str(new.id), "artifact_id": str(pictures[new.id])}
+    with world.factory() as session:
+        assert session.get(ChecklistModel, checklist_id).page_map["run_id"] == str(new.id)
+    resolved = checklist_state(world, checklist_id)
+    assert resolved["state"] == "resolved" and resolved["resolved_plan_hash"]
+    assert (count(world, TestRunModel), resolve_cases(world)) == (2, 0)  # two scans, no find run
+
+
+def test_planning_again_when_the_new_scan_fails_leaves_no_map_of_the_old_page(world):
+    checklist_id, numbers, _ = planned(world, *found_row_kinds())
+    assert checklist_state(world, checklist_id)["state"] == "resolved"
+    analyze_page(world, checklist_id, key="again")
+    finish_scan(world, status="failed")
+    consume_like_the_worker(world, Recording())  # the model answers with described targets
+    body = checklist_state(world, checklist_id)
+    assert (body["state"], body["resolved_plan_hash"] != body["plan_hash"]) == ("analyzed", True)
+    with world.factory() as session:
+        assert session.get(ChecklistModel, checklist_id).page_map is None
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 404
+    assert set(resolve_documents(world, checklist_id).values()) == {None}
+    scan = progress(world, checklist_id)["scan"]
+    assert (scan["state"], scan["reason"]) == ("failed", "run_failed")
+
+
+def test_planning_again_while_the_old_scan_still_runs_creates_exactly_one_new_run(world):
+    checklist_id = analyzed(world, rows=4)
+    analyze_page(world, checklist_id, key="again")
+    assert len(page_runs(world)) == 1
+    consume_like_the_worker(world, Recording())
+    with world.factory.begin() as session:
+        session.get(TestRunModel, page_runs(world)[0].id).status = "running"  # still going
+    again = analyze_page(world, checklist_id, key="third")
+    assert again.status_code == 202, again.text
+    assert len(page_runs(world)) == 2
+    assert sorted(run.status for run in page_runs(world)) == ["queued", "running"]
+    assert analyze_page(world, checklist_id, key="third").status_code == 202  # a replay
+    assert len(page_runs(world)) == 2

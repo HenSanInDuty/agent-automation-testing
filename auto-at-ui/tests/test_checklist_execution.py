@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from application.checklist_analysis import checklist_plan_hash
 from application.checklist_execution import (
     ASSERTED,
     ChecklistExecutions,
@@ -15,9 +16,17 @@ from application.checklist_execution import (
     read_run,
     unresolved_rows,
 )
-from application.checklist_renderer import CHECK_RENDERERS
+from application.checklist_map import expand, mapped_resolve, target_of
+from application.checklist_renderer import (
+    CHECK_RENDERERS,
+    RenderRow,
+    locator_code,
+    render_checklist,
+)
 from application.runs import CHECKLIST_SCORE_PURPOSE, MODEL_FREE_PURPOSES
+from auto_at.contracts.checklist_analysis import RowPlan, TargetRef
 from infrastructure.persistence.checklist_repository import RunView
+from test_checklist_map import MAP, code_of
 
 NOW = datetime(2026, 11, 29, 12, 0, tzinfo=UTC)
 DEADLINE = 600
@@ -270,3 +279,111 @@ def test_a_196_row_checklist_does_not_time_out_the_runs_still_queued_after_600_s
     assert read_run(
         ["r1@desktop"], view("queued", age=deadline + 1), now=NOW, deadline_seconds=deadline
     )["r1@desktop"][:2] == ("error", "run_timeout")
+
+
+# -- rows the page map has found (plan checklist-scan-first, phase 5) -----------------------------
+
+NAV = code_of("Liên hệ", "navigation")
+FOOT = code_of("Liên hệ", "contentinfo")
+URL = "https://shop.test/"
+
+
+def mapped(kind="viewport_visible", code=NAV, row_no=3, **params) -> RowPlan:
+    chosen = RowPlan(
+        row_no=row_no, row_class="check", confidence=0.9, check_kind=kind,
+        target=TargetRef(element=code), params=params)
+    return expand(chosen, MAP)
+
+
+def scored(plan: RowPlan, viewport="desktop") -> str:
+    (batch,) = [
+        batch for batch in render_checklist([RenderRow(plan.row_no, "a", plan)], URL, "score")
+        .batches if batch.viewport == viewport]
+    return batch.source
+
+
+def test_a_mapped_row_is_scored_with_the_locator_string_of_the_map():  # criterion 3
+    for code in (NAV, FOOT):
+        plan = mapped(code=code)
+        wanted = locator_code(target_of(MAP.elements[code]))
+        assert f"const target = {wanted};" in scored(plan)
+        assert f"const target = {wanted};" in scored(plan, "mobile")
+    assert locator_code(target_of(MAP.elements[NAV])) != locator_code(
+        target_of(MAP.elements[FOOT]))  # the same name in two parts of the page: two locators
+
+
+def test_a_page_that_changed_after_the_scan_is_never_a_pass():  # criterion 10
+    source = scored(mapped())
+    guard = "if (found !== 1) throw new Error('AUTOAT_TARGET_UNRESOLVED');"
+    assert guard in source
+    # the guard comes before the assertion and before the mark that makes a test a pass
+    assert source.index(guard) < source.index("toBeVisible") < source.index("AUTOAT_ASSERTED")
+    # two elements match now (the name was doubled) or none (the element is gone or hidden):
+    # the test throws before it asserts, and the thrown message is read as an error, not a fail
+    for message in ("AUTOAT_TARGET_UNRESOLVED", "Error: AUTOAT_TARGET_UNRESOLVED"):
+        for notes in ((), (ASSERTED,)):
+            outcome = classify_test([record("failed", notes=notes, message=message)])
+            assert outcome == ("error", "target_unresolved")
+    assert classify_test([record(notes=())]) == ("error", "assertion_not_confirmed")
+
+
+def test_a_row_with_several_mapped_targets_needs_every_one_to_match_exactly_one():
+    plan = expand(RowPlan(
+        row_no=3, row_class="check", confidence=0.9, check_kind="viewport_visible",
+        targets=[TargetRef(element=NAV), TargetRef(element=FOOT)]), MAP)
+    source = scored(plan)
+    assert source.count("(await target.count()) !== 1") + source.count("!== 1") >= 2
+    assert "AUTOAT_TARGET_UNRESOLVED" in source
+
+
+def test_a_document_of_the_map_counts_like_a_document_of_a_run():
+    plan = mapped()
+    document = mapped_resolve(plan, MAP)
+    assert document is not None and document["desktop"]["source"] == "scan"
+    rows = [SimpleNamespace(row_no=3, plan=plan.model_dump(mode="json"), resolve=document)]
+    assert unresolved_rows(rows) == []
+    run_like = {view: {"count": 1} for view in ("desktop", "mobile")}
+    assert unresolved_rows([SimpleNamespace(
+        row_no=3, plan=plan.model_dump(mode="json"), resolve=run_like)]) == []
+    half = {"desktop": document["desktop"]}  # one viewport not filled: still blocks
+    assert unresolved_rows([SimpleNamespace(
+        row_no=3, plan=plan.model_dump(mode="json"), resolve=half)]) == [3]
+
+
+V6_PLANS = [
+    {"row_no": 3, "row_class": "check", "confidence": 0.9, "check_kind": "text_present",
+     "target": {"role": "button", "name": "Mua ngay", "text": None, "alt": None, "label": None,
+                "literal_id": None, "within": None},
+     "params": {"text": "Mua ngay"}},
+    {"row_no": 4, "row_class": "manual", "confidence": 0.5, "manual_reason": "design_comparison"},
+]
+
+
+def test_the_hash_of_a_plan_stored_before_the_scan_is_the_one_it_always_was():  # criterion 8
+    checklist = SimpleNamespace(target_url=URL, column_map={"page": "A", "item": "B"})
+    rows = [SimpleNamespace(plan=plan) for plan in reversed(V6_PLANS)]
+    assert checklist_plan_hash(checklist, rows) == (
+        "56ad4b0e24d6a8b87d9746da5986217e5e7b7c549bb46cebb84a77b809470cd7")
+    # a plan with a code in it is a new plan: its hash is its own
+    coded = [V6_PLANS[0] | {"target": V6_PLANS[0]["target"] | {"element": NAV}}, V6_PLANS[1]]
+    assert checklist_plan_hash(checklist, [SimpleNamespace(plan=p) for p in coded]) != (
+        "56ad4b0e24d6a8b87d9746da5986217e5e7b7c549bb46cebb84a77b809470cd7")
+
+
+@pytest.mark.parametrize("kind", ["image_loaded", "link_ok", "request_ok", "api_text_match"])
+def test_a_row_of_a_kind_without_a_spec_generator_neither_breaks_the_batch_nor_blocks(
+    monkeypatch, kind
+):
+    monkeypatch.delitem(CHECK_RENDERERS, kind, raising=False)  # as before the four kinds exist
+    params = {"url_pattern": "/api/scan/products", "field": "data.shop.name"} if (
+        kind == "api_text_match") else {}
+    odd = RowPlan(row_no=5, row_class="check", confidence=0.9, check_kind=kind,
+                  target=TargetRef(element=NAV), params=params)
+    good = mapped(row_no=6)
+    rendering = render_checklist(
+        [RenderRow(5, "a", expand(odd, MAP)), RenderRow(6, "a", good)], URL, "score")
+    assert rendering.unrendered == {5: "kind_not_supported"}
+    assert rendering.batches and "r6@desktop" in rendering.batches[0].source
+    assert unresolved_rows([SimpleNamespace(
+        row_no=5, plan=expand(odd, MAP).model_dump(mode="json"), resolve=None)]) == []
+    mapped_resolve(expand(odd, MAP), MAP)  # never raises; may or may not know the row

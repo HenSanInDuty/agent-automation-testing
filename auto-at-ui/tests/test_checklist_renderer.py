@@ -105,12 +105,30 @@ def dynamic_corpus_plans() -> dict[str, RowPlan]:
         "viewport_visible_within": check(
             19, "viewport_visible", TargetRef(role="link", name="Nạp thẻ", within="main")),
         "link_target_blank_within_many": many(20, "link_target_blank", WITHIN),
+        # the four read-only checks of the scan-first plan (phase 6)
+        "request_ok": check(21, "request_ok", None),
+        "request_ok_pattern": check(22, "request_ok", None, url_pattern="**/api/scan/*"),
+        "image_loaded": check(23, "image_loaded", TargetRef(alt="Ảnh tải lười")),
+        "image_loaded_many": many(24, "image_loaded", GALLERY),
+        "link_ok": check(25, "link_ok", TargetRef(role="link", name="Xem chính sách")),
+        "api_text_match": check(
+            26, "api_text_match", TargetRef(role="heading", name="cửa hàng hoa mai"),
+            url_pattern="**/api/scan/products", field="data.shop.name"),
+        "api_text_match_array": check(
+            27, "api_text_match", TargetRef(text="áo thun cotton"),
+            url_pattern="**/api/scan/products", field="data.shop.items[].title"),
     }
 
 
 MANY = (
     TargetRef(role="button", name="App Store"), TargetRef(text="Google Play"),
     TargetRef(alt="Giả Lập"),
+)
+
+
+GALLERY = (
+    TargetRef(alt="Ảnh thư viện một"), TargetRef(alt="Ảnh thư viện hai"),
+    TargetRef(alt="Ảnh thư viện ba"),
 )
 
 
@@ -146,8 +164,8 @@ def corpus_files() -> dict[str, str]:
                     continue
                 block = render_test(plan, viewport, URL, mode)
                 files[f"{mode}-{key}-{viewport}.spec.ts"] = assemble(viewport, mode, [block])
-    # The spec that reads the target page when a checklist is planned (decision D20).
-    files["page-desktop.spec.ts"] = render_page_spec(URL)
+    # The spec that scans the target page when a checklist is planned (decision D20, scan-first).
+    files["scan-page.spec.ts"] = render_page_spec(URL)
     return files
 
 
@@ -196,9 +214,9 @@ def test_resolve_specs_assert_nothing_and_score_specs_always_mark_an_assertion()
         if path.name.startswith("resolve-"):
             assert "AUTOAT_ASSERT" not in text and "expect(" not in text, path.name
             assert text.count("AUTOAT_RESOLVE") == text.count("test(")
-        elif path.name.startswith("page-"):
+        elif path.name.startswith("scan-"):
             assert "AUTOAT_ASSERT" not in text and "expect(" not in text, path.name
-            assert text.count("AUTOAT_PAGE") == text.count("test(") == 1
+            assert text.count("AUTOAT_PAGE") == 1 and text.count("  test(") == 2
         else:
             tests = text.count("test(")
             assert text.count("AUTOAT_ASSERTED") == tests == text.count("asserted(async")
@@ -322,6 +340,7 @@ PARAMS = {
     "carousel_autoplay": {"interval_ms": 3000, "pause_on_hover": True},
     "network_state": {"url_pattern": "**/api/x", "state": "empty", "expect_text": "Trống"},
     "attribute_literal": {"attribute": "type", "value": "text"},
+    "api_text_match": {"url_pattern": "**/api/x", "field": "data.items[].name"},
 }
 
 

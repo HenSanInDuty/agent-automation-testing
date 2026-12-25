@@ -242,6 +242,27 @@ class CheckRenderer:
     resolve: Callable[[RowPlan], list[str]] | None = None  # lines that define `record`
     pre_assert: Callable[[RowPlan], list[str]] | None = None  # score: runs before `asserted`
     timeout_extra_ms: int = 0  # score only: added to the test timeout (the test waits on purpose)
+    # score only: lines that run before the page is loaded (a listener that must see every
+    # response of the load); the test then loads the page once, not twice
+    pre_goto: Callable[[RowPlan], list[str]] | None = None
+
+
+def _image_loaded(plan: RowPlan) -> list[str]:
+    """An image is loaded when the browser finished it and it has a size. An image the page loads
+    lazily is scrolled to and given 3 s; one still empty after that has failed."""
+    return [
+        "const loaded = () => target.evaluate((node) => {",
+        "  const image = node.tagName === 'IMG' ? node : node.querySelector('img');",
+        "  return image !== null && image.complete && image.naturalWidth > 0;",
+        "});",
+        "if (!(await loaded())) {",
+        "  await target.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => undefined);",
+        "  for (let waited = 0; waited < 3000 && !(await loaded()); waited += 250) {",
+        "    await page.waitForTimeout(250);",
+        "  }",
+        "}",
+        "if (!(await loaded())) throw new Error('image is not loaded');",
+    ]
 
 
 CHECK_RENDERERS: dict[str, CheckRenderer] = {
@@ -253,6 +274,7 @@ CHECK_RENDERERS: dict[str, CheckRenderer] = {
     "attribute_literal": CheckRenderer(2_000, _attribute_literal, missing_is_failure=True),
     "seo_meta": CheckRenderer(1_800, _seo_meta, page_level=True),
     "url_slug": CheckRenderer(1_600, _url_slug, page_level=True),
+    "image_loaded": CheckRenderer(2_800, _image_loaded),
 }
 
 
@@ -406,9 +428,11 @@ def render_test(plan: RowPlan, viewport: str, target_url: str, mode: Mode) -> st
         TEST_TIMEOUT_MS + PER_TARGET_TIMEOUT_MS * _extra_targets(plan)
         + (renderer.timeout_extra_ms if mode == "score" else 0)
     )
+    before_load = renderer.pre_goto(plan) if renderer.pre_goto and mode == "score" else []
     lines = [
         f"test({name}, async ({{ page }}) => {{",
         f"  test.setTimeout({timeout});",
+        *("  " + line for line in before_load),
         f"  await page.goto({value_literal(target_url)}, {{ waitUntil: 'domcontentloaded' }});",
         f"  await page.waitForLoadState('load', {{ timeout: {LOAD_WAIT_MS} }})",
         "    .catch(() => undefined);",

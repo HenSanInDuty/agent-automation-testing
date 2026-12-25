@@ -744,6 +744,9 @@ class ChecklistModel(TenantRecord, Base):
     plan_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     resolved_plan_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What the last scan of the target page found (`application.checklist_map.PageMap`); None until
+    # a checklist is planned with the page read.
+    page_map: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
     created_by: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)

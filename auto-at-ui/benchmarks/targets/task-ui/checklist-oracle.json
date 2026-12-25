@@ -228,6 +228,50 @@
         "correct": {"desktop": "error", "mobile": "error"},
         "broken": {"desktop": "error", "mobile": "error"}
       }
+    },
+    {
+      "id": "requests-ok",
+      "area": "Đọc trang",
+      "plan": {"row_no": 21, "row_class": "check", "confidence": 0.9, "check_kind": "request_ok"},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "logo-loaded",
+      "area": "Đọc trang",
+      "plan": {"row_no": 22, "row_class": "check", "confidence": 0.9, "check_kind": "image_loaded", "target": {"alt": "Logo Cửa hàng"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "products-link-ok",
+      "area": "Đọc trang",
+      "plan": {"row_no": 23, "row_class": "check", "confidence": 0.9, "check_kind": "link_ok", "target": {"role": "link", "name": "Sản phẩm"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
+    },
+    {
+      "id": "item-name-from-api",
+      "area": "Đọc trang",
+      "plan": {"row_no": 24, "row_class": "check", "confidence": 0.9, "check_kind": "api_text_match", "target": {"text": "Áo thun"}, "params": {"url_pattern": "**/api/checklist/items", "field": "[].name"}},
+      "defect": null,
+      "resolve": {"count": 1},
+      "expected": {
+        "correct": {"desktop": "pass", "mobile": "pass"},
+        "broken": {"desktop": "pass", "mobile": "pass"}
+      }
     }
   ]
 }

@@ -1,8 +1,9 @@
 import { errorView, findWords, secondPersonNeeded, type ErrorView } from "./checklist-model.ts";
 import {
-  approverWords, planWords, withinWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, pageReadWords, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
+  approverWords, bindWords, planWords, scanWords, withinWords, analysisFailureText, assessmentWords, blockers, claudeBlockedTitle, codeWords, conflictFallbackTitle, conflictWords, notAllowedWrite, pageReadWords, planRejectedOther, planRejectedWords, replanWords, resultStatusWords, resultWords, unprocessableWords, verdictWords, type RefusalWords, checkKindSpec, checkKinds, humanize, journeySteps, lookingWords, noQuestionApprove, noQuestionPlanned, noQuestionReason, manualReasonLabels, manualReasonShort, manualReasonText, maxTargets, multiGapWords, multiTargetKinds, mutatingAdvice, mutatingHardTerms, mutatingWordIn, partsWords, plural, roleWords, rowsOf, sentenceCase, stateWords, tagWord, targetWays, type CheckKind, type KindField, type TargetWay, type Tone,
 } from "./checklist-words.ts";
-import type { AnalysisStatus, Checklist, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolvePart, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, TargetRef, Viewport } from "./checklist-types.ts";
+import { approveWords, scannedCodeWords } from "./checklist-words.ts";
+import type { AnalysisStatus, Checklist, CropRef, ScanStatus, ChecklistResultRow, ChecklistResults, ChecklistRow, ChecklistState, ChecklistViewer, ResolveEntry, ResolvePart, ResolveStatus, ResultCell, ResultStatus, RowClass, RowPlan, ScanElement, TargetRef, Viewport } from "./checklist-types.ts";
 import type { VisionPolicy, VisionProvider } from "./generation-types.ts";
 
 /*
@@ -178,7 +179,9 @@ export const withField = (plan: RowPlan, patch: Partial<RowPlan>): RowPlan => ({
 
 /** An empty value clears the field; a target with no field left becomes `null`. */
 export function withTarget(plan: RowPlan, key: keyof TargetRef, value: string): RowPlan {
-  const target = { ...(plan.target ?? {}), [key]: value === "" ? null : value };
+  // Typing the kind, the words or the part of the page of an element taken from the page map makes it a hand-described one: the code goes.
+  const { element: bound, ...rest } = plan.target ?? {};
+  const target = { ...(key === "element" ? { ...rest, element: bound } : rest), [key]: value === "" ? null : value };
   return { ...plan, target: Object.values(target).some((entry) => entry) ? target : null };
 }
 
@@ -264,6 +267,18 @@ export function setParam(plan: RowPlan, key: string, raw: string): RowPlan {
   if (type === "yesno") return { ...plan, params: { ...rest, [key]: raw === "true" } };
   if (type === undefined) return withParam(plan, key, raw);
   return { ...plan, params: { ...rest, [key]: raw } };
+}
+
+/**
+ * Choose the data request of a check by its address (`url_pattern`). For `api_text_match` the `field` belongs to the request it was chosen
+ * from, so another request clears it; the same request, or an empty choice for a check that needs no field, leaves it.
+ */
+export function withRequest(plan: RowPlan, path: string): RowPlan {
+  const next = setParam(plan, "url_pattern", path);
+  if (plan.check_kind !== "api_text_match" || param(plan, "url_pattern") === path) return next;
+  const { field: _gone, ...params } = next.params ?? {};
+  void _gone;
+  return { ...next, params };
 }
 
 // ---- How to find the element ----------------------------------------------------------------------------------------
@@ -378,6 +393,10 @@ export function planSentence(plan: RowPlan | null): string {
       const when = situations[param(plan, "state")] ?? "when its data is in the situation you chose (not set yet)";
       return `Checks that the page shows ${quote(param(plan, "expect_text"))} ${when}.`;
     }
+    case "request_ok": return `Checks that no data request fails while the page loads.${param(plan, "url_pattern") ? ` Only requests whose address holds ${quote(param(plan, "url_pattern"), 80)} are watched.` : ""}`;
+    case "image_loaded": return `Checks that ${element} has loaded.`;
+    case "link_ok": return `Checks that ${element} opens a page that works.`;
+    case "api_text_match": return `Checks that ${element} shows the text of the field ${quote(param(plan, "field"), 80)} in the reply of ${quote(param(plan, "url_pattern"), 80)}.`;
   }
 }
 
@@ -393,7 +412,7 @@ function manyTargetsGap(plan: RowPlan, row?: ChecklistRow): string | null {
   if (!takesManyTargets(plan.check_kind)) return multiGapWords.notAllowed;
   if (list.length > maxTargets) return multiGapWords.tooMany(maxTargets);
   for (const [at, item] of list.entries()) {
-    if (targetWay(item) === null) return multiGapWords.element(at + 1, oneTargetGap(item));
+    if (targetWay(item) === null && !filled(item.element)) return multiGapWords.element(at + 1, oneTargetGap(item));
     if (targetWay(item) === "literal_id" && row) {
       const id = nfc(item.literal_id ?? "");
       if (![row.page, row.area, row.item, row.content, row.label].some((cell) => nfc(cell ?? "").includes(id))) return multiGapWords.element(at + 1, "This id is not written in this row of your file, so it would be refused.");
@@ -413,7 +432,7 @@ export function planGap(plan: RowPlan, row?: ChecklistRow): string | null {
       const spec = checkKindSpec[plan.check_kind];
       const target = plan.target;
       if (hasManyTargets(plan)) return manyTargetsGap(plan, row);
-      if (spec.needsElement && targetWay(target) === null) return oneTargetGap(target);
+      if (spec.needsElement && targetWay(target) === null && !filled(target?.element)) return oneTargetGap(target);
       if (targetWay(target) === "literal_id" && row) {
         const id = nfc(target?.literal_id ?? "");
         if (![row.page, row.area, row.item, row.content, row.label].some((cell) => nfc(cell ?? "").includes(id))) return "This id is not written in this row of your file, so it would be refused.";
@@ -493,6 +512,40 @@ export function sheetNeighbours(order: readonly number[], rowNo: number): { inde
   return { index: at + 1, total: order.length, prev: at > 0 ? order[at - 1] : null, next: at < order.length - 1 ? order[at + 1] : null };
 }
 
+// ---- How a row relates to the page map ----------------------------------------------------------------------------------
+
+/**
+ * How a row relates to the scan. `matched`: the scan wrote its `resolve` (`source: "scan"`) and Claude was sure;
+ * `unsure`: the same, but Claude's confidence is below `lowConfidence`; `by_hand`: the plan describes the element itself;
+ * `unbound`: nothing on the page was named for it; `not_check`: a row that asks nothing of an element.
+ */
+export type Binding = "matched" | "unsure" | "by_hand" | "unbound" | "not_check";
+
+const locatorKeys = ["role", "name", "text", "alt", "label", "literal_id"] as const;
+const targetsOf = (row: ChecklistRow): TargetRef[] => row.plan?.targets ?? (row.plan?.target ? [row.plan.target] : []);
+const described = (target: TargetRef): boolean => locatorKeys.some((key) => (target[key] ?? "") !== "");
+
+export function bindingOf(row: ChecklistRow): Binding {
+  const plan = row.plan;
+  if (!plan || plan.row_class !== "check") return "not_check";
+  const scanned = Object.values(row.resolve ?? {}).some((entry) => entry?.source === "scan");
+  if (scanned) return plan.confidence < lowConfidence ? "unsure" : "matched";
+  const spec = checkKindSpec[(plan.check_kind ?? "") as CheckKind];
+  if (spec !== undefined && !spec.needsElement) return "not_check";
+  const targets = targetsOf(row);
+  if (targets.length === 0 || targets.every((target) => !described(target) && !target.element)) return "unbound";
+  return targets.every((target) => target.element) ? "unbound" : "by_hand";
+}
+
+/**
+ * Pick an element of the page map for the element at `index` of a row: the target becomes that element (its code, kind, name and part
+ * of the page, as the server rebuilds them from the map), whatever it was before. The way of finding it is not a choice any more.
+ */
+export function withPicked(plan: RowPlan, index: number, element: Pick<ScanElement, "id" | "role" | "name" | "within">): RowPlan {
+  const target: TargetRef = { element: element.id, role: element.role || null, name: element.name || null, ...(element.within ? { within: element.within } : {}) };
+  return withTargetAt(plan, index, (single) => ({ ...single, target }));
+}
+
 // ---- What was found on the page ---------------------------------------------------------------------------------------
 
 export type ResolveKind = "found" | "not_found" | "several_found" | "not_read" | "missing_setting" | "by_hand" | "not_applicable";
@@ -530,7 +583,7 @@ export function rowResolveTag(row: ChecklistRow, plan: RowPlan | null = row.plan
   return tags.find((tag) => tag.kind === "by_hand") ?? worstProblem(row) ?? tags.find((tag) => tag.tone === "success") ?? tags[0] ?? null;
 }
 
-export type PartView = { index: number; phrase: string; text: string; tag: ResolveTag; problem: boolean };
+export type PartView = { index: number; phrase: string; text: string; tag: ResolveTag; problem: boolean; /** The stored picture of the element, when the scan wrote one. */ crop: CropRef | null; name: string | null };
 
 /** The line of one element of a multi-target row: its words, what matched. `phrase` comes from the plan's element at the same place (parts are in plan order). */
 export function partView(part: ResolvePart, index: number, target: TargetRef | null | undefined): PartView {
@@ -540,7 +593,7 @@ export function partView(part: ResolvePart, index: number, target: TargetRef | n
     : part.count === 0 ? partsWords.none
     : typeof part.count === "number" ? partsWords.several(part.count)
     : partsWords.unread;
-  return { index, phrase, text: partsWords.line(index + 1, phrase, said), tag, problem: part.count !== 1 };
+  return { index, phrase, text: partsWords.line(index + 1, phrase, said), tag, problem: part.count !== 1, crop: part.crop ?? null, name: part.name ?? null };
 }
 
 /** One line for each element of the entry, or null when the entry has no `parts` (a row with one element). */
@@ -579,7 +632,7 @@ export function foundSentence(entry: ResolveEntry | undefined, screen: Viewport)
 
 // ---- Filtering and what needs a look -----------------------------------------------------------------------------
 
-export type AttentionKind = "not_complete" | "not_found" | "several_found" | "not_read" | "missing_setting" | "unsure" | "not_planned" | "left_for_you";
+export type AttentionKind = "not_complete" | "not_found" | "several_found" | "not_read" | "missing_setting" | "unsure" | "unbound" | "unsure_bind" | "not_planned" | "left_for_you";
 export type AttentionItem = { kind: AttentionKind; level: "fix" | "look"; text: string };
 
 const platformReasons = new Set(["analysis_failed", "low_confidence", "agent_task_mutating", "literal_id_not_in_source", "params_not_allowed", "target_missing"]);
@@ -588,7 +641,7 @@ const platformReasons = new Set(["analysis_failed", "low_confidence", "agent_tas
  * Why a person should look at a row (spec 2.8), one item per cause. Level fix: the row cannot be checked as it is.
  * Level look: it can stay as it is. A row without a plan has none.
  */
-export function attentionItems(row: ChecklistRow, plan: RowPlan | null = row.plan): AttentionItem[] {
+export function attentionItems(row: ChecklistRow, plan: RowPlan | null = row.plan, map = false): AttentionItem[] {
   if (!plan) return [];
   const items: AttentionItem[] = [];
   const gap = planGap(plan, row);
@@ -599,10 +652,16 @@ export function attentionItems(row: ChecklistRow, plan: RowPlan | null = row.pla
   }
   if (row.plan_source !== "human" && samePlan(plan, row.plan)) {
     const reason = plan.row_class === "manual" ? plan.manual_reason : null;
-    if ((reason === null || reason === "low_confidence") && (plan.confidence < lowConfidence || reason === "low_confidence")) items.push({ kind: "unsure", level: "look", text: "Claude was not sure" });
+    if ((reason === null || reason === "low_confidence") && (plan.confidence < lowConfidence || reason === "low_confidence")) {
+      // A row matched to an element of the page map says how unsure Claude was about that element; any other row keeps the old words.
+      if (bindingOf(row) === "unsure") items.push({ kind: "unsure_bind", level: "look", text: bindWords.unsure(plan.confidence) });
+      else items.push({ kind: "unsure", level: "look", text: "Claude was not sure" });
+    }
     if (reason === "analysis_failed") items.push({ kind: "not_planned", level: "look", text: "Claude could not plan this row" });
     else if (reason && platformReasons.has(reason) && reason !== "low_confidence") items.push({ kind: "left_for_you", level: "look", text: sentenceCase(manualReasonLabels[reason]) });
   }
+  // With a page map, a check row that names no element of it and has no search result is not matched yet: it must be fixed (a pick, or "Find the other elements").
+  if (map && plan.row_class === "check" && !row.resolve && (bindingOf(row) === "unbound" || bindingOf(row) === "by_hand") && !items.some((item) => item.kind === "not_complete")) items.push({ kind: "unbound", level: "fix", text: bindWords.unbound });
   return items;
 }
 
@@ -621,15 +680,15 @@ export function cardFoundCounts(rows: readonly ChecklistRow[], summary: Pick<App
 }
 
 /** From the SAVED plan only: a draft never moves a row. */
-export function attentionLevel(row: ChecklistRow): "fix" | "look" | null {
-  const items = attentionItems(row, row.plan);
+export function attentionLevel(row: ChecklistRow, map = false): "fix" | "look" | null {
+  const items = attentionItems(row, row.plan, map);
   if (items.some((item) => item.level === "fix")) return "fix";
   return items.length ? "look" : null;
 }
 
 /** True for a row with something to look at, or whose unsaved edit has a gap (that only decides the "Needs a look" filter, never the order). */
-export function needsLook(row: ChecklistRow, drafts: Drafts): boolean {
-  if (attentionLevel(row) !== null) return true;
+export function needsLook(row: ChecklistRow, drafts: Drafts, map = false): boolean {
+  if (attentionLevel(row, map) !== null) return true;
   const draft = drafts[row.row_no];
   return !!draft && planGap(draft, row) !== null;
 }
@@ -658,24 +717,24 @@ export function byHandReasonOptions(rows: readonly ChecklistRow[], drafts: Draft
     .map(([value, count]) => ({ value, label: `${manualReasonShort[value] ?? humanize(value)} (${count})`, count }));
 }
 
-export function filterRows(rows: readonly ChecklistRow[], drafts: Drafts, filter: RowFilter): ChecklistRow[] {
+export function filterRows(rows: readonly ChecklistRow[], drafts: Drafts, filter: RowFilter, map = false): ChecklistRow[] {
   return rows.filter((row) => {
     const plan = planOf(row, drafts);
     if (filter.rowClass !== "all" && plan?.row_class !== filter.rowClass) return false;
     if (filter.page && row.page !== filter.page) return false;
     if (filter.area && row.area !== filter.area) return false;
     if (filter.reason && !(plan?.row_class === "manual" && (plan.manual_reason ?? "other") === filter.reason)) return false;
-    if (filter.attention && !needsLook(row, drafts)) return false;
+    if (filter.attention && !needsLook(row, drafts, map)) return false;
     return !filter.search || matchesSearch(row, plan, filter.search);
   });
 }
 
 /** The rows to show: filtered, then rows that need a fix, rows worth a look, the rest (order "attention", saved plan only) or file order. */
-export function visibleRows(rows: readonly ChecklistRow[], drafts: Drafts, filter: RowFilter): ChecklistRow[] {
-  const kept = filterRows(rows, drafts, filter);
+export function visibleRows(rows: readonly ChecklistRow[], drafts: Drafts, filter: RowFilter, map = false): ChecklistRow[] {
+  const kept = filterRows(rows, drafts, filter, map);
   const rank = (row: ChecklistRow): number => {
     if (filter.order === "file") return 0;
-    const level = attentionLevel(row);
+    const level = attentionLevel(row, map);
     return level === "fix" ? 0 : level === "look" ? 1 : 2;
   };
   return kept.map((row) => ({ row, rank: rank(row) })).sort((a, b) => a.rank - b.rank || a.row.row_no - b.row.row_no).map((item) => item.row);
@@ -685,7 +744,7 @@ export function visibleRows(rows: readonly ChecklistRow[], drafts: Drafts, filte
 export type PlanCounts = { total: number; check: number; agent: number; manual: number; noQuestion?: number; unplanned: number; attention: number; fix: number; look: number; analysisFailed: number; byReason: Record<string, number> };
 
 /** Classes and reasons from the edited plan; "needs a look" from the saved plan. */
-export function planCounts(rows: readonly ChecklistRow[], drafts: Drafts): PlanCounts {
+export function planCounts(rows: readonly ChecklistRow[], drafts: Drafts, map = false): PlanCounts {
   const counts: PlanCounts = { total: rows.length, check: 0, agent: 0, manual: 0, noQuestion: 0, unplanned: 0, attention: 0, fix: 0, look: 0, analysisFailed: 0, byReason: {} };
   for (const row of rows) {
     const plan = planOf(row, drafts);
@@ -699,7 +758,7 @@ export function planCounts(rows: readonly ChecklistRow[], drafts: Drafts): PlanC
       } else counts[plan.row_class] += 1;
     }
     if (row.plan?.row_class === "manual" && row.plan.manual_reason === "analysis_failed") counts.analysisFailed += 1;
-    const level = attentionLevel(row);
+    const level = attentionLevel(row, map);
     if (level) counts[level] += 1;
   }
   counts.attention = counts.fix + counts.look;
@@ -719,11 +778,18 @@ export function pageLoads(rows: readonly ChecklistRow[], drafts: Drafts): number
 // ---- Approval ----------------------------------------------------------------------------------------------------
 
 /** `unmatched` follows `unresolved_rows`; use it in state resolved only (before that no row has an entry). `notRead` is the part of it where the page was never read. */
-export type ApprovalSummary = { check: number; agent: number; manual: number; noQuestion?: number; unmatched: number[]; notRead: number[]; byHand: number; runs: number | null };
+export type ApprovalSummary = { check: number; agent: number; manual: number; noQuestion?: number; unmatched: number[]; notRead: number[]; byHand: number; runs: number | null;
+  /** Only for a checklist with a page map: how many rows were matched against the scan, and when the page was scanned (ISO time, null when the server gave none). */
+  scan?: { matched: number; at: string | null };
+};
 
-/** Mirror of application/checklist_execution.py:242-263: what the person is about to approve, and the rows that did not match exactly one element. */
-export function approvalSummary(rows: readonly ChecklistRow[], resolve: Pick<ResolveStatus, "batches_total"> | null): ApprovalSummary {
+/**
+ * Mirror of application/checklist_execution.py:242-263: what the person is about to approve, and the rows that did not match exactly one element.
+ * `scan` is the scan status of a checklist that has a page map (pass null for one that has none): it adds the count of rows matched against it and its time.
+ */
+export function approvalSummary(rows: readonly ChecklistRow[], resolve: Pick<ResolveStatus, "batches_total"> | null, scan: Pick<ScanStatus, "scanned_at"> | null = null): ApprovalSummary {
   const summary: ApprovalSummary = { check: 0, agent: 0, manual: 0, noQuestion: 0, unmatched: [], notRead: [], byHand: 0, runs: resolve ? resolve.batches_total : null };
+  if (scan) summary.scan = { matched: rows.filter((row) => row.plan?.row_class === "check" && Object.values(row.resolve ?? {}).some((entry) => entry?.source === "scan")).length, at: scan.scanned_at };
   for (const row of rows) {
     const plan = row.plan;
     if (!plan) continue;
@@ -748,7 +814,15 @@ export function approvalLines(summary: ApprovalSummary, minutes: [number, number
   if (summary.manual > 0) lines.push(`${plural(summary.manual, "row stays", "rows stay")} with a person and ${summary.manual === 1 ? "is" : "are"} marked as to be checked by hand.`);
   if ((summary.noQuestion ?? 0) > 0) lines.push(noQuestionApprove(summary.noQuestion ?? 0));
   if (summary.byHand > 0) lines.push(summary.byHand === 1 ? "1 of the automatic rows has no automatic check yet; it is also marked as to be checked by hand." : `${summary.byHand} of the automatic rows have no automatic check yet; they are also marked as to be checked by hand.`);
+  if (summary.scan) lines.push(approveWords.scanned(summary.scan.matched, scanTimeText(summary.scan.at)));
   return lines;
+}
+
+/** "25 Dec 2026 21:40" for the time of a scan ("just now" when the server gave none). The same words as the line under the journey (`scanTime` in `checklist-scan-model.ts`, which imports this file, so the rule is repeated here in one line). */
+export function scanTimeText(iso: string | null, timeZone?: string): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return "just now";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, ...(timeZone ? { timeZone } : {}) }).format(date).replace(",", "");
 }
 
 /** Is a second person needed to approve for this viewer? True unless the server said false (D16). */
@@ -929,6 +1003,8 @@ export type Guide = {
   secondary: GuideButton[];
   links: { label: string; href: string }[];
 };
+/** What the two scan cards need: rows matched by the scan, check rows, rows worth a look, rows the "find" button would still look for. */
+export type MapGuide = { matched: number; checks: number; uncertain: number; unfound: number };
 export type GuideInput = {
   state: ChecklistState;
   looking: boolean;
@@ -944,7 +1020,8 @@ export type GuideInput = {
   targetUrl: string;
   analysis: { done: number; total: number } | null;
   stalled: boolean;
-  findAfterPlan: boolean;
+  /** Set only for a checklist that has a page map (`mapGuide`); null or absent means planned without one, and the card is what it was before page scans. */
+  map?: MapGuide | null;
   search: { done: number; total: number } | null;
   run: { done: number; total: number } | null;
   agentWaiting: number;
@@ -994,6 +1071,10 @@ export function guideFor(input: GuideInput): Guide {
   const found = foundLines(a, input.notFound, input.notRead);
   const approveButtons: GuideButton[] = [...(a > 0 ? [{ action: "show_checks" as const, label: `Show the ${plural(a, "automatic check", "automatic checks")}` }] : []), ...fixButton];
   const reviewButtons: GuideButton[] = [...fixButton, ...lookButton];
+  const map = input.map ?? null;
+  const mapTitle = map ? (map.uncertain > 0 ? scanWords.uncertainTitle(map.uncertain) : scanWords.approveTitle) : null;
+  const mapLines = map ? [scanWords.matched(map.matched, map.checks), map.uncertain > 0 && scanWords.uncertainBody(map.uncertain)] : [];
+  const mapButtons: GuideButton[] = map && map.uncertain > 0 ? [{ action: "review_look", label: scanWords.showRows(map.uncertain) }] : [];
   const needSecond = needsSecondPerson(viewer);
   const copy: GuideButton = { action: "copy_link", label: "Copy link for the second person" };
   const copyApprover: GuideButton = { action: "copy_link", label: needSecond ? copy.label : "Copy link for an approver" };
@@ -1007,7 +1088,6 @@ export function guideFor(input: GuideInput): Guide {
   } else if (state === "analyzing") {
     guide = make(2, "working", "Claude is planning the checks", [
       `This takes ${planMinutes}. You can leave this page: the work continues, and the page updates by itself while it is open.`,
-      input.findAfterPlan && "If this page is still open when the plan is ready, we also look on the page for the elements, as you asked. If you leave, press Find the elements on the page when you come back.",
       input.stalled && "Nothing has moved for 5 minutes, which is longer than usual. You can keep waiting or leave. If it stays like this, ask the person who runs this platform to check the Claude connection.",
     ], { progress: progressOf("Analysis progress", input.analysis, ["row planned", "rows planned"]) });
   } else if (state === "analyzed") {
@@ -1017,13 +1097,14 @@ export function guideFor(input: GuideInput): Guide {
       "You can leave this page. Open it again to continue.",
     ], { progress: progressOf("Resolve progress", input.search, ["part done", "parts done"]), secondary: reviewButtons });
     else if (viewer.canEdit === false) guide = make(3, "other", "The author is still preparing the plan", ["Nothing for you to do yet. This page updates by itself while it is open."]);
+    else if (a > 0 && map !== null && map.unfound > 0) guide = make(3, "you", scanWords.unmatchedTitle(map.unfound), [planLine, fixLine, lookLine, scanWords.matched(map.matched, map.checks), `For the other ${plural(map.unfound, "row", "rows")}, we open ${input.targetUrl} in a test browser and look for the elements.${searchMinutes ? ` This takes ${searchMinutes}.` : ""} It only reads the page; nothing on the website is changed.`], { primary: { action: "find", label: scanWords.findOther(map.unfound) }, secondary: reviewButtons });
     else if (a > 0) guide = make(3, "you", "Review the plan, then find the elements", [planLine, fixLine, lookLine, `The elements are the buttons, links, images and texts your rows talk about. Next we open ${input.targetUrl} in a test browser about ${plural(loads, "time", "times")} (once for each automatic check, on desktop and on mobile) and look for them.${searchMinutes ? ` This takes ${searchMinutes}.` : ""} It only reads the page; nothing on the website is changed.`], { primary: { action: "find", label: "Find the elements on the page" }, secondary: reviewButtons });
     else guide = make(3, "you", "Review the plan", [planLine, fixLine, lookLine, "No row is checked automatically, so there is nothing to find on the page."], { primary: { action: "find", label: "Continue to approval" }, secondary: reviewButtons });
   } else if (state === "resolved") {
-    if (mayApproveNow(viewer)) guide = make(4, "you", "Check the plan and approve it", [viewer.isAuthor === true ? "You prepared this plan yourself. Read it through once more: no check runs until you approve it." : viewer.isAuthor === false && "Someone else prepared this plan. No check runs until you approve it.", whatToCheck, ...found, needSecond && viewer.canEdit !== false && "Do not change rows yourself: whoever saves a change becomes an author and can no longer approve. Ask the author to make the change."], { primary: { action: "approve", label: "Approve plan" }, secondary: approveButtons });
-    else if (viewer.isAuthor === true && needSecond) guide = make(4, "other", "Ask a second person to approve", ["You prepared this plan, so you cannot approve it yourself. Send this page to someone who did not upload, plan or edit this checklist. They need the Reviewer, Project admin or Tenant admin role.", "Check the plan before you send it.", ...found, "No second person yet? A Tenant admin can add people in Admin.", "This page updates by itself when they approve, while it is open."], { primary: copy, secondary: reviewButtons });
+    if (mayApproveNow(viewer)) guide = make(4, "you", mapTitle ?? "Check the plan and approve it", [viewer.isAuthor === true ? "You prepared this plan yourself. Read it through once more: no check runs until you approve it." : viewer.isAuthor === false && "Someone else prepared this plan. No check runs until you approve it.", ...mapLines, whatToCheck, ...found, needSecond && viewer.canEdit !== false && "Do not change rows yourself: whoever saves a change becomes an author and can no longer approve. Ask the author to make the change."], { primary: { action: "approve", label: map ? scanWords.approve : "Approve plan" }, secondary: map ? [...mapButtons, ...fixButton] : approveButtons });
+    else if (viewer.isAuthor === true && needSecond) guide = make(4, "other", "Ask a second person to approve", ["You prepared this plan, so you cannot approve it yourself. Send this page to someone who did not upload, plan or edit this checklist. They need the Reviewer, Project admin or Tenant admin role.", "Check the plan before you send it.", ...mapLines, ...found, "No second person yet? A Tenant admin can add people in Admin.", "This page updates by itself when they approve, while it is open."], { primary: copy, secondary: reviewButtons });
     else if (viewer.canDecide === false) guide = make(4, "other", "Waiting for approval", [`Your role cannot approve. Someone with the Reviewer, Project admin or Tenant admin role${needSecond ? " who did not prepare this plan" : ""} has to approve it.`], { primary: copyApprover });
-    else guide = make(4, "you", "Check the plan and approve it", [whatToCheck, ...found, needSecond && "The person who approves must not be the one who uploaded, planned or edited this checklist."], { primary: { action: "approve", label: "Approve plan" }, secondary: approveButtons });
+    else guide = make(4, "you", mapTitle ?? "Check the plan and approve it", [...mapLines, whatToCheck, ...found, needSecond && "The person who approves must not be the one who uploaded, planned or edited this checklist."], { primary: { action: "approve", label: map ? scanWords.approve : "Approve plan" }, secondary: map ? [...mapButtons, ...fixButton] : approveButtons });
   } else if (state === "approved") {
     if (viewer.canRun === false) guide = make(5, "other", "Approved. Waiting for someone to start the checks", ["Your role cannot start the checks. The person who uploaded this checklist, a Project admin or a Tenant admin can. This page updates by itself while it is open."], { primary: { action: "copy_link", label: "Copy link" } });
     else guide = make(5, "you", "Run the checks", [
@@ -1067,15 +1148,19 @@ export const resultStatuses: readonly ResultStatus[] = ["pass", "fail", "error",
 export const resultLabels: Record<ResultStatus, { label: string; hint: string; tone: Tone }> = resultStatusWords;
 
 /** A sentence for a `detail.code` (spec 2.10); an unknown code names itself; the agent's own note has no sentence. */
-export function codeSentence(code: string): string {
+export function codeSentence(code: string, scanned = false): string {
+  if (scanned && Object.hasOwn(scannedCodeWords, code)) return scannedCodeWords[code];
   return Object.hasOwn(codeWords, code) ? codeWords[code] : `Reason code: ${code}`;
 }
 
-/** The sentence for the cell's `detail.code`, then the run's own message as page text (cut), or null. */
-export function cellNote(cell: ResultCell): string | null {
+/**
+ * The sentence for the cell's `detail.code`, then the run's own message as page text (cut), or null. `scanned` is true for a row whose element
+ * was matched against the page scan: for that row "not found" says the element changed since the scan; a row described by hand keeps the old words.
+ */
+export function cellNote(cell: ResultCell, scanned = false): string | null {
   const code = typeof cell.detail?.code === "string" ? cell.detail.code : null;
   const message = typeof cell.detail?.message === "string" && cell.detail.message !== "" ? clip(cell.detail.message) : null;
-  const sentence = code ? codeSentence(code) : "";
+  const sentence = code ? codeSentence(code, scanned) : "";
   return [sentence, message ? `${resultWords.reported}${message}` : ""].filter(Boolean).join(" ") || null;
 }
 
@@ -1109,14 +1194,22 @@ export function summarizeResults(rows: readonly ChecklistResultRow[]): ResultCou
   return counts;
 }
 
-export type MatrixRow = ChecklistResultRow & { id: string; item: string; content: string; page: string; area: string; sentence: string };
+export type MatrixRow = ChecklistResultRow & { id: string; item: string; content: string; page: string; area: string; sentence: string; /** The row's elements were matched against the page scan. */ scanned?: boolean };
+
+/** Was the row matched against the page scan: its search result says `source: "scan"` on some screen, or every element of its plan names an element code of the map. */
+export function isScanned(row: ChecklistRow | undefined): boolean {
+  if (!row?.plan || row.plan.row_class !== "check") return false;
+  if (Object.values(row.resolve ?? {}).some((entry) => entry?.source === "scan")) return true;
+  const targets = targetsOf(row);
+  return targets.length > 0 && targets.every((target) => !!target.element);
+}
 
 /** Result rows with the row's own words (the results endpoint carries only the row number). */
 export function joinResults(results: ChecklistResults, rows: readonly ChecklistRow[]): MatrixRow[] {
   const byNumber = new Map(rows.map((row) => [row.row_no, row]));
   return results.rows.map((row) => {
     const own = byNumber.get(row.row_no);
-    return { ...row, id: String(row.row_no), item: own?.item ?? "", content: own?.content ?? "", page: own?.page ?? "", area: own?.area ?? "", sentence: planSentence(own?.plan ?? null) };
+    return { ...row, id: String(row.row_no), item: own?.item ?? "", content: own?.content ?? "", page: own?.page ?? "", area: own?.area ?? "", sentence: planSentence(own?.plan ?? null), scanned: isScanned(own) };
   });
 }
 

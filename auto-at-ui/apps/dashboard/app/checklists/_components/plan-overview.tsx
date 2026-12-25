@@ -14,9 +14,9 @@ export type ReplanAction = { lock: string | null; /** A request is in flight: of
  * The four numbers of the plan. Each is a button that sets (or, pressed again, clears) one part of the filter.
  * "Plan again with Claude" sits in the header of this panel: it is about the whole plan, it is not the next step (that is the card's one primary button), so it is a small outline button.
  */
-export function PlanOverview({ rows, drafts, filter, onFilterChange, replan = null }: { rows: ChecklistRow[]; drafts: Drafts; filter: RowFilter; onFilterChange: (next: RowFilter) => void; replan?: ReplanAction | null }) {
+export function PlanOverview({ rows, drafts, filter, onFilterChange, replan = null, map = false }: { rows: ChecklistRow[]; drafts: Drafts; filter: RowFilter; onFilterChange: (next: RowFilter) => void; replan?: ReplanAction | null; /** The checklist has a page map: rows not matched to it count as "must be fixed". */ map?: boolean }) {
   const lockId = useId();
-  const counts = planCounts(rows, drafts);
+  const counts = planCounts(rows, drafts, map);
   const cards: { key: "check" | "agent" | "manual" | "attention"; number: number; caption: string; pressed: boolean; press: () => void }[] = (["check", "agent", "manual"] as RowClass[]).map((rowClass) => ({
     key: rowClass,
     number: counts[rowClass],

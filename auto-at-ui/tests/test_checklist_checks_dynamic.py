@@ -8,15 +8,19 @@ values, and the batch limits hold.
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 from application.checklist_checks_dynamic import (
+    API_EXTRA_MS,
     CAROUSEL_WEIGHT_MS,
     DYNAMIC_RENDERERS,
+    LINK_EXTRA_MS,
     MAX_INTERVAL_MS,
     NETWORK_EXTRA_MS,
     NETWORK_WEIGHT_MS,
 )
+from application.checklist_execution import classify_test
 from application.checklist_renderer import (
     CHECK_RENDERERS,
     MAX_BATCH_TESTS,
@@ -78,13 +82,14 @@ def timeouts(source: str) -> list[int]:
 # -- registration ----------------------------------------------------------------------------------
 
 
-def test_both_kinds_are_registered_and_the_eight_static_kinds_have_no_hooks():
-    assert set(DYNAMIC_RENDERERS) == {"carousel_autoplay", "network_state"}
+def test_the_dynamic_kinds_are_registered_and_the_static_kinds_have_no_hooks():
+    assert set(DYNAMIC_RENDERERS) == {
+        "carousel_autoplay", "network_state", "request_ok", "link_ok", "api_text_match"}
     assert set(DYNAMIC_RENDERERS) <= set(CHECK_RENDERERS)
     for kind, renderer in CHECK_RENDERERS.items():
         if kind not in DYNAMIC_RENDERERS:
             assert renderer.resolve is None and renderer.pre_assert is None
-            assert renderer.timeout_extra_ms == 0
+            assert renderer.pre_goto is None and renderer.timeout_extra_ms == 0
 
 
 def test_a_static_kind_keeps_the_fixed_timeout_in_both_modes():
@@ -347,3 +352,155 @@ def test_a_carousel_row_without_a_target_is_still_refused_on_save(world):
     response = edit(world, checklist_id, body)
     assert response.status_code == 422
     assert response.json()["detail"]["reason"] == "target_missing"
+
+
+# -- the four read-only kinds of the scan-first plan (phase 6) -----------------------------------
+
+LINK = TargetRef(role="link", name="Xem chính sách")
+API = {"url_pattern": "**/api/scan/products", "field": "data.shop.items[].title"}
+NEW_KINDS = [
+    plan(1, "request_ok"),
+    plan(1, "request_ok", None, url_pattern="**/api/scan/*"),
+    plan(1, "image_loaded", TargetRef(alt="Ảnh bìa")),
+    RowPlan(row_no=1, row_class="check", confidence=0.9, check_kind="image_loaded",
+            targets=[TargetRef(alt="Một"), TargetRef(alt="Hai")], params={}),
+    plan(1, "link_ok", LINK),
+    plan(1, "api_text_match", TargetRef(text="áo thun cotton"), **API),
+]
+CASE_DIR = Path(__file__).resolve().parents[1] / "plan/20261223-2140-checklist-scan-first/reports"
+
+
+@pytest.mark.parametrize("row_plan", NEW_KINDS)
+@pytest.mark.parametrize("mode", ["resolve", "score"])
+@pytest.mark.parametrize("viewport", ["desktop", "mobile"])
+def test_each_new_kind_passes_the_source_check_in_both_modes_and_viewports(
+    row_plan, mode, viewport
+):
+    source = source_of(row_plan, mode, viewport)
+    validate_playwright_test_source(source)
+    for banned in (*BANNED, "page.request", "context.request", "APIRequestContext"):
+        assert banned not in source
+    if mode == "resolve":  # resolve records what the target matches and listens to nothing
+        assert "AUTOAT_ASSERT" not in source and "page.on(" not in source
+        assert "expect(" not in source and "goto(" in source
+
+
+@pytest.mark.parametrize("row_plan", [NEW_KINDS[0], NEW_KINDS[5]])
+def test_a_listener_is_registered_before_the_page_is_loaded(row_plan):
+    source = source_of(row_plan)
+    assert 0 <= source.index("page.on('response'") < source.index("page.goto(")
+
+
+def test_the_kinds_that_had_no_listener_still_render_without_one():
+    for kind_plan in (plan(1, "viewport_visible", TargetRef(alt="Logo")),
+                      carousel(), network()):
+        assert "page.on(" not in source_of(kind_plan)
+
+
+def test_the_new_hooked_kinds_are_dynamic_and_image_loaded_is_not():
+    assert {"request_ok", "link_ok", "api_text_match"} <= set(DYNAMIC_RENDERERS)
+    assert "image_loaded" in CHECK_RENDERERS and "image_loaded" not in DYNAMIC_RENDERERS
+    image = CHECK_RENDERERS["image_loaded"]
+    assert image.pre_goto is None and image.pre_assert is None and image.timeout_extra_ms == 0
+    assert CHECK_RENDERERS["request_ok"].page_level
+    assert CHECK_RENDERERS["request_ok"].pre_goto is not None
+
+
+def test_the_timeout_of_a_new_kind_is_the_base_plus_what_it_waits_for():
+    assert timeouts(source_of(NEW_KINDS[0])) == [TEST_TIMEOUT_MS]
+    assert timeouts(source_of(NEW_KINDS[4])) == [TEST_TIMEOUT_MS + LINK_EXTRA_MS]
+    assert timeouts(source_of(NEW_KINDS[5])) == [TEST_TIMEOUT_MS + API_EXTRA_MS]
+    resolve = timeouts(source_of(NEW_KINDS[4], "resolve"))
+    assert resolve == [TEST_TIMEOUT_MS]
+
+
+def test_a_batch_of_the_new_kinds_stays_under_the_worker_ceiling():
+    rows = [RenderRow(n, "a", p.model_copy(update={"row_no": n}))
+            for n, p in enumerate(NEW_KINDS * 4, start=1)]
+    for mode in ("resolve", "score"):
+        rendering = render_checklist(rows, URL, mode)
+        assert rendering.unrendered == {}
+        for batch in rendering.batches:
+            worst = sum(timeouts(batch.source)) + len(batch.tests) * RESPAWN_MS
+            assert worst <= WORKER_CEILING_MS, (mode, batch.tests)
+            assert len(batch.tests) <= MAX_BATCH_TESTS
+
+
+def test_the_pattern_of_a_new_kind_is_a_path_inside_one_literal():
+    row_plan = plan(1, "request_ok", None, url_pattern=f"https://shop.example/api/{MARKER}/*")
+    source = source_of(row_plan)
+    assert source.count(MARKER) == 1
+    assert f'"/api/{MARKER}/*".split(' in source and "shop.example" not in source
+
+
+def test_an_api_row_without_its_url_pattern_or_field_is_not_rendered():
+    for params in ({"field": "a.b"}, {"url_pattern": "**/api"}):
+        row_plan = plan(1, "api_text_match", TargetRef(text="x"), **params)
+        with pytest.raises(ValueError, match="missing_param"):
+            source_of(row_plan)
+        rendering = render_checklist([RenderRow(1, "a", row_plan)], URL, "score")
+        assert rendering.unrendered == {1: "source_rejected"} and not rendering.batches
+
+
+def test_api_text_match_names_the_field_and_a_length_never_a_value():
+    source = source_of(plan(1, "api_text_match", TargetRef(text="x"), **API))
+    assert 'differs from the field \' + "data.shop.items[].title"' in source
+    assert "chars" in source and source.count("throw new Error(") >= 3
+    assert "error.message" not in source.split("page.goto(")[1]  # no browser text is copied
+    # the body is read in the worker, with a time limit, never with `.json()`
+    assert "reply.body()" in source and "1500" in source and ".json()" not in source
+
+
+def test_api_text_match_values_come_from_value_literal_only():
+    row_plan = plan(
+        1, "api_text_match", TargetRef(text=f"a {MARKER}"),
+        url_pattern=f"**/{MARKER}", field=f"a.{MARKER}")
+    source = source_of(row_plan)
+    assert source.count(MARKER) == 4  # the pattern, the target text, the field (read, reported)
+    assert f'"a.{MARKER}"' in source and f'getByText("a {MARKER}"' in source
+
+
+def test_link_ok_never_copies_the_text_of_a_browser_error():
+    source = source_of(plan(1, "link_ok", LINK))
+    assert "error.message" not in source and "String(error)" not in source
+    assert ".catch(() => null)" in source  # a failed goto becomes 'link did not open'
+    assert source.count("page.goto(") == 2  # the page of the row, then the link, one load each
+
+
+def test_a_link_to_another_site_is_thrown_outside_the_assertion():
+    source = source_of(plan(1, "link_ok", LINK))
+    away = source.index("the link goes to another site")
+    assert away < source.index("await asserted(")
+
+
+@pytest.mark.parametrize("kind", ["request_ok", "image_loaded", "link_ok", "api_text_match"])
+def test_a_new_kind_passes_only_with_the_marker_of_a_finished_assertion(kind):
+    done = {"title": "r1@desktop", "status": "passed", "flaky": False, "error_message": None}
+    asserted = {"type": "AUTOAT_ASSERTED", "description": kind}
+    assert classify_test([{**done, "annotations": [asserted]}]) == ("pass", None)
+    assert classify_test([{**done, "annotations": []}]) == ("error", "assertion_not_confirmed")
+
+
+def test_the_cell_of_a_link_to_another_site_is_an_error_never_a_pass_or_a_fail():
+    # what the spec throws outside `asserted`: no AUTOAT_ASSERT prefix, no AUTOAT_TARGET_UNRESOLVED
+    record = {
+        "status": "failed", "flaky": False, "annotations": [],
+        "error_message": "Error: the link goes to another site, so it was not opened",
+    }
+    assert classify_test([record]) == ("error", "test_failed")
+
+
+def test_the_real_run_of_the_api_check_printed_no_value():
+    """Output of the real Chromium run (reports/phase-06/real-run): the failed cells name a field
+    and a length. Skipped when the evidence directory has been removed."""
+    verdicts = CASE_DIR / "phase-06/real-run/verdicts.json"
+    if not verdicts.exists():
+        pytest.skip("the evidence of the real run is not in the tree")
+    cells = json.loads(verdicts.read_text(encoding="utf-8"))["cases"]
+    api = {k: v["got"]["message"] for k, v in cells.items() if k.startswith("api-")}
+    assert any("differs from the field" in message for message in api.values())
+    for name, message in api.items():
+        for value in ("hoa mai", "áo thun", "quần jean", "balo", "cửa hàng bán", "hà nội",
+                      "SENTINEL-"):
+            assert value not in message, (name, value)
+    assert not any("SENTINEL-" in cell["got"]["message"] for cell in cells.values())

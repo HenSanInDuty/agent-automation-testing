@@ -41,7 +41,12 @@ from domain.runs import TERMINAL_STATUSES, AuditEvent, RunLifecycleStatus
 from infrastructure.persistence.models import TestCaseModel
 from pydantic import ValidationError
 
-from application.checklist_analysis import checklist_plan_hash
+from application.checklist_analysis import (
+    checklist_plan_hash,
+    from_scan,
+    mapped_documents,
+    stored_page_map,
+)
 from application.checklist_execution import cancel_queued
 from application.checklist_renderer import (
     VIEWPORTS,
@@ -267,12 +272,16 @@ class ChecklistResolves:
             raise ChecklistConflict("not_analyzed") from None
 
     def _render(
-        self, checklist: "ChecklistModel", rows: Sequence["ChecklistRowModel"]
+        self, checklist: "ChecklistModel", rows: Sequence["ChecklistRowModel"],
+        found: dict[int, dict[str, object]] | None = None,
     ) -> Rendering:
+        """The resolve specs of the rows the page map has not found: a row the map still says
+        is found (`found`, from `mapped_documents`) is left out, so the run only holds the rest."""
+        found = mapped_documents(rows, stored_page_map(checklist)) if found is None else found
         return render_checklist(
             [
                 RenderRow(row.row_no, row.area, RowPlan.model_validate(row.plan))
-                for row in rows if row.plan is not None
+                for row in rows if row.plan is not None and row.row_no not in found
             ],
             checklist.target_url, "resolve",
         )
@@ -328,7 +337,8 @@ class ChecklistResolves:
         self, tenant_id: str, checklist: "ChecklistModel", rows: Sequence["ChecklistRowModel"],
         digest: str, *, requested: bool = False,
     ) -> ResolveStatus:
-        rendering = self._render(checklist, rows)
+        found = mapped_documents(rows, stored_page_map(checklist))
+        rendering = self._render(checklist, rows, found)
         now = datetime.now(UTC)
         entries: dict[str, dict[str, object]] = {}
         run_ids: list[str] = []
@@ -348,9 +358,12 @@ class ChecklistResolves:
             if row.plan is None or row.plan.get("row_class") != "check":
                 self._repository.set_row_resolve(row, None)  # no longer a check row
                 continue
-            document = row_resolve(row.row_no, rendering, entries)
+            # A row the map found keeps the map's document: a run never writes over it.
+            document = found.get(row.row_no) or row_resolve(row.row_no, rendering, entries)
             if document is not None:
                 self._repository.set_row_resolve(row, document)
+            elif from_scan(row.resolve):
+                self._repository.set_row_resolve(row, None)  # the row drifted from the map
         state = ChecklistState(checklist.state)
         if state is ChecklistState.ANALYZED and done == total and (run_ids or requested):
             transition(state, ChecklistState.RESOLVED)

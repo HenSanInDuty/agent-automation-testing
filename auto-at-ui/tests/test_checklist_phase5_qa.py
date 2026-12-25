@@ -69,8 +69,12 @@ PARAMS = {
     "url_slug": {"slug": "/checklist"},
     "carousel_autoplay": {"interval_ms": 3000},
     "network_state": {"url_pattern": "/api", "state": "empty", "expect_text": "Trong"},
+    "request_ok": {},
+    "image_loaded": {},
+    "link_ok": {},
+    "api_text_match": {"url_pattern": "/api/items", "field": "data.items[].name"},
 }
-PAGE_LEVEL = {"seo_meta", "url_slug", "network_state"}
+PAGE_LEVEL = {"seo_meta", "url_slug", "network_state", "request_ok"}
 
 
 def plan(row_no, kind, target=None, **params) -> RowPlan:
@@ -207,7 +211,7 @@ def test_qa_resolve_specs_hold_no_scoring_assertion_and_score_specs_do():
     for path in corpus():
         text = path.read_text(encoding="utf-8")
         # `page-` is the spec that reads the target page when planning (D20): it only reads
-        if path.name.startswith(("resolve-", "page-")):
+        if path.name.startswith(("resolve-", "scan-")):
             assert "AUTOAT_ASSERT" not in text, path.name
             assert "expect(" not in text and "asserted(" not in text, path.name
         else:

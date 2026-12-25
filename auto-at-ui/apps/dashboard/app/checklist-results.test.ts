@@ -197,7 +197,7 @@ test("analysisFailureText has one sentence per group of failure codes", () => {
 test("every sentence that holds a count has a singular form", () => {
   const planCounts: PlanCounts = { total: 1, check: 1, agent: 0, manual: 0, unplanned: 0, attention: 1, fix: 1, look: 0, analysisFailed: 0, byReason: {} };
   const guide = (over: Partial<GuideInput>): GuideInput => ({
-    state: "resolved", looking: false, unsaved: 0, viewer: { isAuthor: true, canEdit: true, canDecide: true, canRun: true, secondPersonRequired: null }, readiness: { ready: true }, rowCount: 1, counts: planCounts, notFound: 1, notRead: 1, groups: 1, loads: 1, targetUrl: "https://shop.test/", analysis: { done: 1, total: 1 }, stalled: false, findAfterPlan: false, search: { done: 1, total: 1 }, run: { done: 1, total: 1 }, agentWaiting: 1, agent: { perRun: 1, enabled: true }, failureReason: null, outcomes: { failed: 1, error: 1, waiting: 1, passed: 1, agent: 1, by_hand: 1, na: 1, total: 7, checks: 1 }, exportUrl: "/x", ...over,
+    state: "resolved", looking: false, unsaved: 0, viewer: { isAuthor: true, canEdit: true, canDecide: true, canRun: true, secondPersonRequired: null }, readiness: { ready: true }, rowCount: 1, counts: planCounts, notFound: 1, notRead: 1, groups: 1, loads: 1, targetUrl: "https://shop.test/", analysis: { done: 1, total: 1 }, stalled: false, search: { done: 1, total: 1 }, run: { done: 1, total: 1 }, agentWaiting: 1, agent: { perRun: 1, enabled: true }, failureReason: null, outcomes: { failed: 1, error: 1, waiting: 1, passed: 1, agent: 1, by_hand: 1, na: 1, total: 7, checks: 1 }, exportUrl: "/x", ...over,
   });
   const guideTexts: string[] = [];
   for (const state of ["parsed", "analyzing", "analyzed", "resolved", "approved", "running", "done"] as const) {

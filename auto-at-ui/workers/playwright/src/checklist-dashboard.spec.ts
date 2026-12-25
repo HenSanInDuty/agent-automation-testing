@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { ChecklistState } from "../../../apps/dashboard/app/checklist-types.js";
-import { artifactId, checklistId, installChecklistApi, modelPlan, multiRows, newChecklistApiState, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type PageOutcome, type Reply } from "./fixtures/checklist-api-mock.js";
+import { artifactId, checklistId, installChecklistApi, modelPlan, multiRows, newChecklistApiState, newKindRows, notAcceptedPolicy, pageMessage, problemRowNos, readyPolicy, readyProviders, resultRows, rowCount, runId, seedChecklist, sessionId, type ChecklistApiState, type PageOutcome, type Reply } from "./fixtures/checklist-api-mock.js";
 
 // Needs a running dashboard; the control plane is replaced by fixtures/checklist-api-mock.ts.
 const dashboard = process.env.VISION_DASHBOARD_URL;
@@ -9,7 +9,9 @@ test.skip(!dashboard, "Set VISION_DASHBOARD_URL to the local dashboard fixture s
 const viewports = [{ width: 1280, height: 720 }, { width: 390, height: 844 }] as const;
 const states: ChecklistState[] = ["parsed", "analyzed", "resolved", "approved", "done"];
 const conflict = (code: string, extra: object = {}): Reply => ({ status: 409, body: { detail: { code, ...extra } } });
-const d3Box = "When the plan is ready, also open the page and look for the buttons, links and texts the checks need";
+const scanBox = "Scan the page first";
+/** The box of the old flow ("find the elements after planning") no longer exists; its words must appear nowhere. */
+const goneBox = "When the plan is ready, also open the page and look for the buttons, links and texts the checks need";
 
 /** Opens the review page of the fixture checklist. `setup` runs before the rows are built for `at`. */
 async function open(page: Page, at: ChecklistState, setup: (state: ChecklistApiState) => void = () => {}, before: () => Promise<void> = async () => {}) {
@@ -51,15 +53,13 @@ function trackRequests(page: Page) {
 /** The requests that change something on the server. */
 const writes = (paths: string[]) => paths.filter((entry) => /^(POST|PUT|DELETE|PATCH) /.test(entry));
 const resolvePost = `POST /checklists/${checklistId}/resolve`;
-const tickKey = `auto-at.checklists.find-after-plan.${checklistId}`;
-/** Puts the D3 tick in sessionStorage before the page scripts run (and again on every later load of this page). */
-const seedTick = (page: Page, by: string, minutesAgo = 0) => page.addInitScript(({ key, who, ago }) => { sessionStorage.setItem(key, JSON.stringify({ at: Date.now() - ago * 60000, by: who })); }, { key: tickKey, who: by, ago: minutesAgo });
-const storedTick = (page: Page) => page.evaluate((key) => sessionStorage.getItem(key), tickKey);
+/** A tick the old build wrote ("search after planning"): nothing reads it any more, so it must start nothing. */
+const oldTickKey = `auto-at.checklists.find-after-plan.${checklistId}`;
+const seedOldTick = (page: Page, by: string) => page.addInitScript(({ key, who }) => { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), by: who })); }, { key: oldTickKey, who: by });
 const readyPlanning = (state: ChecklistApiState) => { state.visionPolicy = { status: 200, body: readyPolicy }; state.visionProviders = { status: 200, body: readyProviders }; };
-const sendPlan = async (page: Page, tickBox = false) => {
+const sendPlan = async (page: Page) => {
   await primary(page).click();
   const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
-  if (tickBox) await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
   await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
 };
 
@@ -113,7 +113,10 @@ for (const viewport of viewports) {
       await expect(dialog).toContainText("the page address");
       await expect(dialog).toContainText("No check runs until a second person approves the plan");
       await expect(dialog).not.toContainText("Nothing runs");
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
+      // One box only: "Scan the page first", ticked. The box of the old "find after planning" flow is gone.
+      await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toBeChecked();
+      await expect(dialog.getByRole("checkbox", { name: goneBox, exact: true })).toHaveCount(0);
       await noOverflow(page);
       await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
       await expect.poll(() => state.analysisRequests.length).toBe(1);
@@ -127,7 +130,7 @@ for (const viewport of viewports) {
       await expect(classSelect(page, 1)).toHaveValue("check");
       await expect(classSelect(page, 10)).toHaveValue("manual");
       await expect(classSelect(page, 17)).toHaveValue("agent");
-      // The D3 box was left unticked: planning ending must not start a search.
+      // Planning ending must not start a search.
       expect(state.resolveRequests).toEqual([]);
       // Polling stops at `analyzed`.
       const asked = state.gets.analysis;
@@ -137,16 +140,17 @@ for (const viewport of viewports) {
       await noOverflow(page);
     });
 
-    const pageBoxName = "Read the page so Claude can name real elements";
+    const pageBoxName = scanBox;
     const pageLine = (page: Page) => page.getByTestId("page-read-line");
 
-    test("page reading: the box is ticked by default, says what planning does, sends true, and the line follows the answer", async ({ page }) => {
+    test("page scan: the box is ticked by default, says what planning does, sends true, and the line follows the answer", async ({ page }) => {
       const state = await open(page, "parsed", (next) => { readyPlanning(next); next.analysisPolls = 1; });
       await primary(page).click();
       const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
       await expect(dialog.getByRole("checkbox", { name: pageBoxName, exact: true })).toBeChecked();
-      await expect(dialog).toContainText("opens");
-      await expect(dialog).toContainText("once, read-only, and sends the names of what is on the page (buttons, links, headings, text) to Claude together with the rows");
+      await expect(dialog).toContainText("Opens https://fixture.test/ once on desktop and mobile, read-only.");
+      await expect(dialog).toContainText("Claude gets the names of the elements it finds (never a picture)");
+      await expect(dialog).toContainText("Nothing on the page is clicked or changed.");
       await noOverflow(page);
       await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
       await expect.poll(() => state.analysisRequests.length).toBe(1);
@@ -157,7 +161,7 @@ for (const viewport of viewports) {
       await noOverflow(page);
     });
 
-    test("page reading: an unticked box sends false and the line says the page was not read", async ({ page }) => {
+    test("page scan: an unticked box sends false and (an older server) the line says the page was not read", async ({ page }) => {
       const state = await open(page, "parsed", readyPlanning);
       await primary(page).click();
       const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
@@ -187,6 +191,581 @@ for (const viewport of viewports) {
         await noOverflow(page);
       });
     }
+
+    // ---- Page scan (plan 20261223-2140-checklist-scan-first, phase 7). The mock sends no `scan` unless a spec sets `scan.mode`, which is an older server.
+    test.describe("page scan", () => {
+      test.use({ timezoneId: "UTC" });
+      const scanSetup = (mode: ChecklistApiState["scan"]["mode"], extra: Partial<ChecklistApiState["scan"]> = {}) => (next: ChecklistApiState) => { readyPlanning(next); next.scan = { mode, unmatched: [], unsure: [], reason: null, ...extra }; };
+      const planned = async (page: Page, setup: (next: ChecklistApiState) => void, ready: "Plan ready to review" | "Waiting for approval" = "Plan ready to review") => {
+        const state = await open(page, "parsed", setup);
+        await sendPlan(page);
+        await expect(badge(page, ready)).toBeVisible({ timeout: 10000 });
+        return state;
+      };
+
+      test("the line says the scan is running while planning goes on", async ({ page }) => {
+        await open(page, "analyzing", (next) => { scanSetup("done")(next); next.analysisPolls = 1000; });
+        await expect(pageLine(page)).toHaveText("Scanning the page… desktop done, mobile in progress.");
+        await noOverflow(page);
+      });
+
+      test("the line says what a finished scan found, with the time", async ({ page }) => {
+        await planned(page, scanSetup("done", { unmatched: [3, 9] }));
+        await expect(pageLine(page)).toHaveText("Scanned 412 elements and 38 data requests on desktop and mobile, 25 Dec 2026 21:40.");
+        await noOverflow(page);
+      });
+
+      test("the line says when only one screen could be scanned", async ({ page }) => {
+        await planned(page, scanSetup("partial", { unmatched: [3, 9] }));
+        await expect(pageLine(page)).toHaveText("Scanned 412 elements and 38 data requests on desktop only, 25 Dec 2026 21:40. The mobile screen could not be scanned, so rows that need it stay unmatched.");
+      });
+
+      for (const [reason, why] of [["timeout", "it did not finish loading in time"], ["load_failed", "it could not be opened"], ["too_large", "it is too large to scan"]] as const) {
+        test(`the line says the scan failed: ${reason}`, async ({ page }) => {
+          await planned(page, scanSetup("failed", { reason }));
+          await expect(pageLine(page)).toHaveText(`The page could not be scanned: ${why}. This plan comes from the checklist text only and every row is written by hand; plan again to retry.`);
+          // Every row is still there to describe by hand, and the old way of finding elements is still offered.
+          await expect(primary(page)).toHaveText("Find the elements on the page");
+        });
+      }
+
+      test("the line says the site is not allowed", async ({ page }) => {
+        await planned(page, (next) => { scanSetup("none")(next); next.pageRead.outcome = "target_origin_not_allowed"; });
+        await expect(pageLine(page)).toHaveText("The page was not scanned: its address is not in this project's allowed origins.");
+      });
+
+      test("the line says scanning is turned off on the server", async ({ page }) => {
+        await planned(page, (next) => { scanSetup("none")(next); next.pageRead.outcome = "disabled"; });
+        await expect(pageLine(page)).toHaveText("Page scanning is turned off on this server.");
+      });
+
+      test("the line says the person chose not to scan", async ({ page }) => {
+        const state = await open(page, "parsed", scanSetup("none"));
+        await primary(page).click();
+        const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
+        await dialog.getByRole("checkbox", { name: scanBox, exact: true }).uncheck();
+        await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
+        await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
+        expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: false });
+        await expect(pageLine(page)).toHaveText("The page was not scanned (you chose not to).");
+      });
+
+      test("the line says the scan found no element", async ({ page }) => {
+        await planned(page, scanSetup("empty"));
+        await expect(pageLine(page)).toHaveText("The scan found no elements. The page may render only after sign-in, or needs longer to load. Describe the elements yourself, or plan again.");
+        await noOverflow(page);
+      });
+
+      test("every row matched: planning ends in Waiting for approval, the scan line stays, and the card is the approval", async ({ page }) => {
+        const requests = trackRequests(page);
+        const state = await planned(page, scanSetup("done"), "Waiting for approval");
+        await expect(pageLine(page)).toHaveText("Scanned 412 elements and 38 data requests on desktop and mobile, 25 Dec 2026 21:40.");
+        await expect(card(page).getByRole("heading", { name: "Approve the plan" })).toBeVisible();
+        await expect(card(page)).toContainText("Claude matched");
+        await expect(primary(page)).toHaveText("Approve the plan");
+        await expect(page.getByTestId("next-step-eyebrow")).toHaveText("Step 4 of 6 · Your turn");
+        await settle(page);
+        expect(state.resolveRequests).toEqual([]);
+        expect(writes(requests)).toEqual([`POST /checklists/${checklistId}/analysis`]);
+        await noOverflow(page);
+      });
+
+      test("rows Claude was not sure about: the card counts them and offers them", async ({ page }) => {
+        await open(page, "resolved", (next) => { scanSetup("done", { unsure: [4, 6] })(next); next.analysisPolls = 0; next.viewer = { is_author: false, can_edit: true, can_decide: true, can_run: true }; });
+        await expect(card(page).getByRole("heading", { name: "Check the 2 uncertain rows, then approve" })).toBeVisible();
+        await expect(card(page)).toContainText('Open the 2 rows marked "Needs a look" and pick the right element from the crops.');
+        await expect(primary(page)).toHaveText("Approve the plan");
+        await expect(card(page).getByRole("button", { name: "Show the 2 rows" })).toBeVisible();
+        await card(page).getByRole("button", { name: "Show the 2 rows" }).click();
+        await expect(page.getByRole("checkbox", { name: /Needs a look/ }).first()).toBeChecked();
+        await noOverflow(page);
+      });
+
+      test("rows left to find: the button says how many and starts one search only when pressed", async ({ page }) => {
+        const requests = trackRequests(page);
+        const state = await planned(page, scanSetup("done", { unmatched: [3, 9] }));
+        await expect(card(page).getByRole("heading", { name: "2 elements are not matched yet" })).toBeVisible();
+        await expect(primary(page)).toHaveText("Find the other 2 elements");
+        await settle(page);
+        expect(state.resolveRequests).toEqual([]);
+        await primary(page).click();
+        await expect.poll(() => state.resolveRequests.length).toBe(1);
+        expect(requests.filter((entry) => entry === resolvePost)).toHaveLength(1);
+        await expect(badge(page, "Waiting for approval")).toBeVisible({ timeout: 10000 });
+        await expect(page.getByRole("button", { name: /^Find the (other|elements)/ })).toHaveCount(0);
+      });
+
+      for (const mode of ["old", "none"] as const) {
+        test(`a checklist without a map (${mode === "old" ? "older server" : "scan none"}) keeps its cards, buttons and words`, async ({ page }) => {
+          await open(page, "analyzed", (next) => { next.scan.mode = mode; });
+          await expect(card(page).getByRole("heading", { name: "Review the plan, then find the elements" })).toBeVisible();
+          await expect(primary(page)).toHaveText("Find the elements on the page");
+          await expect(card(page)).not.toContainText("not matched yet");
+          await open(page, "resolved", (next) => { next.scan.mode = mode; next.viewer = { is_author: false, can_edit: true, can_decide: true, can_run: true }; });
+          await expect(card(page).getByRole("heading", { name: "Check the plan and approve it" })).toBeVisible();
+          await expect(primary(page)).toHaveText("Approve plan");
+          await expect(card(page)).not.toContainText("Claude matched");
+          await expect(pageLine(page)).toHaveCount(0);
+          await noOverflow(page);
+        });
+      }
+
+      test("150 rows with a map: the table, the card and the line fit the screen", async ({ page }) => {
+        await open(page, "resolved", (next) => { scanSetup("done", { unsure: [4, 6, 8] })(next); next.rowTotal = 150; next.viewer = { is_author: false, can_edit: true, can_decide: true, can_run: true }; });
+        await expect(page.getByRole("tab", { name: "Plan (150)" })).toBeVisible();
+        await expect(card(page).getByRole("heading", { name: /^Check the \d+ uncertain rows, then approve$/ })).toBeVisible();
+        await expect(pageLine(page)).toContainText("Scanned 412 elements");
+        await noOverflow(page);
+      });
+
+      test("the page map is its own route: a map when there is one, 404 when there is none", async ({ page }) => {
+        const state = await open(page, "analyzed", (next) => { next.scan.mode = "done"; });
+        // The review page itself reads the map once (the picker and the pictures need it), and only because there is one.
+        await expect.poll(() => state.pageMapGets).toBe(1);
+        const ask = () => page.evaluate(async (id) => { const response = await fetch(`/api/v1/checklists/${id}/page-map`); return { status: response.status, body: response.ok ? await response.json() : null }; }, checklistId);
+        const found = await ask();
+        expect(found.status).toBe(200);
+        expect(found.body.elements.length).toBeGreaterThan(0);
+        expect(found.body.requests).toHaveLength(3);
+        state.scan.mode = "old";
+        expect((await ask()).status).toBe(404);
+        expect(state.pageMapGets).toBe(3);
+      });
+    });
+
+    test.describe("element pictures and the picker (phase 8)", () => {
+      test.use({ timezoneId: "UTC" });
+      const mapped = (extra: Partial<ChecklistApiState["scan"]> = {}, rows?: number) => (next: ChecklistApiState) => { next.scan = { mode: "done", unmatched: [], unsure: [], reason: null, ...extra }; if (rows) next.rowTotal = rows; };
+      const shot = async (page: Page, name: string) => { if (process.env.CHECKLIST_SHOTS) await page.waitForTimeout(700); if (process.env.CHECKLIST_SHOTS) await page.screenshot({ path: `${process.env.CHECKLIST_SHOTS}/${name}-${viewport.width}.png` }); };
+      const crops = (page: Page, rowNo: number) => page.getByTestId(`crops-${rowNo}`);
+      const sheetOf = (page: Page, rowNo: number) => page.getByRole("dialog", { name: `Row ${rowNo}` });
+      const openSheet = async (page: Page, rowNo: number) => { await page.getByRole("button", { name: `Open row ${rowNo}`, exact: true }).click(); const sheet = sheetOf(page, rowNo); await expect(sheet).toBeVisible(); return sheet; };
+      const choice = (sheet: Locator, name: string) => sheet.getByRole("radio", { name: new RegExp(`^link "${name}"`) });
+
+      test("every matched row shows a picture for each screen: lazy, with alt text, at the size of the design, and 150 rows fit the screen", async ({ page }) => {
+        await open(page, "resolved", mapped({ unsure: [4, 6] }, 150));
+        await expect(page.getByRole("tab", { name: "Plan (150)" })).toBeVisible();
+        await expect(crops(page, 1)).toBeVisible();
+        await expect(crops(page, 1).getByTestId("crop-desktop")).toContainText("Desktop");
+        await expect(crops(page, 1).getByTestId("crop-mobile")).toContainText("Mobile");
+        const images = await page.evaluate(() => [...document.querySelectorAll("table img")].map((image) => ({ alt: image.getAttribute("alt") ?? "", lazy: image.getAttribute("loading") })));
+        expect(images.length).toBeGreaterThan(100);
+        expect(images.filter((image) => image.alt.trim() === "" || image.lazy !== "lazy")).toEqual([]);
+        expect(await crops(page, 1).locator("img").first().getAttribute("alt")).toBe('Picture of the link "Item 1" on desktop, row 1');
+        const box = await crops(page, 1).locator("img").first().boundingBox();
+        expect(Math.round(box!.width)).toBe(112);
+        expect(Math.round(box!.height)).toBe(64);
+        await crops(page, 1).scrollIntoViewIfNeeded();
+        await shot(page, "review-table");
+        await noOverflow(page);
+      });
+
+      test("a check that runs on desktop only shows one picture, and a row the scan did not match shows words only", async ({ page }) => {
+        await open(page, "analyzed", mapped({ unmatched: [12] }));
+        await expect(crops(page, multiRows.hover).getByTestId("crop-desktop")).toBeVisible();
+        await expect(crops(page, multiRows.hover).getByTestId("crop-mobile")).toHaveCount(0);
+        await expect(crops(page, 12)).toHaveCount(0);
+        await expect(rowOf(page, 12)).toContainText("Written by hand");
+        await expect(rowOf(page, 12)).toContainText("Not matched yet");
+      });
+
+      test("an element that is on one screen only has an empty, labelled box for the other", async ({ page }) => {
+        await open(page, "resolved", mapped({ oneScreen: [2] }));
+        await expect(crops(page, 2).getByTestId("crop-desktop").locator("img")).toBeVisible();
+        await expect(crops(page, 2).getByTestId("crop-mobile").getByTestId("crop-blank")).toHaveText("Not on mobile");
+        await noOverflow(page);
+      });
+
+      test("a picture that does not load becomes the name of the element", async ({ page }) => {
+        await open(page, "resolved", mapped({ broken: [1] }));
+        // Pictures load lazily: the row has to be on screen before the browser asks for them.
+        await crops(page, 1).scrollIntoViewIfNeeded();
+        await expect(crops(page, 1).getByTestId("crop-failed")).toHaveCount(2);
+        await expect(crops(page, 1).getByTestId("crop-failed").first()).toHaveText('link "Item 1"');
+        await expect(crops(page, 1).locator("img")).toHaveCount(0);
+        await expect(crops(page, 2).locator("img")).toHaveCount(2);
+        await noOverflow(page);
+      });
+
+      test("a checklist without a page map has no pictures and no new badges", async ({ page }) => {
+        for (const mode of ["old", "none"] as const) {
+          const state = await open(page, "resolved", (next) => { next.scan.mode = mode; });
+          await expect(page.getByRole("button", { name: "Open row 1", exact: true })).toBeVisible();
+          await expect(page.locator("[data-testid^=crops-]")).toHaveCount(0);
+          await expect(page.locator("table img")).toHaveCount(0);
+          await expect(page.getByText("Not matched yet")).toHaveCount(0);
+          await expect(page.getByText("Written by hand")).toHaveCount(0);
+          // Its sheet is the sheet it always was: no picker, the hand fields are the way to describe the element.
+          const sheet = await openSheet(page, 2);
+          await expect(sheet.getByTestId("picker-1")).toHaveCount(0);
+          await expect(sheet.getByLabel("Find it by, row 2")).toBeVisible();
+          await page.keyboard.press("Escape");
+          expect(state.pageMapGets).toBe(0);
+        }
+      });
+
+      test("Needs a look shows the rows Claude was unsure about and the rows with no element, and its number is the number of rows shown", async ({ page }) => {
+        await open(page, "analyzed", mapped({ unsure: [4, 8], unmatched: [6, 12] }));
+        await expect(rowOf(page, 4)).toContainText("Claude is unsure (50%)");
+        await expect(rowOf(page, 6)).toContainText("Not matched yet");
+        const card = page.getByRole("button", { name: /^Needs a look: / });
+        const number = Number(/: (\d+)/.exec(await card.getAttribute("aria-label") ?? "")?.[1]);
+        expect(number).toBeGreaterThanOrEqual(4);
+        await page.getByRole("checkbox", { name: "Needs a look" }).check();
+        await expect(page.getByTestId("rows-shown")).toHaveText(`Showing ${number} of ${rowCount} rows`);
+        for (const rowNo of [4, 6, 8, 12]) await expect(rowOf(page, rowNo)).toBeVisible();
+        // A row matched with confidence is not in it.
+        await expect(page.getByRole("button", { name: "Open row 1", exact: true })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Open row 2", exact: true })).toHaveCount(0);
+        await noOverflow(page);
+      });
+
+      test("the picker offers Claude's pick first with both pictures; choosing another element and saving makes no search and the checklist stays resolved", async ({ page }) => {
+        const requests = trackRequests(page);
+        const state = await open(page, "resolved", mapped());
+        const sheet = await openSheet(page, 2);
+        const picker = sheet.getByTestId("picker-1");
+        await expect(sheet.getByRole("group", { name: "Choose from the page" })).toBeVisible();
+        const radios = picker.getByRole("radio");
+        await expect(radios).toHaveCount(3);
+        await expect(choice(picker, "Item 2")).toBeChecked();
+        await expect(picker.getByTestId("choice-e2")).toContainText("best guess");
+        await expect(picker.getByTestId("choice-e2")).toContainText("Footer, desktop and mobile");
+        await expect(picker.getByTestId("choice-e2").getByTestId("crop-desktop")).toContainText("Desktop");
+        await expect(picker.getByTestId("choice-e2").getByTestId("crop-mobile")).toContainText("Mobile");
+        const alts = await sheet.evaluate((element) => [...element.querySelectorAll("img")].map((image) => image.getAttribute("alt") ?? ""));
+        expect(alts.length).toBeGreaterThan(4);
+        expect(alts.filter((alt) => alt.trim() === "")).toEqual([]);
+        await picker.scrollIntoViewIfNeeded();
+        await shot(page, "row-picker");
+        await choice(picker, "Item 3").check();
+        await expect(sheet.getByText("Not saved yet.")).toBeVisible();
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows).toHaveLength(1);
+        expect(state.edits[0].rows[0].row_no).toBe(2);
+        expect(state.edits[0].rows[0].plan.target).toEqual({ element: "e3", role: "link", name: "Item 3", within: "contentinfo" });
+        await expect(crops(page, 2).locator("img").first()).toHaveAttribute("src", /crop-e3-desktop/);
+        await settle(page);
+        expect(state.resolveRequests).toEqual([]);
+        expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
+        expect(state.detail.state).toBe("resolved");
+        expect(writes(requests)).toEqual([`PUT /checklists/${checklistId}/rows`]);
+        await expect(badge(page, "Waiting for approval")).toBeVisible();
+        await noOverflow(page);
+      });
+
+      test("searching the page finds an element by part of its name, ignoring capitals", async ({ page }) => {
+        const state = await open(page, "resolved", mapped());
+        const sheet = await openSheet(page, 2);
+        const picker = sheet.getByTestId("picker-1");
+        await picker.getByLabel("Not these? Search the page").fill("ITEM 196");
+        await expect(picker.getByRole("radio")).toHaveCount(1);
+        await choice(picker, "Item 196").check();
+        await picker.getByLabel("Not these? Search the page").fill("no such thing");
+        await expect(picker.getByRole("radio")).toHaveCount(0);
+        await expect(picker).toContainText('No element on the page has "no such thing" in its name.');
+        await picker.getByLabel("Not these? Search the page").fill("");
+        // The three of the saved plan, and the one chosen from the search after them.
+        await expect(picker.getByRole("radio")).toHaveCount(4);
+        await expect(choice(picker, "Item 196")).toBeChecked();
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].plan.target?.element).toBe("e196");
+      });
+
+      test("typing in Describe it yourself drops the element, and the card then offers the search", async ({ page }) => {
+        const state = await open(page, "resolved", mapped());
+        const sheet = await openSheet(page, 2);
+        await expect(sheet.getByTestId("hand-1")).not.toHaveAttribute("open", "");
+        await sheet.getByTestId("hand-1").getByText("Describe it yourself").click();
+        await expect(sheet.getByLabel("Find it by, row 2")).toBeVisible();
+        await sheet.getByLabel("Find it by, row 2").selectOption({ label: "The exact text it shows" });
+        await sheet.getByLabel("Text, row 2", { exact: true }).fill("Contact us");
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].plan.target).toEqual({ text: "Contact us" });
+        expect(state.edits[0].rows[0].plan.target?.element).toBeUndefined();
+        await page.keyboard.press("Escape");
+        await expect(card(page).getByRole("heading", { name: "1 element is not matched yet" })).toBeVisible();
+        await expect(primary(page)).toHaveText(/^Find the other 1 element/);
+        expect(state.resolveRequests).toEqual([]);
+      });
+
+      test("typing the words of an element taken from the map clears the pick, and picking again clears what was typed", async ({ page }) => {
+        const state = await open(page, "resolved", mapped());
+        const sheet = await openSheet(page, 2);
+        await sheet.getByTestId("hand-1").getByText("Describe it yourself").click();
+        const name = sheet.getByLabel("Words on it, row 2", { exact: true });
+        await expect(name).toHaveValue("Item 2");
+        await name.fill("Item 2 changed");
+        await expect(choice(sheet.getByTestId("picker-1"), "Item 2")).not.toBeChecked();
+        await choice(sheet.getByTestId("picker-1"), "Item 3").check();
+        await expect(name).toHaveValue("Item 3");
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].plan.target).toEqual({ element: "e3", role: "link", name: "Item 3", within: "contentinfo" });
+      });
+
+      test("a row with several elements has one picker for each, and a choice changes only its own element", async ({ page }) => {
+        const state = await open(page, "resolved", mapped());
+        const sheet = await openSheet(page, multiRows.visible);
+        const total = modelPlan(multiRows.visible).targets!.length;
+        for (let at = 1; at <= total; at += 1) await expect(sheet.getByTestId(`picker-${at}`).getByRole("radio").first()).toBeVisible();
+        await expect(sheet.getByTestId("picker-2")).toContainText("Element 2 on the page");
+        await expect(sheet.getByTestId(`picker-${total + 1}`)).toHaveCount(0);
+        await choice(sheet.getByTestId("picker-1"), "Item 1").check();
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        const targets = state.edits[0].rows[0].plan.targets!;
+        expect(targets).toHaveLength(total);
+        expect(targets[0].element).toBe("e1");
+        expect(targets[1].element).toBe(`e${multiRows.visible}-1`);
+        expect(targets[2].element).toBe(`e${multiRows.visible}-2`);
+        await noOverflow(page);
+      });
+
+      test("a person who may not edit sees the chosen element and its pictures, and cannot change them", async ({ page }) => {
+        const state = await open(page, "resolved", (next) => { mapped()(next); next.viewer = { is_author: false, can_edit: false, can_decide: true, can_run: false }; });
+        const sheet = await openSheet(page, 2);
+        const picker = sheet.getByTestId("picker-1");
+        await expect(picker.getByRole("radio")).toHaveCount(1);
+        await expect(choice(picker, "Item 2")).toBeChecked();
+        await expect(choice(picker, "Item 2")).toBeDisabled();
+        await expect(picker.getByText("This row cannot be changed now.")).toBeVisible();
+        await expect(picker.getByTestId("crop-desktop").locator("img")).toBeVisible();
+        await expect(picker.getByLabel("Not these? Search the page")).toHaveCount(0);
+        // The pictures can still be enlarged.
+        await picker.getByRole("button", { name: /^Enlarge picture of the link "Item 2" on desktop/ }).click();
+        await expect(page.getByRole("dialog", { name: /^The link "Item 2" on desktop/ })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await picker.scrollIntoViewIfNeeded();
+        await shot(page, "row-picker-locked");
+        expect(state.edits).toEqual([]);
+        await noOverflow(page);
+      });
+
+      test("an empty page map says so and opens the hand fields", async ({ page }) => {
+        await open(page, "resolved", mapped({ emptyMap: true }));
+        const sheet = await openSheet(page, 2);
+        const picker = sheet.getByTestId("picker-1");
+        await expect(picker).toContainText("No element to pick from");
+        await expect(picker).toContainText("The element chosen is no longer in the page map.");
+        await expect(picker.getByRole("radio")).toHaveCount(0);
+        await expect(sheet.getByTestId("hand-1")).toHaveAttribute("open", "");
+        await expect(sheet.getByLabel("Find it by, row 2")).toBeVisible();
+      });
+
+      test("the picker works with the keyboard alone: arrows change the choice, Space chooses, Tab leaves the group", async ({ page }) => {
+        const state = await open(page, "resolved", mapped());
+        await page.getByRole("button", { name: "Open row 2", exact: true }).focus();
+        await page.keyboard.press("Enter");
+        const sheet = sheetOf(page, 2);
+        await expect(sheet).toBeVisible();
+        const radios = sheet.getByTestId("picker-1").getByRole("radio");
+        await radios.first().focus();
+        await expect(radios.first()).toBeChecked();
+        await page.keyboard.press("ArrowDown");
+        await expect(radios.nth(1)).toBeChecked();
+        await expect(radios.nth(1)).toBeFocused();
+        await radios.nth(2).focus();
+        await page.keyboard.press("Space");
+        await expect(radios.nth(2)).toBeChecked();
+        await page.keyboard.press("Tab");
+        expect(await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type)).not.toBe("radio");
+        expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true);
+        expect(state.edits).toEqual([]);
+        await noOverflow(page);
+      });
+
+      test("the Results screen still shows its screenshots after the dialog was shared with the crops", async ({ page }) => {
+        await open(page, "done");
+        await expect(resultsTab(page)).toBeVisible();
+        const enlarge = page.getByRole("button", { name: /^Enlarge screenshot of row 2 on desktop/ });
+        await expect(enlarge).toBeVisible();
+        await expect(enlarge.locator("img")).toHaveAttribute("alt", "Screenshot of row 2 on desktop");
+        await enlarge.click();
+        await expect(page.getByRole("dialog", { name: /^Row 2 on desktop \(1280x720\): / })).toBeVisible();
+        await expect(page.getByRole("img", { name: "Large screenshot of row 2 on desktop" })).toBeVisible();
+      });
+    });
+
+    // ---- Phase 9 of checklist-scan-first: data requests from the map, the four new kinds, the approval line, the "changed since the scan" sentence.
+    test.describe("data requests, new checks and the scan in the approval (phase 9)", () => {
+      test.use({ timezoneId: "UTC" });
+      const mapped = (extra: Partial<ChecklistApiState["scan"]> = {}, more: (next: ChecklistApiState) => void = () => {}) => (next: ChecklistApiState) => { next.scan = { mode: "done", unmatched: [], unsure: [], reason: null, ...extra }; more(next); };
+      const decider = { is_author: false, can_edit: true, can_decide: true, can_run: true };
+      const openSheet = async (page: Page, rowNo: number) => { await page.getByRole("button", { name: `Open row ${rowNo}`, exact: true }).click(); const sheet = page.getByRole("dialog", { name: `Row ${rowNo}` }); await expect(sheet).toBeVisible(); return sheet; };
+      const requestControl = (sheet: Locator, rowNo: number) => sheet.getByLabel(`Which data request holds the text, row ${rowNo}`);
+      const fieldControl = (sheet: Locator, rowNo: number) => sheet.getByLabel(`Which field of its reply, row ${rowNo}`);
+      const tag = (control: Locator) => control.evaluate((element) => element.tagName);
+      const MARK = "LEAK-MARK-4f81c2";
+      const bodyHtml = (page: Page) => page.locator("body").innerHTML();
+      const resultRow = (page: Page, rowNo: number) => page.getByRole("row").filter({ has: page.getByRole("button", { name: `See the plan of row ${rowNo}` }) });
+
+      test("a network check on a checklist with a map picks its request from the map before anything was looked for", async ({ page }) => {
+        const state = await open(page, "analyzed", mapped({ unmatched: [5] }));
+        const sheet = await openSheet(page, 5);
+        const control = sheet.getByLabel("Which data request to delay or block, row 5");
+        expect(await tag(control)).toBe("SELECT");
+        expect(await control.locator("optgroup").evaluateAll((groups) => groups.map((group) => [group.getAttribute("label"), [...group.querySelectorAll("option")].map((option) => option.textContent)]))).toEqual([
+          ["Answered normally", ["GET /api/items · 200 · json", "GET /api/news · 200 · json"]],
+          ["Answered with an error", ["POST /api/cart · 500 · json"]],
+        ]);
+        // The sentence about the search is gone: the list does not wait for one. The address that was stored stays in the list as it is.
+        await expect(sheet).not.toContainText("The list appears after the elements were looked for");
+        await expect(sheet).toContainText("Pick one of the requests the page made.");
+        await expect(control).toHaveValue("https://fixture.test/api/items");
+        await control.selectOption("/api/news");
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].plan.params).toEqual({ url_pattern: "/api/news", state: "loading", expect_text: "Loading" });
+        expect(state.resolveRequests).toEqual([]);
+        await noOverflow(page);
+      });
+
+      test("a text that must match the data: choose the request, then a field of its reply; another request clears the field", async ({ page }) => {
+        const state = await open(page, "analyzed", mapped());
+        const sheet = await openSheet(page, newKindRows.text);
+        const request = requestControl(sheet, newKindRows.text);
+        const field = fieldControl(sheet, newKindRows.text);
+        await expect(request).toHaveValue("/api/items");
+        expect(await tag(field)).toBe("SELECT");
+        expect(await field.locator("option").allTextContents()).toEqual(["Not set", "items[].title", "items[].price"]);
+        await field.selectOption("items[].price");
+        await expect(sheet).toContainText('shows the text of the field "items[].price" in the reply of "/api/items"');
+        if (process.env.CHECKLIST_SHOTS) { await request.scrollIntoViewIfNeeded(); await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.CHECKLIST_SHOTS}/request-settings-${viewport.width}.png` }); }
+        // Another request: the field belongs to the first one, so it is cleared and the row cannot be saved until a field is chosen.
+        await request.selectOption("/api/news");
+        await expect(field).toHaveValue("");
+        expect(await field.locator("option").allTextContents()).toEqual(["Not set", "news[].headline"]);
+        await expect(sheet.getByText("Fill in: Which field of its reply.", { exact: true })).toBeVisible();
+        await expect(sheet.getByRole("button", { name: "Save all changes (1)" })).toBeDisabled();
+        // A request whose reply was not read has no field names: the field is typed, and the sheet says why.
+        await request.selectOption("/api/cart");
+        expect(await tag(field)).toBe("INPUT");
+        await expect(sheet).toContainText("No field names were read for this request.");
+        await request.selectOption("/api/news");
+        await field.selectOption("news[].headline");
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].row_no).toBe(newKindRows.text);
+        expect(state.edits[0].rows[0].plan.params).toEqual({ url_pattern: "/api/news", field: "news[].headline" });
+        await noOverflow(page);
+      });
+
+      test("the four new kinds: the table says what each checks, the sheet offers them, and a missing setting blocks the save with its reason", async ({ page }) => {
+        const state = await open(page, "analyzed");
+        const sentences: [number, string][] = [
+          [newKindRows.requestOk, 'Checks that no data request fails while the page loads. Only requests whose address holds "/api/" are watched.'],
+          [newKindRows.image, `Checks that the image "Item ${newKindRows.image}" has loaded.`],
+          [newKindRows.link, `Checks that the link "Item ${newKindRows.link}" opens a page that works.`],
+          [newKindRows.text, `Checks that the heading "Item ${newKindRows.text}" shows the text of the field "items[].title" in the reply of "/api/items".`],
+        ];
+        for (const [rowNo, sentence] of sentences) await expect(page.getByTestId(`row-sentence-${rowNo}`)).toHaveText(sentence);
+        const sheet = await openSheet(page, newKindRows.image);
+        const kind = sheet.getByLabel(`What must be true?, row ${newKindRows.image}`);
+        await expect(kind).toHaveValue("image_loaded");
+        const labels = await kind.locator("option").allTextContents();
+        for (const label of ["No request fails when the page loads", "The image has loaded", "The link opens a page that works", "The text matches the data from the server"]) expect(labels).toContain(label);
+        await expect(sheet).toContainText("This check needs no settings.");
+        await kind.selectOption("api_text_match");
+        await expect(sheet.getByText("Fill in: Which data request holds the text.", { exact: true })).toBeVisible();
+        await expect(sheet.getByRole("button", { name: "Save all changes (1)" })).toBeDisabled();
+        // Typed here: this checklist has no page map, so there is no list; the field waits for the request.
+        const request = requestControl(sheet, newKindRows.image);
+        const field = fieldControl(sheet, newKindRows.image);
+        expect(await tag(request)).toBe("INPUT");
+        expect(await tag(field)).toBe("SELECT");
+        await expect(field).toBeDisabled();
+        await expect(field).toContainText("Choose the data request first");
+        await request.fill("/api/items");
+        expect(await tag(field)).toBe("INPUT");
+        await field.fill("items[].title");
+        await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
+        await expect.poll(() => state.edits.length).toBe(1);
+        expect(state.edits[0].rows[0].plan.check_kind).toBe("api_text_match");
+        expect(state.edits[0].rows[0].plan.params).toEqual({ url_pattern: "/api/items", field: "items[].title" });
+        // The page-level check needs no element: the sheet says the whole page is looked at, and its pattern is optional.
+        await page.keyboard.press("Escape");
+        const page2 = await openSheet(page, newKindRows.requestOk);
+        await expect(page2).toContainText("This check looks at the whole page");
+        await expect(page2.getByLabel(`Only the requests whose address holds this, row ${newKindRows.requestOk}`)).toHaveValue("/api/");
+        await noOverflow(page);
+      });
+
+      test("several images in one row are allowed, several links are not", async ({ page }) => {
+        await open(page, "analyzed");
+        const sheet = await openSheet(page, newKindRows.image);
+        await expect(sheet.getByRole("button", { name: `Add another element to row ${newKindRows.image}` })).toBeVisible();
+        await sheet.getByRole("button", { name: `Add another element to row ${newKindRows.image}` }).click();
+        await expect(sheet.getByTestId("element-2")).toBeVisible();
+        await page.keyboard.press("Escape");
+        const links = await openSheet(page, newKindRows.link);
+        await expect(links.getByRole("button", { name: `Add another element to row ${newKindRows.link}` })).toHaveCount(0);
+      });
+
+      test("a checklist found before the scan keeps its list from the search, and a request that is not in the list stays chosen", async ({ page }) => {
+        await open(page, "resolved", (next) => { next.viewer = decider; });
+        const sheet = await openSheet(page, 5);
+        const control = sheet.getByLabel("Which data request to delay or block, row 5");
+        expect(await control.locator("option").allTextContents()).toEqual(["Not set", "https://fixture.test/api/items", "https://fixture.test/api/news"]);
+        expect(await control.locator("optgroup").count()).toBe(0);
+        await expect(sheet).toContainText("The list appears after the elements were looked for.");
+      });
+
+      test("the approval says how many rows were matched against the scan and when; without a map it says nothing about a scan", async ({ page }) => {
+        const state = await open(page, "resolved", mapped({}, (next) => { next.viewer = decider; }));
+        const matchedRows = state.rows.filter((row) => row.plan?.row_class === "check" && Object.values(row.resolve ?? {}).some((entry) => entry?.source === "scan")).length;
+        expect(matchedRows).toBeGreaterThan(100);
+        await primary(page).click();
+        const dialog = approveDialog(page);
+        await expect(dialog.getByTestId("approve-lines")).toContainText(`${matchedRows} rows were matched against a scan of the page from 25 Dec 2026 21:40.`);
+        await noOverflow(page);
+        await open(page, "resolved", (next) => { next.viewer = decider; });
+        await primary(page).click();
+        await expect(approveDialog(page).getByTestId("approve-lines")).toBeVisible();
+        await expect(approveDialog(page)).not.toContainText("scan of the page");
+        await noOverflow(page);
+      });
+
+      test("results: a row matched to the scan says the element changed since the scan; a row described by hand keeps the old sentence", async ({ page }) => {
+        await open(page, "done", mapped());
+        await expect(resultRow(page, 4)).toContainText("The element on the page changed since the scan");
+        await expect(resultRow(page, 4)).not.toContainText("The element was not found on the page, or was found more than once.");
+        await expect(resultRow(page, 2)).not.toContainText("changed since the scan");
+        await open(page, "done", mapped({ unmatched: [4] }));
+        await expect(resultRow(page, 4)).toContainText("The element was not found on the page, or was found more than once.");
+        await expect(resultRow(page, 4)).not.toContainText("changed since the scan");
+        await open(page, "done");
+        await expect(resultRow(page, 4)).toContainText("The element was not found on the page, or was found more than once.");
+        await noOverflow(page);
+      });
+
+      test("nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result", async ({ page }) => {
+        const state = await open(page, "analyzed", mapped({ leak: MARK }));
+        await expect.poll(() => state.pageMapGets).toBeGreaterThan(0);
+        await expect(page.getByTestId(`row-sentence-${newKindRows.text}`)).toBeVisible();
+        expect(await bodyHtml(page), "review table").not.toContain(MARK);
+        for (const rowNo of [5, newKindRows.text, newKindRows.requestOk]) {
+          const sheet = await openSheet(page, rowNo);
+          expect(await bodyHtml(page), `sheet of row ${rowNo}`).not.toContain(MARK);
+          await page.keyboard.press("Escape");
+          await expect(sheet).toBeHidden();
+        }
+        const settled = await open(page, "resolved", mapped({ leak: MARK }, (next) => { next.viewer = decider; }));
+        await expect.poll(() => settled.pageMapGets).toBeGreaterThan(0);
+        await primary(page).click();
+        await expect(approveDialog(page).getByTestId("approve-lines")).toBeVisible();
+        expect(await bodyHtml(page), "approval").not.toContain(MARK);
+        // A finished checklist does not read the map at all (phase 8), so its screens cannot show what the map carries; the check is that nothing leaks in through the rows.
+        await open(page, "done", mapped({ leak: MARK }));
+        await expect(resultRow(page, 4)).toBeVisible();
+        expect(await bodyHtml(page), "results").not.toContain(MARK);
+        await planTab(page).click();
+        expect(await bodyHtml(page), "plan of a finished checklist").not.toContain(MARK);
+      });
+    });
 
     test("a refused analysis says which condition failed and where to turn it on", async ({ page }) => {
       const state = await open(page, "parsed", (next) => { next.replies.analysis = conflict("dom_transfer_not_accepted"); });
@@ -571,12 +1150,12 @@ for (const viewport of viewports) {
       }
     });
 
-    test("safety: planning ends with the search box unticked and no search starts", async ({ page }) => {
+    test("no search starts by itself: planning ends with one box and only the analysis request was sent", async ({ page }) => {
       const requests = trackRequests(page);
       const state = await open(page, "parsed", readyPlanning);
       await primary(page).click();
       const dialog = page.getByRole("dialog", { name: "Send your checklist text to Claude?" });
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
+      await expect(dialog.getByRole("checkbox")).toHaveCount(1);
       await dialog.getByRole("button", { name: "Send and plan the checks" }).click();
       await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
       await settle(page);
@@ -584,31 +1163,16 @@ for (const viewport of viewports) {
       expect(state.resolveRequests).toEqual([]);
       expect(writes(requests)).toEqual([`POST /checklists/${checklistId}/analysis`]);
       await expect(primary(page)).toHaveText("Find the elements on the page");
-      expect(await storedTick(page)).toBeNull();
     });
 
-    test("D3: with the box ticked, one search starts by itself when planning ends", async ({ page }) => {
-      const state = await open(page, "parsed", (next) => { readyPlanning(next); next.resolvePolls = 1000; });
-      await sendPlan(page, true);
-      await expect.poll(() => state.resolveRequests.length, { timeout: 12000 }).toBe(1);
-      await expect(badge(page, "Looking on the page")).toBeVisible();
-      await expect(page.getByRole("progressbar", { name: "Resolve progress" })).toBeVisible();
-      expect(await storedTick(page)).toBeNull();
-      await settle(page);
-      expect(state.resolveRequests).toHaveLength(1);
-      expect(state.analysisRequests).toHaveLength(1);
-    });
-
-    test("D3: a valid tick found on a cold load in state analyzed starts nothing and is dropped", async ({ page }) => {
+    test("no search starts by itself: opening the page in state analyzed starts nothing, even with a tick the old build wrote", async ({ page }) => {
       const requests = trackRequests(page);
-      const state = await open(page, "analyzed", () => {}, () => seedTick(page, "uploader@fixture.test"));
+      const state = await open(page, "analyzed", () => {}, () => seedOldTick(page, "uploader@fixture.test"));
       await expect(primary(page)).toHaveText("Find the elements on the page");
       await settle(page);
       expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
       expect(state.resolveRequests).toEqual([]);
       expect(writes(requests)).toEqual([]);
-      expect(await storedTick(page)).toBeNull();
-      await expect(primary(page)).toHaveText("Find the elements on the page");
     });
 
     for (const at of ["analyzed", "resolved"] as const) {
@@ -627,25 +1191,22 @@ for (const viewport of viewports) {
       });
     }
 
-    for (const { by, ago, label } of [{ by: "someone-else@fixture.test", ago: 0, label: "of another requester" }, { by: "uploader@fixture.test", ago: 31, label: "31 minutes old" }]) {
-      test(`D3 safety: a tick ${label} starts no search when planning ends`, async ({ page }) => {
-        const requests = trackRequests(page);
-        const state = await open(page, "analyzing", (next) => { next.analysisPolls = 1; }, () => seedTick(page, by, ago));
-        await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 12000 });
-        await settle(page);
-        expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
-        expect(state.resolveRequests).toEqual([]);
-        expect(await storedTick(page)).toBeNull();
-        await expect(primary(page)).toHaveText("Find the elements on the page");
-      });
-    }
-
-    test("D3: the same page with a fresh tick of the right requester starts exactly one search", async ({ page }) => {
-      const state = await open(page, "analyzing", (next) => { next.analysisPolls = 1; next.resolvePolls = 1000; }, () => seedTick(page, "uploader@fixture.test", 1));
-      await expect.poll(() => state.resolveRequests.length, { timeout: 12000 }).toBe(1);
-      await expect(badge(page, "Looking on the page")).toBeVisible();
+    test("no search starts by itself: the page open while planning ends starts nothing, even with a fresh tick of the right requester from the old build", async ({ page }) => {
+      const requests = trackRequests(page);
+      const state = await open(page, "analyzing", (next) => { next.analysisPolls = 1; }, () => seedOldTick(page, "uploader@fixture.test"));
+      await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 12000 });
       await settle(page);
-      expect(state.resolveRequests).toHaveLength(1);
+      expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
+      expect(state.resolveRequests).toEqual([]);
+      await expect(primary(page)).toHaveText("Find the elements on the page");
+      await expect(page.getByTestId("checklist-status").filter({ hasText: "Looking on the page" })).toHaveCount(0);
+    });
+
+    test("no search starts by itself: the planning card promises none", async ({ page }) => {
+      await open(page, "analyzing", (next) => { next.analysisPolls = 1000; });
+      await expect(card(page)).toContainText("Claude is planning the checks");
+      await expect(card(page)).not.toContainText("still open");
+      await expect(card(page)).not.toContainText("as you asked");
     });
 
     test("coming back: a search that finished while the person was away shows step 4 and sends no POST", async ({ page }) => {
@@ -805,9 +1366,8 @@ for (const viewport of viewports) {
     const replanButton = (page: Page) => page.getByRole("button", { name: "Plan again with Claude", exact: true });
     const replanDialog = (page: Page) => page.getByRole("dialog", { name: "Plan again with Claude?" });
     const ableToPlan = (next: ChecklistApiState) => { readyPlanning(next); next.viewer = author; };
-    const confirmReplan = async (page: Page, tickBox = false) => {
+    const confirmReplan = async (page: Page) => {
       await replanButton(page).click();
-      if (tickBox) await replanDialog(page).getByRole("checkbox", { name: d3Box, exact: true }).check();
       await replanDialog(page).getByRole("button", { name: "Send and plan again" }).click();
     };
 
@@ -857,7 +1417,8 @@ for (const viewport of viewports) {
       await expect(dialog).toContainText("approved again");
       await expect(dialog).toContainText("Results that were already produced are not deleted");
       await expect(dialog).toContainText("is sent to Claude");
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
+      await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toBeChecked();
       await noOverflow(page);
       await dialog.getByRole("button", { name: "Cancel" }).click();
       expect(state.analysisRequests).toHaveLength(0);
@@ -871,7 +1432,7 @@ for (const viewport of viewports) {
       await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
       await settle(page);
       expect(writes(requests)).toEqual([`POST /checklists/${checklistId}/analysis`]);
-      // The search is not started by planning again (D3), and the failure notice is absent after a success.
+      // The search is not started by planning again, and the failure notice is absent after a success.
       expect(state.resolveRequests).toEqual([]);
       await expect(page.getByTestId("replan-failed")).toHaveCount(0);
       await expect(classSelect(page, 2)).toBeVisible();
@@ -901,8 +1462,8 @@ for (const viewport of viewports) {
     test("replan: a failed planning again says so with the reason and the earlier plan stays usable", async ({ page }) => {
       const requests = trackRequests(page);
       const state = await open(page, "analyzed", (next) => { ableToPlan(next); next.replan.failWith = "bridge_offline"; });
-      // The D3 box is ticked on purpose: a failed planning must still start no search.
-      await confirmReplan(page, true);
+      // A failed planning starts no search.
+      await confirmReplan(page);
       const failed = page.getByTestId("replan-failed");
       await expect(failed).toBeVisible({ timeout: 10000 });
       await expect(failed).toContainText("Planning again stopped part-way");
@@ -922,24 +1483,12 @@ for (const viewport of viewports) {
       await settle(page);
       expect(state.resolveRequests).toEqual([]);
       expect(requests.filter((entry) => entry === resolvePost)).toEqual([]);
-      expect(await storedTick(page)).toBeNull();
     });
 
-    test("replan: with the box ticked and planning succeeding, exactly one search starts", async ({ page }) => {
+    test("replan: succeeding starts no search", async ({ page }) => {
       const requests = trackRequests(page);
       const state = await open(page, "analyzed", ableToPlan);
-      await confirmReplan(page, true);
-      await expect.poll(() => state.resolveRequests.length, { timeout: 15000 }).toBe(1);
-      await settle(page);
-      expect(state.resolveRequests).toHaveLength(1);
-      expect(requests.filter((entry) => entry === resolvePost)).toHaveLength(1);
-      await expect(page.getByTestId("replan-failed")).toHaveCount(0);
-    });
-
-    test("replan: unticked and succeeding starts no search", async ({ page }) => {
-      const requests = trackRequests(page);
-      const state = await open(page, "analyzed", ableToPlan);
-      await confirmReplan(page, false);
+      await confirmReplan(page);
       await expect(badge(page, "Plan ready to review")).toBeVisible({ timeout: 10000 });
       await settle(page);
       expect(state.resolveRequests).toEqual([]);
@@ -1112,6 +1661,8 @@ for (const viewport of viewports) {
       const sheet = page.getByRole("dialog", { name: "Row 5" });
       const control = sheet.getByLabel("Which data request to delay or block, row 5");
       expect(await control.evaluate((element) => element.tagName)).toBe("SELECT");
+      // A checklist without a page map: the list comes from the search, and the sheet still says so.
+      await expect(sheet).toContainText("Pick one of the requests the page made. The list appears after the elements were looked for.");
       await control.selectOption("https://fixture.test/api/news");
       await sheet.getByRole("button", { name: "Save all changes (1)" }).click();
       await expect.poll(() => state.edits.length).toBe(1);

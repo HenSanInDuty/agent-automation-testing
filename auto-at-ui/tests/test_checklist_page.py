@@ -31,10 +31,12 @@ from application.checklist_page import (
     read_page,
     render_page_spec,
 )
+from application.checklist_scan import SCAN_NOTE
 from application.runs import CHECKLIST_PAGE_PURPOSE, MODEL_FREE_PURPOSES
 from auto_at.contracts.execution import validate_playwright_test_source
 from config import Settings
 from infrastructure.persistence.checklist_repository import RunView
+from test_checklist_scan import artifacts_of, el, note, outline_note, result_of, scan_test
 
 NOW = datetime(2026, 12, 23, 9, 0, tzinfo=UTC)
 URL = "https://shop.test/"
@@ -72,23 +74,30 @@ def read(run, wait=90):
 # ---- the spec -----------------------------------------------------------------------------------
 
 
-def test_the_page_spec_opens_the_address_once_and_only_reads():
+def test_the_page_spec_is_the_scan_of_two_viewports_that_only_reads():
     source = render_page_spec(URL)
     validate_playwright_test_source(source)
-    assert source.count("test(") == 1 and source.count("page.goto(") == 1
-    assert f'test("{TEST_NAME}"' in source and f"test.setTimeout({TEST_TIMEOUT_MS})" in source
-    assert 'page.goto("https://shop.test/", { waitUntil: \'domcontentloaded\' })' in source
-    assert "viewport: { width: 1280, height: 720 }" in source and "isMobile" not in source
-    assert source.count(ANNOTATION) == 1 and f"slice(0, {RECORD_CHARS})" in source
+    names = re.findall(r'^  test\("([^"]+)"', source, re.MULTILINE)
+    assert names == ["scan@desktop", "scan@mobile"]
+    assert TEST_NAME == "scan@desktop"
+    # one load per test: the scan function holds the only `goto`, and both tests call it
+    assert source.count("page.goto(") == 1
+    assert "await page.goto(TARGET, { waitUntil: 'domcontentloaded' })" in source
+    assert f"test.setTimeout({TEST_TIMEOUT_MS})" in source and TEST_TIMEOUT_MS == 26_000
+    assert 'const TARGET = "https://shop.test/";' in source
+    assert "viewport: { width: 1280, height: 720 }" in source
+    assert "viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true" in source
+    assert source.count(ANNOTATION) == 1 and f"const OUTLINE_CHARS = {RECORD_CHARS};" in source
     assert "ariaSnapshot" in source
-    for action in ("click(", "fill(", "press(", "hover(", "type(", "expect(", "evaluate("):
+    for action in ("click(", "fill(", "press(", "hover(", "type(", "expect(", "dblclick(",
+                   "check("):
         assert action not in source, action
 
 
 def test_an_address_is_written_as_an_escaped_literal():
     source = render_page_spec('https://shop.test/a"b?x=require&y=process')
     validate_playwright_test_source(source)
-    literal = re.search(r"page\.goto\((\"(?:[^\"\\]|\\.)*\")", source).group(1)
+    literal = re.search(r"const TARGET = (\"(?:[^\"\\]|\\.)*\");", source).group(1)
     assert json.loads(literal) == 'https://shop.test/a"b?x=require&y=process'
 
 
@@ -194,6 +203,92 @@ def test_two_tests_with_the_page_name_are_not_trusted():
 
 def test_an_outline_longer_than_the_record_limit_is_cut():
     assert len(read(view(notes=[record("x" * (RECORD_CHARS + 50))])).outline) == RECORD_CHARS
+
+
+# ---- a finished run becomes a page map ----------------------------------------------------------
+
+
+def scanned_view(*, outline=True, desktop=None, mobile=None, status="passed", age=0, kinds=()):
+    """A run of the scan: both tests, the desktop one also holding the outline."""
+    desktop = note("desktop", [el("Liên hệ", crop="c0")]) if desktop is None else desktop
+    mobile = note("mobile", [el("Liên hệ")]) if mobile is None else mobile
+    notes = [{"type": SCAN_NOTE, "description": json.dumps(desktop)}]
+    notes += [outline_note(OUTLINE)] if outline else []
+    result = result_of(
+        scan_test("desktop", desktop, notes=notes, attachments=[("c0", "scan@desktop-c0")]),
+        scan_test("mobile", mobile))
+    return RunView(uuid4(), status, result, NOW - timedelta(seconds=age),
+                   tuple(artifacts_of(*kinds)))
+
+
+def test_the_default_wait_for_the_scan_is_150_seconds():
+    assert settings().checklist_page_wait_seconds == 150
+
+
+def test_a_passed_scan_gives_the_map_the_outline_and_the_state_done():
+    run = scanned_view(kinds=("scan@desktop-c0",))
+    result = read_page(run, now=NOW, wait_seconds=150, request_id="req-1")
+    assert (result.state, result.outline, result.scan, result.scan_reason) == (
+        "read", OUTLINE, "done", None)
+    page = result.page_map
+    assert (page.run_id, page.request_id) == (str(run.run_id), "req-1")
+    assert page.scanned_at == run.created_at
+    assert [v for v, info in page.viewports.items() if info.scanned] == ["desktop", "mobile"]
+    (found,) = page.elements.values()
+    assert found.crop["desktop"].artifact_id == str(run.artifacts[0][0])
+    assert found.crop["mobile"] is None  # no picture is no error
+
+
+def test_one_viewport_scanned_is_a_partial_map_and_the_other_is_marked_not_scanned():
+    empty = note("mobile", [], scanned=False)
+    partial = read_page(scanned_view(mobile=empty), now=NOW, wait_seconds=150)
+    assert (partial.scan, partial.state) == ("partial", "read")
+    assert partial.page_map.viewports["mobile"].scanned is False and partial.page_map.elements
+    gone = note("desktop", [], scanned=False)
+    other = read_page(scanned_view(desktop=gone, outline=False), now=NOW, wait_seconds=150)
+    assert (other.scan, other.state) == ("partial", "missing")
+    assert other.page_map.viewports["desktop"].scanned is False
+
+
+def test_nothing_scanned_keeps_the_outline_and_gives_no_map():
+    both = scanned_view(desktop=note("desktop", [], scanned=False),
+                        mobile=note("mobile", [], scanned=False))
+    result = read_page(both, now=NOW, wait_seconds=150)
+    assert (result.state, result.outline, result.page_map) == ("read", OUTLINE, None)
+    assert (result.scan, result.scan_reason) == ("failed", "nothing_scanned")
+
+
+def test_a_run_of_the_old_kind_with_an_outline_only_has_no_scan():
+    result = read(view(notes=[record()]))
+    assert (result.state, result.outline, result.page_map) == ("read", OUTLINE, None)
+    assert (result.scan, result.scan_reason) == ("failed", "no_scan")
+
+
+def test_a_failed_or_late_run_gives_no_map_and_no_outline_whatever_it_holds():
+    for status in ("failed", "errored", "cancelled", "skipped"):
+        result = read_page(scanned_view(status=status), now=NOW, wait_seconds=150)
+        assert (result.state, result.outline, result.page_map) == ("missing", None, None), status
+        assert (result.scan, result.scan_reason) == ("failed", "run_failed")
+    waiting = RunView(uuid4(), "running", None, NOW - timedelta(seconds=149))
+    assert read_page(waiting, now=NOW, wait_seconds=150) == read(waiting, wait=150)
+    assert read(waiting, wait=150) == type(read(waiting))("pending")
+    late = RunView(uuid4(), "queued", None, NOW - timedelta(seconds=151))
+    missed = read(late, wait=150)
+    assert (missed.state, missed.scan_reason) == ("missing", "not_in_time")
+    assert (read(None).scan, read(None).scan_reason) == ("failed", "run_missing")
+
+
+def test_a_map_that_cannot_be_built_is_missing_not_an_error():
+    broken = note("desktop", [el("Liên hệ")], w="wide")
+    result = read_page(scanned_view(desktop=broken), now=NOW, wait_seconds=150)
+    assert (result.page_map, result.scan, result.scan_reason) == (None, "failed", "map_invalid")
+    assert result.outline == OUTLINE
+
+
+def test_the_elements_left_out_of_a_scan_are_counted():
+    cut = note("desktop", [el("A")], dropped=30, truncated=True)
+    result = read_page(scanned_view(desktop=cut), now=NOW, wait_seconds=150)
+    assert result.dropped == 30 and result.page_map.truncated is True
 
 
 # ---- what of the outline reaches the model ------------------------------------------------------
@@ -311,4 +406,4 @@ def test_prompt_v5_tells_the_model_how_to_use_the_outline_and_what_it_must_not_c
     ):
         assert sentence in text, sentence
     assert "or the page outline" in prompt.SYSTEM_PROMPT
-    assert prompt.PROMPT_VERSION == "checklist-analysis-v6"
+    assert prompt.PROMPT_VERSION == "checklist-analysis-v7"

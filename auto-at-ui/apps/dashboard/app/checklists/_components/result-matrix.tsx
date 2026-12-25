@@ -6,14 +6,15 @@ import { EmptyState } from "../../components/states";
 import { StatusBadge } from "../../components/status-badge";
 import { agentHref, agentNote, cellNote, clip, hasScreenshot, resultLabels, resultStatuses, resultWords, runHref, viewports, type MatrixRow, type ResultCounts, type ResultFilter } from "../../checklist-review-model";
 import type { ResultCell, Viewport } from "../../checklist-types";
-import { ScreenshotButton } from "./screenshot-dialog";
+import { artifactDownloadUrl } from "../../api-client";
+import { ImageButton } from "./screenshot-dialog";
 
 const linkClass = "text-primary underline-offset-4 hover:underline";
 
-function ResultCellView({ apiUrl, cell, rowNo, viewport }: { apiUrl: string; cell: ResultCell | undefined; rowNo: number; viewport: Viewport }) {
+function ResultCellView({ apiUrl, cell, rowNo, viewport, scanned }: { apiUrl: string; cell: ResultCell | undefined; rowNo: number; viewport: Viewport; scanned: boolean }) {
   if (!cell) return <span className="text-muted-foreground">-</span>;
   const { label, hint, tone } = resultLabels[cell.status];
-  const note = cellNote(cell);
+  const note = cellNote(cell, scanned);
   const advice = cell.status === "agent_advisory" ? agentNote(cell) : null;
   const run = runHref(cell);
   const agent = agentHref(cell);
@@ -22,7 +23,7 @@ function ResultCellView({ apiUrl, cell, rowNo, viewport }: { apiUrl: string; cel
     {cell.status === "agent_advisory" && <p className="text-xs text-muted-foreground">{resultWords.advisory}</p>}
     {advice && <p className="break-words text-xs text-muted-foreground">{advice}</p>}
     {note && <p className="break-words text-xs text-muted-foreground">{note}</p>}
-    {hasScreenshot(cell) && <ScreenshotButton apiUrl={apiUrl} cell={cell} rowNo={rowNo} viewport={viewport} note={note} />}
+    {hasScreenshot(cell) && <ImageButton src={artifactDownloadUrl(apiUrl, cell.run_id, cell.artifact_id)} alt={resultWords.screenshotAlt(rowNo, viewport)} enlargeLabel={resultWords.enlarge(rowNo, viewport)} largeAlt={resultWords.largeAlt(rowNo, viewport)} title={resultWords.shotTitle(rowNo, viewport, label)} note={note} />}
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
       {run && <Link className={linkClass} href={run} aria-label={resultWords.runDetailsName(rowNo, viewport)}>{resultWords.runDetails}</Link>}
       {agent && <Link className={linkClass} href={agent} aria-label={resultWords.agentLinkName(rowNo)}>{resultWords.agentLink}</Link>}
@@ -61,7 +62,7 @@ export function ResultMatrix({ apiUrl, rows, planCurrent = true, onOpenRow }: { 
       {planCurrent && row.sentence && <p className="break-words text-xs text-muted-foreground">{resultWords.checked(row.sentence)}</p>}
       {onOpenRow && <button type="button" className={`text-xs ${linkClass}`} aria-label={resultWords.seePlanName(row.row_no)} onClick={() => onOpenRow(row.row_no)}>{resultWords.seePlan}</button>}
     </div> },
-    ...viewports.map((viewport): DataColumn<MatrixRow> => ({ key: viewport, header: resultWords.columns[viewport], className: top, render: (row) => <ResultCellView apiUrl={apiUrl} cell={row.cells[viewport]} rowNo={row.row_no} viewport={viewport} /> })),
+    ...viewports.map((viewport): DataColumn<MatrixRow> => ({ key: viewport, header: resultWords.columns[viewport], className: top, render: (row) => <ResultCellView apiUrl={apiUrl} cell={row.cells[viewport]} rowNo={row.row_no} viewport={viewport} scanned={row.scanned === true} /> })),
   ];
   return <DataTable
     stacked

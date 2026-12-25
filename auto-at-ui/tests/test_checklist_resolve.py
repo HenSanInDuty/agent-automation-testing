@@ -22,6 +22,7 @@ from application.checklist_resolve import ANNOTATION, PURPOSE, missing, read_bat
 from auto_at.contracts.checklist_analysis import RowPlan, TargetRef
 from infrastructure.persistence.checklist_repository import RunView
 from infrastructure.persistence.models import (
+    ChecklistModel,
     ChecklistResultModel,
     ChecklistRowModel,
     OutboxEventModel,
@@ -32,16 +33,23 @@ from infrastructure.persistence.models import (
 from sqlalchemy import select
 from test_checklist_analysis_routes import (  # noqa: F401  (fixtures and helpers)
     BASE,
+    BUY,
+    NAV,
     ORIGIN,
     TENANT,
     Model,
     analyze,
     audits,
+    by_words,
+    checklist_state,
+    chose,
     consume,
     count,
     edit,
     item,
     make_checklist,
+    planned,
+    resolve_documents,
 )
 from test_checklist_analysis_routes import world as analysis_world  # noqa: F401
 from test_checklist_routes import OTHER_TENANT, OUTSIDER, REVIEWER, UPLOADER
@@ -444,3 +452,83 @@ def test_markers_in_item_content_label_never_reach_a_stored_source(world):
         cases = session.scalars(select(TestCaseModel))
         sources = [c.specification["playwright_test_source"] for c in cases]
     assert sources and all(marker not in text for text in sources)
+
+
+# -- rows the page map has found (plan checklist-scan-first, phase 5) -----------------------------
+
+
+def resolve_runs(world) -> list[TestRunModel]:
+    """The find-the-elements runs only: the scan run of the same checklist is left out."""
+    with world.factory() as session:
+        resolving = {
+            case.id for case in session.scalars(select(TestCaseModel))
+            if case.specification.get("purpose") == PURPOSE}
+        return [run for run in runs(world) if run.test_case_id in resolving]
+
+
+def row_names(world) -> set[str]:
+    return {name for run in resolve_runs(world) for name in names_in(world, run)}
+
+
+def back_to_analyzed(world, checklist_id):
+    with world.factory.begin() as session:
+        session.get(ChecklistModel, checklist_id).state = "analyzed"
+
+
+def test_the_find_run_holds_only_the_rows_the_map_has_not_found(world):
+    checklist_id, numbers, _ = planned(world, chose(BUY), by_words)
+    assert checklist_state(world, checklist_id)["state"] == "analyzed"
+    body = post(world, checklist_id).json()
+    assert body["state"] == "running" and len(resolve_runs(world)) == 2  # one batch x 2 viewports
+    assert row_names(world) == {f"r{numbers[1]}@desktop", f"r{numbers[1]}@mobile"}
+    with world.factory.begin() as session:  # the worker's answer for the one row it was given
+        for run in resolve_runs(world):
+            stored = session.get(TestRunModel, run.id)
+            name = names_in(world, run)[0]
+            stored.status, stored.result = "passed", {"runner_metadata": {"tests": [
+                report(name, note(1, "button", "Mua ngay"))]}}
+    done = get(world, checklist_id).json()
+    assert (done["state"], done["checklist_state"]) == ("completed", "resolved")
+    documents = resolve_documents(world, checklist_id)
+    assert documents[numbers[0]]["desktop"]["source"] == "scan"  # not written over
+    assert "source" not in documents[numbers[1]]["desktop"] and documents[numbers[1]][
+        "desktop"]["count"] == 1
+
+
+def test_a_result_of_a_run_never_replaces_the_document_of_the_map(world):
+    checklist_id, numbers, _ = planned(world, chose(BUY), by_words)
+    post(world, checklist_id)
+    before = resolve_documents(world, checklist_id)[numbers[0]]
+    with world.factory.begin() as session:
+        for run in resolve_runs(world):
+            stored = session.get(TestRunModel, run.id)
+            tests = [report(f"r{n}@{view}", note(7, "p", "Khác"))  # even a record for that row
+                     for n in numbers[:2] for view in ("desktop", "mobile")]
+            stored.status, stored.result = "passed", {"runner_metadata": {"tests": tests}}
+    get(world, checklist_id)
+    assert resolve_documents(world, checklist_id)[numbers[0]] == before
+
+
+def test_when_the_map_found_every_row_the_find_step_ends_at_once_and_makes_no_run(world):
+    checklist_id, _, _ = planned(world, chose(BUY), chose(NAV, "text_present", text="x"))
+    assert checklist_state(world, checklist_id)["state"] == "resolved"
+    back_to_analyzed(world, checklist_id)  # as if the checklist had not been resolved yet
+    body = post(world, checklist_id).json()
+    assert (body["state"], body["checklist_state"], body["run_ids"]) == (
+        "completed", "resolved", [])
+    assert resolve_runs(world) == [] and count(world, TestRunModel) == 1  # only the scan run
+    stored = checklist_state(world, checklist_id)
+    assert stored["resolved_plan_hash"] == stored["plan_hash"]
+
+
+def test_a_row_moved_away_from_the_map_goes_back_to_the_find_run(world):
+    checklist_id, numbers, _ = planned(world, chose(BUY), chose(NAV, "text_present", text="x"))
+    with world.factory.begin() as session:  # a plan that no longer says what the map says
+        stored = session.scalars(select(ChecklistRowModel).where(
+            ChecklistRowModel.row_no == numbers[0])).one()
+        stored.plan = {**stored.plan, "target": {**stored.plan["target"], "name": "Khác"}}
+    back_to_analyzed(world, checklist_id)
+    assert post(world, checklist_id).json()["state"] == "running"
+    assert row_names(world) == {f"r{numbers[0]}@desktop", f"r{numbers[0]}@mobile"}
+    assert resolve_documents(world, checklist_id)[numbers[0]] is None  # the old one went
+    assert resolve_documents(world, checklist_id)[numbers[1]]["desktop"]["source"] == "scan"

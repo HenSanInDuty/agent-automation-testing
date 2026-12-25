@@ -1,5 +1,6 @@
-"""The two dynamic check kinds of a checklist (ADR-049, phase 10): `carousel_autoplay` and
-`network_state`. They plug into `checklist_renderer` through the optional `CheckRenderer` hooks.
+"""The dynamic check kinds of a checklist (ADR-049, phase 10): `carousel_autoplay` and
+`network_state`, and (scan-first plan, phase 6) `request_ok`, `link_ok` and `api_text_match`.
+They plug into `checklist_renderer` through the optional `CheckRenderer` hooks.
 
 Both wait on purpose, so each one declares what the batch sizing needs to know:
 - carousel: two real waits of `interval_ms + 1500` (no `page.clock`: a carousel library may animate
@@ -11,6 +12,8 @@ Both wait on purpose, so each one declares what the batch sizing needs to know:
 Values of the plan reach the source only through `value_literal` (or as a checked integer).
 The words the Python source check blocks are written in two pieces (`'f' + 'etch'`).
 """
+
+import re
 
 from auto_at.contracts.checklist_analysis import RowPlan
 
@@ -181,7 +184,208 @@ def _network_assertion(plan: RowPlan) -> list[str]:
     ]
 
 
+# -- the four checks of the scan-first plan (phase 6): they only read ---------------------------
+# What a page shows or answers stays in the worker. A message names the kind of failure, a status
+# or a field name, never a value read from a reply, and never the text of an error of the browser
+# (the message of a failed `goto` holds the whole address, query included).
+
+OK_WEIGHT_MS = 2_300  # one load plus the 500 ms wait for late requests
+LINK_WEIGHT_MS = 4_000  # the page of the row, then the page the link goes to
+LINK_EXTRA_MS = 6_000
+API_WEIGHT_MS = 3_000
+API_EXTRA_MS = 1_500  # a reply the page never reads is given this long
+BODY_WAIT_MS = 1_500
+FAILED_SHOWN = 3  # request_ok names at most this many failed requests
+
+# `url_pattern` is a path with `*` in it. Only the parts between the stars are compared, in order,
+# against the path of the response (query left out), so a pattern with no star is "contains".
+_MATCHES = [
+    "const parts = PATTERN.split('*').filter((part) => part.length > 0);",
+    "const matches = (address: string) => {",
+    "  let at = 0;",
+    "  const path = new URL(address).pathname;",
+    "  for (const part of parts) {",
+    "    const hit = path.indexOf(part, at);",
+    "    if (hit < 0) return false;",
+    "    at = hit + part.length;",
+    "  }",
+    "  return true;",
+    "};",
+]
+
+
+def _matcher(plan: RowPlan, required: bool) -> list[str]:
+    pattern = _pattern(plan)
+    if pattern is None and required:
+        raise ValueError("missing_param")
+    path = re.sub(r"^[A-Za-z]+://[^/]*", "", pattern or "")
+    return [line.replace("PATTERN", value_literal(path)) for line in _MATCHES]
+
+
+def _request_ok_before_load(plan: RowPlan) -> list[str]:
+    return [
+        *_matcher(plan, required=False),
+        "const failed: string[] = [];",
+        "page.on('response', (reply) => {",
+        "  try {",
+        "    if (reply.status() >= 400 && matches(reply.url())) {",
+        "      failed.push(reply.status() + ' ' + new URL(reply.url()).pathname.slice(0, 80));",
+        "    }",
+        "  } catch (error) { /* an address that is no URL is not a request of the page */ }",
+        "});",
+    ]
+
+
+def _request_ok_before_assert(plan: RowPlan) -> list[str]:
+    return ["await page.waitForTimeout(500);"]
+
+
+def _request_ok_assertion(plan: RowPlan) -> list[str]:
+    return [
+        "if (failed.length) {",
+        f"  const shown = failed.slice(0, {FAILED_SHOWN}).join(', ');",
+        "  throw new Error(failed.length + ' request(s) failed: ' + shown);",
+        "}",
+    ]
+
+
+def _link_before_assert(plan: RowPlan) -> list[str]:
+    # Outside `asserted`: a link to another site is not opened, and that is no verdict on the
+    # link, so the cell is an error (`test_failed`), never a pass or a fail.
+    return [
+        "const link = target.locator('xpath=ancestor-or-self::a[1]');",
+        "const href = ((await link.getAttribute('href', { timeout: 2000 }).catch(() => null))",
+        "  || '').trim();",
+        "const here = new URL(page.url());",
+        "let dest: URL | null = null;",
+        "try { dest = new URL(href, here); } catch (error) { dest = null; }",
+        "const bare = (host: string) => host.replace(/^www\\./, '');",
+        "const web = dest !== null && (dest.protocol === 'http:' || dest.protocol === 'https:');",
+        "const away = web && href !== '' && !href.startsWith('#')",
+        "  && bare(dest.host) !== bare(here.host);",
+        "if (away) throw new Error('the link goes to another site, so it was not opened');",
+    ]
+
+
+def _link_assertion(plan: RowPlan) -> list[str]:
+    return [
+        "if (!href) throw new Error('link has no href');",
+        "if (href === '#') throw new Error('link goes nowhere (#)');",
+        "if (!web) throw new Error('link is not a web page');",
+        "if (href.startsWith('#')) {",
+        "  const place = decodeURIComponent(href.slice(1));",
+        "  const there = await page.evaluate((id) => document.getElementById(id) !== null, place);",
+        "  if (!there) throw new Error('link points to a place that is not on the page');",
+        "} else {",
+        "  const reply = await page.goto(dest.href,",
+        "    { waitUntil: 'domcontentloaded', timeout: 5000 }).catch(() => null);",
+        "  if (reply === null) throw new Error('link did not open');",
+        "  if (reply.status() >= 400) throw new Error('link answered ' + reply.status());",
+        "}",
+    ]
+
+
+def _api_field(plan: RowPlan) -> str:
+    value = plan.params.get("field")
+    if not isinstance(value, str) or not value:
+        raise ValueError("missing_param")
+    return value
+
+
+# `field` is a path of names: `data.shop.name`, `data.shop.items[].title`, `[].name`. Every `[]`
+# walks all the elements of an array; the values at the end are the strings (and numbers) found.
+_PICK = [
+    "const pick = (root: unknown, path: string): string[] => {",
+    "  let level: unknown[] = [root];",
+    "  for (const part of path.split('.')) {",
+    "    const key = part.split('[]').join('');",
+    "    const depth = part.split('[]').length - 1;",
+    "    const next: unknown[] = [];",
+    "    for (const item of level) {",
+    "      let value: unknown = item;",
+    "      if (key) {",
+    "        value = item !== null && typeof item === 'object'",
+    "          ? (item as Record<string, unknown>)[key] : undefined;",
+    "      }",
+    "      let list: unknown[] = [value];",
+    "      for (let step = 0; step < depth; step += 1) {",
+    "        list = list.flatMap((entry) => (Array.isArray(entry) ? entry : []));",
+    "      }",
+    "      next.push(...list);",
+    "    }",
+    "    level = next;",
+    "  }",
+    "  return level.flatMap((value) => (Array.isArray(value) ? value : [value]))",
+    "    .filter((value) => typeof value === 'string' || typeof value === 'number')",
+    "    .map((value) => String(value));",
+    "};",
+]
+
+
+def _api_before_load(plan: RowPlan) -> list[str]:
+    field = value_literal(_api_field(plan))
+    return [
+        *_matcher(plan, required=True),
+        *_PICK,
+        "const values: string[] = [];",
+        "const reads: Promise<void>[] = [];",
+        "let seen = 0;",
+        "let unread = 0;",
+        "page.on('response', (reply) => {",
+        "  let wanted = false;",
+        "  try { wanted = matches(reply.url()); } catch (error) { wanted = false; }",
+        "  if (!wanted) return;",
+        "  seen += 1;",
+        "  const body = Promise.race([",
+        "    reply.body().catch(() => null),",
+        f"    new Promise<null>((done) => {{ setTimeout(() => done(null), {BODY_WAIT_MS}); }}),",
+        "  ]);",
+        "  reads.push(body.then((data) => {",
+        "    try {",
+        "      if (data === null) throw new Error('unread');",
+        f"      values.push(...pick(JSON.parse(data.toString('utf8')), {field}));",
+        "    } catch (error) { unread += 1; }",
+        "  }));",
+        "});",
+    ]
+
+
+def _api_before_assert(plan: RowPlan) -> list[str]:
+    return [
+        "await Promise.all(reads);",
+        "if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');",
+        "if (seen === unread) {",
+        "  throw new Error('AUTOAT_TARGET_UNRESOLVED the body was not readable');",
+        "}",
+    ]
+
+
+def _api_assertion(plan: RowPlan) -> list[str]:
+    field = value_literal(_api_field(plan))
+    return [
+        "const tidy = (text: string) => text.split(/\\s+/).filter(Boolean).join(' ');",
+        "const read = await target.textContent({ timeout: 2000 }).catch(() => null);",
+        "const shown = tidy(read || '');",
+        "if (!values.some((value) => tidy(value) === shown)) {",
+        f"  throw new Error('text of the page differs from the field ' + {field}",
+        "    + ' (page ' + shown.length + ' chars, ' + values.length + ' value(s))');",
+        "}",
+    ]
+
+
 DYNAMIC_RENDERERS: dict[str, CheckRenderer] = {
+    "request_ok": CheckRenderer(
+        OK_WEIGHT_MS, _request_ok_assertion, page_level=True,
+        pre_goto=_request_ok_before_load, pre_assert=_request_ok_before_assert,
+    ),
+    "link_ok": CheckRenderer(
+        LINK_WEIGHT_MS, _link_assertion, pre_assert=_link_before_assert,
+        timeout_extra_ms=LINK_EXTRA_MS,
+    ),
+    "api_text_match": CheckRenderer(
+        API_WEIGHT_MS, _api_assertion, pre_goto=_api_before_load,
+        pre_assert=_api_before_assert, timeout_extra_ms=API_EXTRA_MS,
+    ),
     "carousel_autoplay": CheckRenderer(
         CAROUSEL_WEIGHT_MS, _carousel_assertion, resolve=_carousel_resolve,
         timeout_extra_ms=CAROUSEL_WEIGHT_MS,

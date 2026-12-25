@@ -280,12 +280,14 @@ def test_qa_entry_keeps_a_clean_request_list_and_drops_a_hostile_one():
 # -- the older kinds did not move -------------------------------------------------
 
 
-def test_qa_every_kind_of_the_contract_has_a_renderer_and_only_two_have_hooks():
+def test_qa_every_kind_of_the_contract_has_a_renderer_and_only_five_have_hooks():
     hooked = {
-        k for k, r in CHECK_RENDERERS.items() if r.resolve or r.pre_assert or r.timeout_extra_ms
+        k for k, r in CHECK_RENDERERS.items()
+        if r.resolve or r.pre_assert or r.pre_goto or r.timeout_extra_ms
     }
-    assert hooked == {"carousel_autoplay", "network_state"}
-    assert len(CHECK_RENDERERS) == 10
+    assert hooked == {
+        "carousel_autoplay", "network_state", "request_ok", "link_ok", "api_text_match"}
+    assert len(CHECK_RENDERERS) == 14
 
 
 def test_qa_dump_sources_for_the_worker_check():

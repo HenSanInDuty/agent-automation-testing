@@ -227,8 +227,7 @@ test("the words of the upload dialog, the list and the find box", () => {
   assert.equal(uploadWords.targetHint(["https://a.test", "https://b.test"]), "Every row of this sheet is checked on this one page. This project may test: https://a.test, https://b.test.");
   for (const none of [null, [], ["*"], ["https://a.test", "*"]]) assert.equal(uploadWords.targetHint(none), "Every row of this sheet is checked on this one page.");
   assert.equal(uploadWords.noSiteHref, "/agent?settings=project");
-  assert.ok(findWords.boxHint("").startsWith("We open the page in a test browser and read it"));
-  assert.ok(findWords.boxHint("https://a.test/").startsWith("We open https://a.test/ in a test browser"));
+  assert.deepEqual(Object.keys(findWords), ["beforeApproval"], "the search box of the old flow is gone");
   assert.equal(findWords.beforeApproval(true), "No check runs until a second person approves the plan. Before that, the page is only opened and read, and only when you ask for it.");
   assert.deepEqual(listWords.columns, { checklist: "Checklist", status: "Status", next: "Next step", rows: "Rows", target: "Page to check", created: "Created" });
   assert.deepEqual([toastPlace, toastLong], [{ position: "top-center" }, { position: "top-center", duration: 10000 }]);

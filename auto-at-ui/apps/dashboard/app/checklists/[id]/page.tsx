@@ -11,15 +11,15 @@ import { ConfirmDialog } from "../../components/confirm-dialog";
 import { PageHeader } from "../../components/page-header";
 import { ErrorState, LoadingState } from "../../components/states";
 import { StatusBadge } from "../../components/status-badge";
-import { checklistExportUrl, decideChecklist, editChecklistRows, getAnalysis, getChecklist, getChecklistResults, getChecklistRows, getResolve, requestAnalysis, requestResolve, startChecklistRuns } from "../../checklist-api";
+import { checklistExportUrl, decideChecklist, editChecklistRows, getAnalysis, getChecklist, getChecklistResults, getChecklistRows, getPageMap, getResolve, requestAnalysis, requestResolve, startChecklistRuns } from "../../checklist-api";
 import {
-  agentLimitOf, agentQueued, analysisFailureText, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, canReplan, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageReadLine, pageWords, planCounts, planGap, planLock, planOf, replanCounts, replanFailure, replanPartial, replanLock, replanWords, resultsHidden, reviewErrorView,
+  agentLimitOf, agentQueued, analysisFailureText, analysisReadiness, analysisTarget, approvalLines, approvalSummary, attentionLevel, barWords, cardFoundCounts, canEditNow, canReplan, changedRows, editOffReason, guideFor, journey, minutesForGroups, noFilter, pageLoads, pageWords, planCounts, planGap, planLock, planOf, replanCounts, replanFailure, replanPartial, replanLock, replanWords, resultsHidden, reviewErrorView,
   losesApproval, needsSecondPerson, saveConsequence, saveWarning, setDraft, shouldPollChecklist, sheetNeighbours, stalledAfterMs, stateView, summarizeRows, toastPlace, toasts, unionRows, unknownAgentLimit, unknownViewer, unmatchedItems, viewerOf, visibleRows, withoutRows, withoutSaved,
   type AgentLimit, type Drafts, type GuideAction, type Readiness, type ReviewErrorView, type RowFilter,
 } from "../../checklist-review-model";
 import { leavesPage } from "../../checklist-leave";
-import { clearFindAfterPlan, hasFindAfterPlan, rememberFindAfterPlan } from "../../checklist-storage";
-import type { AnalysisStatus, Checklist, ChecklistResults, ChecklistRow, ChecklistState, ResolveStatus } from "../../checklist-types";
+import { hasPageMap, mapGuide, scanLine } from "../../checklist-scan-model";
+import type { AnalysisStatus, Checklist, ChecklistResults, ChecklistRow, ChecklistState, PageMap, ResolveStatus } from "../../checklist-types";
 import { getVisionPolicy, getVisionProviders } from "../../generation-api";
 import { ApproveDialog } from "../_components/approve-dialog";
 import { FilePreview } from "../_components/file-preview";
@@ -38,7 +38,6 @@ type Dialog = "plan" | "replan" | "approve" | "save" | "discard" | null;
 const pollMs = 2000;
 const watchMs = 15000;
 const hasPlan = (state: ChecklistState) => state !== "parsed" && state !== "analyzing";
-const statusOf = (error: unknown): number | null => (typeof (error as { status?: unknown } | null)?.status === "number" ? (error as { status: number }).status : null);
 
 export default function ChecklistReviewPage() {
   const apiUrl = process.env.NEXT_PUBLIC_CONTROL_PLANE_URL ?? "";
@@ -48,6 +47,7 @@ export default function ChecklistReviewPage() {
   const [drafts, setDrafts] = useState<Drafts>({});
   const [analysis, setAnalysis] = useState<AnalysisStatus | null>(null);
   const [resolve, setResolve] = useState<ResolveStatus | null>(null);
+  const [pageMap, setPageMap] = useState<PageMap | null>(null);
   const [results, setResults] = useState<ChecklistResults | null>(null);
   const [resolving, setResolving] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
@@ -64,7 +64,6 @@ export default function ChecklistReviewPage() {
   const [unmatchedNos, setUnmatchedNos] = useState<number[] | null>(null);
   const [listChanged, setListChanged] = useState(false);
   const [stalled, setStalled] = useState(false);
-  const [findTick, setFindTick] = useState(false);
   const [sheetList, setSheetList] = useState<"shown" | "fix">("shown");
   const [leaving, setLeaving] = useState<string | null>(null);
   const router = useRouter();
@@ -74,7 +73,6 @@ export default function ChecklistReviewPage() {
   const watching = useRef(false);
   const draftsRef = useRef<Drafts>({});
   const progress = useRef<{ done: number; at: number } | null>(null);
-  const judgePending = useRef(false);
 
   /** A refusal of something the person pressed is also told where they are looking (a toast), because the alert sits at the top of the page. */
   const report = useCallback((view: ReviewErrorView, action: boolean) => {
@@ -100,13 +98,6 @@ export default function ChecklistReviewPage() {
     }
   }, [apiUrl, id, fail]);
 
-  /** The D3 rule, "never on page open": the first answer of GET /analysis keeps a stored tick only when it is for this planning request. */
-  const judgeFirstAnalysis = useCallback((answer: AnalysisStatus) => {
-    if (!judgePending.current) return;
-    judgePending.current = false;
-    if (!hasFindAfterPlan(id, answer.requested_by)) clearFindAfterPlan(id);
-  }, [id]);
-
   /** Planning is stalled when the number of planned rows has not moved for `stalledAfterMs`. */
   const noteProgress = useCallback((answer: AnalysisStatus) => {
     const now = Date.now();
@@ -120,13 +111,13 @@ export default function ChecklistReviewPage() {
       const answer = await getAnalysis(apiUrl, id);
       if (disposed.current) return null;
       setAnalysis(answer);
-      judgeFirstAnalysis(answer);
       noteProgress(answer);
       return null;
     }
     if (checklist.state === "analyzed" || checklist.state === "resolved" || checklist.state === "approved") {
-      // In Analysed the last planning request tells whether a "Plan again" stopped part-way. A pure read; a failure of it only hides that notice.
-      const [answer, planning] = await Promise.all([getResolve(apiUrl, id), checklist.state === "analyzed" ? getAnalysis(apiUrl, id).catch(() => null) : Promise.resolve(null)]);
+      // In Analysed the last planning request tells whether a "Plan again" stopped part-way; from Resolved on it also carries the page scan
+      // (whether the rows were matched to a page map, so the table shows their pictures). A pure read; a failure of it only hides that notice, the scan line and the pictures.
+      const [answer, planning] = await Promise.all([getResolve(apiUrl, id), getAnalysis(apiUrl, id).catch(() => null)]);
       if (disposed.current) return null;
       if (planning) setAnalysis(planning);
       setResolve(answer);
@@ -137,7 +128,7 @@ export default function ChecklistReviewPage() {
     if (disposed.current) return null;
     setResults(answer);
     return answer.checklist_state;
-  }, [apiUrl, id, judgeFirstAnalysis, noteProgress]);
+  }, [apiUrl, id, noteProgress]);
 
   /** Spec 3.4 "Coming back": when the answer reports another state, reload once and read the endpoint of the new state once. Never a loop. */
   const loadAside = useCallback(async (checklist: Checklist, again = true) => {
@@ -169,15 +160,24 @@ export default function ChecklistReviewPage() {
     void (async () => {
       const checklist = await reload();
       if (!checklist || disposed.current) return;
-      // On first load nothing starts. The tick survives only in `analyzing`, and only when the first GET /analysis answer confirms it is for this request.
-      if (checklist.state !== "analyzing") clearFindAfterPlan(id);
-      else judgePending.current = true;
+      // On first load nothing starts: no search of the elements begins by itself, on open or after planning.
       await loadAside(checklist);
     })();
     return () => { disposed.current = true; };
-  }, [reload, loadAside, id]);
+  }, [reload, loadAside]);
 
   useEffect(() => { draftsRef.current = drafts; }, [drafts]);
+
+  // The page map (the elements the scan saw, with their pictures) is read once per scan, and only when the checklist has one. It feeds the picker of the row sheet.
+  const mapKey = hasPageMap(analysis?.scan) ? `${analysis?.scan?.scanned_at ?? "scan"}` : null;
+  useEffect(() => {
+    if (mapKey === null) return;
+    let stale = false;
+    getPageMap(apiUrl, id).then((answer) => { if (!stale) setPageMap(answer); }).catch(() => { if (!stale) setPageMap(null); });
+    return () => { stale = true; };
+  }, [mapKey, apiUrl, id]);
+  const map = mapKey === null ? null : pageMap;
+  const withMap = mapKey !== null;
 
   const checklist = load.kind === "ready" ? load.value.checklist : null;
   const rows = useMemo(() => (load.kind === "ready" ? load.value.rows : []), [load]);
@@ -188,10 +188,6 @@ export default function ChecklistReviewPage() {
   useEffect(() => {
     if (state === "parsed" || state === "resolved" || state === "approved" || state === "done") void readPolicy();
   }, [state, readPolicy]);
-
-  // The card line "If this page is still open...": read the stored tick in an effect, never during render.
-  const requestedBy = analysis?.requested_by;
-  useEffect(() => { setFindTick(state === "analyzing" && hasFindAfterPlan(id, requestedBy)); }, [id, state, requestedBy]);
 
   // The ticked rows (spec 3.5) are cleared by a new filter (adjusted while rendering, not in an effect), a save and a discard; nothing else.
   const filterKey = JSON.stringify(filter);
@@ -213,8 +209,8 @@ export default function ChecklistReviewPage() {
     if (state !== "analyzing") setStalled(false);
   }
 
-  // The request that finds the elements; also the one the D3 rule starts. `auto` swallows a 404 (role without the permission).
-  async function findElements(auto: boolean) {
+  // The request that finds the elements the scan could not match (and every element of a checklist planned before page scans). Only a press starts it.
+  async function findElements() {
     setBusy("resolve");
     setNotice(null);
     try {
@@ -222,9 +218,9 @@ export default function ChecklistReviewPage() {
       setResolve(next);
       if (next.checklist_state === "analyzed") setResolving(true);
       else await refresh();
-      toast.message(auto ? toasts.findAuto : toasts.findStarted, toastPlace);
+      toast.message(toasts.findStarted, toastPlace);
     } catch (error) {
-      if (!(auto && statusOf(error) === 404)) fail(error, true);
+      fail(error, true);
     } finally { if (!disposed.current) setBusy(null); }
   }
 
@@ -239,15 +235,11 @@ export default function ChecklistReviewPage() {
           const next = await getAnalysis(apiUrl, id);
           if (disposed.current) return;
           setAnalysis(next);
-          judgeFirstAnalysis(next);
           noteProgress(next);
           if (next.checklist_state !== "analyzing") {
             const now = await reload();
-            const mine = hasFindAfterPlan(id, next.requested_by);
-            clearFindAfterPlan(id);
             if (disposed.current) return;
-            if (now?.state === "analyzed" && mine && next.state !== "failed" && changedRows(rows, draftsRef.current).length === 0 && viewerOf(now).canEdit !== false) await findElements(true);
-            else if (now) await loadAside(now);
+            if (now) await loadAside(now);
           }
         } else if (state === "analyzed") {
           const next = await getResolve(apiUrl, id);
@@ -265,7 +257,7 @@ export default function ChecklistReviewPage() {
     };
     const timer = window.setInterval(() => { void tick(); }, pollMs);
     return () => window.clearInterval(timer);
-  }, [state, resolving, apiUrl, id, rows, reload, refresh, loadAside, judgeFirstAnalysis, noteProgress, fail]);
+  }, [state, resolving, apiUrl, id, reload, refresh, loadAside, noteProgress, fail]);
 
   async function act(kind: Exclude<Busy, null>, work: () => Promise<void>) {
     setBusy(kind);
@@ -277,11 +269,11 @@ export default function ChecklistReviewPage() {
   const dirtyRows = changedRows(rows, drafts);
   const rowByNo = useMemo(() => new Map(rows.map((row) => [row.row_no, row])), [rows]);
   const gaps = dirtyRows.flatMap((item) => { const text = planGap(item.plan, rowByNo.get(item.row_no)); return text ? [{ rowNo: item.row_no, text }] : []; });
-  const counts = state && hasPlan(state) ? planCounts(rows, drafts) : null;
-  const summary = approvalSummary(rows, resolve);
+  const counts = state && hasPlan(state) ? planCounts(rows, drafts, withMap) : null;
+  const summary = approvalSummary(rows, resolve, withMap && analysis?.scan ? analysis.scan : null);
   const found = state === "resolved" ? cardFoundCounts(rows, summary) : { notFound: 0, notRead: 0 };
   const { notFound, notRead } = found;
-  const shown = visibleRows(rows, drafts, filter);
+  const shown = visibleRows(rows, drafts, filter, withMap);
   const groups = state === "running" ? (results?.runs_total ?? null) : (resolve?.batches_total ?? null);
   const loads = counts ? pageLoads(rows, drafts) : null;
   const agentWaiting = state === "running" && results ? agentQueued(results.rows) : 0;
@@ -301,7 +293,7 @@ export default function ChecklistReviewPage() {
     targetUrl: checklist.target_url,
     analysis: state === "analyzing" && analysis ? { done: analysis.rows_done, total: analysis.rows_total } : null,
     stalled,
-    findAfterPlan: findTick,
+    map: state === "analyzed" || state === "resolved" ? mapGuide(analysis?.scan, rows) : null,
     search: state === "analyzed" && resolve ? { done: resolve.batches_done, total: resolve.batches_total } : null,
     run: state === "running" && results ? { done: results.runs_done, total: results.runs_total } : null,
     agentWaiting,
@@ -364,12 +356,12 @@ export default function ChecklistReviewPage() {
   const becomesAuthor = losesApproval(viewer);
   const sheetRow = rowByNo.get(openRow ?? -1) ?? null;
   const sheetPlan = sheetRow ? planOf(sheetRow, drafts) : null;
-  const fixOrder = rows.filter((row) => attentionLevel(row) === "fix").map((row) => row.row_no);
+  const fixOrder = rows.filter((row) => attentionLevel(row, withMap) === "fix").map((row) => row.row_no);
   const order = sheetList === "fix" ? fixOrder : shown.map((row) => row.row_no);
   const position = openRow === null ? null : (sheetNeighbours(order, openRow) ?? sheetNeighbours(rows.map((row) => row.row_no), openRow));
   const replanInfo = replanCounts(rows);
   const replanOffered = canReplan(state, viewer);
-  const pageLine = state === "analyzing" || state === "analyzed" ? pageReadLine(analysis) : null;
+  const pageLine = state === "analyzing" || state === "analyzed" || (state === "resolved" && hasPageMap(analysis?.scan)) ? scanLine(analysis) : null;
   const replanStopped = replanFailure(state, analysis, checklist.failure_reason);
   const saveBlocked = looking ? saveConsequence(state, true, secondPerson) : gaps[0] ? barWords.gap(gaps[0].rowNo, gaps[0].text) : null;
   const unmatched = unmatchedItems(rows, unmatchedNos ?? summary.unmatched);
@@ -380,21 +372,18 @@ export default function ChecklistReviewPage() {
   const onPlanChange = (row: ChecklistRow, plan: NonNullable<ChecklistRow["plan"]>) => setDrafts((current) => setDraft(current, row, plan));
   const setState = (next: ChecklistState, extra: Partial<Checklist> = {}) => setLoad((current) => (current.kind === "ready" ? { kind: "ready", value: { ...current.value, checklist: { ...current.value.checklist, state: next, ...extra } } } : current));
 
-  // Planning. The D3 tick is written only after the request succeeded, with the requester the server reported.
-  const plan = async (findAfterPlan: boolean, readPage: boolean, replan = false) => {
+  // Planning. `readPage` is the one box "Scan the page first". Nothing else starts with it: finding elements is a press of its own.
+  const plan = async (readPage: boolean, replan = false) => {
     setBusy("plan");
     setNotice(null);
     try {
       const answer = await requestAnalysis(apiUrl, id, readPage);
-      if (findAfterPlan) rememberFindAfterPlan(id, answer.requested_by);
-      else clearFindAfterPlan(id);
       progress.current = null;
       setAnalysis(answer);
       if (replan) { setResolve(null); setResults(null); setResolving(false); setTab("plan"); }
       setState(answer.checklist_state, { failure_reason: null });
       toast.success(toasts.planStarted, toastPlace);
     } catch (error) {
-      clearFindAfterPlan(id);
       fail(error, true);
     } finally { if (!disposed.current) { setBusy(null); setDialog(null); } }
   };
@@ -477,12 +466,12 @@ export default function ChecklistReviewPage() {
   const onAction = (action: GuideAction) => {
     if (action === "plan") setDialog("plan");
     else if (action === "check_again") void readPolicy();
-    else if (action === "find") void findElements(false);
+    else if (action === "find") void findElements();
     else if (action === "review_fix") {
       const next = { ...noFilter, attention: true };
       setFilter(next);
       setTab("plan");
-      const first = visibleRows(rows, drafts, next).find((row) => attentionLevel(row) === "fix");
+      const first = visibleRows(rows, drafts, next, withMap).find((row) => attentionLevel(row, withMap) === "fix");
       if (first) openRowSheet(first.row_no, "fix");
     } else if (action === "review_look") showAttention();
     else if (action === "show_checks") { setFilter({ ...noFilter, rowClass: "check" }); setTab("plan"); }
@@ -531,6 +520,8 @@ export default function ChecklistReviewPage() {
         </TabsList>
         <TabsContent value="plan" className="space-y-6">
           <PlanTab
+            apiUrl={apiUrl}
+            map={withMap}
             idPrefix={idPrefix}
             state={state}
             rows={rows}
@@ -582,6 +573,8 @@ export default function ChecklistReviewPage() {
     </div>
 
     <RowSheet
+      apiUrl={apiUrl}
+      map={map}
       row={sheetRow}
       plan={sheetPlan}
       edited={sheetRow ? drafts[sheetRow.row_no] !== undefined : false}
@@ -607,7 +600,7 @@ export default function ChecklistReviewPage() {
       secondPerson={secondPerson}
       busy={busy === "plan"}
       onCancel={() => setDialog(null)}
-      onConfirm={(findAfterPlan, readPage) => void plan(findAfterPlan, readPage, dialog === "replan")}
+      onConfirm={(readPage) => void plan(readPage, dialog === "replan")}
     />
     <ApproveDialog
       open={dialog === "approve"}

@@ -5,6 +5,7 @@ but not upload); phase 6 reuses the pair for the "approver is not the author" ru
 """
 
 import hashlib
+import json
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ import pytest
 from api.v1.dependencies import checklists as dependency
 from api.v1.dependencies.authorization import current_principal, current_tenant
 from api.v1.routes import checklists as routes
+from application.checklist_map import merge_viewports, sanitise_scan
 from checklist_workbook import HOME_COLUMN_MAP, Sheet, build_workbook, home_workbook, zip_bytes
 from config import Settings, get_settings
 from domain.authorization import Principal, Role
@@ -28,6 +30,7 @@ from infrastructure.persistence.models import (
 from main import app
 from sqlalchemy import func, select
 from sqlalchemy.orm import sessionmaker
+from test_checklist_map import MAP, NOW, el, request, scan
 from test_checklist_upload import FakeStorage
 
 pytest_plugins = ["vision_trace_fixtures"]
@@ -359,3 +362,90 @@ def test_the_route_module_never_touches_the_database_layer():
     source = open(routes.__file__, encoding="utf-8").read()
     for forbidden in ("create_session_factory", "sqlalchemy", "persistence", "Session("):
         assert forbidden not in source, forbidden
+
+
+# ---- the page map (plan checklist-scan-first, phase 5) -----------------------------------------
+
+MARKER = "SENTINEL-8d2f41"
+
+
+def scanned_checklist(world, *, stored=True) -> str:
+    """A checklist whose map holds the marker in every place the route must not show."""
+    uploaded = upload(world, home_workbook(trailing_empty=1).data).json()
+    checklist_id = create(world, uploaded["upload_id"]).json()["id"]
+    desktop = scan(
+        [el("Liên hệ", region="navigation", within="navigation", crop="a1",
+            text=f"Liên hệ {MARKER}",
+            facts={"href": f"https://shop.test/about?ref={MARKER}", "cursor": "pointer",
+                   "target": "_blank"}),
+         el("Mua", role="button", unique=False)],
+        [request(f"/api/scan/search?q={MARKER}", fields=["data.shop", "data.name"]),
+         request("/api/scan/broken", status=500, body_read=False)],
+        title=f"Trang {MARKER}")
+    page = merge_viewports(
+        sanitise_scan(desktop), None, run_id="11111111-1111-4111-8111-111111111111",
+        scanned_at=NOW, request_id="r")
+    if stored:
+        with world.factory.begin() as session:
+            session.get(ChecklistModel, checklist_id).page_map = page.model_dump(mode="json")
+    return checklist_id
+
+
+def test_the_page_map_route_has_the_documented_shape(world):
+    checklist_id = scanned_checklist(world)
+    response = world.client.get(f"{BASE}/{checklist_id}/page-map")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"scanned_at", "truncated", "viewports", "elements", "requests"}
+    assert body["truncated"] is False and body["scanned_at"].startswith("2026-12-25")
+    assert body["viewports"]["desktop"] == {
+        "w": 1280, "h": 720, "scanned": True, "count": 2, "unnamed": 0}
+    assert body["viewports"]["mobile"]["scanned"] is False
+    # JSONB does not keep the order of keys: the elements come back in no fixed order
+    link, button = sorted(body["elements"], key=lambda element: element["role"] != "link")
+    assert set(link) == {
+        "id", "kind", "role", "name", "region", "within", "screens", "selectable", "crop",
+        "preview"}
+    assert (link["role"], link["name"], link["within"], link["selectable"]) == (
+        "link", "Liên hệ", "navigation", True)
+    assert link["screens"]["desktop"] == {"present": True, "visible": True, "unique": True}
+    assert link["screens"]["mobile"] == {"present": False, "visible": False, "unique": False}
+    assert link["crop"] == {
+        "desktop": {"run_id": "11111111-1111-4111-8111-111111111111", "artifact_id": "a1"},
+        "mobile": None}
+    assert link["preview"] == {
+        "cursor": "pointer", "opens_new_tab": True, "href_host": "shop.test",
+        "href_path": "/about"}
+    assert button["selectable"] is False and button["crop"] == {"desktop": None, "mobile": None}
+    products, broken = body["requests"]
+    assert (products["method"], products["path"], products["status"], products["screens"]) == (
+        "GET", "/api/scan/search", 200, ["desktop"])
+    assert products["fields"] == ["data.shop", "data.name"] and products["body_read"] is True
+    assert (broken["status"], broken["fields"], broken["body_read"]) == (500, [], False)
+    text = response.text
+    for forbidden in ('"locator', '"box"', '"facts"', '"text":', "getBy", "href_query"):
+        assert forbidden not in text, forbidden
+
+
+def test_page_map_route_no_sentinel(world):  # criterion 6, part 3
+    checklist_id = scanned_checklist(world)
+    with world.factory() as session:
+        stored = session.get(ChecklistModel, checklist_id).page_map
+    assert MARKER in json.dumps(stored)  # the map holds it (the text of an element, the title)
+    response = world.client.get(f"{BASE}/{checklist_id}/page-map")
+    assert response.status_code == 200 and response.text.count(MARKER) == 0
+
+
+def test_the_page_map_route_is_404_before_a_scan_and_for_nobody_elses(world):
+    checklist_id = scanned_checklist(world, stored=False)
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 404  # not scanned
+    with world.factory.begin() as session:
+        session.get(ChecklistModel, checklist_id).page_map = MAP.model_dump(mode="json")
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 200
+    world.principal = REVIEWER  # reading is all a reviewer needs
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 200
+    world.principal, world.tenant = OUTSIDER, OTHER_TENANT
+    assert world.client.get(f"{BASE}/{checklist_id}/page-map").status_code == 404
+    world.principal, world.tenant = UPLOADER, TENANT
+    assert world.client.get(f"{BASE}/{uuid4()}/page-map").status_code == 404
+    assert world.client.get(f"{BASE}/not-a-uuid/page-map").status_code == 422

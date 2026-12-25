@@ -5,11 +5,14 @@ anything invalid or below the confidence floor (`checklist_min_confidence`, defa
 `manual` (`harden`, never the other way) and a human approves. Of a row, only the five
 text columns ever reach the model; the verdict columns, notes, file name and target URL never do.
 Since prompt v5 the model may also get an outline of the target page (roles and names, decision
-D20); since v6 a target can say which part of the page it is in (`within`, decision D21).
+D20); since v6 a target can say which part of the page it is in (`within`, decision D21); since
+v7 it can name an element of the page map by its code (`element`, plan checklist-scan-first) and
+four more kinds exist (`request_ok`, `image_loaded`, `link_ok`, `api_text_match`).
 Hard-coded values (keywords, parameter whitelists) live here so the rules are reviewable.
 """
 
 import json
+import re
 import unicodedata
 from collections.abc import Callable, Iterable
 from datetime import datetime
@@ -30,6 +33,10 @@ CheckKind = Literal[
     "url_slug",
     "carousel_autoplay",
     "network_state",
+    "request_ok",
+    "image_loaded",
+    "link_ok",
+    "api_text_match",
 ]
 RowClass = Literal["check", "agent", "manual"]
 ManualReason = Literal[
@@ -48,7 +55,7 @@ ManualReason = Literal[
     "other",
 ]
 
-PROMPT_VERSION = "checklist-analysis-v6"
+PROMPT_VERSION = "checklist-analysis-v7"
 ANALYSIS_PROVIDER = "claude_cli"
 ANALYSIS_MODEL = "claude-opus-5-5"
 MAX_OUTPUT_BYTES = 65_536
@@ -86,11 +93,11 @@ LEAD_WORDS = (
 MUTATING_KEYWORDS = (*SUBSTRING_KEYWORDS, *WHOLE_WORD_KEYWORDS, *HARD_TERMS)
 
 # Kinds that describe a single page rather than an element need no `target`.
-PAGE_LEVEL_KINDS = frozenset({"url_slug", "seo_meta", "network_state"})
+PAGE_LEVEL_KINDS = frozenset({"url_slug", "seo_meta", "network_state", "request_ok"})
 # Kinds that can be asked of several named elements in one row (`RowPlan.targets`): the same
 # question, with the same params, for each of them. The row passes only when every one passes.
 MULTI_TARGET_KINDS = frozenset(
-    {"viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover"}
+    {"viewport_visible", "link_target_blank", "cursor_on_hover", "style_on_hover", "image_loaded"}
 )
 MAX_TARGETS = 8
 # The part of the page a target is in (`TargetRef.within`): one of the five page landmarks, as
@@ -113,6 +120,15 @@ def _milliseconds(value: object) -> bool:
     return type(value) is int and 100 <= value <= 60_000
 
 
+def _field_path(value: object) -> bool:
+    """A path of field names of a JSON reply ("data.shop.items[].title"), never a value."""
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= 120
+        and re.fullmatch(r"[A-Za-z0-9_.$\[\]-]+", value) is not None
+    )
+
+
 def _choice(*allowed: str) -> Callable[[object], bool]:
     return lambda value: isinstance(value, str) and value in allowed
 
@@ -133,7 +149,15 @@ PARAM_RULES: dict[str, dict[str, Callable[[object], bool]]] = {
         "state": _choice("loading", "empty", "error"),
         "expect_text": _text,
     },
+    "request_ok": {"url_pattern": _text},
+    "image_loaded": {},
+    "link_ok": {},
+    "api_text_match": {"url_pattern": _text, "field": _field_path},
 }
+# Params a kind cannot do without: a row that lacks one is `params_not_allowed`.
+REQUIRED_PARAMS: dict[str, tuple[str, ...]] = {"api_text_match": ("url_pattern", "field")}
+# `TargetRef.element`: the code of an element of the page map (`application/checklist_map.py`).
+ELEMENT_PATTERN = r"^e_[0-9a-f]{6,10}$"
 
 
 class _Closed(BaseModel):
@@ -151,6 +175,9 @@ class TargetRef(_Closed):
     literal_id: str | None = Field(default=None, max_length=200)
     # Narrows any of the ways above to one part of the page; alone it finds nothing.
     within: Within | None = None
+    # The code of the page-map element this target came from. The platform rebuilds the other
+    # fields from the map (`expand`); alone it is still an empty target.
+    element: str | None = Field(default=None, max_length=20, pattern=ELEMENT_PATTERN)
 
     @model_validator(mode="before")
     @classmethod
@@ -413,7 +440,7 @@ def plan_problem(
     rules = PARAM_RULES.get(plan.check_kind or "")
     if rules is None or any(
         key not in rules or not rules[key](value) for key, value in plan.params.items()
-    ):
+    ) or any(key not in plan.params for key in REQUIRED_PARAMS.get(plan.check_kind or "", ())):
         return "params_not_allowed"
     if plan.targets is not None:
         if plan.check_kind not in MULTI_TARGET_KINDS:
@@ -472,7 +499,7 @@ class ChecklistAnalysisJob(_Closed):
     provider: Literal["claude_cli"] = "claude_cli"
     model: Literal["claude-opus-5-5"] = "claude-opus-5-5"
     stage: Literal["analysis"] = "analysis"
-    prompt_version: Literal["checklist-analysis-v6"] = "checklist-analysis-v6"
+    prompt_version: Literal["checklist-analysis-v7"] = "checklist-analysis-v7"
     input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
     input_bytes: int = Field(ge=1, le=100_000)
     max_output_bytes: int = Field(default=MAX_OUTPUT_BYTES, ge=1, le=MAX_OUTPUT_BYTES)

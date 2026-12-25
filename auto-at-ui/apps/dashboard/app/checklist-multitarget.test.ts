@@ -179,7 +179,7 @@ test("the approve dialog and the next-step card do not count no_question rows as
   const counts = planCounts(rows, {});
   const guide = guideFor({
     state: "analyzed", looking: false, unsaved: 0, viewer: { ...unknownViewer, canEdit: true }, readiness: { ready: true }, rowCount: 3, counts, notFound: 0, notRead: 0, groups: null, loads: null, targetUrl: "https://x.test",
-    analysis: null, stalled: false, findAfterPlan: false, search: null, run: null, agentWaiting: 0, agent: unknownAgentLimit, failureReason: null, outcomes: null, exportUrl: "",
+    analysis: null, stalled: false, search: null, run: null, agentWaiting: 0, agent: unknownAgentLimit, failureReason: null, outcomes: null, exportUrl: "",
   });
   assert.match(guide.lines.join(" "), /1 by hand, 2 with nothing to check\./);
 });

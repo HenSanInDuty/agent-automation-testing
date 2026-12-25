@@ -10,10 +10,13 @@ row is a person's edit).
 A request also opens the target page once, read-only, so the model can name real elements
 (decision D20). `read_page: false` in the body leaves the page alone; the response's `page` says
 what became of it (off / pending / read / partial / missing) and `page_reason` why it is off.
+`scan` says how the scan of the page for the latest request went (none / running / done /
+partial / failed) with its counts; the map itself is `GET /checklists/{id}/page-map`.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -57,6 +60,19 @@ class BatchResponse(BaseModel):
     page: str | None
 
 
+class ScanResponse(BaseModel):
+    """The scan of the page for the latest request. `reason` is a fixed code (run_missing,
+    not_in_time, run_failed, no_scan, nothing_scanned, map_invalid), never text of a run."""
+
+    state: str  # none / running / done / partial / failed
+    scanned_at: datetime | None
+    elements: int
+    requests: int
+    viewports: dict[str, bool]  # scanned or not, per viewport
+    truncated: bool
+    reason: str | None
+
+
 class AnalysisResponse(BaseModel):
     state: str
     checklist_state: str
@@ -71,6 +87,7 @@ class AnalysisResponse(BaseModel):
     replan: bool
     page: str
     page_reason: str | None
+    scan: ScanResponse
 
 
 class RowEditRequest(BaseModel):
@@ -100,6 +117,7 @@ def _analysis(item: AnalysisStatus) -> AnalysisResponse:
         batches=[BatchResponse(**vars(batch)) for batch in item.batches],
         rows_total=item.rows_total, rows_done=item.rows_done,
         replan=item.replan, page=item.page, page_reason=item.page_reason,
+        scan=ScanResponse(**vars(item.scan)),
     )
 
 

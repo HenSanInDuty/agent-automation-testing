@@ -10,6 +10,14 @@
 // /checklist and /checklist-broken (checklist-upload plan, phase 5) are the only pages with a timer
 // (one element appears after 500 ms) and are not linked from the nav. /checklist-broken is
 // defective on purpose; checklist-oracle.json lists each defect and the expected result per row.
+//
+// /scan, /scan-clean, /scan-heavy, /scan-changed?mode=dup|gone|hidden and /scan-slow (checklist
+// scan-first plan, phase 1) are pages for the read-only page scan. They answer to the cases S1..S22
+// listed in plan/20261223-2140-checklist-scan-first/reports/phase-01/spike.md; later phases quote
+// those codes (each is noted next to its markup below; S20 is /scan-clean, S22 is /scan-slow).
+// Their requests fire at load, without
+// timers. The SENTINEL values stay out of every visible text on purpose: a check that finds one in
+// an artifact, a note or a payload has found a leak (GET /__sentinels lists them).
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.PORT ?? 7300);
@@ -348,8 +356,246 @@ const redirect = (response, location, headers = {}) => {
   response.end();
 };
 
+// -- Pages of the page scan (checklist scan-first plan, phase 1) -----------------------------------
+// The values below sit where a scan must never copy them: in a JSON field the page does not show
+// (json), in a body that is not JSON (body), in the query of a request (query), in a cookie
+// (cookie) and in the query of a link (href).
+const SENTINELS = {
+  json: "SENTINEL-JSON-7f3a91",
+  body: "SENTINEL-BODY-2c58d0",
+  query: "SENTINEL-QUERY-91be64",
+  cookie: "SENTINEL-COOKIE-d04e7a",
+  href: "SENTINEL-HREF-3b6f12",
+};
+const SCAN_DELAY_MS = 30_000; // /scan-slow answers later than any test timeout the scan will set
+const SCAN_DELAY_MAX_MS = 120_000;
+const SCAN_MODES = new Set(["dup", "gone", "hidden"]);
+// All lowercase on purpose: the text of the page is compared with these fields (S17).
+const SHOP = {
+  name: "cửa hàng hoa mai",
+  slogan: "giao hàng trong ngày",
+  description: "cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày. ".repeat(5).trim(),
+  items: [
+    { id: 101, title: "áo thun cotton", price: { amount: 150000, currency: "VND" } },
+    { id: 102, title: "quần jean nam", price: { amount: 380000, currency: "VND" } },
+    { id: 103, title: "balo laptop", price: { amount: 310000, currency: "VND" } },
+  ],
+};
+const bigJson = () => JSON.stringify({
+  items: Array.from({ length: 3000 }, (_, i) => ({ id: i + 1, name: `mục số ${i + 1}`, note: "ghi chú dài để tăng kích thước phản hồi" })),
+});
+
+const scanSvg = (name) => {
+  const hue = [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 360;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="hsl(${hue},45%,45%)"/></svg>`;
+};
+
+const SCAN_STYLE = `
+body { font-family: Arial, sans-serif; margin: 0; color: #1a1a1a; }
+header, footer { background: #20324a; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+header a, footer a { color: #fff; }
+main { padding: 16px; }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+button { padding: 6px 14px; margin: 4px; }
+.arrow { width: 32px; height: 32px; padding: 0; }
+.card { margin: 8px 0; }
+.gallery { display: flex; gap: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; }
+.only-mobile { display: none; }
+@media (max-width: 700px) { .only-desktop { display: none; } .only-mobile { display: inline-block; } }
+.spacer { height: 4000px; }
+.product { display: inline-block; width: 150px; margin: 4px; vertical-align: top; }
+`;
+
+const scanShell = (title, body, script) => `<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<style>${SCAN_STYLE}</style>
+</head>
+<body>
+${body}
+<script>
+${script}
+</script>
+</body>
+</html>`;
+
+// Requests of /scan and /scan-clean. The page shows the shop name, the description and the item
+// titles from the products reply (S17a, S17c, S17d) and a slogan that differs from its field (S17b).
+const scanScript = (clean) => [
+  "const show = (id, text) => { document.getElementById(id).textContent = text; };",
+  "const swallow = () => undefined;",
+  "fetch('/api/scan/products').then((r) => r.json()).then((d) => {",
+  "  show('shop-name', d.data.shop.name);",
+  "  show('shop-description', d.data.shop.description);",
+  "  const list = document.getElementById('shop-items');",
+  "  for (const item of d.data.shop.items) {",
+  "    const entry = document.createElement('li');",
+  "    entry.textContent = item.title;",
+  "    list.appendChild(entry);",
+  "  }",
+  "}).catch(swallow);",
+  clean ? "" : "fetch('/api/scan/broken').catch(swallow);",
+  "fetch('/api/scan/garbled').then((r) => r.text()).catch(swallow);",
+  "fetch('/api/scan/big').then((r) => r.text()).catch(swallow);",
+  "fetch('/api/scan/ids').then((r) => r.text()).catch(swallow);",
+  "fetch('/api/scan/orders/1234567').catch(swallow);",
+  "fetch('/api/scan/users/3f2b8c9e-5d1a-4e6f-9a7b-0c1d2e3f4a5b').catch(swallow);",
+  `fetch('/api/scan/search?q=${SENTINELS.query}').catch(swallow);`,
+  "const old = new XMLHttpRequest();",
+  "old.open('GET', '/api/scan/legacy');",
+  "old.send();",
+].filter(Boolean).join("\n");
+
+const scanLinks = () => `
+  <div class="links">
+    <a href="/scan-ok">Xem chính sách</a>${/* S18a: same site, answers 200 */ ""}
+    <a href="/scan-missing">Bài viết cũ</a>${/* S18b: same site, answers 404 */ ""}
+    <a href="https://partner.example.test/trang">Đối tác</a>${/* S18c: another site */ ""}
+    <a href="">Liên kết rỗng</a>${/* S18d: empty href */ ""}
+    <a href="#">Về đầu trang</a>${/* S18e: a bare # */ ""}
+    <a href="javascript:void(0)">Mở hộp thư</a>${/* S18f: javascript: */ ""}
+  </div>`;
+
+const scanPage = ({ clean = false, mode = null } = {}) => {
+  const subscribe = mode === "gone" ? ""
+    : mode === "hidden" ? '<button type="button" id="subscribe" style="display:none">Đăng ký nhận tin</button>'
+    : `<button type="button" id="subscribe">Đăng ký nhận tin</button>${mode === "dup" ? '\n  <button type="button" id="subscribe-again">Đăng ký nhận tin</button>' : ""}`;
+  const arrow = '<button type="button" class="arrow"><svg aria-hidden="true" width="16" height="16"><path d="M3 8h10M9 4l4 4-4 4" stroke="#000" fill="none"/></svg></button>';
+  return scanShell("Trang quét mẫu - Cửa hàng", `
+<header>
+  <a id="scan-logo" href="/scan"><img alt="Logo Cửa hàng" src="/scan-assets/logo.svg" width="120" height="40"></a>
+  <nav aria-label="Menu chính"><ul class="menu">
+    <li><a href="/scan-ok?ref=${SENTINELS.href}">Giới thiệu</a></li>${/* S16e: sentinel in the query of an href */ ""}
+    <li><a href="#san-pham">Sản phẩm</a></li>
+    <li><a href="/scan-ok">Liên hệ</a></li>${/* S1: same name in nav and footer */ ""}
+  </ul></nav>
+  <button type="button" class="only-mobile">Mở menu</button>${/* S5: mobile only */ ""}
+</header>
+<main>
+  <h1>Trang quét mẫu</h1>
+  <h2 id="shop-name"></h2>
+  <p id="shop-slogan">giao hàng trong tuần</p>
+  <p id="shop-description"></p>
+  <ul id="shop-items" aria-label="Sản phẩm trong cửa hàng"></ul>
+  <div class="card" id="san-pham">
+    <button type="button">Thêm vào giỏ</button>${/* S2: two buttons, one name, one main */ ""}
+    <button type="button">Thêm vào giỏ</button>
+  </div>
+  <div class="card">${arrow}${arrow}</div>${/* S3: two buttons with no name */ ""}
+  <button type="button" class="only-desktop">Xem bản đồ cửa hàng</button>${/* S4: desktop only */ ""}
+  ${subscribe}${/* S19: the element /scan-changed duplicates, drops or hides */ ""}
+  <div class="card">
+    <img alt="Ảnh bìa cửa hàng" src="/scan-assets/cover.svg" width="200" height="120">${/* S7: loads */ ""}
+    ${clean ? "" : '<img alt="Ảnh bị lỗi" src="/scan-assets/missing.png" width="200" height="120">'}${/* S8: 404 */ ""}
+  </div>
+  <div class="gallery">${/* S10: three images for a row with several elements */ ""}
+    <img alt="Ảnh thư viện một" src="/scan-assets/g1.svg" width="100" height="60">
+    <img alt="Ảnh thư viện hai" src="/scan-assets/g2.svg" width="100" height="60">
+    <img alt="Ảnh thư viện ba" src="/scan-assets/g3.svg" width="100" height="60">
+  </div>${scanLinks()}
+  <div class="spacer" aria-hidden="true"></div>${/* S6: everything below needs a scroll */ ""}
+  <button type="button" id="below-fold">Xem thêm cuối trang</button>
+  <img alt="Ảnh tải lười" loading="lazy" src="/scan-assets/lazy.svg" width="200" height="120">${/* S9: lazy, below the fold */ ""}
+</main>
+<footer>
+  <a href="/scan-ok">Liên hệ</a>
+</footer>`, scanScript(clean));
+};
+
+// S21: about 220 interactive elements, 100 images and 50 requests.
+const HEAVY_REQUESTS = 50;
+const heavyPage = () => {
+  const cards = Array.from({ length: 100 }, (_, index) => {
+    const n = index + 1;
+    return `<article class="product"><h3>Sản phẩm ${n}</h3><img alt="Ảnh sản phẩm ${n}" src="/scan-assets/p${n}.svg" width="60" height="40">`
+      + `<a href="/scan-ok?item=${n}">Xem sản phẩm ${n}</a><button type="button">Thêm sản phẩm ${n} vào giỏ</button></article>`;
+  }).join("\n");
+  const menu = Array.from({ length: 10 }, (_, i) => `<li><a href="/scan-ok?menu=${i + 1}">Mục menu ${i + 1}</a></li>`).join("");
+  const foot = Array.from({ length: 10 }, (_, i) => `<a href="/scan-ok?foot=${i + 1}">Mục chân trang ${i + 1}</a>`).join("\n  ");
+  return scanShell("Danh mục lớn - Cửa hàng", `
+<header>
+  <nav aria-label="Menu chính"><ul class="menu">${menu}<li><a href="/scan-ok">Liên hệ</a></li></ul></nav>
+</header>
+<main>
+  <h1>Danh mục lớn</h1>
+${cards}
+</main>
+<footer>
+  ${foot}
+  <a href="/scan-ok">Liên hệ</a>
+</footer>`, [
+    `const total = ${HEAVY_REQUESTS};`,
+    "for (let n = 1; n <= total; n += 1) fetch('/api/scan/heavy/' + n).catch(() => undefined);",
+  ].join("\n"));
+};
+
+const json = (response, body, status = 200, headers = {}) => {
+  response.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
+  response.end(typeof body === "string" ? body : JSON.stringify(body));
+};
+
+// Returns true when the request was one of the scan pages or their endpoints.
+const handleScan = async (request, response, url) => {
+  if (request.method !== "GET") return false;
+  const path = url.pathname;
+  const cookie = { "set-cookie": `scan_pref=${SENTINELS.cookie}; Path=/` };
+  if (path === "/scan") return html(response, scanPage(), 200, cookie), true;
+  if (path === "/scan-clean") return html(response, scanPage({ clean: true }), 200, cookie), true;
+  if (path === "/scan-heavy") return html(response, heavyPage()), true;
+  if (path === "/scan-changed") {
+    const mode = url.searchParams.get("mode");
+    if (mode !== null && !SCAN_MODES.has(mode)) return html(response, notFoundPage(), 400), true;
+    return html(response, scanPage({ mode }), 200, cookie), true;
+  }
+  if (path === "/scan-slow") {
+    const asked = Number(url.searchParams.get("delay"));
+    const wait = Number.isFinite(asked) && url.searchParams.has("delay") ? Math.min(Math.max(asked, 0), SCAN_DELAY_MAX_MS) : SCAN_DELAY_MS;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    return html(response, scanPage(), 200, cookie), true;
+  }
+  if (path === "/scan-ok") return html(response, layout("Trang đích", "", "<h1>Trang đích</h1>")), true;
+  if (path === "/__sentinels") return json(response, SENTINELS), true;
+  const asset = /^\/scan-assets\/([\w-]+)\.svg$/.exec(path);
+  if (asset) {
+    response.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "no-store" });
+    return response.end(scanSvg(asset[1])), true;
+  }
+  switch (path) {
+    case "/api/scan/products":  // S11, S16a, S17: three levels, an array, a field the page never shows
+      return json(response, { data: { shop: { ...SHOP, internal_note: SENTINELS.json, owner: { profile: { city: "hà nội" } } } }, meta: { total: SHOP.items.length } }), true;
+    case "/api/scan/broken":  // S12
+      return json(response, { error: "lỗi máy chủ" }, 500), true;
+    case "/api/scan/garbled":  // S13, S16b: a JSON content type over a body that does not parse
+      return json(response, `{"title": "giới thiệu", "note": "${SENTINELS.body}", "items": [1, 2,`), true;
+    case "/api/scan/big":  // S14: over 200 000 bytes
+      return json(response, bigJson()), true;
+    case "/api/scan/ids":  // S15: keys that are identifiers, and keys with odd characters
+      return json(response, {
+        "12345678": { name: "mã số" },
+        "3f2b8c9e-5d1a-4e6f-9a7b-0c1d2e3f4a5b": { name: "uuid" },
+        "9f86d081884c7d659a2feaa0c55ad015": { name: "hex dài" },
+        "tên có dấu cách": 1, "a/b?c=1": 2, "<b>x</b>": 3, "tên_hợp_lệ": 4,
+      }), true;
+    case "/api/scan/search":  // S16c: the sentinel is in the query of the request, not in the reply
+      return json(response, { results: [{ name: "áo thun" }] }), true;
+    case "/api/scan/legacy":  // an XMLHttpRequest rather than a fetch
+      return json(response, { status: "ok" }), true;
+    default:
+  }
+  if (/^\/api\/scan\/orders\/\d+$/.test(path)) return json(response, { order: { status: "đã giao" } }), true;  // S15b
+  if (/^\/api\/scan\/users\/[0-9a-f-]{36}$/.test(path)) return json(response, { user: { role: "khách" } }), true;  // S15b
+  const heavy = /^\/api\/scan\/heavy\/(\d+)$/.exec(path);
+  if (heavy) return json(response, { n: Number(heavy[1]), name: `mục ${heavy[1]}` }), true;
+  return false;
+};
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", "http://localhost");
+  if (await handleScan(request, response, url)) return;
   const route = `${request.method} ${url.pathname}`;
   switch (route) {
     case "GET /healthz":

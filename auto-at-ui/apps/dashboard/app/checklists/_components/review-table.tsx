@@ -8,8 +8,10 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { DataTable, type DataColumn } from "../../components/data-table";
 import { EmptyState } from "../../components/states";
 import { StatusBadge } from "../../components/status-badge";
-import { attentionItems, clip, humanize, manualReasonShort, noFilter, planOf, planSentence, planWords, rowClasses, rowClassLabels, rowResolveTag, type Drafts, type RowFilter } from "../../checklist-review-model";
+import { rowCrops } from "../../checklist-scan-model";
+import { attentionItems, bindingOf, bindWords, clip, humanize, manualReasonShort, noFilter, planOf, planSentence, planWords, rowClasses, rowClassLabels, rowResolveTag, type Drafts, type RowFilter } from "../../checklist-review-model";
 import type { ChecklistRow, RowClass } from "../../checklist-types";
+import { ElementCrop } from "./element-crop";
 
 /** The page-result kinds already shown by the resolve tag; the other attention items get a badge of their own. */
 const pageResultKinds: ReadonlySet<string> = new Set(["not_found", "several_found", "not_read", "missing_setting"]);
@@ -75,7 +77,11 @@ export function RowFilters({ filter, areas, shown, total, onChange, idPrefix, pa
  * The plan of every row. The class select answers at once from local state; nothing is sent until the page saves.
  * Page text (`item`, `content`) is rendered as text. Rows come in the order given: the table never sorts.
  */
-export function ReviewTable({ rows, drafts, editable, onClassChange, onOpen, selected, onSelectedChange }: {
+export function ReviewTable({ rows, drafts, editable, onClassChange, onOpen, selected, onSelectedChange, apiUrl = "", map = false }: {
+  /** The API address the pictures of elements are served from (see `cropUrl`). */
+  apiUrl?: string;
+  /** The checklist has a page map: rows show their pictures, and a row that names no element of it needs a fix. */
+  map?: boolean;
   rows: ChecklistRow[];
   drafts: Drafts;
   editable: boolean;
@@ -103,7 +109,7 @@ export function ReviewTable({ rows, drafts, editable, onClassChange, onOpen, sel
   }
   columns.push(
     { key: "no", header: planWords.columns.row, className: "w-14 tabular-nums", render: (row) => row.row_no },
-    { key: "item", header: planWords.columns.item, className: "sm:w-[18%]", render: (row) => <div className="min-w-0">
+    { key: "item", header: planWords.columns.item, className: map ? "sm:w-[14%]" : "sm:w-[18%]", render: (row) => <div className="min-w-0">
       <p className="truncate font-medium" title={row.item}>{row.item || planWords.noItem}</p>
       <p className="truncate text-xs text-muted-foreground" title={`${row.page} / ${row.area}`}>{[row.page, row.area].filter(Boolean).join(" / ")}</p>
     </div> },
@@ -124,13 +130,21 @@ export function ReviewTable({ rows, drafts, editable, onClassChange, onOpen, sel
         <p className="line-clamp-4 text-xs text-muted-foreground max-sm:line-clamp-none" title={planSentence(plan)} data-testid={`row-sentence-${row.row_no}`}>{planSentence(plan)}</p>
       </div>;
     } },
-    { key: "page", header: planWords.columns.onPage, className: "sm:w-40", render: (row) => {
+    { key: "page", header: planWords.columns.onPage, className: map ? "sm:w-72" : "sm:w-40", render: (row) => {
       const plan = planOf(row, drafts);
       const tag = rowResolveTag(row, plan);
-      const items = attentionItems(row, plan).filter((item) => !pageResultKinds.has(item.kind));
-      return <div className="flex min-w-0 flex-wrap gap-1 whitespace-normal">
-        {tag && <StatusBadge status={tag.label} tone={tag.tone} className={badgeWrap}>{tag.label}</StatusBadge>}
-        {items.map((item) => <StatusBadge key={item.kind} status={item.text} tone={item.level === "fix" ? "warning" : "neutral"} className={badgeWrap}>{item.text}</StatusBadge>)}
+      // The pictures belong to the saved plan: a draft that changes the element makes them stale until it is saved.
+      const crops = map && drafts[row.row_no] === undefined ? rowCrops(row) : null;
+      const items = attentionItems(row, plan, map).filter((item) => !pageResultKinds.has(item.kind));
+      return <div className="min-w-0 space-y-1.5 whitespace-normal">
+        <div className="flex min-w-0 flex-wrap gap-1">
+          {tag && <StatusBadge status={tag.label} tone={tag.tone} className={badgeWrap}>{tag.label}</StatusBadge>}
+          {map && bindingOf(row) === "by_hand" && <StatusBadge status={bindWords.byHand} tone="muted" className={badgeWrap}>{bindWords.byHand}</StatusBadge>}
+          {items.map((item) => <StatusBadge key={item.kind} status={item.text} tone={item.level === "fix" ? "warning" : "neutral"} className={badgeWrap}>{item.text}</StatusBadge>)}
+        </div>
+        {crops && <div className="flex flex-wrap gap-2" data-testid={`crops-${row.row_no}`}>
+          {crops.cells.map((cell) => <ElementCrop key={cell.view} apiUrl={apiUrl} crop={cell.crop} role={crops.role} name={crops.name} view={cell.view} rowNo={row.row_no} size="table" note={cell.note} />)}
+        </div>}
       </div>;
     } },
     { key: "open", header: planWords.columns.details, className: "sm:sticky sm:right-0 sm:w-20 sm:bg-card", render: (row) => <Button type="button" variant="outline" size="sm" aria-label={planWords.openRow(row.row_no)} onClick={() => live.current.onOpen(row)}>{planWords.open}</Button> },
@@ -141,7 +155,7 @@ export function ReviewTable({ rows, drafts, editable, onClassChange, onOpen, sel
     caption={planWords.caption}
     columns={columns}
     rows={rows}
-    rowDeps={(row) => [drafts[row.row_no], editable, selectable, selectable && selected.has(row.row_no)]}
+    rowDeps={(row) => [drafts[row.row_no], editable, selectable, selectable && selected.has(row.row_no), map, apiUrl]}
     empty={<EmptyState title={planWords.emptyTitle}>{planWords.emptyText}</EmptyState>}
   />;
 }

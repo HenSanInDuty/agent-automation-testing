@@ -123,7 +123,7 @@ const cannotEdit: Viewer = { isAuthor: false, canEdit: false, canDecide: false, 
 const viewers: Viewer[] = [author, approver, reviewer, cannotApprove, cannotEdit, unknownViewer];
 const ready = { ready: true } as const;
 const input = (over: Partial<GuideInput> = {}): GuideInput => ({
-  state: "analyzed", looking: false, unsaved: 0, viewer: author, readiness: ready, rowCount: 20, counts: counts(), notFound: 0, notRead: 0, groups: 14, loads: 28, targetUrl: "https://shop.test/", analysis: null, stalled: false, findAfterPlan: false, search: null, run: null, agentWaiting: 0, agent: { perRun: 5, enabled: true }, failureReason: null, outcomes: null, exportUrl: "/export.xlsx", ...over,
+  state: "analyzed", looking: false, unsaved: 0, viewer: author, readiness: ready, rowCount: 20, counts: counts(), notFound: 0, notRead: 0, groups: 14, loads: 28, targetUrl: "https://shop.test/", analysis: null, stalled: false, search: null, run: null, agentWaiting: 0, agent: { perRun: 5, enabled: true }, failureReason: null, outcomes: null, exportUrl: "/export.xlsx", ...over,
 });
 const offline = { ready: false, code: "bridge_offline", text: blockers.bridge_offline.text, fix: "platform" } as const;
 const settingsBlock = { ready: false, code: "vision_policy_disabled", text: blockers.vision_policy_disabled.text, fix: "settings" } as const;
@@ -208,16 +208,16 @@ test("the example card of the specification", () => {
   assert.equal(guide.eyebrow, "Step 4 of 6 · Waiting for someone else");
 });
 
-test("the planning card shows its progress, the D3 promise and the stall", () => {
+test("the planning card shows its progress and the stall, and promises no search of its own", () => {
   const base = { state: "analyzing", counts: null, rowCount: 196 } satisfies Partial<GuideInput>;
   const plain = guideFor(input({ ...base }));
   assert.deepEqual(plain.progress, { name: "Analysis progress", label: "Starting...", percent: 0 });
   assert.ok(plain.lines[0].startsWith("This takes about 2 minutes."));
   assert.equal(plain.lines.length, 1);
   assert.equal(plain.eyebrow, "Step 2 of 6 · Working");
-  const open = guideFor(input({ ...base, findAfterPlan: true, analysis: { done: 35, total: 196 } }));
+  const open = guideFor(input({ ...base, analysis: { done: 35, total: 196 } }));
   assert.equal(open.progress?.label, "35 of 196 rows planned");
-  assert.ok(open.lines.some((line) => line.includes("still open") && line.includes("Find the elements on the page")));
+  assert.equal(open.lines.length, 1, "no line about a search that starts by itself");
   const stalled = guideFor(input({ ...base, stalled: true }));
   assert.ok(stalled.lines.some((line) => line.startsWith("Nothing has moved for 5 minutes")));
 });
@@ -371,10 +371,10 @@ test("visibleRows orders by the saved plan, in file order on request, and filter
 
 // ---- what a plan says -------------------------------------------------------------------------------------------------
 
-test("checkKindSpec holds exactly the ten kinds", () => {
+test("checkKindSpec holds exactly the fourteen kinds", () => {
   assert.deepEqual(Object.keys(checkKindSpec).sort(), [...checkKinds].sort());
-  assert.equal(checkKinds.length, 10);
-  for (const kind of ["seo_meta", "url_slug", "network_state"] as const) assert.equal(checkKindSpec[kind].needsElement, false, kind);
+  assert.equal(checkKinds.length, 14);
+  for (const kind of ["seo_meta", "url_slug", "network_state", "request_ok"] as const) assert.equal(checkKindSpec[kind].needsElement, false, kind);
   for (const kind of ["cursor_on_hover", "style_on_hover"] as const) assert.equal(checkKindSpec[kind].desktopOnly, true, kind);
   assert.equal(checkKinds.filter((kind) => checkKindSpec[kind].desktopOnly).length, 2);
   assert.deepEqual(checkKindSpec.carousel_autoplay.fields.map((field) => [field.key, field.min, field.max]), [["interval_ms", 100, 15000], ["pause_on_hover", undefined, undefined]]);

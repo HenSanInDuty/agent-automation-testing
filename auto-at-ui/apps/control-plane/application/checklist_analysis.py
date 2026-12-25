@@ -10,7 +10,7 @@ Nothing here promotes a row: the model's proposal and a person's edit both go th
 import hashlib
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
@@ -39,6 +39,7 @@ from domain.ports import AuditEventRepository, ConfigurationRepository, RunRepos
 from domain.runs import AuditEvent, OutboxEvent
 from pydantic import ValidationError
 
+from application.checklist_map import PageMap, expand, mapped_resolve
 from application.checklist_page import page_off_reason, request_page_run
 
 if TYPE_CHECKING:
@@ -81,6 +82,24 @@ class AnalysisBatch:
 
 
 @dataclass(frozen=True)
+class ScanStatus:
+    """What the scan of the page for the latest request came to.
+
+    `state` is none (no scan was asked for, or none ran) / running / done / partial (one viewport
+    could not be scanned) / failed. `reason` is a fixed code, never text of a run. The counts
+    come from the stored map and only when that map is the one of this request.
+    """
+
+    state: str = "none"
+    scanned_at: datetime | None = None
+    elements: int = 0
+    requests: int = 0
+    viewports: dict[str, bool] = field(default_factory=dict)  # scanned or not, per viewport
+    truncated: bool = False
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
 class AnalysisStatus:
     state: str  # none / running / completed / failed
     checklist_state: str
@@ -97,6 +116,7 @@ class AnalysisStatus:
     # says why it is off (disabled / not_asked / target_origin_not_allowed / source_rejected).
     page: str = "off"
     page_reason: str | None = None
+    scan: ScanStatus = field(default_factory=ScanStatus)
 
 
 @dataclass(frozen=True)
@@ -168,6 +188,125 @@ def _digest(plan: dict[str, object] | None) -> str:
         return "none"
     canonical = json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode()).hexdigest()[:16]
+
+
+# -- the page map as the source of "found" documents -------------------------------------------
+
+
+def stored_page_map(checklist: "ChecklistModel") -> PageMap | None:
+    """The map stored on the checklist, or None when there is none (or it cannot be read)."""
+    if not checklist.page_map:
+        return None
+    try:
+        return PageMap.model_validate(checklist.page_map)
+    except ValidationError:
+        return None
+
+
+def mapped_documents(
+    rows: Sequence["ChecklistRowModel"], page_map: PageMap | None
+) -> dict[int, dict[str, object]]:
+    """`{row_no: found document}` of the check rows the map can say are found (never a guess:
+    see `checklist_map.mapped_resolve`). Empty without a map."""
+    found: dict[int, dict[str, object]] = {}
+    for row in rows if page_map is not None else ():
+        try:
+            plan = RowPlan.model_validate(row.plan) if row.plan is not None else None
+        except ValidationError:
+            continue
+        document = None if plan is None else mapped_resolve(plan, page_map)
+        if document is not None:
+            found[row.row_no] = document
+    return found
+
+
+def from_scan(document: object) -> bool:
+    """A found document that the map wrote (a run's document has no `source: "scan"`)."""
+    return isinstance(document, dict) and any(
+        isinstance(entry, dict) and entry.get("source") == "scan" for entry in document.values()
+    )
+
+
+def resolve_from_map(
+    repository: "SqlAlchemyChecklistRepository", checklist: "ChecklistModel",
+    rows: Sequence["ChecklistRowModel"], digest: str, *, keep_documents: bool = False,
+) -> bool:
+    """Write the found documents the map gives and, when no check row is left unfound, move the
+    checklist `analyzed` -> `resolved` for `digest`. True when it moved.
+
+    Without a map nothing is resolved (a checklist with none keeps the find-the-elements step) and
+    only the documents an earlier map left are removed. A document of the map that the map no
+    longer gives is always removed. After a planning, where
+    plans may all have changed, only the map is trusted: a row it does not find loses any
+    document it had, so it cannot count as found by accident. After a person's save
+    (`keep_documents`) the other rows keep theirs. No run is created: the rows still unfound go
+    through the find-the-elements run as before.
+    """
+    # Imported here: `checklist_execution` imports this module for `checklist_plan_hash`.
+    from application.checklist_execution import unresolved_rows
+
+    page_map = stored_page_map(checklist)
+    if page_map is None:
+        for row in rows:  # a map that is gone leaves no document of its own behind
+            if from_scan(row.resolve):
+                repository.set_row_resolve(row, None)
+        return False
+    found = mapped_documents(rows, page_map)
+    for row in rows:
+        document = found.get(row.row_no)
+        if document is not None or not keep_documents or from_scan(row.resolve):
+            repository.set_row_resolve(row, document)
+    if unresolved_rows(rows):
+        return False
+    transition(ChecklistState.ANALYZED, ChecklistState.RESOLVED)
+    repository.mark_resolved(checklist, digest)
+    return True
+
+
+def page_map_view(page_map: PageMap) -> dict[str, object]:
+    """The map as the dashboard may see it: names, parts of the page, which viewport shows what,
+    the pictures (as `run_id` + `artifact_id`) and the at-rest facts. Never a locator, a position
+    on the page or any value of a reply; request addresses are the stored ones, without a query."""
+    elements = []
+    for code, element in page_map.elements.items():
+        screens = {
+            view: {
+                "present": view in element.box or element.visible[view] or element.unique[view],
+                "visible": element.visible[view], "unique": element.unique[view],
+            }
+            for view in element.visible
+        }
+        elements.append({
+            "id": code, "kind": element.kind, "role": element.role or element.kind,
+            "name": element.name, "region": element.region, "within": element.within,
+            "screens": screens, "selectable": element.locator_ok,
+            "crop": {
+                view: None if crop is None
+                else {"run_id": page_map.run_id, "artifact_id": crop.artifact_id}
+                for view, crop in element.crop.items()
+            },
+            "preview": {
+                "cursor": element.facts.cursor, "opens_new_tab": element.facts.target == "_blank",
+                "href_host": element.facts.href_host, "href_path": element.facts.href_path,
+            },
+        })
+    return {
+        "scanned_at": page_map.scanned_at, "truncated": page_map.truncated,
+        "viewports": {
+            view: {"w": info.w, "h": info.h, "scanned": info.scanned, "count": info.count,
+                   "unnamed": info.unnamed}
+            for view, info in page_map.viewports.items()
+        },
+        "elements": elements,
+        "requests": [
+            {
+                "id": item.id, "method": item.method, "path": item.path, "status": item.status,
+                "content_type": item.content_type, "kind": item.kind, "screens": item.screens,
+                "fields": item.fields, "body_read": item.body_read,
+            }
+            for item in page_map.requests
+        ],
+    }
 
 
 class ChecklistAnalyses:
@@ -292,6 +431,22 @@ class ChecklistAnalyses:
         require(actor_for_tenant(principal, tenant_id, project_id), Permission.READ)
         return self._status(tenant_id, checklist)
 
+    def page_map(
+        self, *, tenant_id: str, principal: Principal, checklist_id: UUID
+    ) -> dict[str, object] | None:
+        """The page map for the dashboard (`page_map_view`); None when the page was never
+        scanned. Reading needs the read permission on the project, like the status."""
+        checklist = self._repository.get_checklist(tenant_id, checklist_id)
+        project_id = (
+            None if checklist is None
+            else self._repository.project_of(tenant_id, checklist.upload_id)
+        )
+        if checklist is None or project_id is None:
+            raise AuthorizationError(_NOT_FOUND)
+        require(actor_for_tenant(principal, tenant_id, project_id), Permission.READ)
+        page_map = stored_page_map(checklist)
+        return None if page_map is None else page_map_view(page_map)
+
     # -- edit ------------------------------------------------------------------------------------
 
     def edit_rows(
@@ -314,19 +469,27 @@ class ChecklistAnalyses:
             row.row_no: row
             for row in self._repository.rows_by_numbers(tenant_id, checklist.id, numbers)
         }
+        page_map = stored_page_map(checklist)
         accepted: list[tuple[ChecklistRowModel, RowPlan]] = []
         for edit in edits:
             row = stored.get(edit.row_no)
             if row is None:
                 raise PlanRejected(edit.row_no, "unknown_row")
-            problem = plan_problem(edit.plan, source_texts(row), min_confidence=None)
+            # A target that carries an element code is rebuilt from the map first: the map wins,
+            # and a code the map does not know (or any code without a map) is an empty target,
+            # which `plan_problem` refuses like every target that is missing.
+            plan = expand(edit.plan, page_map)
+            problem = plan_problem(plan, source_texts(row), min_confidence=None)
             if problem is not None:
                 raise PlanRejected(edit.row_no, problem)
-            accepted.append((row, harden(edit.plan, source_texts(row), min_confidence=None)))
+            accepted.append((row, harden(plan, source_texts(row), min_confidence=None)))
         for row, plan in accepted:
             before = _digest(row.plan)
             document = plan.model_dump(mode="json")
             self._repository.set_row_plan(row, document, "human", actor.subject)
+            if page_map is not None:
+                # A changed plan needs a new "found" document, from the map or from a run.
+                self._repository.set_row_resolve(row, None)
             self._audit(
                 actor, f"checklist.row.edited:{row.row_no}:{before}:{_digest(document)}",
                 "checklist_row", row.id,
@@ -342,6 +505,11 @@ class ChecklistAnalyses:
         self._repository.set_checklist_state(
             checklist, ChecklistState.ANALYZED.value, plan_hash=digest
         )
+        if resolve_from_map(
+            self._repository, checklist, self._repository.list_rows(tenant_id, checklist.id),
+            digest, keep_documents=True,
+        ):
+            return EditResult(digest, ChecklistState.RESOLVED.value, len(accepted))
         return EditResult(digest, ChecklistState.ANALYZED.value, len(accepted))
 
     # -- helpers ---------------------------------------------------------------------------------
@@ -396,6 +564,34 @@ class ChecklistAnalyses:
             sum(batch.rows for batch in batches if batch.state not in ("queued", "running")),
             bool((first.output or {}).get("replan")),
             *self._page(group),
+            scan=self._scan(checklist, group, latest),
+        )
+
+    @staticmethod
+    def _scan(checklist: "ChecklistModel", group, request_id) -> ScanStatus:
+        """The scan of this request from what its batches recorded; the counts from the stored
+        map, and only when that map belongs to this request (an older one says nothing here)."""
+        outputs = [analysis.output or {} for analysis in group]
+        if not any(output.get("page") for output in outputs):
+            return ScanStatus()
+        if any(
+            output.get("page") == "requested" and analysis.state in ("queued", "running")
+            for output, analysis in zip(outputs, group, strict=True)
+        ):
+            return ScanStatus("running")
+        seen = {output.get("scan"): output.get("scan_reason") for output in outputs}
+        for state in ("done", "partial", "failed"):
+            if state in seen:
+                break
+        else:
+            return ScanStatus()
+        page_map = stored_page_map(checklist)
+        if state == "failed" or page_map is None or page_map.request_id != request_id:
+            return ScanStatus(state, reason=seen[state] if state == "failed" else None)
+        return ScanStatus(
+            state, page_map.scanned_at, len(page_map.elements), len(page_map.requests),
+            {view: info.scanned for view, info in page_map.viewports.items()},
+            page_map.truncated,
         )
 
     @staticmethod

@@ -100,7 +100,7 @@ Switching provider clears consent. Rollback: stop `claude-bridge`, start
 ## Checklist analysis jobs
 
 The Claude engine also serves a second job type: classifying the rows of an uploaded QA checklist
-(`checklist-analysis-v6`, plan `plan/20261129-0856-checklist-upload`, phase 3). It is a separate,
+(`checklist-analysis-v7`, plan `plan/20261129-0856-checklist-upload`, phase 3). It is a separate,
 text-only protocol under `<spool>/.checklist`, handled by `ChecklistBridgeService`
 (`application/checklist_bridge.py`, `infrastructure/codex_bridge/checklist_*.py`). The Claude process,
 isolation flags and token are those of the Vision jobs; only the system prompt
@@ -124,7 +124,7 @@ The control plane reads it with one read-only Playwright run when planning is re
 the same consent; the bridge only passes it on to the prompt as a second untrusted block. It is
 absent when `CHECKLIST_PAGE_GROUNDING=false`, when the request sends `read_page: false`, when the
 target address is not in the project's allowed origins, or when the page was not read within
-`CHECKLIST_PAGE_WAIT_SECONDS` (default 90). The job contract pins the prompt version, so
+`CHECKLIST_PAGE_WAIT_SECONDS` (default 150). The job contract pins the prompt version, so
 `control-plane`, `job-worker` and `claude-bridge` must be rebuilt together.
 
 ## Validation

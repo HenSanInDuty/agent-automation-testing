@@ -151,9 +151,10 @@ class Settings(BaseSettings):
     # Decision D20: planning opens the target page once, read-only, and sends its outline (roles
     # and names) to the analysis model with the rows. False never opens the page when planning.
     checklist_page_grounding: bool = True
-    # How long a batch waits for that page run, counted from the run's creation. After it the
-    # batch is planned from the checklist text alone.
-    checklist_page_wait_seconds: int = Field(default=90, ge=0, le=600)
+    # How long a batch waits for that page run, counted from the run's creation (the wait for a
+    # free worker is part of it, and the scan alone can take up to 65 s). After it the batch is
+    # planned from the checklist text alone.
+    checklist_page_wait_seconds: int = Field(default=150, ge=0, le=600)
     # A checklist run waits behind the worker slots, so its deadline is this base plus
     # `checklist_run_seconds_each` for every round of `run_dispatch_max_concurrent_runs` runs.
     checklist_run_deadline_seconds: int = Field(default=600, ge=1, le=7_200)

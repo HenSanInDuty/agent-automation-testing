@@ -34,7 +34,8 @@ async function chooseFile(page: Page) {
 
 type MockState = ReturnType<typeof newChecklistApiState>;
 const planNow = "Send the text of these rows to Claude and start planning now";
-const d3Box = "When the plan is ready, also open the page and look for the buttons, links and texts the checks need";
+const scanBox = "Scan the page first";
+const goneBox = "When the plan is ready, also open the page and look for the buttons, links and texts the checks need";
 const ready = (state: MockState) => { state.visionPolicy = { status: 200, body: readyPolicy }; state.visionProviders = { status: 200, body: readyProviders }; };
 const writes = (paths: string[]) => paths.filter((entry) => /^(POST|PUT|DELETE|PATCH) /.test(entry));
 const tickPrefix = "auto-at.checklists.find-after-plan.";
@@ -308,40 +309,42 @@ for (const viewport of viewports) {
       await expect(dialog).toBeVisible();
     });
 
-    test("planning now: create, then ask Claude, then land on the checklist; the search starts only with the second box", async ({ page }) => {
-      for (const withSearch of [false, true]) {
+    test("planning now: create, then ask Claude, then land on the checklist; the one scan box decides read_page and no search starts", async ({ page }) => {
+      for (const scan of [true, false]) {
         const requests = trackRequests(page);
         const state = await open(page, ready);
         const dialog = await chooseFile(page);
         await expect(dialog.getByLabel("Sheet", { exact: true })).toHaveValue("Home");
         await dialog.getByLabel("Page to check", { exact: true }).fill("https://fixture.test/");
-        await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).toHaveCount(0);
+        await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toHaveCount(0);
         await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-        await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
-        if (withSearch) await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
+        await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toBeChecked();
+        await expect(dialog.getByRole("checkbox", { name: goneBox, exact: true })).toHaveCount(0);
+        await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+        if (!scan) await dialog.getByRole("checkbox", { name: scanBox, exact: true }).uncheck();
         await dialog.getByRole("button", { name: "Create and plan with Claude" }).click();
         await expect(page).toHaveURL(new RegExp(`/checklists/${checklistId}$`));
         await expect.poll(() => state.analysisRequests.length).toBe(1);
-        expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: true });
+        expect(state.analysisRequests[0].body).toEqual({ accept_text_transfer: true, read_page: scan });
         expect(state.created).toHaveLength(1);
         const order = writes(requests);
         expect(order.indexOf("POST /checklists")).toBeLessThan(order.indexOf(`POST /checklists/${checklistId}/analysis`));
-        await expect(page.getByTestId("checklist-status").filter({ hasText: /^Plan ready to review$|^Looking on the page$|^Waiting for approval$/ })).toBeVisible({ timeout: 15000 });
+        await expect(page.getByTestId("checklist-status").filter({ hasText: /^Plan ready to review$|^Waiting for approval$/ })).toBeVisible({ timeout: 15000 });
         await page.waitForTimeout(2600);
-        expect(state.resolveRequests).toHaveLength(withSearch ? 1 : 0);
-        expect(requests.filter((entry) => entry === `POST /checklists/${checklistId}/resolve`)).toHaveLength(withSearch ? 1 : 0);
+        expect(state.resolveRequests).toEqual([]);
+        expect(requests.filter((entry) => entry === `POST /checklists/${checklistId}/resolve`)).toEqual([]);
+        expect(await tickKeys(page)).toEqual([]);
         await page.unrouteAll({ behavior: "ignoreErrors" });
         await page.evaluate(() => sessionStorage.clear());
       }
     });
 
-    test("the tick is stored only after planning was accepted", async ({ page }) => {
+    test("a refused planning stores nothing and starts no search", async ({ page }) => {
       const state = await open(page, (next) => { ready(next); next.replies.analysis = { status: 409, body: { detail: { code: "dom_transfer_not_accepted" } } }; });
       const dialog = await chooseFile(page);
       await expect(dialog.getByLabel("Sheet", { exact: true })).toHaveValue("Home");
       await dialog.getByLabel("Page to check", { exact: true }).fill("https://fixture.test/");
       await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-      await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
       await dialog.getByRole("button", { name: "Create and plan with Claude" }).click();
       await expect(page.locator("[data-sonner-toast]").filter({ hasText: "planning did not start. Press Plan the checks with Claude" })).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`/checklists/${checklistId}$`));
@@ -351,25 +354,26 @@ for (const viewport of viewports) {
       expect(state.resolveRequests).toEqual([]);
     });
 
-    test("both boxes are unticked after reopening the dialog and after choosing another sheet", async ({ page }) => {
+    test("the planning box is unticked and the scan box is back to ticked after reopening the dialog and after choosing another sheet", async ({ page }) => {
       await open(page, ready);
       let dialog = await chooseFile(page);
       await expect(dialog.getByLabel("Sheet", { exact: true })).toHaveValue("Home");
       await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-      await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
+      await dialog.getByRole("checkbox", { name: scanBox, exact: true }).uncheck();
       await dialog.getByLabel("Sheet", { exact: true }).selectOption("Archive");
       await expect(dialog.getByRole("checkbox", { name: planNow, exact: true })).not.toBeChecked();
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).toHaveCount(0);
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toHaveCount(0);
       await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-      await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toBeChecked();
+      await dialog.getByRole("checkbox", { name: scanBox, exact: true }).uncheck();
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await expect(dialog).toBeHidden();
       dialog = await chooseFile(page);
       await expect(dialog.getByLabel("Sheet", { exact: true })).toHaveValue("Home");
       await expect(dialog.getByRole("checkbox", { name: planNow, exact: true })).not.toBeChecked();
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).toHaveCount(0);
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toHaveCount(0);
       await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).not.toBeChecked();
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toBeChecked();
     });
 
     test("the hint of a box is its description, not its name", async ({ page }) => {
@@ -379,7 +383,7 @@ for (const viewport of viewports) {
       const box = dialog.getByRole("checkbox", { name: planNow, exact: true });
       await expect(box).toHaveAccessibleDescription(/Sent to Claude/);
       await box.check();
-      await expect(dialog.getByRole("checkbox", { name: d3Box, exact: true })).toHaveAccessibleDescription(/Nothing on the website is changed/);
+      await expect(dialog.getByRole("checkbox", { name: scanBox, exact: true })).toHaveAccessibleDescription(/Nothing on the page is clicked or changed/);
     });
 
     test("the same file again: a listed checklist is opened, a copy of the file is suggested", async ({ page }) => {
@@ -427,7 +431,6 @@ for (const viewport of viewports) {
       const dialog = await chooseFile(page);
       await expect(dialog.getByLabel("Sheet", { exact: true })).toHaveValue("Home");
       await dialog.getByRole("checkbox", { name: planNow, exact: true }).check();
-      await dialog.getByRole("checkbox", { name: d3Box, exact: true }).check();
       for (const name of ["Cancel", "Create and plan with Claude"]) {
         const box = (await dialog.getByRole("button", { name, exact: true }).boundingBox())!;
         expect(box.y).toBeGreaterThanOrEqual(0);
@@ -438,9 +441,10 @@ for (const viewport of viewports) {
       const overflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
       expect(overflow).toBeLessThanOrEqual(1);
       // The last hint is not under the footer.
-      const hintId = await dialog.getByRole("checkbox", { name: d3Box, exact: true }).getAttribute("aria-describedby");
+      const hintId = await dialog.getByRole("checkbox", { name: scanBox, exact: true }).getAttribute("aria-describedby");
       expect(hintId).toBeTruthy();
-      await dialog.locator(`[id="${hintId}"]`).scrollIntoViewIfNeeded();
+      // Scroll to the end of the dialog: a hint that is only partly behind the sticky footer counts as visible for scrollIntoViewIfNeeded.
+      await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; });
       const covered = await page.evaluate((id) => { const hint = document.getElementById(id)!; const box = hint.getBoundingClientRect(); const top = document.elementFromPoint(box.left + 2, box.bottom - 2); return top !== null && hint.contains(top); }, hintId!);
       expect(covered, "the last hint is the element at its own bottom-left corner").toBe(true);
     });

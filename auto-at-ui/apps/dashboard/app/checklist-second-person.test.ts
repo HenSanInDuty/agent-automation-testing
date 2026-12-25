@@ -13,7 +13,7 @@ const viewer = (isAuthor: boolean | null, canDecide: boolean | null, secondPerso
 const counts: PlanCounts = { total: 20, check: 14, agent: 4, manual: 2, unplanned: 0, attention: 5, fix: 2, look: 3, analysisFailed: 0, byReason: {} };
 const input = (over: Partial<GuideInput>): GuideInput => ({
   state: "resolved", looking: false, unsaved: 0, viewer: unknownViewer, readiness: { ready: true }, rowCount: 20, counts, notFound: 0, notRead: 0, groups: 14, loads: 28, targetUrl: "https://shop.test/",
-  analysis: null, stalled: false, findAfterPlan: false, search: null, run: null, agentWaiting: 0, agent: { limit: 1, running: 0, queued: 0 } as unknown as GuideInput["agent"], failureReason: null, outcomes: null, exportUrl: "/x", ...over,
+  analysis: null, stalled: false, search: null, run: null, agentWaiting: 0, agent: { limit: 1, running: 0, queued: 0 } as unknown as GuideInput["agent"], failureReason: null, outcomes: null, exportUrl: "/x", ...over,
 } as GuideInput);
 
 test("secondPersonNeeded is true unless the server said false", () => {

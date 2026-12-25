@@ -221,8 +221,6 @@ const beforeApproval = (secondPerson: boolean): string => `${secondPerson ? "No 
 
 export const findWords = {
   beforeApproval,
-  box: "When the plan is ready, also open the page and look for the buttons, links and texts the checks need",
-  boxHint: (target: string): string => `We open ${target.trim() === "" ? "the page" : target.trim()} in a test browser and read it, once for each automatic check, on desktop and on mobile. Nothing on the website is changed. This starts only if the checklist page is still open when planning ends. If you change rows afterwards, this step has to be repeated. Leave this unticked to start that step yourself later.`,
 };
 
 /** Every checklist toast is sent with one of these so that it appears at the top centre, away from the unsaved bar. */

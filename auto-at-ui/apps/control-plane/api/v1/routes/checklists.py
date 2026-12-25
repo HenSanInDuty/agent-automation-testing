@@ -3,6 +3,7 @@
 Routes validate input, call one use case and map its refusals; they never touch the database.
 Refusals: no permission or another tenant's resource 404; a state conflict 409 with `code`; a
 refused file or column map 422 with `reject_reason`; a file over the size cap 413.
+`GET /{id}/page-map` (phase 5 of checklist-scan-first) reads the map of the scanned page.
 """
 
 from collections.abc import Iterator
@@ -11,6 +12,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
+from application.checklist_analysis import ChecklistAnalyses
 from application.checklist_upload import (
     ChecklistDetail,
     ChecklistSummary,
@@ -28,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from api.v1.dependencies.authorization import current_principal, current_tenant, require_csrf
-from api.v1.dependencies.checklists import checklist_uploads
+from api.v1.dependencies.checklists import checklist_analyses, checklist_uploads
 
 router = APIRouter(prefix="/checklists", tags=["checklists"])
 
@@ -281,6 +283,33 @@ def get_checklist(
         return _detail(
             service.get(tenant_id=tenant_id, principal=principal, checklist_id=checklist_id)
         )
+
+
+class PageMapResponse(BaseModel):
+    """The page map as the dashboard may see it: no locator, no position, no value of a reply."""
+
+    scanned_at: datetime
+    truncated: bool
+    viewports: dict[str, dict[str, object]]
+    elements: list[dict[str, object]]
+    requests: list[dict[str, object]]
+
+
+@router.get("/{checklist_id}/page-map", response_model=PageMapResponse)
+def get_page_map(
+    checklist_id: UUID,
+    tenant_id: Annotated[str, Depends(current_tenant)],
+    principal: Annotated[Principal, Depends(current_principal)],
+    service: Annotated[ChecklistAnalyses, Depends(checklist_analyses, scope="function")],
+) -> PageMapResponse:
+    """404 for another tenant's checklist, without read permission and before any scan."""
+    with _refusals():
+        view = service.page_map(
+            tenant_id=tenant_id, principal=principal, checklist_id=checklist_id
+        )
+    if view is None:
+        raise HTTPException(status_code=404, detail="Checklist resource not found.")
+    return PageMapResponse(**view)
 
 
 @router.get("/{checklist_id}/rows", response_model=RowListResponse)
