@@ -177,9 +177,16 @@ def test_the_ceilings_of_the_measurement_are_in_the_spec():
     source = render_scan_spec(URL)
     for line in ("MAX_ELEMENTS = 200", "MAX_REQUESTS = 40", "MAX_FIELDS = 60",
                  "MAX_FIELD_DEPTH = 5",
-                 "MAX_CROPS = 120", "MAX_BODY_BYTES = 200000", "BUDGET_MS = 18000",
-                 "test.setTimeout(26000)"):
+                 "MAX_CROPS = 120", "MAX_BODY_BYTES = 200000",
+                 # desktop runs first and is the slow one on a real page: 8 s more than mobile
+                 "test.setTimeout(34000)", 'await scan(page, testInfo, "desktop", 26000)',
+                 "test.setTimeout(26000)", 'await scan(page, testInfo, "mobile", 18000)'):
         assert line in source, line
+    assert "BUDGET_MS" not in source and source.count("> budgetMs") == 2
+    # both tests at their budget (plus what the measurement saw around them) stay under the
+    # worker's 65 s ceiling
+    limits = ScanLimits()
+    assert 4_600 + 2 * (limits.budget_ms + 4_200) + limits.desktop_extra_ms <= 57_000
     assert SCAN_LIMITS == ScanLimits() and "quality: 60" in source and "type: 'jpeg'" in source
     smaller = render_scan_spec(URL, ScanLimits(max_crops=40))
     assert "MAX_CROPS = 40" in smaller and "MAX_CROPS = 120" not in smaller

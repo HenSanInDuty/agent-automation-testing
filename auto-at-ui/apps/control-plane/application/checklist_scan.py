@@ -54,7 +54,13 @@ SCAN_ARTIFACT_POLICY = ArtifactPolicy(
 class ScanLimits:
     """Ceilings of one scan. Time is from the measurement of phase 01 (`reports/phase-01/spike.md`):
     the worker kills a run at 65 s, two tests of 26 s plus the fixed cost of the run would not
-    fit, so the picture loop stops at 18 s and the rest of the elements have no picture."""
+    fit, so the picture loop stops at `budget_ms` and the rest of the elements have no picture.
+
+    The desktop test gets `desktop_extra_ms` more. It runs first and is the slow one on a real
+    page: on 2026-12-25 it took 13 pictures in its 18 s while the mobile test took 40 and ended
+    at 13.9 s (`reports/phase-10/measure.md`). With both tests at their budget the run is about
+    4.6 s of fixed cost + (26 + 4.2) + (18 + 4.2) = 57 s. When both tests hang instead, the two
+    timeouts no longer fit and the worker kills the run; that gives no map, like a failed run."""
 
     max_elements: int = MAX_ELEMENTS
     max_requests: int = MAX_REQUESTS
@@ -65,6 +71,7 @@ class ScanLimits:
     body_wait_ms: int = 1_500
     budget_ms: int = 18_000
     test_timeout_ms: int = 26_000
+    desktop_extra_ms: int = 8_000
     load_wait_ms: int = LOAD_WAIT_MS
     idle_wait_ms: int = 2_000
     snapshot_wait_ms: int = 5_000
@@ -105,7 +112,7 @@ function keysOf(value: unknown, depth: number, prefix: string, out: string[]): v
   }
 }
 
-async function scan(page: any, info: any, view: string) {
+async function scan(page: any, info: any, view: string, budgetMs: number) {
   const began = Date.now();
   const requests: any[] = [];
   const replies: Promise<void>[] = [];
@@ -289,7 +296,7 @@ async function scan(page: any, info: any, view: string) {
       el.kind = 'role';
       el.unique = false;
       el.within = null;
-      if (Date.now() - began > BUDGET_MS) { stopped = true; continue; }
+      if (Date.now() - began > budgetMs) { stopped = true; continue; }
       // The role and name first; when nothing has them, the alt text, label or text. Only for an
       // element that is shown, so the same element is not a role at one viewport and a text at
       // the other.
@@ -318,7 +325,7 @@ async function scan(page: any, info: any, view: string) {
       const el = listed.out[index];
       el.crop = null;
       if (!eligible(el)) continue;
-      if (crops >= MAX_CROPS || Date.now() - began > BUDGET_MS) { stopped = true; continue; }
+      if (crops >= MAX_CROPS || Date.now() - began > budgetMs) { stopped = true; continue; }
       const clip = {
         x: Math.max(0, el.box[0] - 6), y: Math.max(0, el.box[1] - 6),
         width: Math.max(1, Math.min(el.box[2] + 12, 320)),
@@ -363,7 +370,6 @@ def _constants(url: str, limits: ScanLimits) -> str:
         f"const MAX_CROPS = {limits.max_crops};",
         f"const MAX_BODY_BYTES = {limits.max_body_bytes};",
         f"const BODY_WAIT_MS = {limits.body_wait_ms};",
-        f"const BUDGET_MS = {limits.budget_ms};",
         f"const LOAD_WAIT_MS = {limits.load_wait_ms};",
         f"const IDLE_WAIT_MS = {limits.idle_wait_ms};",
         f"const SNAPSHOT_WAIT_MS = {limits.snapshot_wait_ms};",
@@ -376,12 +382,13 @@ def _test_block(view: ViewName, limits: ScanLimits) -> str:
     options = f"viewport: {{ width: {size['width']}, height: {size['height']} }}"
     if view == "mobile":
         options += ", isMobile: true, hasTouch: true"
+    extra = limits.desktop_extra_ms if view == "desktop" else 0
     return "\n".join([
         f"test.describe({value_literal(view)}, () => {{",
         f"  test.use({{ {options} }});",
         f"  test({value_literal(TEST_NAMES[view])}, async ({{ page }}, testInfo) => {{",
-        f"    test.setTimeout({limits.test_timeout_ms});",
-        f"    await scan(page, testInfo, {value_literal(view)});",
+        f"    test.setTimeout({limits.test_timeout_ms + extra});",
+        f"    await scan(page, testInfo, {value_literal(view)}, {limits.budget_ms + extra});",
         "  });",
         "});",
     ])

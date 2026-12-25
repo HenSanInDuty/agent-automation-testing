@@ -11,7 +11,6 @@ const MAX_FIELD_DEPTH = 5;
 const MAX_CROPS = 120;
 const MAX_BODY_BYTES = 200000;
 const BODY_WAIT_MS = 1500;
-const BUDGET_MS = 18000;
 const LOAD_WAIT_MS = 3000;
 const IDLE_WAIT_MS = 2000;
 const SNAPSHOT_WAIT_MS = 5000;
@@ -45,7 +44,7 @@ function keysOf(value: unknown, depth: number, prefix: string, out: string[]): v
   }
 }
 
-async function scan(page: any, info: any, view: string) {
+async function scan(page: any, info: any, view: string, budgetMs: number) {
   const began = Date.now();
   const requests: any[] = [];
   const replies: Promise<void>[] = [];
@@ -229,7 +228,7 @@ async function scan(page: any, info: any, view: string) {
       el.kind = 'role';
       el.unique = false;
       el.within = null;
-      if (Date.now() - began > BUDGET_MS) { stopped = true; continue; }
+      if (Date.now() - began > budgetMs) { stopped = true; continue; }
       // The role and name first; when nothing has them, the alt text, label or text. Only for an
       // element that is shown, so the same element is not a role at one viewport and a text at
       // the other.
@@ -258,7 +257,7 @@ async function scan(page: any, info: any, view: string) {
       const el = listed.out[index];
       el.crop = null;
       if (!eligible(el)) continue;
-      if (crops >= MAX_CROPS || Date.now() - began > BUDGET_MS) { stopped = true; continue; }
+      if (crops >= MAX_CROPS || Date.now() - began > budgetMs) { stopped = true; continue; }
       const clip = {
         x: Math.max(0, el.box[0] - 6), y: Math.max(0, el.box[1] - 6),
         width: Math.max(1, Math.min(el.box[2] + 12, 320)),
@@ -289,14 +288,14 @@ async function scan(page: any, info: any, view: string) {
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
   test("scan@desktop", async ({ page }, testInfo) => {
-    test.setTimeout(26000);
-    await scan(page, testInfo, "desktop");
+    test.setTimeout(34000);
+    await scan(page, testInfo, "desktop", 26000);
   });
 });
 test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   test("scan@mobile", async ({ page }, testInfo) => {
     test.setTimeout(26000);
-    await scan(page, testInfo, "mobile");
+    await scan(page, testInfo, "mobile", 18000);
   });
 });
