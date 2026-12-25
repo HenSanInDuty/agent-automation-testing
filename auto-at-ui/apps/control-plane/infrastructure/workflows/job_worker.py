@@ -146,6 +146,7 @@ async def publish_forever(settings: Settings) -> None:
                     checklist_analysis=checklist_analysis_processor(
                         session, session_factory, settings
                     ),
+                    isolate=session.begin_nested,
                 ).execute()
             published += await publish_vision_once(session_factory, settings)
             if published:

@@ -1,5 +1,8 @@
 """Use cases for the deterministic test-run lifecycle."""
 
+import logging
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -27,6 +30,8 @@ from domain.ports import (
 )
 from domain.runs import TERMINAL_STATUSES, AuditEvent, OutboxEvent, TestRun
 from pydantic import HttpUrl
+
+logger = logging.getLogger(__name__)
 
 CHECKLIST_RESOLVE_PURPOSE = "checklist_resolve"
 CHECKLIST_SCORE_PURPOSE = "checklist_score"
@@ -426,7 +431,11 @@ class DispatchRun:
 
 class PublishOutbox:
     """Publish committed events other than run dispatch (`test.run.requested.v1` belongs to the
-    dispatch lane and never comes out of `list_unpublished`). At-least-once delivery."""
+    dispatch lane and never comes out of `list_unpublished`). At-least-once delivery.
+
+    Each event is handled inside `isolate()`. With the SQL repository that is a savepoint: an
+    event whose handler raises loses only its own writes, stays unpublished and is tried again in
+    the next pass, and the other events of the pass are still delivered."""
 
     def __init__(
         self,
@@ -437,7 +446,9 @@ class PublishOutbox:
         reporting: TriageEventHandler | None = None,
         vision: TriageEventHandler | None = None,
         checklist_analysis: TriageEventHandler | None = None,
+        isolate: Callable[[], AbstractContextManager[object]] = nullcontext,
     ) -> None:
+        self._isolate = isolate
         self._outbox = outbox
         self._canceller = canceller
         self._triage = triage
@@ -449,37 +460,53 @@ class PublishOutbox:
     async def execute(self, limit: int = 100) -> int:
         published = 0
         for event in self._outbox.list_unpublished(limit):
-            if event.event_type == EventType.TEST_RUN_CANCELLED.value:
-                await self._canceller.cancel_run(event)
-            elif (
-                event.event_type == EventType.AGENT_TRIAGE_REQUESTED.value
-                and self._triage is not None
-            ):
-                await self._triage.execute(event)
-            elif (
-                event.event_type == "agent.test_generation.requested.v1"
-                and self._generation is not None
-            ):
-                await self._generation.execute(event)
-            elif (
-                event.event_type == EventType.AGENT_RUN_REPORT_REQUESTED.value
-                and self._reporting is not None
-            ):
-                await self._reporting.execute(event)
-            elif (
-                event.event_type == "agent.visual_exploration.requested.v1"
-                and self._vision is not None
-            ):
-                outcome = await self._vision.execute(event)
-                if outcome in {"deferred", "busy"}:
-                    continue
-            elif (
-                event.event_type == "agent.checklist_analysis.requested.v1"
-                and self._checklist_analysis is not None
-            ):
-                await self._checklist_analysis.execute(event)
-            else:
-                continue
-            self._outbox.mark_published(event.id, datetime.now(UTC))
-            published += 1
+            try:
+                with self._isolate():
+                    if await self._deliver(event):
+                        self._outbox.mark_published(event.id, datetime.now(UTC))
+                        published += 1
+            except Exception as error:
+                # Only the error class: a message can carry a URL or a value of the run.
+                logger.error(
+                    "Outbox event failed; it stays unpublished.",
+                    extra={
+                        "event": "workflow.outbox.event_failed",
+                        "outbox_event_id": str(event.id),
+                        "outbox_event_type": event.event_type,
+                        "error_type": type(error).__name__,
+                    },
+                )
         return published
+
+    async def _deliver(self, event: OutboxEvent) -> bool:
+        """Hand the event to its handler; False when nobody takes it now."""
+        if event.event_type == EventType.TEST_RUN_CANCELLED.value:
+            await self._canceller.cancel_run(event)
+        elif (
+            event.event_type == EventType.AGENT_TRIAGE_REQUESTED.value
+            and self._triage is not None
+        ):
+            await self._triage.execute(event)
+        elif (
+            event.event_type == "agent.test_generation.requested.v1"
+            and self._generation is not None
+        ):
+            await self._generation.execute(event)
+        elif (
+            event.event_type == EventType.AGENT_RUN_REPORT_REQUESTED.value
+            and self._reporting is not None
+        ):
+            await self._reporting.execute(event)
+        elif (
+            event.event_type == "agent.visual_exploration.requested.v1"
+            and self._vision is not None
+        ):
+            return await self._vision.execute(event) not in {"deferred", "busy"}
+        elif (
+            event.event_type == "agent.checklist_analysis.requested.v1"
+            and self._checklist_analysis is not None
+        ):
+            await self._checklist_analysis.execute(event)
+        else:
+            return False
+        return True

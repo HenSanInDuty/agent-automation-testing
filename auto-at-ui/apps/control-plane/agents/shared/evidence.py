@@ -22,6 +22,9 @@ REPORT_RAW_ARTIFACT_BYTES = 32_768
 REPORT_REDACTED_ARTIFACT_BYTES = 16_384
 REPORT_MAX_TEXT_ARTIFACTS = 4
 REPORT_TEXTUAL_KINDS = frozenset({"playwright-output", "worker-result"})
+# The cap of `EvidenceBundle.artifacts` in the contract. A run may store more than that (a page
+# scan keeps hundreds of crops), and a bundle that fails validation can never be delivered.
+EVIDENCE_MAX_ARTIFACTS = 100
 
 
 class VerifiedArtifactTextReader(Protocol):
@@ -141,4 +144,8 @@ def _artifact_references(
                     content_type=artifact.content_type,
                 )
             )
+    if len(allowed) > EVIDENCE_MAX_ARTIFACTS:
+        # Text evidence first, then the run's own order; a bundle within the cap is not reordered.
+        allowed.sort(key=lambda reference: reference.kind not in REPORT_TEXTUAL_KINDS)
+        del allowed[EVIDENCE_MAX_ARTIFACTS:]
     return allowed

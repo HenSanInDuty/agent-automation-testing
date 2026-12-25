@@ -138,3 +138,32 @@ def test_triage_is_schema_validated_and_remains_an_advisory_proposal() -> None:
     assert triage.category == "environment"
     assert proposal.kind == ProposalKind.TRIAGE
     assert proposal.proposed_change is None
+
+
+def test_evidence_bundle_stays_within_the_contract_cap_for_a_run_with_hundreds_of_artifacts() -> (
+    None
+):
+    """A page scan run stores 485 artifacts; the bundle may list 100 and must still validate."""
+    crops = [
+        Artifact(kind=f"scan@desktop-e-{n:03d}", uri=f"s3://bucket/crop-{n}.jpg")
+        for n in range(483)
+    ]
+    result = ExecutionResult(
+        run_id=uuid4(),
+        correlation_id=uuid4(),
+        status=RunStatus.PASSED,
+        started_at="2026-12-25T00:00:00Z",
+        completed_at="2026-12-25T00:00:31Z",
+        summary="Scan finished.",
+        artifacts=[
+            *crops,
+            Artifact(kind="worker-result", uri="s3://bucket/result.json"),
+            Artifact(kind="playwright-output", uri="s3://bucket/output.txt"),
+        ],
+    )
+
+    kinds = [item.kind for item in build_evidence_bundle(result, EvidencePolicy()).artifacts]
+
+    assert len(kinds) == 100
+    assert kinds[:2] == ["worker-result", "playwright-output"]
+    assert kinds[2:] == [crop.kind for crop in crops[:98]]

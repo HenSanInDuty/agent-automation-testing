@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import datetime
 from uuid import uuid4
 
@@ -277,3 +278,74 @@ def test_a_real_publish_forever_round_cancels_over_http_and_skips_the_requested_
     assert cancelled_runs == ["run-2"]
     assert published_at(factory, cancelled_id) is not None
     assert published_at(factory, requested_id) is None
+
+
+def report_event() -> OutboxEvent:
+    return OutboxEvent(
+        id=uuid4(),
+        tenant_id="tenant-a",
+        event_type="agent.run_report.requested.v1",
+        schema_version="v1",
+        correlation_id=uuid4(),
+        causation_id=None,
+        idempotency_key=f"run-report:{uuid4()}",
+        payload={"run_id": str(uuid4())},
+    )
+
+
+def test_an_event_that_cannot_be_handled_does_not_stop_the_others(caplog) -> None:
+    """A run report whose evidence cannot be built used to undo every event of every pass."""
+    broken, cancelled = report_event(), cancelled_event("run-9")
+    outbox, canceller = InMemoryOutbox([broken, cancelled]), RecordingCanceller()
+
+    class Broken:
+        async def execute(self, event):
+            raise ValueError("https://private.example/page?token=secret")
+
+    caplog.set_level(logging.ERROR)
+    assert asyncio.run(PublishOutbox(outbox, canceller, reporting=Broken()).execute()) == 1
+    assert broken.id not in outbox.published and cancelled.id in outbox.published
+    name = "workflow.outbox.event_failed"
+    records = [r for r in caplog.records if getattr(r, "event", "") == name]
+    assert [(r.outbox_event_id, r.error_type) for r in records] == [(str(broken.id), "ValueError")]
+    assert "private.example" not in repr(records[0].__dict__)
+
+
+def test_on_the_real_repository_a_failed_event_loses_only_its_own_writes(factory):
+    broken_id = add_row(factory, "agent.run_report.requested.v1", {"run_id": "run-1"})
+    cancelled_id = add_row(factory, "test.run.cancelled.v1", {"run_id": "run-2"})
+    half_written = uuid4()
+    canceller = RecordingCanceller()
+
+    with factory.begin() as session:
+
+        class WritesThenFails:
+            async def execute(self, event):
+                session.add(
+                    OutboxEventModel(
+                        id=half_written,
+                        tenant_id="tenant-a",
+                        event_type="test.half_written.v1",
+                        schema_version="v1",
+                        correlation_id=uuid4(),
+                        idempotency_key="half-written",
+                        payload={},
+                    )
+                )
+                session.flush()
+                raise ValueError("the evidence bundle cannot be built")
+
+        count = asyncio.run(
+            PublishOutbox(
+                SqlAlchemyOutboxEventRepository(session),
+                canceller,
+                reporting=WritesThenFails(),
+                isolate=session.begin_nested,
+            ).execute()
+        )
+
+    assert count == 1
+    assert published_at(factory, broken_id) is None
+    assert published_at(factory, cancelled_id) is not None
+    with factory() as session:
+        assert session.get(OutboxEventModel, half_written) is None
