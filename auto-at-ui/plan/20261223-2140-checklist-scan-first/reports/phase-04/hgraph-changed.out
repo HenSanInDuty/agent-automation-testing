@@ -1,0 +1,21 @@
+hgraph check — 12 graph, 801 file source
+File vừa đổi: 21
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/agents/prompts/checklist_analysis.py
+  auto-at-ui/apps/control-plane/application/checklist_page.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/checklist_repository.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/packages/contracts/src/auto_at/contracts/checklist_analysis.py
+  auto-at-ui/tests/test_checklist_analysis_contract.py
+  auto-at-ui/tests/test_checklist_analysis_routes.py
+  auto-at-ui/tests/test_checklist_checks_dynamic.py
+  auto-at-ui/tests/test_checklist_fixture.py
+  auto-at-ui/tests/test_checklist_page.py
+  auto-at-ui/tests/test_checklist_renderer.py
+  auto-at-ui/workers/playwright/src/fixtures/checklist-api-mock.ts
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

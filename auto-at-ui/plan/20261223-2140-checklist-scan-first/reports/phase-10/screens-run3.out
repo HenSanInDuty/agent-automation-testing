@@ -1,0 +1,133 @@
+[1A[2K[2m[WebServer] [22m(node:8524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:13276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:11468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:11468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:53:5 › 1280 › real scan of the fixture 1280
+[1A[2K[2m[WebServer] [22m(node:17444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:53:5 › 1280 › real scan of the fixture 1280
+ARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/e55809d5-7396-4980-9d9f-e805155cebb9
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/9aab52e1-e0ec-4ed3-ac58-3ea422f8a0b2
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/3f241b95-aed5-4c5e-9a89-d2137ac3a375
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/09a9a5cc-b2af-4bc2-97ad-9e0e2e0b6313
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/1d9f5392-04ee-45d1-8182-c6ffc47766fa
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/a3d71987-0407-46a8-8709-afacc4f671e6
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/7da578f8-db68-47ef-8d79-cddffd5e54db
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/8160cb10-dc2f-410b-95f8-64e61df40d0d
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/6d6e161f-6dc1-49b8-867a-b9898882c0ef
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/d32f0400-8364-49bd-866c-2502f7ea2b9a
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/c33ea77b-6e9f-4931-979e-c879c7ae54e4
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/77bc6184-1e54-4dd3-8cff-b9f5012e95cd
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/5cc26205-7ef7-4853-93e8-65d819a389bd
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/e4120133-49bd-490b-ac05-6d6f4e18b71c
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/9c6f662d-938d-48af-93d2-f149c70e805e
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/5a5b01a9-3b97-46ed-b381-36ceacf95c8c
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/a2c8474d-c699-4687-8894-3e50588359b7
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/3b8f0971-45d6-444d-ac37-0ce949db2d84
+
+[1A[2KTABS ["Plan (16)","Results"]
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/09a9a5cc-b2af-4bc2-97ad-9e0e2e0b6313
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/bd89d857-7ca4-43e4-9930-bdcb17078442
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/7597850d-5852-492c-bcef-9884a5040c7a
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/77bc6184-1e54-4dd3-8cff-b9f5012e95cd
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/d32f0400-8364-49bd-866c-2502f7ea2b9a
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/c33ea77b-6e9f-4931-979e-c879c7ae54e4
+
+[1A[2KOVERFLOW [33m1280[39m [33m0[39m
+
+[1A[2K[2/2] ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:53:5 › 390 › real scan of the fixture 390
+[1A[2K[2m[WebServer] [22m(node:9160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:53:5 › 390 › real scan of the fixture 390
+ARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/e55809d5-7396-4980-9d9f-e805155cebb9
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/7da578f8-db68-47ef-8d79-cddffd5e54db
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/1d9f5392-04ee-45d1-8182-c6ffc47766fa
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/3f241b95-aed5-4c5e-9a89-d2137ac3a375
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/5cc26205-7ef7-4853-93e8-65d819a389bd
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/9aab52e1-e0ec-4ed3-ac58-3ea422f8a0b2
+
+[1A[2KTABS ["Plan (16)","Results"]
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/77bc6184-1e54-4dd3-8cff-b9f5012e95cd
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/a2c8474d-c699-4687-8894-3e50588359b7
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/6d6e161f-6dc1-49b8-867a-b9898882c0ef
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/09a9a5cc-b2af-4bc2-97ad-9e0e2e0b6313
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/8160cb10-dc2f-410b-95f8-64e61df40d0d
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/e4120133-49bd-490b-ac05-6d6f4e18b71c
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/c33ea77b-6e9f-4931-979e-c879c7ae54e4
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/d32f0400-8364-49bd-866c-2502f7ea2b9a
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/9c6f662d-938d-48af-93d2-f149c70e805e
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/5a5b01a9-3b97-46ed-b381-36ceacf95c8c
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/bd89d857-7ca4-43e4-9930-bdcb17078442
+
+[1A[2KARTIFACT [33m200[39m -2ee156a7f1d1/artifacts/7597850d-5852-492c-bcef-9884a5040c7a
+
+[1A[2KOVERFLOW [33m390[39m [33m0[39m
+
+[1A[2K  Slow test file: ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts (17.2s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  2 passed (26.1s)

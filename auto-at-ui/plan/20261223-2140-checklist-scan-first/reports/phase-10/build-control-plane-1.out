@@ -1,0 +1,193 @@
+--progress is a global compose flag, better use `docker compose --progress xx build ...
+ Image auto-at-ui-control-plane Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 605B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 755B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for ghcr.io/astral-sh/uv:0.6.5
+#3 DONE 1.1s
+
+#4 [internal] load metadata for docker.io/library/python:3.12-slim
+#4 DONE 1.8s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 306B 0.0s done
+#5 DONE 0.0s
+
+#6 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.6.5@sha256:562193a4a9d398f8aedddcb223e583da394ee735de36b5815f8f1d22cb49be15
+#6 resolve ghcr.io/astral-sh/uv:0.6.5@sha256:562193a4a9d398f8aedddcb223e583da394ee735de36b5815f8f1d22cb49be15 0.0s done
+#6 CACHED
+
+#7 [stage-1  1/11] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#7 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.0s done
+#7 DONE 0.0s
+
+#8 [stage-1  2/11] WORKDIR /app
+#8 DONE 0.1s
+
+#9 [internal] load build context
+#9 ...
+
+#10 [stage-1  3/11] COPY --from=uv /uv /uvx /bin/
+#10 DONE 0.2s
+
+#9 [internal] load build context
+#9 transferring context: 2.48MB 0.5s done
+#9 DONE 0.5s
+
+#11 [stage-1  4/11] COPY pyproject.toml uv.lock README.md ./
+#11 DONE 0.1s
+
+#12 [stage-1  5/11] RUN uv sync --frozen --no-dev
+#12 0.407 Using CPython 3.12.16 interpreter at: /usr/local/bin/python3
+#12 0.407 Creating virtual environment at: .venv
+#12 0.673 Downloading pygments (1.2MiB)
+#12 0.675 Downloading sqlalchemy (3.2MiB)
+#12 0.678 Downloading pydantic-core (2.0MiB)
+#12 0.679 Downloading psycopg-binary (4.9MiB)
+#12 0.681 Downloading zstandard (5.3MiB)
+#12 0.685 Downloading uvloop (4.2MiB)
+#12 0.690 Downloading botocore (15.0MiB)
+#12 0.696 Downloading cryptography (4.5MiB)
+#12 0.700 Downloading hf-xet (4.3MiB)
+#12 1.690  Downloaded pydantic-core
+#12 2.054  Downloaded pygments
+#12 2.073  Downloaded sqlalchemy
+#12 2.093  Downloaded hf-xet
+#12 2.123  Downloaded uvloop
+#12 2.167  Downloaded psycopg-binary
+#12 2.179  Downloaded zstandard
+#12 2.190  Downloaded cryptography
+#12 3.621  Downloaded botocore
+#12 3.622 Prepared 89 packages in 3.19s
+#12 4.658 Installed 89 packages in 1.03s
+#12 6.443 Bytecode compiled 3338 files in 1.78s
+#12 6.443  + alembic==1.18.5
+#12 6.443  + annotated-doc==0.0.4
+#12 6.443  + annotated-types==0.7.0
+#12 6.443  + anyio==4.14.2
+#12 6.443  + argon2-cffi==23.1.0
+#12 6.443  + argon2-cffi-bindings==25.1.0
+#12 6.443  + boto3==1.43.85
+#12 6.443  + botocore==1.43.85
+#12 6.443  + certifi==2026.6.17
+#12 6.443  + cffi==2.1.0
+#12 6.443  + charset-normalizer==3.4.9
+#12 6.443  + click==8.4.2
+#12 6.443  + cryptography==50.0.1
+#12 6.444  + detect-installer==0.1.0
+#12 6.444  + distro==1.9.0
+#12 6.444  + dnspython==2.8.0
+#12 6.444  + email-validator==2.3.0
+#12 6.444  + fastapi==0.139.2
+#12 6.444  + fastapi-cli==0.0.32
+#12 6.444  + fastapi-cloud-cli==0.22.2
+#12 6.444  + fastar==0.11.0
+#12 6.444  + filelock==3.32.4
+#12 6.444  + fsspec==2026.7.0
+#12 6.444  + greenlet==3.5.3
+#12 6.444  + h11==0.16.0
+#12 6.444  + hf-xet==1.6.0
+#12 6.444  + httpcore==1.0.9
+#12 6.444  + httptools==0.8.0
+#12 6.444  + httpx==0.28.1
+#12 6.444  + huggingface-hub==1.29.0
+#12 6.444  + idna==3.18
+#12 6.444  + jinja2==3.1.6
+#12 6.444  + jmespath==1.1.0
+#12 6.444  + jsonpatch==1.33
+#12 6.444  + jsonpointer==3.1.1
+#12 6.444  + langchain==1.3.14
+#12 6.444  + langchain-core==1.4.9
+#12 6.444  + langchain-ollama==1.1.0
+#12 6.444  + langchain-protocol==0.0.18
+#12 6.444  + langgraph==1.2.9
+#12 6.444  + langgraph-checkpoint==4.1.1
+#12 6.444  + langgraph-prebuilt==1.1.0
+#12 6.444  + langgraph-sdk==0.4.2
+#12 6.444  + langsmith==0.10.6
+#12 6.444  + mako==1.3.12
+#12 6.444  + markdown-it-py==4.2.0
+#12 6.444  + markupsafe==3.0.3
+#12 6.444  + mdurl==0.1.2
+#12 6.444  + ollama==0.6.2
+#12 6.444  + orjson==3.11.9
+#12 6.444  + ormsgpack==1.12.2
+#12 6.444  + packaging==26.2
+#12 6.445  + psycopg==3.3.4
+#12 6.445  + psycopg-binary==3.3.4
+#12 6.445  + pycparser==3.0
+#12 6.445  + pydantic==2.13.4
+#12 6.445  + pydantic-core==2.46.4
+#12 6.445  + pydantic-extra-types==2.11.1
+#12 6.445  + pydantic-settings==2.14.2
+#12 6.445  + pygments==2.20.0
+#12 6.445  + python-dateutil==2.9.0.post0
+#12 6.445  + python-dotenv==1.2.2
+#12 6.445  + python-multipart==0.0.32
+#12 6.445  + pyyaml==6.0.3
+#12 6.445  + requests==2.34.2
+#12 6.445  + requests-toolbelt==1.0.0
+#12 6.445  + rich==15.0.0
+#12 6.445  + rich-toolkit==0.20.3
+#12 6.445  + rignore==0.8.0
+#12 6.445  + s3transfer==0.19.2
+#12 6.445  + sentry-sdk==2.66.0
+#12 6.446  + shellingham==1.5.4
+#12 6.446  + six==1.17.0
+#12 6.446  + sniffio==1.3.1
+#12 6.446  + sqlalchemy==2.0.51
+#12 6.446  + starlette==1.3.1
+#12 6.446  + tenacity==9.1.4
+#12 6.446  + tqdm==4.70.0
+#12 6.446  + typer==0.27.0
+#12 6.446  + typing-extensions==4.16.0
+#12 6.446  + typing-inspection==0.4.2
+#12 6.446  + urllib3==2.7.0
+#12 6.446  + uuid-utils==0.17.0
+#12 6.446  + uvicorn==0.51.0
+#12 6.446  + uvloop==0.22.1
+#12 6.446  + watchfiles==1.2.0
+#12 6.446  + websockets==15.0.1
+#12 6.446  + xxhash==3.8.1
+#12 6.446  + zstandard==0.25.0
+#12 DONE 6.7s
+
+#13 [stage-1  6/11] COPY apps/control-plane ./apps/control-plane
+#13 DONE 0.3s
+
+#14 [stage-1  7/11] COPY packages/contracts ./packages/contracts
+#14 DONE 0.1s
+
+#15 [stage-1  8/11] COPY alembic.ini ./
+#15 DONE 0.0s
+
+#16 [stage-1  9/11] COPY migrations ./migrations
+#16 DONE 0.0s
+
+#17 [stage-1 10/11] COPY docker-entrypoint.sh ./
+#17 DONE 0.0s
+
+#18 [stage-1 11/11] RUN chmod 755 /app/docker-entrypoint.sh
+#18 DONE 0.1s
+
+#19 exporting to image
+#19 exporting layers
+#19 exporting layers 15.0s done
+#19 exporting manifest sha256:fec06b60c15fac766132d42aac58db820cba8f23178550d969525445e882d8bf 0.0s done
+#19 exporting config sha256:6de7e2fac808a3b28a63a1ffc665c636972a61ff9e4dad6f8f46d035a14362b8 0.0s done
+#19 exporting attestation manifest sha256:6163b2eb45eaabbc1a19fdbb656028387ff3b5be46270347378caa83aa50f3b7 0.0s done
+#19 exporting manifest list sha256:0c395c62fa5d16808db22d6fdca714de31003f27640871026d893e46b794865f 0.0s done
+#19 pushing layers
+#19 pushing layers 0.7s done
+#19 pushing manifest for 172.18.0.1:47391/load/9a5f139d662200fdb2bdf0fa6612637b/image:out@sha256:0c395c62fa5d16808db22d6fdca714de31003f27640871026d893e46b794865f
+#19 pushing manifest for 172.18.0.1:47391/load/9a5f139d662200fdb2bdf0fa6612637b/image:out@sha256:0c395c62fa5d16808db22d6fdca714de31003f27640871026d893e46b794865f 0.0s done
+#19 DONE 15.8s
+
+#20 resolving provenance for metadata file
+#20 DONE 0.0s
+ Image auto-at-ui-control-plane Built 

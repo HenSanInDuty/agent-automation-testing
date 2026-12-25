@@ -1,0 +1,38 @@
+hgraph check — 12 graph, 988 file source
+File vừa đổi: 239
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/agents/checklist/analyzer.py
+  auto-at-ui/apps/control-plane/agents/prompts/checklist_analysis.py
+  auto-at-ui/apps/control-plane/api/v1/routes/checklist_analysis.py
+  auto-at-ui/apps/control-plane/api/v1/routes/checklists.py
+  auto-at-ui/apps/control-plane/application/checklist_analysis.py
+  auto-at-ui/apps/control-plane/application/checklist_analysis_events.py
+  auto-at-ui/apps/control-plane/application/checklist_checks_dynamic.py
+  auto-at-ui/apps/control-plane/application/checklist_page.py
+  auto-at-ui/apps/control-plane/application/checklist_renderer.py
+  auto-at-ui/apps/control-plane/application/checklist_resolve.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/checklist_repository.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/apps/dashboard/app/checklist-api.ts
+  auto-at-ui/apps/dashboard/app/checklist-model.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-model.ts
+  auto-at-ui/apps/dashboard/app/checklist-multitarget.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-results.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-review-model.ts
+  auto-at-ui/apps/dashboard/app/checklist-review-rules.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-second-person.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-storage.test.ts
+  auto-at-ui/apps/dashboard/app/checklist-storage.ts
+  auto-at-ui/apps/dashboard/app/checklist-types.ts
+  auto-at-ui/apps/dashboard/app/checklist-words.ts
+  auto-at-ui/apps/dashboard/app/checklists/[id]/page.tsx
+  auto-at-ui/apps/dashboard/app/checklists/_components/plan-dialog.tsx
+  auto-at-ui/apps/dashboard/app/checklists/_components/upload-dialog.tsx
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/packages/contracts/src/auto_at/contracts/checklist_analysis.py
+  … +169 file nữa (dùng --max 0 để xem hết)
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

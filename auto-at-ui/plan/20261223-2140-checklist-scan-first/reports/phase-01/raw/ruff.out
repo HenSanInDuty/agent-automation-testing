@@ -1,0 +1,11 @@
+E501 Line too long (101 > 100)
+   --> tests\test_checklist_fixture.py:223:101
+    |
+222 | class Tree(HTMLParser):
+223 |     """Every element with ancestors and text, and the text a person reads (no script/style/title)."""
+    |                                                                                                     ^
+224 |
+225 |     def __init__(self):
+    |
+
+Found 1 error.

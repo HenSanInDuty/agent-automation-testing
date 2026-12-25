@@ -1,0 +1,1102 @@
+{
+ "scanned_at": "2026-12-25T15:54:02.985375Z",
+ "truncated": false,
+ "viewports": {
+  "mobile": {
+   "w": 390,
+   "h": 844,
+   "scanned": true,
+   "count": 26,
+   "unnamed": 2
+  },
+  "desktop": {
+   "w": 1280,
+   "h": 720,
+   "scanned": true,
+   "count": 26,
+   "unnamed": 2
+  }
+ },
+ "elements": [
+  {
+   "id": "e_04545078",
+   "kind": "role",
+   "role": "link",
+   "name": "Giới thiệu",
+   "region": "navigation",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "8db19561-f550-4a30-bd66-adc7d368baee"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "219f108e-7e67-4059-9359-26c8aa3085ec"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan-ok"
+   }
+  },
+  {
+   "id": "e_0b3b510d",
+   "kind": "role",
+   "role": "button",
+   "name": "Đăng ký nhận tin",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "84952f92-abf8-4446-85ef-cfe5b35b1db8"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "5034bfc2-8e5f-4822-ad1c-83071a28880b"
+    }
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_0de95634",
+   "kind": "role",
+   "role": "link",
+   "name": "Liên kết rỗng",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "e4b211ac-6a40-406a-b7a2-186c9dfec33b"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "d4b5663d-380d-43d5-93c4-43efbd8eda08"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan"
+   }
+  },
+  {
+   "id": "e_124d0372",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh thư viện một",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "594bae26-512f-4c10-91be-ba9a5bba5ca0"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "b6e26d96-3873-4c87-956c-f118feccf5f6"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_3a66e79b",
+   "kind": "role",
+   "role": "link",
+   "name": "Liên hệ",
+   "region": "contentinfo",
+   "within": "contentinfo",
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "61121a7d-0f53-4905-9a1b-271957e017bc"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "0ec7417c-23d1-40f1-861e-f127bc08f846"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan-ok"
+   }
+  },
+  {
+   "id": "e_48f71e60",
+   "kind": "role",
+   "role": "link",
+   "name": "Logo Cửa hàng",
+   "region": "banner",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "ae8b3bfa-0f4b-47cf-8be4-7dcf59f452b7"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "fab4df34-4acc-4fa1-b4e6-cfc514771d9f"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan"
+   }
+  },
+  {
+   "id": "e_4d89792f",
+   "kind": "role",
+   "role": "link",
+   "name": "Về đầu trang",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "5c314005-8157-4c6f-bd02-b9469bbf5178"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "391262f6-5f3b-4ee1-aff9-d1edcb2ed2b7"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan"
+   }
+  },
+  {
+   "id": "e_53d5aa02",
+   "kind": "role",
+   "role": "button",
+   "name": "Xem thêm cuối trang",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "1e586b77-153d-4121-b528-458286fb15da"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "b5b4bbf6-34a3-413e-aef1-fd921f893fb1"
+    }
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_593caeff",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh thư viện hai",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "aa7dd3e8-3077-45aa-a3d3-a7c3e36c91cc"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "866dc528-94a0-4fa5-81a5-ad25eef8b64b"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_5a03aefd",
+   "kind": "role",
+   "role": "link",
+   "name": "Mở hộp thư",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "3c5d21a5-e9b5-4ca9-bc74-3e8a408051cc"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "214cc303-ad61-4441-9b15-b2a415c074b7"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_6506874e",
+   "kind": "role",
+   "role": "link",
+   "name": "Bài viết cũ",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "455d942b-143c-46e0-a054-0ec3e37fa6fd"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "a183febc-3016-4224-9bcf-2e83a3c82424"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan-missing"
+   }
+  },
+  {
+   "id": "e_7046b204",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh bị lỗi",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": null,
+    "desktop": null
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_75acd92e",
+   "kind": "role",
+   "role": "heading",
+   "name": "Trang quét mẫu",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "e7402033-84f0-417f-bde5-a5a1fa8a7f40"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "cfbd33a4-7959-45dd-b2a5-906de64c62b6"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_8c5358ee",
+   "kind": "role",
+   "role": "link",
+   "name": "Sản phẩm",
+   "region": "navigation",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "405daf37-f500-42ee-8a50-b5be48b66cf0"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "6e6051be-9f07-4894-bbdd-981f3032a777"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan"
+   }
+  },
+  {
+   "id": "e_a488f844",
+   "kind": "role",
+   "role": "img",
+   "name": "Logo Cửa hàng",
+   "region": "banner",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "1b4eaa44-65da-4584-9b7a-a853453029a0"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "43ac6045-1957-4844-90fe-8348a027c4d0"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan"
+   }
+  },
+  {
+   "id": "e_b56f72bd",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh tải lười",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": null,
+    "desktop": null
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_be1ea49b",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh bìa cửa hàng",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "70d85da2-0003-44d8-90f1-abd712b10833"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "98b8325b-0527-4889-b9b7-28d703093c3e"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_bffef69d",
+   "kind": "role",
+   "role": "link",
+   "name": "Đối tác",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "b1209954-0244-4360-a6be-17e2f95878f7"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "6b39235b-fd9d-4224-b4d0-8d8c77bccce6"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "partner.example.test",
+    "href_path": "/trang"
+   }
+  },
+  {
+   "id": "e_c556c162",
+   "kind": "role",
+   "role": "link",
+   "name": "Xem chính sách",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "21f1b117-2fdd-4399-85fe-ae9d3a569461"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "fc91c0b1-92f3-4901-9000-6fb34aee44fa"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan-ok"
+   }
+  },
+  {
+   "id": "e_cb51d69e",
+   "kind": "role",
+   "role": "button",
+   "name": "Mở menu",
+   "region": "banner",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": false,
+     "unique": false
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "dc392245-a7a5-49cc-87a9-ccb0983d133e"
+    },
+    "desktop": null
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_e2c7a59d",
+   "kind": "role",
+   "role": "button",
+   "name": "Thêm vào giỏ",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": false
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": false
+    }
+   },
+   "selectable": false,
+   "crop": {
+    "mobile": null,
+    "desktop": null
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_ea905226",
+   "kind": "role",
+   "role": "button",
+   "name": "Thêm vào giỏ",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": false
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": false
+    }
+   },
+   "selectable": false,
+   "crop": {
+    "mobile": null,
+    "desktop": null
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_f1c37960",
+   "kind": "role",
+   "role": "button",
+   "name": "Xem bản đồ cửa hàng",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": false,
+     "unique": false
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": null,
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "27bd4122-ccf1-4879-ae47-efd23c951fe1"
+    }
+   },
+   "preview": {
+    "cursor": "default",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_f59b6079",
+   "kind": "role",
+   "role": "img",
+   "name": "Ảnh thư viện ba",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "ed0d3335-7ea4-44f2-854f-ceb2ef29b0bd"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "9c5e3b6c-e7d6-404a-8118-bbff7d5838c0"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_f86f18e3",
+   "kind": "role",
+   "role": "heading",
+   "name": "cửa hàng hoa mai",
+   "region": "main",
+   "within": null,
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "ca9c7a73-44cd-4c53-bcde-88114f3bfbba"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "46a61a6c-0d91-4c08-9864-2774ca42c249"
+    }
+   },
+   "preview": {
+    "cursor": "auto",
+    "opens_new_tab": false,
+    "href_host": null,
+    "href_path": null
+   }
+  },
+  {
+   "id": "e_fd28fe5d",
+   "kind": "role",
+   "role": "link",
+   "name": "Liên hệ",
+   "region": "navigation",
+   "within": "navigation",
+   "screens": {
+    "mobile": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    },
+    "desktop": {
+     "present": true,
+     "visible": true,
+     "unique": true
+    }
+   },
+   "selectable": true,
+   "crop": {
+    "mobile": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "4034c67f-fe08-4c7c-8e10-a7b479f633ba"
+    },
+    "desktop": {
+     "run_id": "a9121e6f-90a9-42b1-9389-aef502eb7864",
+     "artifact_id": "8259e2d6-af3d-4cb1-aa23-66815a692fbf"
+    }
+   },
+   "preview": {
+    "cursor": "pointer",
+    "opens_new_tab": false,
+    "href_host": "127.0.0.1",
+    "href_path": "/scan-ok"
+   }
+  }
+ ],
+ "requests": [
+  {
+   "id": "r1",
+   "method": "GET",
+   "path": "/api/scan/products",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [
+    "data",
+    "data.shop",
+    "data.shop.name",
+    "data.shop.slogan",
+    "data.shop.description",
+    "data.shop.items",
+    "data.shop.items[].id",
+    "data.shop.items[].title",
+    "data.shop.items[].price",
+    "data.shop.items[].price.amount",
+    "data.shop.items[].price.currency",
+    "data.shop.internal_note",
+    "data.shop.owner",
+    "data.shop.owner.profile",
+    "data.shop.owner.profile.city",
+    "meta",
+    "meta.total"
+   ],
+   "body_read": true
+  },
+  {
+   "id": "r2",
+   "method": "GET",
+   "path": "/api/scan/garbled",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  },
+  {
+   "id": "r3",
+   "method": "GET",
+   "path": "/api/scan/big",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  },
+  {
+   "id": "r4",
+   "method": "GET",
+   "path": "/api/scan/ids",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": true
+  },
+  {
+   "id": "r5",
+   "method": "GET",
+   "path": "/api/scan/legacy",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "xhr",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [
+    "status"
+   ],
+   "body_read": true
+  },
+  {
+   "id": "r6",
+   "method": "GET",
+   "path": "/api/scan/broken",
+   "status": 500,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  },
+  {
+   "id": "r7",
+   "method": "GET",
+   "path": "/api/scan/orders/:id",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  },
+  {
+   "id": "r8",
+   "method": "GET",
+   "path": "/api/scan/users/:id",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  },
+  {
+   "id": "r9",
+   "method": "GET",
+   "path": "/api/scan/search",
+   "status": 200,
+   "content_type": "application/json",
+   "kind": "fetch",
+   "screens": [
+    "desktop",
+    "mobile"
+   ],
+   "fields": [],
+   "body_read": false
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "label": "try3",
+ "page": "/scan",
+ "run": 1,
+ "status": "passed",
+ "summary": "Playwright Test passed.",
+ "wall_ms": 10980,
+ "free_mb_before": 2394,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 97,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "scan@desktop-e-01a789e0",
+  "scan@desktop-e-1978f46b",
+  "scan@desktop-e-25af8158"
+ ],
+ "artifact_bytes": 181624,
+ "blocked": [],
+ "tests": [
+  {
+   "title": "scan@desktop",
+   "status": "passed",
+   "duration_ms": 3934,
+   "error": null,
+   "attachments": 23,
+   "first_attachments": [
+    {
+     "name": "e_5751996c",
+     "kind": "scan@desktop-e-5751996c"
+    },
+    {
+     "name": "e_fe00806f",
+     "kind": "scan@desktop-e-fe00806f"
+    },
+    {
+     "name": "e_ff9a17f2",
+     "kind": "scan@desktop-e-ff9a17f2"
+    }
+   ],
+   "annotations": [
+    {
+     "type": "AUTOAT_SCAN",
+     "bytes": 5487
+    },
+    {
+     "type": "AUTOAT_SCAN_TIMING",
+     "bytes": 271,
+     "description": "{\"load\":2121,\"list\":19,\"count\":249,\"counts\":27,\"shots\":1182,\"crops\":23,\"crop_failed\":0,\"per_shot_ms\":50,\"json_ms\":6155,\"body_timeouts\":4,\"scroll_before\":0,\"scroll_after\":0,\"viewport_same\":1,\"requests_during_shots\":0,\"responses_seen\":17,\"elapsed\":3571,\"record_bytes\":5487}"
+    }
+   ]
+  },
+  {
+   "title": "scan@mobile",
+   "status": "passed",
+   "duration_ms": 3813,
+   "error": null,
+   "attachments": 23,
+   "first_attachments": [
+    {
+     "name": "e_5751996c",
+     "kind": "scan@mobile-e-5751996c"
+    },
+    {
+     "name": "e_fe00806f",
+     "kind": "scan@mobile-e-fe00806f"
+    },
+    {
+     "name": "e_ff9a17f2",
+     "kind": "scan@mobile-e-ff9a17f2"
+    }
+   ],
+   "annotations": [
+    {
+     "type": "AUTOAT_SCAN",
+     "bytes": 5479
+    },
+    {
+     "type": "AUTOAT_SCAN_TIMING",
+     "bytes": 271,
+     "description": "{\"load\":2084,\"list\":16,\"count\":319,\"counts\":27,\"shots\":1184,\"crops\":23,\"crop_failed\":0,\"per_shot_ms\":50,\"json_ms\":6136,\"body_timeouts\":4,\"scroll_before\":0,\"scroll_after\":0,\"viewport_same\":1,\"requests_during_shots\":0,\"responses_seen\":17,\"elapsed\":3603,\"record_bytes\":5479}"
+    }
+   ]
+  }
+ ]
+}

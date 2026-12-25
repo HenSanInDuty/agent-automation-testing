@@ -1,0 +1,240 @@
+{
+ "ok-pass-clean": {
+  "page": "/scan-clean",
+  "kind": "request_ok",
+  "status": "pass",
+  "code": null,
+  "note": "S20: no failed request"
+ },
+ "ok-fail-scan": {
+  "page": "/scan",
+  "kind": "request_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S12: /api/scan/broken is 500"
+ },
+ "ok-pattern-pass": {
+  "page": "/scan",
+  "kind": "request_ok",
+  "status": "pass",
+  "code": null,
+  "note": "the 500 is outside the pattern"
+ },
+ "ok-pattern-fail": {
+  "page": "/scan",
+  "kind": "request_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "the pattern selects the 500"
+ },
+ "img-pass": {
+  "page": "/scan",
+  "kind": "image_loaded",
+  "status": "pass",
+  "code": null,
+  "note": "S7"
+ },
+ "img-fail": {
+  "page": "/scan",
+  "kind": "image_loaded",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S8"
+ },
+ "img-lazy-pass": {
+  "page": "/scan",
+  "kind": "image_loaded",
+  "status": "pass",
+  "code": null,
+  "note": "S9: lazy, below the first screen, scrolled to"
+ },
+ "img-group-pass": {
+  "page": "/scan",
+  "kind": "image_loaded",
+  "status": "pass",
+  "code": null,
+  "note": "S10: three images, one row"
+ },
+ "img-group-fail": {
+  "page": "/scan",
+  "kind": "image_loaded",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S10 + S8: one of two is broken"
+ },
+ "link-pass-200": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "pass",
+  "code": null,
+  "note": "S18a: 200"
+ },
+ "link-fail-404": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S18b: 404"
+ },
+ "link-error-other-site": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "error",
+  "code": "test_failed",
+  "note": "S18c: not opened"
+ },
+ "link-fail-empty": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S18d"
+ },
+ "link-fail-hash": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S18e"
+ },
+ "link-fail-script": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S18f"
+ },
+ "link-pass-anchor": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "pass",
+  "code": null,
+  "note": "#san-pham exists on the page"
+ },
+ "link-pass-sentinel": {
+  "page": "/scan",
+  "kind": "link_ok",
+  "status": "pass",
+  "code": null,
+  "note": "S16e: the query of the href holds a marker; it must not be printed"
+ },
+ "api-pass-name": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "pass",
+  "code": null,
+  "note": "S17a"
+ },
+ "api-fail-slogan": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S17b: the page says another thing"
+ },
+ "api-pass-array": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "pass",
+  "code": null,
+  "note": "S17c: a field inside an array"
+ },
+ "api-pass-long": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "pass",
+  "code": null,
+  "note": "S17d: a value over 300 characters, equal"
+ },
+ "api-fail-long": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S17d: the long value must not be in the message"
+ },
+ "api-fail-hidden-field": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "fail",
+  "code": "assertion_failed",
+  "note": "S16a: a marker value in the field"
+ },
+ "api-error-no-reply": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "error",
+  "code": "target_unresolved",
+  "note": "no response matches"
+ },
+ "api-error-unread": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "error",
+  "code": "target_unresolved",
+  "note": "the page never reads that body: no value"
+ },
+ "api-error-garbled": {
+  "page": "/scan",
+  "kind": "api_text_match",
+  "status": "error",
+  "code": "target_unresolved",
+  "note": "S13: not JSON"
+ },
+ "oracle-requests-ok-correct": {
+  "page": "/checklist",
+  "kind": "request_ok",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-requests-ok-broken": {
+  "page": "/checklist-broken",
+  "kind": "request_ok",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-logo-loaded-correct": {
+  "page": "/checklist",
+  "kind": "image_loaded",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-logo-loaded-broken": {
+  "page": "/checklist-broken",
+  "kind": "image_loaded",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-products-link-ok-correct": {
+  "page": "/checklist",
+  "kind": "link_ok",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-products-link-ok-broken": {
+  "page": "/checklist-broken",
+  "kind": "link_ok",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-item-name-from-api-correct": {
+  "page": "/checklist",
+  "kind": "api_text_match",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ },
+ "oracle-item-name-from-api-broken": {
+  "page": "/checklist-broken",
+  "kind": "api_text_match",
+  "status": "pass",
+  "code": null,
+  "note": "oracle row"
+ }
+}

@@ -1,0 +1,7 @@
+time="2026-12-25T08:00:29+07:00" level=warning msg="volume \"auto-at-ui_rustfs-data\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+time="2026-12-25T08:00:29+07:00" level=warning msg="volume \"auto-at-ui_execution-artifacts\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+time="2026-12-25T08:00:29+07:00" level=warning msg="volume \"auto-at-ui_postgres-data\" already exists but was not created by Docker Compose. Use `external: true` to use an existing volume"
+ Container auto-at-ui-control-plane-1 Recreate 
+ Container auto-at-ui-control-plane-1 Recreated 
+ Container auto-at-ui-control-plane-1 Starting 
+ Container auto-at-ui-control-plane-1 Started 

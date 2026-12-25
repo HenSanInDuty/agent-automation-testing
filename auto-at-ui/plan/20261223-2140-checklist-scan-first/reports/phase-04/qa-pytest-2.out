@@ -1,0 +1,31 @@
+........................................................................ [ 56%]
+........................................................                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_analysis_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_analysis_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_runs_routes.py)
+    class TestRunModel(TenantRecord, Base):
+
+tests/test_checklist_runs_routes.py::test_the_snapshot_migration_goes_down_and_up_again
+tests/test_checklist_runs_routes.py::test_the_snapshot_migration_goes_down_and_up_again
+tests/test_checklist_runs_routes.py::test_the_snapshot_migration_goes_down_and_up_again
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\alembic\config.py:612: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+128 passed, 8 warnings in 157.43s (0:02:37)

@@ -1,0 +1,18 @@
+auto-at-ui-claude-bridge-1	Up About a minute
+auto-at-ui-control-plane-1	Up About a minute (healthy)
+auto-at-ui-job-worker-1	Up 57 seconds
+auto-at-ui-dashboard-1	Up 26 minutes
+makemoney-frontend-1	Up 6 hours
+makemoney-backend-1	Up 6 hours (healthy)
+agent-task-fixture-postgres	Up 7 hours
+auto-at-ui-task-target-1	Up 7 hours
+auto-at-ui-playwright-worker-1	Up 8 hours
+auto-at-ui-fluent-bit-1	Up 8 hours
+auto-at-ui-clickhouse-1	Up 8 hours (healthy)
+auto-at-ui-rustfs-1	Up 8 hours
+auto-at-ui-postgres-1	Up 8 hours (healthy)
+auto-at-ui-benchmark-target-1	Up 8 hours
+lore-admin-frontend	Up 8 hours
+lore-admin-backend	Up 8 hours (healthy)
+buildx_buildkit_kiri-build0	Up 7 hours
+makemoney-vpn-proxy-1	Up 8 hours

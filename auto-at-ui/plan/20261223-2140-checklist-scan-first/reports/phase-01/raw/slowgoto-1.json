@@ -1,0 +1,18 @@
+{
+ "label": "slowgoto",
+ "page": "/scan-slow",
+ "run": 1,
+ "status": "errored",
+ "summary": "Worker infrastructure error: the browser run exceeded the worker time limit.",
+ "wall_ms": 65092,
+ "free_mb_before": 4790,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 2,
+ "kinds_sample": [
+  "runner-log",
+  "artifact-manifest"
+ ],
+ "artifact_bytes": 1048,
+ "tests": []
+}

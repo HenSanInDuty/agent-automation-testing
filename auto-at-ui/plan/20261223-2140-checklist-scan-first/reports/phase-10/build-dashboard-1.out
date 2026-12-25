@@ -1,0 +1,159 @@
+--progress is a global compose flag, better use `docker compose --progress xx build ...
+ Image auto-at-ui-dashboard Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.24kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 753B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine
+#3 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 306B done
+#4 DONE 0.0s
+
+#5 [ 1/10] FROM docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+#5 resolve docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 1.57MB 0.1s done
+#6 DONE 0.1s
+
+#7 [ 2/10] WORKDIR /app
+#7 CACHED
+
+#8 [ 3/10] RUN corepack enable
+#8 CACHED
+
+#9 [ 4/10] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#9 CACHED
+
+#10 [ 5/10] COPY apps/dashboard/package.json ./apps/dashboard/package.json
+#10 CACHED
+
+#11 [ 6/10] COPY workers/playwright/package.json ./workers/playwright/package.json
+#11 CACHED
+
+#12 [ 7/10] COPY apps/dashboard ./apps/dashboard
+#12 DONE 0.1s
+
+#13 [ 8/10] RUN pnpm install --frozen-lockfile
+#13 0.685 ! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-10.12.1.tgz
+#13 4.660 Scope: all 3 workspace projects
+#13 4.779 Lockfile is up to date, resolution step is skipped
+#13 4.946 Progress: resolved 1, reused 0, downloaded 0, added 0
+#13 5.190 Packages: +235
+#13 5.190 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#13 5.948 Progress: resolved 235, reused 0, downloaded 60, added 60
+#13 6.950 Progress: resolved 235, reused 0, downloaded 94, added 94
+#13 7.415 
+#13 7.415    ╭───────────────────────────────────────────────╮
+#13 7.415    │                                               │
+#13 7.415    │     Update available! 10.12.1 → 12.30.1.      │
+#13 7.415    │     Changelog: https://pnpm.io/v/12.30.1      │
+#13 7.415    │   To update, run: corepack use pnpm@12.30.1   │
+#13 7.415    │                                               │
+#13 7.415    ╰───────────────────────────────────────────────╯
+#13 7.415 
+#13 7.951 Progress: resolved 235, reused 0, downloaded 127, added 127
+#13 8.951 Progress: resolved 235, reused 0, downloaded 132, added 132
+#13 9.953 Progress: resolved 235, reused 0, downloaded 144, added 143
+#13 10.97 Progress: resolved 235, reused 0, downloaded 188, added 188
+#13 11.97 Progress: resolved 235, reused 0, downloaded 225, added 225
+#13 12.97 Progress: resolved 235, reused 0, downloaded 227, added 226
+#13 13.98 Progress: resolved 235, reused 0, downloaded 230, added 230
+#13 14.98 Progress: resolved 235, reused 0, downloaded 231, added 231
+#13 16.01 Progress: resolved 235, reused 0, downloaded 232, added 232
+#13 19.23 Progress: resolved 235, reused 0, downloaded 233, added 232
+#13 20.24 Progress: resolved 235, reused 0, downloaded 233, added 233
+#13 21.24 Progress: resolved 235, reused 0, downloaded 234, added 234
+#13 21.68 Progress: resolved 235, reused 0, downloaded 235, added 235, done
+#13 22.07 
+#13 22.07 devDependencies:
+#13 22.07 + @eslint/js 10.0.1
+#13 22.07 + eslint 10.8.0
+#13 22.07 + typescript-eslint 8.65.0
+#13 22.07 
+#13 22.07 ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+#13 22.07 │                                                                              │
+#13 22.07 │   Ignored build scripts: esbuild, sharp.                                     │
+#13 22.07 │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+#13 22.07 │   to run scripts.                                                            │
+#13 22.07 │                                                                              │
+#13 22.07 ╰──────────────────────────────────────────────────────────────────────────────╯
+#13 22.07 
+#13 22.20 Done in 18.4s using pnpm v10.12.1
+#13 DONE 22.4s
+
+#14 [ 9/10] RUN pnpm --filter @auto-at/dashboard build
+#14 1.182 
+#14 1.182 > @auto-at/dashboard@0.1.0 build /app/apps/dashboard
+#14 1.182 > next build
+#14 1.182 
+#14 2.472 Attention: Next.js now collects completely anonymous telemetry regarding usage.
+#14 2.472 This information is used to shape Next.js' roadmap and prioritize features.
+#14 2.472 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#14 2.472 https://nextjs.org/telemetry
+#14 2.472 
+#14 2.638    ▲ Next.js 15.5.21
+#14 2.638 
+#14 2.748    Creating an optimized production build ...
+#14 29.04  ✓ Compiled successfully in 22.6s
+#14 29.05    Linting and checking validity of types ...
+#14 40.85    Collecting page data ...
+#14 43.42    Generating static pages (0/11) ...
+#14 44.50    Generating static pages (2/11) 
+#14 44.50    Generating static pages (5/11) 
+#14 44.50    Generating static pages (8/11) 
+#14 44.59  ✓ Generating static pages (11/11)
+#14 45.44    Finalizing page optimization ...
+#14 45.44    Collecting build traces ...
+#14 55.68 
+#14 55.68 Route (app)                                 Size  First Load JS
+#14 55.68 ┌ ƒ /                                    1.55 kB         108 kB
+#14 55.68 ├ ○ /_not-found                            993 B         104 kB
+#14 55.68 ├ ○ /admin                               9.88 kB         148 kB
+#14 55.68 ├ ƒ /agent                               47.3 kB         192 kB
+#14 55.68 ├ ○ /change-password                     2.79 kB         154 kB
+#14 55.68 ├ ○ /checklists                          7.85 kB         195 kB
+#14 55.68 ├ ƒ /checklists/[id]                     24.9 kB         220 kB
+#14 55.68 ├ ○ /login                               2.37 kB         154 kB
+#14 55.68 ├ ○ /projects                            7.54 kB         122 kB
+#14 55.68 ├ ○ /reviews                             5.87 kB         144 kB
+#14 55.68 ├ ○ /runs                                 6.2 kB         124 kB
+#14 55.68 ├ ƒ /runs/[id]                           11.3 kB         139 kB
+#14 55.68 └ ○ /select-tenant                       3.06 kB         155 kB
+#14 55.68 + First Load JS shared by all             103 kB
+#14 55.68   ├ chunks/855b6565-221baf847127e0cd.js  54.2 kB
+#14 55.68   ├ chunks/881-e4a04159f8edfbb6.js       46.4 kB
+#14 55.68   └ other shared chunks (total)          1.94 kB
+#14 55.68 
+#14 55.68 
+#14 55.68 ○  (Static)   prerendered as static content
+#14 55.68 ƒ  (Dynamic)  server-rendered on demand
+#14 55.68 
+#14 DONE 55.8s
+
+#15 [10/10] WORKDIR /app/apps/dashboard
+#15 DONE 0.0s
+
+#16 exporting to image
+#16 exporting layers
+#16 exporting layers 31.1s done
+#16 exporting manifest sha256:2e376890697750ce4f43577093099bcb4402b5b503132baeeac87dec31a1e353 0.0s done
+#16 exporting config sha256:b3a39f2b6a7cf523bb4e9284192e6b4f04fba679e59e9cfb7fbccdfe1f6766b9 0.0s done
+#16 exporting attestation manifest sha256:17d6900eaacfc5011f62b0e7374adbb85791c72e8597eb6542123197188f6ec5 0.0s done
+#16 exporting manifest list sha256:91a4dda67ceae63be5f9c9c8bfbb3bd0dfd901636bc480c6258d5326fa49eaff 0.0s done
+#16 pushing layers
+#16 pushing layers 0.5s done
+#16 pushing manifest for 172.18.0.1:47391/load/d478aed532f4c8514379e63c338cce3e/image:out@sha256:91a4dda67ceae63be5f9c9c8bfbb3bd0dfd901636bc480c6258d5326fa49eaff
+#16 pushing manifest for 172.18.0.1:47391/load/d478aed532f4c8514379e63c338cce3e/image:out@sha256:91a4dda67ceae63be5f9c9c8bfbb3bd0dfd901636bc480c6258d5326fa49eaff 0.0s done
+#16 DONE 31.7s
+
+#17 resolving provenance for metadata file
+#17 DONE 0.0s
+ Image auto-at-ui-dashboard Built 

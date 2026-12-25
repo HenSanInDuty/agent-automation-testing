@@ -1,0 +1,24 @@
+
+Running 10 tests using 1 worker
+
+[1A[2K(node:5664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:5664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/10] src\checklist-scan.spec.ts:150:1 › one run, two tests, a note each; the sample is the one the control plane renders
+[1A[2K[2/10] src\checklist-scan.spec.ts:162:1 › S1: the same link in the nav and in the footer has two codes, each found by one locator
+[1A[2K[3/10] src\checklist-scan.spec.ts:172:1 › S2: two buttons with one name in one region cannot be told apart
+[1A[2K[4/10] src\checklist-scan.spec.ts:179:1 › S3: a button with no name is only counted, never listed
+[1A[2K[5/10] src\checklist-scan.spec.ts:185:1 › S4 and S5: an element of one viewport only is listed at the other as not shown
+[1A[2K[6/10] src\checklist-scan.spec.ts:195:1 › S6, S7, S8, S9, S10: pictures for the elements that are one and shown, below the fold too
+[1A[2K[7/10] src\checklist-scan.spec.ts:222:1 › S11, S12, S15b: requests keep method, path, status and the names of the fields
+[1A[2K[8/10] src\checklist-scan.spec.ts:235:1 › S13, S14, S15: a reply that is not JSON, one that is too large and id-like keys give no names
+[1A[2K[9/10] src\checklist-scan.spec.ts:243:1 › S16: no marker value of the page is in the notes, the errors, the output or any file of the run
+[1A[2K[10/10] src\checklist-scan.spec.ts:252:1 › S21: more elements, requests and pictures than the ceilings are cut and flagged
+[1A[2K  Slow test file: src\checklist-scan.spec.ts (37.0s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  10 passed (39.7s)

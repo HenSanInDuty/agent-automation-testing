@@ -1,0 +1,3 @@
+hgraph check — 12 graph, 993 file source
+✔ Không có vấn đề.
+check exit 0

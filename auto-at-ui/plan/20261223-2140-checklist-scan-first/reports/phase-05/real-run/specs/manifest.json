@@ -1,0 +1,98 @@
+[
+ {
+  "name": "pass-scan-desktop",
+  "path": "/scan",
+  "file": "pass-scan-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/pass-scan",
+  "expected": "pass",
+  "test": "r3@desktop"
+ },
+ {
+  "name": "pass-scan-mobile",
+  "path": "/scan",
+  "file": "pass-scan-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/pass-scan",
+  "expected": "pass",
+  "test": "r3@mobile"
+ },
+ {
+  "name": "pass-text-scan-desktop",
+  "path": "/scan",
+  "file": "pass-text-scan-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/pass-text-scan",
+  "expected": "pass",
+  "test": "r4@desktop"
+ },
+ {
+  "name": "pass-text-scan-mobile",
+  "path": "/scan",
+  "file": "pass-text-scan-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/pass-text-scan",
+  "expected": "pass",
+  "test": "r4@mobile"
+ },
+ {
+  "name": "fail-scan-desktop",
+  "path": "/scan",
+  "file": "fail-scan-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/fail-scan",
+  "expected": "fail",
+  "test": "r5@desktop"
+ },
+ {
+  "name": "fail-scan-mobile",
+  "path": "/scan",
+  "file": "fail-scan-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/fail-scan",
+  "expected": "fail",
+  "test": "r5@mobile"
+ },
+ {
+  "name": "dup-desktop",
+  "path": "/scan-changed?mode=dup",
+  "file": "dup-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/dup",
+  "expected": "target_unresolved",
+  "test": "r6@desktop"
+ },
+ {
+  "name": "dup-mobile",
+  "path": "/scan-changed?mode=dup",
+  "file": "dup-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/dup",
+  "expected": "target_unresolved",
+  "test": "r6@mobile"
+ },
+ {
+  "name": "gone-desktop",
+  "path": "/scan-changed?mode=gone",
+  "file": "gone-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/gone",
+  "expected": "target_unresolved",
+  "test": "r7@desktop"
+ },
+ {
+  "name": "gone-mobile",
+  "path": "/scan-changed?mode=gone",
+  "file": "gone-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/gone",
+  "expected": "target_unresolved",
+  "test": "r7@mobile"
+ },
+ {
+  "name": "hidden-desktop",
+  "path": "/scan-changed?mode=hidden",
+  "file": "hidden-desktop.spec.ts",
+  "placeholder": "http://qa5.fixture.test/hidden",
+  "expected": "not_pass",
+  "test": "r8@desktop"
+ },
+ {
+  "name": "hidden-mobile",
+  "path": "/scan-changed?mode=hidden",
+  "file": "hidden-mobile.spec.ts",
+  "placeholder": "http://qa5.fixture.test/hidden",
+  "expected": "not_pass",
+  "test": "r8@mobile"
+ }
+]

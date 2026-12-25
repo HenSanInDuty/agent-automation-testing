@@ -1,0 +1,34 @@
+{"timestamp":"2026-12-24T20:53:08.426476+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.schemas"}
+{"timestamp":"2026-12-24T20:53:08.426476+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.tables"}
+{"timestamp":"2026-12-24T20:53:08.426476+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.types"}
+{"timestamp":"2026-12-24T20:53:08.426476+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.constraints"}
+{"timestamp":"2026-12-24T20:53:08.432519+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.defaults"}
+{"timestamp":"2026-12-24T20:53:08.432519+00:00","level":"info","service":"auto-at-control-plane","environment":"local","event":"alembic.runtime.plugins","message":"setup plugin alembic.autogenerate.comments"}
+QA5 ('pass-scan-desktop', 'pass', ('pass', None), 'passed')
+QA5 ('pass-scan-mobile', 'pass', ('pass', None), 'passed')
+QA5 ('pass-text-scan-desktop', 'pass', ('pass', None), 'passed')
+QA5 ('pass-text-scan-mobile', 'pass', ('pass', None), 'passed')
+QA5 ('fail-scan-desktop', 'fail', ('fail', 'assertion_failed'), 'failed')
+QA5 ('fail-scan-mobile', 'fail', ('fail', 'assertion_failed'), 'failed')
+QA5 ('dup-desktop', 'target_unresolved', ('error', 'target_unresolved'), 'failed')
+QA5 ('dup-mobile', 'target_unresolved', ('error', 'target_unresolved'), 'failed')
+QA5 ('gone-desktop', 'target_unresolved', ('error', 'target_unresolved'), 'failed')
+QA5 ('gone-mobile', 'target_unresolved', ('error', 'target_unresolved'), 'failed')
+QA5 ('hidden-desktop', 'not_pass', ('error', 'target_unresolved'), 'failed')
+QA5 ('hidden-mobile', 'not_pass', ('error', 'target_unresolved'), 'failed')
+........
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_scan_qa5.py)
+    class TestRunModel(TenantRecord, Base):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 7 deselected, 3 warnings in 4.06s

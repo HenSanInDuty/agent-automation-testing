@@ -1,0 +1,315 @@
+[1A[2K[2m[WebServer] [22m(node:1356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:4380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 68 tests using 1 worker
+
+[1A[2K(node:20568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:20568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/68] src\checklist-dashboard.spec.ts:146:5 › 1280x720 › page scan: the box is ticked by default, says what planning does, sends true, and the line follows the answer
+[1A[2K[2m[WebServer] [22m(node:21364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/68] src\checklist-dashboard.spec.ts:164:5 › 1280x720 › page scan: an unticked box sends false and (an older server) the line says the page was not read
+[1A[2K[2m[WebServer] [22m(node:17812) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[3/68] src\checklist-dashboard.spec.ts:206:7 › 1280x720 › page scan › the line says the scan is running while planning goes on
+[1A[2K[2m[WebServer] [22m(node:12092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[4/68] src\checklist-dashboard.spec.ts:212:7 › 1280x720 › page scan › the line says what a finished scan found, with the time
+[1A[2K[5/68] src\checklist-dashboard.spec.ts:218:7 › 1280x720 › page scan › the line says when only one screen could be scanned
+[1A[2K[2m[WebServer] [22m(node:19880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[6/68] src\checklist-dashboard.spec.ts:224:9 › 1280x720 › page scan › the line says the scan failed: timeout
+[1A[2K[2m[WebServer] [22m(node:20380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[7/68] src\checklist-dashboard.spec.ts:224:9 › 1280x720 › page scan › the line says the scan failed: load_failed
+[1A[2K[2m[WebServer] [22m(node:13188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[8/68] src\checklist-dashboard.spec.ts:224:9 › 1280x720 › page scan › the line says the scan failed: too_large
+[1A[2K[2m[WebServer] [22m(node:6428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[9/68] src\checklist-dashboard.spec.ts:232:7 › 1280x720 › page scan › the line says the site is not allowed
+[1A[2K[2m[WebServer] [22m(node:13260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[10/68] src\checklist-dashboard.spec.ts:237:7 › 1280x720 › page scan › the line says scanning is turned off on the server
+[1A[2K[2m[WebServer] [22m(node:6116) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[11/68] src\checklist-dashboard.spec.ts:242:7 › 1280x720 › page scan › the line says the person chose not to scan
+[1A[2K[2m[WebServer] [22m(node:1296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[12/68] src\checklist-dashboard.spec.ts:253:7 › 1280x720 › page scan › the line says the scan found no element
+[1A[2K[2m[WebServer] [22m(node:3820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[13/68] src\checklist-dashboard.spec.ts:259:7 › 1280x720 › page scan › every row matched: planning ends in Waiting for approval, the scan line stays, and the card is the approval
+[1A[2K[2m[WebServer] [22m(node:19232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[14/68] src\checklist-dashboard.spec.ts:273:7 › 1280x720 › page scan › rows Claude was not sure about: the card counts them and offers them
+[1A[2K[2m[WebServer] [22m(node:16260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[15/68] src\checklist-dashboard.spec.ts:284:7 › 1280x720 › page scan › rows left to find: the button says how many and starts one search only when pressed
+[1A[2K[2m[WebServer] [22m(node:20424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[16/68] src\checklist-dashboard.spec.ts:299:9 › 1280x720 › page scan › a checklist without a map (older server) keeps its cards, buttons and words
+[1A[2K[2m[WebServer] [22m(node:21440) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:14640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[17/68] src\checklist-dashboard.spec.ts:299:9 › 1280x720 › page scan › a checklist without a map (scan none) keeps its cards, buttons and words
+[1A[2K[2m[WebServer] [22m(node:5408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:10208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[18/68] src\checklist-dashboard.spec.ts:313:7 › 1280x720 › page scan › 150 rows with a map: the table, the card and the line fit the screen
+[1A[2K[2m[WebServer] [22m(node:19996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[19/68] src\checklist-dashboard.spec.ts:321:7 › 1280x720 › page scan › the page map is its own route: a map when there is one, 404 when there is none
+[1A[2K[2m[WebServer] [22m(node:20388) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[20/68] src\checklist-dashboard.spec.ts:345:7 › 1280x720 › element pictures and the picker (phase 8) › every matched row shows a picture for each screen: lazy, with alt text, at the size of the design, and 150 rows fit the screen
+[1A[2K[2m[WebServer] [22m(node:15972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[21/68] src\checklist-dashboard.spec.ts:363:7 › 1280x720 › element pictures and the picker (phase 8) › a check that runs on desktop only shows one picture, and a row the scan did not match shows words only
+[1A[2K[2m[WebServer] [22m(node:12016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[22/68] src\checklist-dashboard.spec.ts:372:7 › 1280x720 › element pictures and the picker (phase 8) › an element that is on one screen only has an empty, labelled box for the other
+[1A[2K[2m[WebServer] [22m(node:7184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[23/68] src\checklist-dashboard.spec.ts:379:7 › 1280x720 › element pictures and the picker (phase 8) › a picture that does not load becomes the name of the element
+[1A[2K[2m[WebServer] [22m(node:11356) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[24/68] src\checklist-dashboard.spec.ts:390:7 › 1280x720 › element pictures and the picker (phase 8) › a checklist without a page map has no pictures and no new badges
+[1A[2K[2m[WebServer] [22m(node:6756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:20588) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[25/68] src\checklist-dashboard.spec.ts:407:7 › 1280x720 › element pictures and the picker (phase 8) › Needs a look shows the rows Claude was unsure about and the rows with no element, and its number is the number of rows shown
+[1A[2K[2m[WebServer] [22m(node:18060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[26/68] src\checklist-dashboard.spec.ts:423:7 › 1280x720 › element pictures and the picker (phase 8) › the picker offers Claude's pick first with both pictures; choosing another element and saving makes no search and the checklist stays resolved
+[1A[2K[2m[WebServer] [22m(node:8160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[27/68] src\checklist-dashboard.spec.ts:458:7 › 1280x720 › element pictures and the picker (phase 8) › searching the page finds an element by part of its name, ignoring capitals
+[1A[2K[2m[WebServer] [22m(node:5292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[28/68] src\checklist-dashboard.spec.ts:477:7 › 1280x720 › element pictures and the picker (phase 8) › typing in Describe it yourself drops the element, and the card then offers the search
+[1A[2K[2m[WebServer] [22m(node:17412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[29/68] src\checklist-dashboard.spec.ts:495:7 › 1280x720 › element pictures and the picker (phase 8) › typing the words of an element taken from the map clears the pick, and picking again clears what was typed
+[1A[2K[2m[WebServer] [22m(node:6848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[30/68] src\checklist-dashboard.spec.ts:510:7 › 1280x720 › element pictures and the picker (phase 8) › a row with several elements has one picker for each, and a choice changes only its own element
+[1A[2K[2m[WebServer] [22m(node:4644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[31/68] src\checklist-dashboard.spec.ts:528:7 › 1280x720 › element pictures and the picker (phase 8) › a person who may not edit sees the chosen element and its pictures, and cannot change them
+[1A[2K[2m[WebServer] [22m(node:3228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[32/68] src\checklist-dashboard.spec.ts:548:7 › 1280x720 › element pictures and the picker (phase 8) › an empty page map says so and opens the hand fields
+[1A[2K[2m[WebServer] [22m(node:7112) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[33/68] src\checklist-dashboard.spec.ts:559:7 › 1280x720 › element pictures and the picker (phase 8) › the picker works with the keyboard alone: arrows change the choice, Space chooses, Tab leaves the group
+[1A[2K[2m[WebServer] [22m(node:17128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[34/68] src\checklist-dashboard.spec.ts:581:7 › 1280x720 › element pictures and the picker (phase 8) › the Results screen still shows its screenshots after the dialog was shared with the crops
+[1A[2K[2m[WebServer] [22m(node:16144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[35/68] src\checklist-dashboard.spec.ts:146:5 › 390x844 › page scan: the box is ticked by default, says what planning does, sends true, and the line follows the answer
+[1A[2K[2m[WebServer] [22m(node:12488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[36/68] src\checklist-dashboard.spec.ts:164:5 › 390x844 › page scan: an unticked box sends false and (an older server) the line says the page was not read
+[1A[2K[2m[WebServer] [22m(node:2684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[37/68] src\checklist-dashboard.spec.ts:206:7 › 390x844 › page scan › the line says the scan is running while planning goes on
+[1A[2K[2m[WebServer] [22m(node:20408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[38/68] src\checklist-dashboard.spec.ts:212:7 › 390x844 › page scan › the line says what a finished scan found, with the time
+[1A[2K[39/68] src\checklist-dashboard.spec.ts:218:7 › 390x844 › page scan › the line says when only one screen could be scanned
+[1A[2K[2m[WebServer] [22m(node:19804) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[40/68] src\checklist-dashboard.spec.ts:224:9 › 390x844 › page scan › the line says the scan failed: timeout
+[1A[2K[2m[WebServer] [22m(node:5860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[41/68] src\checklist-dashboard.spec.ts:224:9 › 390x844 › page scan › the line says the scan failed: load_failed
+[1A[2K[2m[WebServer] [22m(node:9428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[42/68] src\checklist-dashboard.spec.ts:224:9 › 390x844 › page scan › the line says the scan failed: too_large
+[1A[2K[2m[WebServer] [22m(node:17180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[43/68] src\checklist-dashboard.spec.ts:232:7 › 390x844 › page scan › the line says the site is not allowed
+[1A[2K[2m[WebServer] [22m(node:19856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[44/68] src\checklist-dashboard.spec.ts:237:7 › 390x844 › page scan › the line says scanning is turned off on the server
+[1A[2K[2m[WebServer] [22m(node:3780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[45/68] src\checklist-dashboard.spec.ts:242:7 › 390x844 › page scan › the line says the person chose not to scan
+[1A[2K[2m[WebServer] [22m(node:3568) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[46/68] src\checklist-dashboard.spec.ts:253:7 › 390x844 › page scan › the line says the scan found no element
+[1A[2K[2m[WebServer] [22m(node:12892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[47/68] src\checklist-dashboard.spec.ts:259:7 › 390x844 › page scan › every row matched: planning ends in Waiting for approval, the scan line stays, and the card is the approval
+[1A[2K[2m[WebServer] [22m(node:14448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[48/68] src\checklist-dashboard.spec.ts:273:7 › 390x844 › page scan › rows Claude was not sure about: the card counts them and offers them
+[1A[2K[2m[WebServer] [22m(node:12744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[49/68] src\checklist-dashboard.spec.ts:284:7 › 390x844 › page scan › rows left to find: the button says how many and starts one search only when pressed
+[1A[2K[2m[WebServer] [22m(node:4968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[50/68] src\checklist-dashboard.spec.ts:299:9 › 390x844 › page scan › a checklist without a map (older server) keeps its cards, buttons and words
+[1A[2K[2m[WebServer] [22m(node:20168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:20408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[51/68] src\checklist-dashboard.spec.ts:299:9 › 390x844 › page scan › a checklist without a map (scan none) keeps its cards, buttons and words
+[1A[2K[2m[WebServer] [22m(node:21124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:20424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[52/68] src\checklist-dashboard.spec.ts:313:7 › 390x844 › page scan › 150 rows with a map: the table, the card and the line fit the screen
+[1A[2K[2m[WebServer] [22m(node:3240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[53/68] src\checklist-dashboard.spec.ts:321:7 › 390x844 › page scan › the page map is its own route: a map when there is one, 404 when there is none
+[1A[2K[2m[WebServer] [22m(node:20720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[54/68] src\checklist-dashboard.spec.ts:345:7 › 390x844 › element pictures and the picker (phase 8) › every matched row shows a picture for each screen: lazy, with alt text, at the size of the design, and 150 rows fit the screen
+[1A[2K[2m[WebServer] [22m(node:20968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[55/68] src\checklist-dashboard.spec.ts:363:7 › 390x844 › element pictures and the picker (phase 8) › a check that runs on desktop only shows one picture, and a row the scan did not match shows words only
+[1A[2K[2m[WebServer] [22m(node:20128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[56/68] src\checklist-dashboard.spec.ts:372:7 › 390x844 › element pictures and the picker (phase 8) › an element that is on one screen only has an empty, labelled box for the other
+[1A[2K[2m[WebServer] [22m(node:3576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[57/68] src\checklist-dashboard.spec.ts:379:7 › 390x844 › element pictures and the picker (phase 8) › a picture that does not load becomes the name of the element
+[1A[2K[2m[WebServer] [22m(node:8744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[58/68] src\checklist-dashboard.spec.ts:390:7 › 390x844 › element pictures and the picker (phase 8) › a checklist without a page map has no pictures and no new badges
+[1A[2K[2m[WebServer] [22m(node:9492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:19320) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[59/68] src\checklist-dashboard.spec.ts:407:7 › 390x844 › element pictures and the picker (phase 8) › Needs a look shows the rows Claude was unsure about and the rows with no element, and its number is the number of rows shown
+[1A[2K[2m[WebServer] [22m(node:10736) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[60/68] src\checklist-dashboard.spec.ts:423:7 › 390x844 › element pictures and the picker (phase 8) › the picker offers Claude's pick first with both pictures; choosing another element and saving makes no search and the checklist stays resolved
+[1A[2K[2m[WebServer] [22m(node:20696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[61/68] src\checklist-dashboard.spec.ts:458:7 › 390x844 › element pictures and the picker (phase 8) › searching the page finds an element by part of its name, ignoring capitals
+[1A[2K[2m[WebServer] [22m(node:20372) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[62/68] src\checklist-dashboard.spec.ts:477:7 › 390x844 › element pictures and the picker (phase 8) › typing in Describe it yourself drops the element, and the card then offers the search
+[1A[2K[2m[WebServer] [22m(node:20184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[63/68] src\checklist-dashboard.spec.ts:495:7 › 390x844 › element pictures and the picker (phase 8) › typing the words of an element taken from the map clears the pick, and picking again clears what was typed
+[1A[2K[2m[WebServer] [22m(node:10540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[64/68] src\checklist-dashboard.spec.ts:510:7 › 390x844 › element pictures and the picker (phase 8) › a row with several elements has one picker for each, and a choice changes only its own element
+[1A[2K[2m[WebServer] [22m(node:8976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[65/68] src\checklist-dashboard.spec.ts:528:7 › 390x844 › element pictures and the picker (phase 8) › a person who may not edit sees the chosen element and its pictures, and cannot change them
+[1A[2K[2m[WebServer] [22m(node:18772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[66/68] src\checklist-dashboard.spec.ts:548:7 › 390x844 › element pictures and the picker (phase 8) › an empty page map says so and opens the hand fields
+[1A[2K[2m[WebServer] [22m(node:2880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[67/68] src\checklist-dashboard.spec.ts:559:7 › 390x844 › element pictures and the picker (phase 8) › the picker works with the keyboard alone: arrows change the choice, Space chooses, Tab leaves the group
+[1A[2K[2m[WebServer] [22m(node:20968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[68/68] src\checklist-dashboard.spec.ts:581:7 › 390x844 › element pictures and the picker (phase 8) › the Results screen still shows its screenshots after the dialog was shared with the crops
+[1A[2K[2m[WebServer] [22m(node:2504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K  Slow test file: src\checklist-dashboard.spec.ts (4.7m)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  68 passed (4.8m)

@@ -1,0 +1,958 @@
+{
+ "cases": {
+  "ok-pass-clean@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S20: no failed request",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 734,
+    "message": ""
+   },
+   "ok": true
+  },
+  "ok-pass-clean@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S20: no failed request",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 625,
+    "message": ""
+   },
+   "ok": true
+  },
+  "ok-fail-scan@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S12: /api/scan/broken is 500",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 613,
+    "message": "Error: AUTOAT_ASSERT 2 request(s) failed: 404 /scan-assets/missing.png, 500 /api/scan/broken\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           "
+   },
+   "ok": true
+  },
+  "ok-fail-scan@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S12: /api/scan/broken is 500",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 760,
+    "message": "Error: AUTOAT_ASSERT 2 request(s) failed: 404 /scan-assets/missing.png, 500 /api/scan/broken\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           "
+   },
+   "ok": true
+  },
+  "ok-pattern-pass@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "the 500 is outside the pattern",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 731,
+    "message": ""
+   },
+   "ok": true
+  },
+  "ok-pattern-pass@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "the 500 is outside the pattern",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 629,
+    "message": ""
+   },
+   "ok": true
+  },
+  "ok-pattern-fail@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "the pattern selects the 500",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 616,
+    "message": "Error: AUTOAT_ASSERT 1 request(s) failed: 500 /api/scan/broken\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test"
+   },
+   "ok": true
+  },
+  "ok-pattern-fail@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "the pattern selects the 500",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 725,
+    "message": "Error: AUTOAT_ASSERT 1 request(s) failed: 500 /api/scan/broken\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test"
+   },
+   "ok": true
+  },
+  "img-pass@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S7",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 159,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-pass@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S7",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 160,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-fail@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S8",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 3426,
+    "message": "Error: AUTOAT_ASSERT image is not loaded\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@desktop\", async ("
+   },
+   "ok": true
+  },
+  "img-fail@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S8",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 3537,
+    "message": "Error: AUTOAT_ASSERT image is not loaded\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@mobile\", async ({"
+   },
+   "ok": true
+  },
+  "img-lazy-pass@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S9: lazy, below the first screen, scrolled to",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 501,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-lazy-pass@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S9: lazy, below the first screen, scrolled to",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 491,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-group-pass@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S10: three images, one row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 353,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-group-pass@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S10: three images, one row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 216,
+    "message": ""
+   },
+   "ok": true
+  },
+  "img-group-fail@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S10 + S8: one of two is broken",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 3534,
+    "message": "Error: AUTOAT_ASSERT 1 of 2 elements failed: Ảnh bị lỗi. image is not loaded\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 "
+   },
+   "ok": true
+  },
+  "img-group-fail@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S10 + S8: one of two is broken",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 3564,
+    "message": "Error: AUTOAT_ASSERT 1 of 2 elements failed: Ảnh bị lỗi. image is not loaded\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 "
+   },
+   "ok": true
+  },
+  "link-pass-200@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S18a: 200",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 270,
+    "message": ""
+   },
+   "ok": true
+  },
+  "link-pass-200@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S18a: 200",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 158,
+    "message": ""
+   },
+   "ok": true
+  },
+  "link-fail-404@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18b: 404",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 276,
+    "message": "Error: AUTOAT_ASSERT link answered 404\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@desktop\", async ({ "
+   },
+   "ok": true
+  },
+  "link-fail-404@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18b: 404",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 270,
+    "message": "Error: AUTOAT_ASSERT link answered 404\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@mobile\", async ({ p"
+   },
+   "ok": true
+  },
+  "link-error-other-site@desktop": {
+   "expected": [
+    "error",
+    "test_failed"
+   ],
+   "note": "S18c: not opened",
+   "got": {
+    "status": "error",
+    "code": "test_failed",
+    "ms": 143,
+    "message": "Error: the link goes to another site, so it was not opened\n\n  27 |   const away = web && href !== '' && !href.startsWith('#')\n  28 |     && bare(dest.host) !== bare(here.host);\n> 29 |   if (away) throw new Error('the link goes to another site, so it was not opened');\n     |                   ^\n  30 "
+   },
+   "ok": true
+  },
+  "link-error-other-site@mobile": {
+   "expected": [
+    "error",
+    "test_failed"
+   ],
+   "note": "S18c: not opened",
+   "got": {
+    "status": "error",
+    "code": "test_failed",
+    "ms": 254,
+    "message": "Error: the link goes to another site, so it was not opened\n\n  27 |   const away = web && href !== '' && !href.startsWith('#')\n  28 |     && bare(dest.host) !== bare(here.host);\n> 29 |   if (away) throw new Error('the link goes to another site, so it was not opened');\n     |                   ^\n  30 "
+   },
+   "ok": true
+  },
+  "link-fail-empty@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18d",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 251,
+    "message": "Error: AUTOAT_ASSERT link has no href\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@desktop\", async ({ p"
+   },
+   "ok": true
+  },
+  "link-fail-empty@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18d",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 258,
+    "message": "Error: AUTOAT_ASSERT link has no href\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@mobile\", async ({ pa"
+   },
+   "ok": true
+  },
+  "link-fail-hash@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18e",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 261,
+    "message": "Error: AUTOAT_ASSERT link goes nowhere (#)\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@desktop\", async"
+   },
+   "ok": true
+  },
+  "link-fail-hash@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18e",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 262,
+    "message": "Error: AUTOAT_ASSERT link goes nowhere (#)\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@mobile\", async "
+   },
+   "ok": true
+  },
+  "link-fail-script@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18f",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 270,
+    "message": "Error: AUTOAT_ASSERT link is not a web page\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@desktop\", asyn"
+   },
+   "ok": true
+  },
+  "link-fail-script@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S18f",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 251,
+    "message": "Error: AUTOAT_ASSERT link is not a web page\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n    |           ^\n  7 |   }\n  8 | }\n  9 | test(\"r1@mobile\", async"
+   },
+   "ok": true
+  },
+  "link-pass-anchor@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "#san-pham exists on the page",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 146,
+    "message": ""
+   },
+   "ok": true
+  },
+  "link-pass-anchor@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "#san-pham exists on the page",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 155,
+    "message": ""
+   },
+   "ok": true
+  },
+  "link-pass-sentinel@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S16e: the query of the href holds a marker; it must not be printed",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 160,
+    "message": ""
+   },
+   "ok": true
+  },
+  "link-pass-sentinel@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S16e: the query of the href holds a marker; it must not be printed",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 154,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-pass-name@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17a",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 141,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-pass-name@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17a",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 143,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-fail-slogan@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S17b: the page says another thing",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 245,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.slogan (page 20 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n   "
+   },
+   "ok": true
+  },
+  "api-fail-slogan@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S17b: the page says another thing",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 268,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.slogan (page 20 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300));\n   "
+   },
+   "ok": true
+  },
+  "api-pass-array@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17c: a field inside an array",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 280,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-pass-array@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17c: a field inside an array",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 156,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-pass-long@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17d: a value over 300 characters, equal",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 144,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-pass-long@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "S17d: a value over 300 characters, equal",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 145,
+    "message": ""
+   },
+   "ok": true
+  },
+  "api-fail-long@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S17d: the long value must not be in the message",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 262,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.description (page 16 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300))"
+   },
+   "ok": true
+  },
+  "api-fail-long@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S17d: the long value must not be in the message",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 269,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.description (page 16 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300))"
+   },
+   "ok": true
+  },
+  "api-fail-hidden-field@desktop": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S16a: a marker value in the field",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 265,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.internal_note (page 16 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300"
+   },
+   "ok": true
+  },
+  "api-fail-hidden-field@mobile": {
+   "expected": [
+    "fail",
+    "assertion_failed"
+   ],
+   "note": "S16a: a marker value in the field",
+   "got": {
+    "status": "fail",
+    "code": "assertion_failed",
+    "ms": 262,
+    "message": "Error: AUTOAT_ASSERT text of the page differs from the field data.shop.internal_note (page 16 chars, 1 value(s))\n\n  4 |   try { await run(); } catch (error) {\n  5 |     const text = error instanceof Error ? error.message : String(error);\n> 6 |     throw new Error('AUTOAT_ASSERT ' + text.slice(0, 300"
+   },
+   "ok": true
+  },
+  "api-error-no-reply@desktop": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "no response matches",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 255,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED no reply matches the pattern\n\n  73 |   if (found !== 1) throw new Error('AUTOAT_TARGET_UNRESOLVED');\n  74 |   await Promise.all(reads);\n> 75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n     |                         ^\n"
+   },
+   "ok": true
+  },
+  "api-error-no-reply@mobile": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "no response matches",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 252,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED no reply matches the pattern\n\n  73 |   if (found !== 1) throw new Error('AUTOAT_TARGET_UNRESOLVED');\n  74 |   await Promise.all(reads);\n> 75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n     |                         ^\n"
+   },
+   "ok": true
+  },
+  "api-error-unread@desktop": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "the page never reads that body: no value",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 1743,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED the body was not readable\n\n  75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n  76 |   if (seen === unread) {\n> 77 |     throw new Error('AUTOAT_TARGET_UNRESOLVED the body was not readable');\n     |           ^\n  78 |   "
+   },
+   "ok": true
+  },
+  "api-error-unread@mobile": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "the page never reads that body: no value",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 1722,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED the body was not readable\n\n  75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n  76 |   if (seen === unread) {\n> 77 |     throw new Error('AUTOAT_TARGET_UNRESOLVED the body was not readable');\n     |           ^\n  78 |   "
+   },
+   "ok": true
+  },
+  "api-error-garbled@desktop": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "S13: not JSON",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 279,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED the body was not readable\n\n  75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n  76 |   if (seen === unread) {\n> 77 |     throw new Error('AUTOAT_TARGET_UNRESOLVED the body was not readable');\n     |           ^\n  78 |   "
+   },
+   "ok": true
+  },
+  "api-error-garbled@mobile": {
+   "expected": [
+    "error",
+    "target_unresolved"
+   ],
+   "note": "S13: not JSON",
+   "got": {
+    "status": "error",
+    "code": "target_unresolved",
+    "ms": 273,
+    "message": "Error: AUTOAT_TARGET_UNRESOLVED the body was not readable\n\n  75 |   if (seen === 0) throw new Error('AUTOAT_TARGET_UNRESOLVED no reply matches the pattern');\n  76 |   if (seen === unread) {\n> 77 |     throw new Error('AUTOAT_TARGET_UNRESOLVED the body was not readable');\n     |           ^\n  78 |   "
+   },
+   "ok": true
+  },
+  "oracle-requests-ok-correct@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 594,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-requests-ok-correct@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 600,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-requests-ok-broken@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 582,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-requests-ok-broken@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 597,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-logo-loaded-correct@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 151,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-logo-loaded-correct@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 143,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-logo-loaded-broken@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 145,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-logo-loaded-broken@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 155,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-products-link-ok-correct@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 133,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-products-link-ok-correct@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 131,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-products-link-ok-broken@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 122,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-products-link-ok-broken@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 115,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-item-name-from-api-correct@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 118,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-item-name-from-api-correct@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 116,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-item-name-from-api-broken@desktop": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 129,
+    "message": ""
+   },
+   "ok": true
+  },
+  "oracle-item-name-from-api-broken@mobile": {
+   "expected": [
+    "pass",
+    null
+   ],
+   "note": "oracle row",
+   "got": {
+    "status": "pass",
+    "code": null,
+    "ms": 114,
+    "message": ""
+   },
+   "ok": true
+  }
+ },
+ "mismatches": [],
+ "marker_leaks": []
+}

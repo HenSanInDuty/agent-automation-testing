@@ -1,0 +1,112 @@
+
+Running 90 tests using 2 workers
+
+[1A[2K(node:15700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:13096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:15700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:13096) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/90] src\checklist-spec-corpus.spec.ts:25:1 › checklist spec corpus is not empty
+[1A[2K[2/90] src\checklist-scan.spec.ts:150:1 › one run, two tests, a note each; the sample is the one the control plane renders
+[1A[2K[3/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-all-kinds-desktop.spec.ts
+[1A[2K[4/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-all-kinds-mobile.spec.ts
+[1A[2K[5/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal-desktop.spec.ts
+[1A[2K[6/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal-mobile.spec.ts
+[1A[2K[7/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal_by_id-desktop.spec.ts
+[1A[2K[8/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-attribute_literal_by_id-mobile.spec.ts
+[1A[2K[9/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-carousel_autoplay-desktop.spec.ts
+[1A[2K[10/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-carousel_autoplay-mobile.spec.ts
+[1A[2K[11/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-carousel_autoplay_plain-desktop.spec.ts
+[1A[2K[12/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-carousel_autoplay_plain-mobile.spec.ts
+[1A[2K[13/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-cursor_on_hover-desktop.spec.ts
+[1A[2K[14/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-cursor_on_hover_many-desktop.spec.ts
+[1A[2K[15/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-escaped-desktop.spec.ts
+[1A[2K[16/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-escaped-mobile.spec.ts
+[1A[2K[17/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank-desktop.spec.ts
+[1A[2K[18/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank-mobile.spec.ts
+[1A[2K[19/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank_many-desktop.spec.ts
+[1A[2K[20/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank_many-mobile.spec.ts
+[1A[2K[21/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank_within_many-desktop.spec.ts
+[1A[2K[22/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-link_target_blank_within_many-mobile.spec.ts
+[1A[2K[23/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state-desktop.spec.ts
+[1A[2K[24/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state-mobile.spec.ts
+[1A[2K[25/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_error-desktop.spec.ts
+[1A[2K[26/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_error-mobile.spec.ts
+[1A[2K[27/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_loading-desktop.spec.ts
+[1A[2K[28/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_loading-mobile.spec.ts
+[1A[2K[29/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_no_pattern-desktop.spec.ts
+[1A[2K[30/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-network_state_no_pattern-mobile.spec.ts
+[1A[2K[31/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-seo_meta-desktop.spec.ts
+[1A[2K[32/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-seo_meta-mobile.spec.ts
+[1A[2K[33/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-style_on_hover-desktop.spec.ts
+[1A[2K[34/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-text_present-desktop.spec.ts
+[1A[2K[35/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-text_present-mobile.spec.ts
+[1A[2K[36/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-url_slug-desktop.spec.ts
+[1A[2K[37/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-url_slug-mobile.spec.ts
+[1A[2K[38/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible-desktop.spec.ts
+[1A[2K[39/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible-mobile.spec.ts
+[1A[2K[40/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible_within-desktop.spec.ts
+[1A[2K[41/90] src\checklist-spec-corpus.spec.ts:30:3 › resolve-viewport_visible_within-mobile.spec.ts
+[1A[2K[42/90] src\checklist-spec-corpus.spec.ts:30:3 › scan-page.spec.ts
+[1A[2K[43/90] src\checklist-spec-corpus.spec.ts:30:3 › score-all-kinds-desktop.spec.ts
+[1A[2K[44/90] src\checklist-spec-corpus.spec.ts:30:3 › score-all-kinds-mobile.spec.ts
+[1A[2K[45/90] src\checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal-desktop.spec.ts
+[1A[2K[46/90] src\checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal-mobile.spec.ts
+[1A[2K[47/90] src\checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal_by_id-desktop.spec.ts
+[1A[2K[48/90] src\checklist-spec-corpus.spec.ts:30:3 › score-attribute_literal_by_id-mobile.spec.ts
+[1A[2K[49/90] src\checklist-spec-corpus.spec.ts:30:3 › score-carousel_autoplay-desktop.spec.ts
+[1A[2K[50/90] src\checklist-spec-corpus.spec.ts:30:3 › score-carousel_autoplay-mobile.spec.ts
+[1A[2K[51/90] src\checklist-spec-corpus.spec.ts:30:3 › score-carousel_autoplay_plain-desktop.spec.ts
+[1A[2K[52/90] src\checklist-spec-corpus.spec.ts:30:3 › score-carousel_autoplay_plain-mobile.spec.ts
+[1A[2K[53/90] src\checklist-spec-corpus.spec.ts:30:3 › score-cursor_on_hover-desktop.spec.ts
+[1A[2K[54/90] src\checklist-spec-corpus.spec.ts:30:3 › score-cursor_on_hover_many-desktop.spec.ts
+[1A[2K[55/90] src\checklist-spec-corpus.spec.ts:30:3 › score-escaped-desktop.spec.ts
+[1A[2K[56/90] src\checklist-spec-corpus.spec.ts:30:3 › score-escaped-mobile.spec.ts
+[1A[2K[57/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank-desktop.spec.ts
+[1A[2K[58/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank-mobile.spec.ts
+[1A[2K[59/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank_many-desktop.spec.ts
+[1A[2K[60/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank_many-mobile.spec.ts
+[1A[2K[61/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank_within_many-desktop.spec.ts
+[1A[2K[62/90] src\checklist-spec-corpus.spec.ts:30:3 › score-link_target_blank_within_many-mobile.spec.ts
+[1A[2K[63/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state-desktop.spec.ts
+[1A[2K[64/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state-mobile.spec.ts
+[1A[2K[65/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_error-desktop.spec.ts
+[1A[2K[66/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_error-mobile.spec.ts
+[1A[2K[67/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_loading-desktop.spec.ts
+[1A[2K[68/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_loading-mobile.spec.ts
+[1A[2K[69/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_no_pattern-desktop.spec.ts
+[1A[2K[70/90] src\checklist-spec-corpus.spec.ts:30:3 › score-network_state_no_pattern-mobile.spec.ts
+[1A[2K[71/90] src\checklist-spec-corpus.spec.ts:30:3 › score-seo_meta-desktop.spec.ts
+[1A[2K[72/90] src\checklist-spec-corpus.spec.ts:30:3 › score-seo_meta-mobile.spec.ts
+[1A[2K[73/90] src\checklist-spec-corpus.spec.ts:30:3 › score-style_on_hover-desktop.spec.ts
+[1A[2K[74/90] src\checklist-spec-corpus.spec.ts:30:3 › score-text_present-desktop.spec.ts
+[1A[2K[75/90] src\checklist-spec-corpus.spec.ts:30:3 › score-text_present-mobile.spec.ts
+[1A[2K[76/90] src\checklist-spec-corpus.spec.ts:30:3 › score-url_slug-desktop.spec.ts
+[1A[2K[77/90] src\checklist-spec-corpus.spec.ts:30:3 › score-url_slug-mobile.spec.ts
+[1A[2K[78/90] src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-desktop.spec.ts
+[1A[2K[79/90] src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible-mobile.spec.ts
+[1A[2K[80/90] src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible_within-desktop.spec.ts
+[1A[2K[81/90] src\checklist-spec-corpus.spec.ts:30:3 › score-viewport_visible_within-mobile.spec.ts
+[1A[2K[82/90] src\checklist-scan.spec.ts:162:1 › S1: the same link in the nav and in the footer has two codes, each found by one locator
+[1A[2K[83/90] src\checklist-scan.spec.ts:172:1 › S2: two buttons with one name in one region cannot be told apart
+[1A[2K[84/90] src\checklist-scan.spec.ts:179:1 › S3: a button with no name is only counted, never listed
+[1A[2K[85/90] src\checklist-scan.spec.ts:185:1 › S4 and S5: an element of one viewport only is listed at the other as not shown
+[1A[2K[86/90] src\checklist-scan.spec.ts:195:1 › S6, S7, S8, S9, S10: pictures for the elements that are one and shown, below the fold too
+[1A[2K[87/90] src\checklist-scan.spec.ts:222:1 › S11, S12, S15b: requests keep method, path, status and the names of the fields
+[1A[2K[88/90] src\checklist-scan.spec.ts:235:1 › S13, S14, S15: a reply that is not JSON, one that is too large and id-like keys give no names
+[1A[2K[89/90] src\checklist-scan.spec.ts:243:1 › S16: no marker value of the page is in the notes, the errors, the output or any file of the run
+[1A[2K[90/90] src\checklist-scan.spec.ts:252:1 › S21: more elements, requests and pictures than the ceilings are cut and flagged
+[1A[2K  Slow test file: src\checklist-scan.spec.ts (36.3s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  90 passed (39.1s)

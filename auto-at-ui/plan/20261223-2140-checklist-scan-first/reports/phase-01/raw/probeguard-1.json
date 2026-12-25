@@ -1,0 +1,41 @@
+{
+ "label": "probeguard",
+ "page": "/scan",
+ "run": 1,
+ "status": "passed",
+ "summary": "Playwright Test passed.",
+ "wall_ms": 4918,
+ "free_mb_before": 3094,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 5,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "runner-log",
+  "artifact-manifest"
+ ],
+ "artifact_bytes": 1789,
+ "blocked": [
+  "http://127.0.0.1:9",
+  "https://partner.example.test"
+ ],
+ "tests": [
+  {
+   "title": "probe@guard",
+   "status": "passed",
+   "duration_ms": 958,
+   "error": null,
+   "attachments": 0,
+   "first_attachments": [],
+   "annotations": [
+    {
+     "type": "PROBE_GUARD",
+     "bytes": 321,
+     "description": "[{\"href\":\"http://127.0.0.1:9/blocked-by-guard?ref=SENTINEL-HREF-3b6f12\",\"ok\":false,\"message\":\"page.goto: net::ERR_FAILED at http://127.0.0.1:9/blocked-by-guard?ref=SENTINEL-HREF-3b6f12\"},{\"href\":\"https://partner.example.test/trang\",\"ok\":false,\"message\":\"page.goto: net::ERR_FAILED at https://partner.example.test/trang\"}]"
+    }
+   ]
+  }
+ ]
+}

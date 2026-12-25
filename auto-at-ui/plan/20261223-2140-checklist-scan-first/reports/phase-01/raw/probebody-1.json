@@ -1,0 +1,83 @@
+{
+ "label": "probebody",
+ "page": "/scan",
+ "run": 1,
+ "status": "passed",
+ "summary": "Playwright Test passed.",
+ "wall_ms": 26375,
+ "free_mb_before": 4644,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 5,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "runner-log",
+  "artifact-manifest"
+ ],
+ "artifact_bytes": 2096,
+ "blocked": [],
+ "tests": [
+  {
+   "title": "probe@V1_in_response_event",
+   "status": "passed",
+   "duration_ms": 4156,
+   "error": null,
+   "attachments": 0,
+   "first_attachments": [],
+   "annotations": [
+    {
+     "type": "PROBE_V1_in_response_event",
+     "bytes": 643,
+     "description": "[{\"path\":\"/api/scan/big\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":17},{\"path\":\"/api/scan/broken\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":2999},{\"path\":\"/api/scan/garbled\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":27},{\"path\":\"/api/scan/ids\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":17},{\"path\":\"/api/scan/legacy\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":12},{\"path\":\"/api/scan/orders/1234567\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3011},{\"path\":\"/api/scan/products\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":31},{\"path\":\"/api/scan/search\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3008},{\"path\":\"/api/scan/users/3f2b8c9e-5d1a-4e6f-9a7b-\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3009}]"
+    }
+   ]
+  },
+  {
+   "title": "probe@V2_after_idle",
+   "status": "passed",
+   "duration_ms": 6060,
+   "error": null,
+   "attachments": 0,
+   "first_attachments": [],
+   "annotations": [
+    {
+     "type": "PROBE_V2_after_idle",
+     "bytes": 642,
+     "description": "[{\"path\":\"/api/scan/big\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":13},{\"path\":\"/api/scan/broken\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3011},{\"path\":\"/api/scan/garbled\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":14},{\"path\":\"/api/scan/ids\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":12},{\"path\":\"/api/scan/legacy\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":7},{\"path\":\"/api/scan/orders/1234567\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3006},{\"path\":\"/api/scan/products\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":16},{\"path\":\"/api/scan/search\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3004},{\"path\":\"/api/scan/users/3f2b8c9e-5d1a-4e6f-9a7b-\",\"kind\":\"body\",\"outcome\":\"timeout\",\"ms\":3005}]"
+    }
+   ]
+  },
+  {
+   "title": "probe@V3_finished_then_body",
+   "status": "passed",
+   "duration_ms": 6080,
+   "error": null,
+   "attachments": 0,
+   "first_attachments": [],
+   "annotations": [
+    {
+     "type": "PROBE_V3_finished_then_body",
+     "bytes": 679,
+     "description": "[{\"path\":\"/api/scan/big\",\"kind\":\"finished\",\"outcome\":\"ok\",\"ms\":14},{\"path\":\"/api/scan/broken\",\"kind\":\"finished\",\"outcome\":\"timeout\",\"ms\":3011},{\"path\":\"/api/scan/garbled\",\"kind\":\"finished\",\"outcome\":\"ok\",\"ms\":14},{\"path\":\"/api/scan/ids\",\"kind\":\"finished\",\"outcome\":\"ok\",\"ms\":13},{\"path\":\"/api/scan/legacy\",\"kind\":\"finished\",\"outcome\":\"ok\",\"ms\":11},{\"path\":\"/api/scan/orders/1234567\",\"kind\":\"finished\",\"outcome\":\"timeout\",\"ms\":3010},{\"path\":\"/api/scan/products\",\"kind\":\"finished\",\"outcome\":\"ok\",\"ms\":15},{\"path\":\"/api/scan/search\",\"kind\":\"finished\",\"outcome\":\"timeout\",\"ms\":3009},{\"path\":\"/api/scan/users/3f2b8c9e-5d1a-4e6f-9a7b-\",\"kind\":\"finished\",\"outcome\":\"timeout\",\"ms\":3009}]"
+    }
+   ]
+  },
+  {
+   "title": "probe@V4_requestfinished",
+   "status": "passed",
+   "duration_ms": 2768,
+   "error": null,
+   "attachments": 0,
+   "first_attachments": [],
+   "annotations": [
+    {
+     "type": "PROBE_V4_requestfinished",
+     "bytes": 323,
+     "description": "[{\"path\":\"/api/scan/big\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":15},{\"path\":\"/api/scan/garbled\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":32},{\"path\":\"/api/scan/ids\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":14},{\"path\":\"/api/scan/legacy\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":26},{\"path\":\"/api/scan/products\",\"kind\":\"body\",\"outcome\":\"ok\",\"ms\":33}]"
+    }
+   ]
+  }
+ ]
+}

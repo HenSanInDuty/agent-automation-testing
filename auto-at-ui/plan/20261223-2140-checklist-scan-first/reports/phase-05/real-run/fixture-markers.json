@@ -1,0 +1,32 @@
+{
+ "markers": {
+  "json": "SENTINEL-JSON-7f3a91",
+  "body": "SENTINEL-BODY-2c58d0",
+  "query": "SENTINEL-QUERY-91be64",
+  "cookie": "SENTINEL-COOKIE-d04e7a",
+  "href": "SENTINEL-HREF-3b6f12"
+ },
+ "raw_counts": {
+  "/scan": {
+   "json": 0,
+   "body": 0,
+   "query": 1,
+   "cookie": 0,
+   "href": 1
+  },
+  "/api/scan/products": {
+   "json": 1,
+   "body": 0,
+   "query": 0,
+   "cookie": 0,
+   "href": 0
+  },
+  "/api/scan/garbled": {
+   "json": 0,
+   "body": 1,
+   "query": 0,
+   "cookie": 0,
+   "href": 0
+  }
+ }
+}

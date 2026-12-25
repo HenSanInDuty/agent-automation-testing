@@ -1,0 +1,44 @@
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+......F...............s..............F..........                         [100%]
+================================== FAILURES ===================================
+__________________ test_qa_dump_sources_for_the_worker_check __________________
+/work/tests/test_checklist_phase10_qa.py:308: in test_qa_dump_sources_for_the_worker_check
+    ???
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1047: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   OSError: [Errno 22] Invalid argument: 'D:\\Person\\CaoHoc\\KhoaLuanTotNghiep\\agent-at\\auto-at-ui\\.pytest-artifacts\\phase-10\\sources\\r1-resolve-desktop.spec.ts'
+__ test_a_crashed_checklist_batch_logs_the_error_class_and_not_the_row_text ___
+tests\test_telemetry.py:385: in test_a_crashed_checklist_batch_logs_the_error_class_and_not_the_row_text
+    assert asyncio.run(processor.execute(event)) == "batch_failed"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\asyncio\base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+apps\control-plane\application\checklist_analysis_events.py:169: in execute
+    if checklist.page_map is not None:
+       ^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'page_map'
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_checklist_bridge.py:346: claude -p is Linux-only
+2 failed, 189 passed, 1 skipped, 2 warnings in 54.03s

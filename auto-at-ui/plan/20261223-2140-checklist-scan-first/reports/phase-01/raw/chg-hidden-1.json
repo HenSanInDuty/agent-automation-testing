@@ -1,0 +1,88 @@
+{
+ "label": "chg-hidden",
+ "page": "/scan-changed?mode=hidden",
+ "run": 1,
+ "status": "passed",
+ "summary": "Playwright Test passed.",
+ "wall_ms": 13090,
+ "free_mb_before": 4704,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 93,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "scan@desktop-e-01a789e0",
+  "scan@desktop-e-1978f46b",
+  "scan@desktop-e-25af8158"
+ ],
+ "artifact_bytes": 168883,
+ "blocked": [],
+ "tests": [
+  {
+   "title": "scan@desktop",
+   "status": "passed",
+   "duration_ms": 4053,
+   "error": null,
+   "attachments": 22,
+   "first_attachments": [
+    {
+     "name": "e_5751996c",
+     "kind": "scan@desktop-e-5751996c"
+    },
+    {
+     "name": "e_fe00806f",
+     "kind": "scan@desktop-e-fe00806f"
+    },
+    {
+     "name": "e_ff9a17f2",
+     "kind": "scan@desktop-e-ff9a17f2"
+    }
+   ],
+   "annotations": [
+    {
+     "type": "AUTOAT_SCAN",
+     "bytes": 5476
+    },
+    {
+     "type": "AUTOAT_SCAN_TIMING",
+     "bytes": 340,
+     "description": "{\"load\":2165,\"list\":20,\"count\":276,\"counts\":27,\"lazy_before\":0,\"shots\":1212,\"lazy_after\":0,\"crops\":22,\"crop_failed\":0,\"per_shot_ms\":53,\"body_read_ms\":110,\"keys_parse_ms\":1,\"bodies_read\":5,\"body_timeouts\":4,\"scroll_before\":0,\"scroll_after\":0,\"viewport_same\":1,\"requests_during_shots\":0,\"responses_seen\":16,\"elapsed\":3683,\"record_bytes\":5476}"
+    }
+   ]
+  },
+  {
+   "title": "scan@mobile",
+   "status": "passed",
+   "duration_ms": 3918,
+   "error": null,
+   "attachments": 22,
+   "first_attachments": [
+    {
+     "name": "e_5751996c",
+     "kind": "scan@mobile-e-5751996c"
+    },
+    {
+     "name": "e_fe00806f",
+     "kind": "scan@mobile-e-fe00806f"
+    },
+    {
+     "name": "e_ff9a17f2",
+     "kind": "scan@mobile-e-ff9a17f2"
+    }
+   ],
+   "annotations": [
+    {
+     "type": "AUTOAT_SCAN",
+     "bytes": 5469
+    },
+    {
+     "type": "AUTOAT_SCAN_TIMING",
+     "bytes": 339,
+     "description": "{\"load\":2115,\"list\":21,\"count\":338,\"counts\":27,\"lazy_before\":0,\"shots\":1175,\"lazy_after\":0,\"crops\":22,\"crop_failed\":0,\"per_shot_ms\":51,\"body_read_ms\":88,\"keys_parse_ms\":0,\"bodies_read\":5,\"body_timeouts\":4,\"scroll_before\":0,\"scroll_after\":0,\"viewport_same\":1,\"requests_during_shots\":0,\"responses_seen\":16,\"elapsed\":3663,\"record_bytes\":5469}"
+    }
+   ]
+  }
+ ]
+}

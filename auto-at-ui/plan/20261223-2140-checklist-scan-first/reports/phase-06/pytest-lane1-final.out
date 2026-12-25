@@ -1,0 +1,43 @@
+........................................................................ [ 11%]
+........................................................................ [ 23%]
+........................................................................ [ 34%]
+........................................................................ [ 46%]
+........................................................................ [ 57%]
+........................................................................ [ 69%]
+........................................................................ [ 80%]
+........................................................................ [ 92%]
+...............................................F.                        [100%]
+================================== FAILURES ===================================
+__________________ test_qa_dump_sources_for_the_worker_check __________________
+tests\test_checklist_phase10_qa.py:310: in test_qa_dump_sources_for_the_worker_check
+    (OUT / f"r{plan.row_no}-{mode}-{viewport}.spec.ts").write_text(
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1047: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\hen\AppData\Roaming\uv\python\cpython-3.12.12-windows-x86_64-none\Lib\pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   OSError: [Errno 22] Invalid argument: 'D:\\Person\\CaoHoc\\KhoaLuanTotNghiep\\agent-at\\auto-at-ui\\.pytest-artifacts\\phase-10\\sources\\r1-resolve-desktop.spec.ts'
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\config\__init__.py:833
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\_pytest\config\__init__.py:833: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; vision_trace_fixtures
+    self.import_plugin(import_spec)
+
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+apps\control-plane\infrastructure\persistence\models.py:89
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:89: PytestCollectionWarning: cannot collect test class 'TestCaseModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestCaseModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase5_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+apps\control-plane\infrastructure\persistence\models.py:553
+  D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\apps\control-plane\infrastructure\persistence\models.py:553: PytestCollectionWarning: cannot collect test class 'TestRunModel' because it has a __init__ constructor (from: tests/test_checklist_phase6_qa.py)
+    class TestRunModel(TenantRecord, Base):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 failed, 624 passed, 5 warnings in 49.78s

@@ -1,0 +1,60 @@
+{
+ "label": "slow",
+ "page": "/scan-slow",
+ "run": 1,
+ "status": "failed",
+ "summary": "Playwright Test reported a failure.",
+ "wall_ms": 38137,
+ "free_mb_before": 4512,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 9,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "scan@desktop-trace",
+  "scan@desktop-video",
+  "scan@mobile-trace"
+ ],
+ "artifact_bytes": 94540,
+ "blocked": [],
+ "tests": [
+  {
+   "title": "scan@desktop",
+   "status": "timedOut",
+   "duration_ms": 14395,
+   "error": "Test timeout of 8000ms exceeded.",
+   "attachments": 2,
+   "first_attachments": [
+    {
+     "name": "video",
+     "kind": "scan@desktop-video"
+    },
+    {
+     "name": "trace",
+     "kind": "scan@desktop-trace"
+    }
+   ],
+   "annotations": []
+  },
+  {
+   "title": "scan@mobile",
+   "status": "timedOut",
+   "duration_ms": 14111,
+   "error": "Test timeout of 8000ms exceeded.",
+   "attachments": 2,
+   "first_attachments": [
+    {
+     "name": "video",
+     "kind": "scan@mobile-video"
+    },
+    {
+     "name": "trace",
+     "kind": "scan@mobile-trace"
+    }
+   ],
+   "annotations": []
+  }
+ ]
+}

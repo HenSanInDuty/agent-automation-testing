@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist scan-first - screen mockup (phase 2)</title>
+<style>
+/* Tokens copied from apps/dashboard/app/globals.css (light + .dark) so colours match the real dashboard. */
+:root{--radius:.625rem;--background:oklch(.985 .002 264);--foreground:oklch(.21 .02 264);--card:oklch(1 0 0);--primary:oklch(.51 .21 271);--primary-foreground:oklch(.985 0 0);--muted:oklch(.96 .005 264);--muted-foreground:oklch(.5 .02 264);--accent:oklch(.955 .012 271);--destructive:oklch(.577 .215 27);--success:oklch(.56 .14 155);--warning:oklch(.68 .15 70);--warning-fg:oklch(.25 .05 70);--info:oklch(.58 .15 240);--border:oklch(.92 .006 264);--input:oklch(.9 .008 264);--page:oklch(.97 .004 264);--page-ink:oklch(.35 .02 264)}
+.dark{--background:oklch(.16 .012 264);--foreground:oklch(.96 .004 264);--card:oklch(.2 .014 264);--primary:oklch(.66 .17 271);--primary-foreground:oklch(.16 .02 271);--muted:oklch(.26 .014 264);--muted-foreground:oklch(.7 .015 264);--accent:oklch(.28 .04 271);--destructive:oklch(.65 .2 25);--success:oklch(.7 .15 155);--warning:oklch(.78 .14 75);--warning-fg:oklch(.2 .04 75);--info:oklch(.7 .13 240);--border:oklch(1 0 0 / 11%);--input:oklch(1 0 0 / 16%);--page:oklch(.3 .01 264);--page-ink:oklch(.85 .01 264)}
+*{box-sizing:border-box}
+html{min-width:320px}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+.wrap{max-width:1360px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:15px;margin:0}
+h3{font-size:13px;margin:0 0 6px}
+p{margin:0}
+.muted{color:var(--muted-foreground)}
+.xs{font-size:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top p{max-width:70ch}
+button,.btn{font:inherit;border:1px solid var(--input);background:var(--card);color:var(--foreground);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:32px}
+.btn.primary,button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.btn.sm,button.sm{padding:2px 10px;min-height:28px;font-size:13px}
+.frame-box{margin:0 0 28px;min-width:0}
+.frame-title{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:8px}
+.frame-title .n{background:var(--primary);color:var(--primary-foreground);border-radius:999px;padding:0 9px;font-size:12px;font-weight:600}
+.cmp{display:inline-block;font:11px/1.3 ui-monospace,Menlo,Consolas,monospace;background:var(--muted);color:var(--muted-foreground);border:1px dashed var(--input);border-radius:4px;padding:0 5px;vertical-align:middle;white-space:normal}
+.cmp.new{background:oklch(.95 .06 70);color:oklch(.35 .08 70);border-color:oklch(.7 .12 70)}
+.dark .cmp.new{background:oklch(.3 .06 70);color:oklch(.9 .08 75)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 1px 2px #0000000d}
+.pad{padding:12px}
+/* container used for frames 1 and 2 so the same markup stacks under 640px of FRAME width, like DataTable stacked under sm */
+.cq{container-type:inline-size;min-width:0}
+.dev390{width:min(390px,100%)}
+.dev{border:1px solid var(--input);border-radius:var(--radius);background:var(--background);padding:8px}
+/* StatusBadge */
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;border:1px solid var(--border);padding:0 8px;font-size:12px;line-height:20px;background:var(--muted);color:var(--foreground);white-space:normal;max-width:100%}
+.badge.ok{background:color-mix(in oklch,var(--success) 14%,transparent);border-color:color-mix(in oklch,var(--success) 35%,transparent)}
+.badge.warn{background:color-mix(in oklch,var(--warning) 20%,transparent);border-color:color-mix(in oklch,var(--warning) 45%,transparent)}
+.badge.bad{background:color-mix(in oklch,var(--destructive) 14%,transparent);border-color:color-mix(in oklch,var(--destructive) 40%,transparent)}
+.badge.info{background:color-mix(in oklch,var(--info) 14%,transparent);border-color:color-mix(in oklch,var(--info) 35%,transparent)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7;flex:none}
+/* Notice */
+.notice{border:1px solid var(--border);border-left:3px solid var(--info);border-radius:var(--radius);padding:8px 12px;background:var(--card);font-size:13px}
+.notice.warning{border-left-color:var(--warning);background:color-mix(in oklch,var(--warning) 9%,var(--card))}
+.notice.danger{border-left-color:var(--destructive)}
+.notice b{display:block}
+/* element crop: a drawn stand-in for the real <img> */
+.cropw{display:inline-flex;flex-direction:column;gap:2px;min-width:0}
+.cropw .cap{font-size:11px;color:var(--muted-foreground);line-height:1.2}
+.crop{position:relative;display:block;width:112px;height:64px;border:1px solid var(--input);border-radius:6px;background:var(--page);overflow:hidden;padding:0}
+.crop.lg{width:150px;height:84px}
+.crop .bar{position:absolute;left:8px;height:5px;border-radius:3px;background:color-mix(in oklch,var(--page-ink) 25%,transparent)}
+.crop .el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 8px;border-radius:5px;font:600 11px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;outline:2px solid var(--primary);outline-offset:2px;background:var(--card);color:var(--page-ink)}
+.crop .el.link{text-decoration:underline;background:transparent}
+.crop .el.btn2{background:var(--page-ink);color:var(--page)}
+.crop .el.h{font-size:14px;background:transparent}
+.crop .el.field{background:var(--card);font-weight:400;color:var(--muted-foreground);min-width:70px}
+.crop.none{display:grid;place-items:center;border-style:dashed;background:transparent;font-size:11px;color:var(--muted-foreground);text-align:center;line-height:1.25;padding:4px}
+.crop.err{display:grid;place-items:center;font-size:11px;color:var(--muted-foreground);background:var(--muted)}
+.crops{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.zoom{padding:0;border:0;background:none;min-height:0;border-radius:6px;line-height:0}
+.zoom:focus-visible,.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* DataTable */
+.dt{width:100%;border-collapse:collapse;font-size:14px}
+.dt th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;color:var(--muted-foreground);padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.dt td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+.dt tr.hl td{background:color-mix(in oklch,var(--warning) 6%,transparent)}
+.dt td.num{font-variant-numeric:tabular-nums}
+.dt .w-how{width:190px}.dt .w-page{width:270px}.dt .w-open{width:70px}
+.stackcell{min-width:0}
+.sel{display:block;width:100%;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);padding:3px 8px;font:inherit;font-size:13px;min-height:28px}
+@container (max-width:639px){
+  .dt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .dt,.dt tbody,.dt tr,.dt td{display:block;width:100%}
+  .dt tr{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;padding:6px 10px;background:var(--card)}
+  .dt td{border:0;padding:4px 0;display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}
+  .dt td::before{content:attr(data-label);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-foreground);padding-top:2px}
+  .dt .w-how,.dt .w-page,.dt .w-open{width:auto}
+}
+.filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px;font-size:13px}
+.filters label{display:inline-flex;gap:6px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.cards .card{padding:8px 10px}
+.cards b{font-size:20px;display:block;line-height:1.2}
+/* journey */
+.journey{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.journey li{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.journey .dot{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--input);display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--muted);color:var(--muted-foreground)}
+.journey .done .dot{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.journey .cur .dot{border-color:var(--primary);color:var(--primary);background:color-mix(in oklch,var(--primary) 10%,transparent)}
+.journey .t{font-weight:600;line-height:1.3}.journey .c{font-size:12px;color:var(--muted-foreground)}
+.journey .todo .t{color:var(--muted-foreground);font-weight:500}
+.j6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.j5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:640px){
+  .journey{grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:6px}
+  .journey li{display:block}.journey .dot,.journey .t,.journey .c{display:none}
+  .journey li::before{content:"";display:block;height:6px;border-radius:99px;background:var(--muted)}
+  .journey li.done::before,.journey li.cur::before{background:var(--primary)}
+  .journey li.cur::before{box-shadow:0 0 0 2px color-mix(in oklch,var(--primary) 30%,transparent)}
+  .journey-names{display:block!important}
+}
+.journey-names{display:none;font-size:12px;margin-top:4px}
+/* sheet + picker */
+.sheet{display:flex;flex-direction:column;gap:12px;padding:14px;min-width:0}
+.sheet-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.field label,.field .lbl{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;font-size:12px;font-weight:600;margin-bottom:4px}
+.opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:6px;min-width:0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--primary);background:color-mix(in oklch,var(--primary) 7%,transparent)}
+.opt input{margin-top:3px;flex:none}
+.opt .body{min-width:0;flex:1}
+.opt .nm{font-weight:600;overflow-wrap:anywhere}
+.opt[aria-disabled=true]{opacity:.8;cursor:default}
+input[type=search],input[type=text]{width:100%;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);padding:5px 10px;font:inherit;min-height:32px}
+details.disc{border:1px solid var(--border);border-radius:var(--radius);padding:0}
+details.disc summary{padding:8px 10px;cursor:pointer;font-weight:600;font-size:13px}
+details.disc .in{padding:0 10px 10px;display:grid;gap:8px}
+.part{border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:6px}
+.part .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.vlabel{font-size:12px;font-weight:600;margin-bottom:4px}
+/* frame 4 */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;align-items:start}
+.dialog{padding:16px;display:grid;gap:10px;max-width:520px}
+.chk{display:flex;gap:8px;align-items:flex-start}
+.chk input{margin-top:3px;flex:none}
+.scanline{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)}
+.scanline:last-child{border-bottom:0}
+.scanline .k{flex:none;width:130px;font-size:12px;font-weight:600}
+.scanline>div{min-width:0;flex:1}
+@media (max-width:640px){.scanline{flex-direction:column;gap:2px}.scanline .k{width:auto}}
+.prog{height:6px;border-radius:99px;background:var(--muted);overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;width:55%;background:var(--primary)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.opts .card{padding:12px;min-width:0}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:12px}
+.pc div{border-radius:8px;padding:6px 8px;background:var(--muted)}
+.pc .plus b{color:var(--success)}.pc .minus b{color:var(--destructive)}
+.sizes{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-bottom:12px}
+.dark-note{font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div>
+    <h1>Checklist scan-first: screen mockup</h1>
+    <p class="muted xs">Phase 2 of plan 20261223-2140-checklist-scan-first. Static HTML, fake data from checklist 437f7a10 (mongchiton footer: FANPAGE, GROUP, YOUTUBE, no TikTok). Product text is English, as in the dashboard. Colours are the dashboard tokens. The crops are drawn stand-ins for the real images. Not product code.</p>
+  </div>
+  <button id="theme" type="button" aria-pressed="false">Dark theme: off</button>
+</div>
+<div class="legend">
+  <span><span class="cmp">Name</span> existing component or class in the repo</span>
+  <span><span class="cmp new">Name</span> has to be written new</span>
+</div>
+
+<!-- ============ FRAME 1 ============ -->
+<section class="frame-box" aria-labelledby="f1">
+  <div class="frame-title"><span class="n">1</span><h2 id="f1">Review table at 1280 px</h2><span class="cmp">DataTable stacked</span> <span class="cmp">StatusBadge</span> <span class="cmp">RowFilters attention</span> <span class="cmp new">ElementCrop (thumb)</span></div>
+  <div class="card pad cq" id="frame1">
+    <div class="notice" style="margin-bottom:10px" data-testid="page-read-line"><span class="cmp" style="float:right">page-read-line</span>Scanned 412 elements and 38 data requests on desktop and mobile, 25 Dec 2026 21:40. Rows were matched to what the scan found.</div>
+    <div class="cards">
+      <div class="card"><span class="xs muted">Rows</span><b>154</b></div>
+      <div class="card"><span class="xs muted">Matched for sure</span><b>96</b></div>
+      <div class="card"><span class="xs muted">Needs a look</span><b>9</b><span class="xs muted">4 to fix, 5 to look at</span></div>
+      <div class="card"><span class="xs muted">Written by hand</span><b>3</b></div>
+    </div>
+    <div class="filters"><label><input type="checkbox" checked> Needs a look</label><label>Sort <select class="sel" style="width:auto"><option>Needs a look first</option></select></label><span class="muted xs">9 of 154 rows shown <span class="cmp">PlanOverview card + RowFilters.attention, reused</span></span></div>
+    <div class="table-here" data-table="1"></div>
+  </div>
+</section>
+
+<!-- ============ FRAME 2 ============ -->
+<section class="frame-box" aria-labelledby="f2">
+  <div class="frame-title"><span class="n">2</span><h2 id="f2">The same table at 390 px (stacked blocks, no sideways scroll)</h2><span class="cmp">DataTable stacked &lt; sm</span></div>
+  <p class="muted xs" style="margin-bottom:8px">Each row becomes one block. Both crops stay 112 x 64; they sit side by side in the "On the page" cell (2 x 112 + 8 = 232 px, fits 390 minus padding). Rows without a second screen show a dashed box instead of an image.</p>
+  <div class="dev dev390 cq" id="frame2"><div class="table-here" data-table="2"></div></div>
+</section>
+
+<!-- ============ FRAME 3 ============ -->
+<section class="frame-box" aria-labelledby="f3">
+  <div class="frame-title"><span class="n">3</span><h2 id="f3">Edit one row: "Element on the page"</h2><span class="cmp">Sheet</span> <span class="cmp">Disclosure</span> <span class="cmp">NativeSelect</span> <span class="cmp new">ElementPicker (radio group + search)</span> <span class="cmp new">ElementCrop (lg)</span></div>
+  <div class="variants">
+
+    <div>
+      <div class="vlabel">3a. One element, author can edit (row 13 - GROUP link, Claude unsure)</div>
+      <div class="card sheet" id="sheet-a">
+        <div class="sheet-h"><div><h3 style="margin:0">Row 13 - Footer / GROUP link</h3><p class="xs muted">Check that the link opens the group page in a new tab.</p></div><span class="badge warn">Claude is unsure</span></div>
+        <div class="field"><label for="how-a">How it is checked</label><select id="how-a" class="sel"><option>Link opens in a new tab</option></select></div>
+        <fieldset class="field">
+          <legend>Element on the page</legend>
+          <p class="xs muted" style="margin-bottom:6px">Pick the one the row means. Claude's best guess is first.</p>
+          <label class="opt"><input type="radio" name="pa" checked><span class="body"><span class="nm">link "GROUP"</span> <span class="badge ok">best guess 48%</span><span class="xs muted" style="display:block">Footer, on desktop and mobile</span><span class="crops"><span class="cropw"><span class="crop lg" data-crop="link|GROUP"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop lg" data-crop="link|GROUP"></span><span class="cap">Mobile</span></span></span></span></label>
+          <label class="opt"><input type="radio" name="pa"><span class="body"><span class="nm">link "Join the group"</span><span class="xs muted" style="display:block">Home page, main area, desktop and mobile</span><span class="crops"><span class="cropw"><span class="crop lg" data-crop="link|Join the group"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop lg" data-crop="link|Join the group"></span><span class="cap">Mobile</span></span></span></span></label>
+          <label class="opt"><input type="radio" name="pa"><span class="body"><span class="nm">button "Groups"</span><span class="xs muted" style="display:block">Header menu, desktop only</span><span class="crops"><span class="cropw"><span class="crop lg" data-crop="btn|Groups"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop lg none">Not on mobile</span><span class="cap">Mobile</span></span></span></span></label>
+          <div style="margin-top:6px"><label class="lbl" for="srch-a">Not these? Search the page</label><input id="srch-a" type="search" placeholder="Type part of the name, e.g. group"></div>
+        </fieldset>
+        <details class="disc" open><summary>Describe it yourself <span class="cmp">Disclosure</span></summary><div class="in">
+          <p class="xs muted">Only if the page has no element in the list. Picking one above clears these.</p>
+          <div><label class="lbl" for="d1" style="font-size:12px;font-weight:600">Find it by</label><select id="d1" class="sel"><option>Kind and text</option></select></div>
+          <div><label class="lbl" for="d2" style="font-size:12px;font-weight:600">Kind of element</label><select id="d2" class="sel"><option>Link</option></select></div>
+          <div><label class="lbl" for="d3" style="font-size:12px;font-weight:600">Text on it</label><input id="d3" type="text" value="GROUP"></div>
+          <div><label class="lbl" for="d4" style="font-size:12px;font-weight:600">Part of the page</label><select id="d4" class="sel"><option>Footer</option></select></div>
+        </div></details>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button">Cancel</button><button type="button" class="primary">Save row</button></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="vlabel">3b. Row with several elements (row 18 - all three social links in the footer)</div>
+      <div class="card sheet" id="sheet-b">
+        <div class="sheet-h"><div><h3 style="margin:0">Row 18 - Footer / Social links</h3><p class="xs muted">Check that every social link is visible.</p></div><span class="badge ok">3 of 3 matched</span></div>
+        <div class="field"><label for="how-b">How it is checked</label><select id="how-b" class="sel"><option>Every element is visible</option></select></div>
+        <div class="field"><span class="lbl">Elements on the page (3)</span>
+          <div class="part"><div class="row"><span class="nm">1. link "FANPAGE"</span><span class="badge ok">sure</span></div><div class="crops"><span class="cropw"><span class="crop" data-crop="link|FANPAGE"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop" data-crop="link|FANPAGE"></span><span class="cap">Mobile</span></span></div><button type="button" class="sm" style="margin-top:6px">Change element</button></div>
+          <div class="part"><div class="row"><span class="nm">2. link "GROUP"</span><span class="badge warn">unsure 48%</span></div><div class="crops"><span class="cropw"><span class="crop" data-crop="link|GROUP"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop" data-crop="link|GROUP"></span><span class="cap">Mobile</span></span></div><button type="button" class="sm" style="margin-top:6px">Change element</button></div>
+          <div class="part"><div class="row"><span class="nm">3. link "YOUTUBE"</span><span class="badge ok">sure</span></div><div class="crops"><span class="cropw"><span class="crop" data-crop="link|YOUTUBE"></span><span class="cap">Desktop</span></span><span class="cropw"><span class="crop" data-crop="link|YOUTUBE"></span><span class="cap">Mobile</span></span></div><button type="button" class="sm" style="margin-top:6px">Change element</button></div>
+        </div>
+        <p class="xs muted"><span class="cmp">partViews</span> keeps one block per element; "Change element" opens the same picker as 3a for that part. <button type="button" class="sm">Add another element</button></p>
+        <details class="disc"><summary>Describe it yourself</summary><div class="in"><p class="xs muted">Hand fields for each element, as today.</p></div></details>
+      </div>
+    </div>
+
+    <div>
+      <div class="vlabel">3c. Read-only for the second person (locked)</div>
+      <div class="card sheet" id="sheet-c">
+        <div class="sheet-h"><div><h3 style="margin:0">Row 13 - Footer / GROUP link</h3><p class="xs muted">Check that the link opens the group page in a new tab.</p></div><span class="badge warn">Claude is unsure</span></div>
+        <div class="notice"><b>You can look, not change.</b>The person who made this plan changes rows. Editing here would make you its author. <span class="cmp">editOffReason / planLock</span></div>
+        <div class="field"><span class="lbl">How it is checked</span><p>Link opens in a new tab</p></div>
+        <fieldset class="field" disabled>
+          <legend>Element on the page (chosen by Claude)</legend>
+          <label class="opt" aria-disabled="true"><input type="radio" checked disabled><span class="body"><span class="nm">link "GROUP"</span> <span class="badge warn">unsure 48%</span><span class="xs muted" style="display:block">Footer, desktop and mobile</span><span class="crops"><span class="cropw"><button type="button" class="zoom" aria-label="Enlarge crop of the link GROUP on desktop, row 13"><span class="crop lg" data-crop="link|GROUP"></span></button><span class="cap">Desktop (tap to enlarge)</span></span><span class="cropw"><button type="button" class="zoom" aria-label="Enlarge crop of the link GROUP on mobile, row 13"><span class="crop lg" data-crop="link|GROUP"></span></button><span class="cap">Mobile</span></span></span></span></label>
+        </fieldset>
+        <p class="xs muted">The enlarge buttons stay active; only the radios and fields are locked. <span class="cmp">ScreenshotButton (src prop)</span></p>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="primary" disabled style="opacity:.5">Save row</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FRAME 4 ============ -->
+<section class="frame-box" aria-labelledby="f4">
+  <div class="frame-title"><span class="n">4</span><h2 id="f4">Plan box, scan line, new guide card, journey bar</h2></div>
+
+  <div class="grid2">
+    <div>
+      <div class="vlabel">4a. Plan box with one box (was two boxes, about 199 words)</div>
+      <div class="card dialog">
+        <h3 style="font-size:16px;margin:0">Send your checklist text to Claude? <span class="cmp">Dialog / PlanDialog</span></h3>
+        <p class="muted xs">The text of 154 rows is sent to Claude (an AI model by Anthropic): Page, Area, Item, What to check, Text on the page. Not sent: other columns, the file name, the page address. Planning takes about 2 minutes. No check runs until a second person approves.</p>
+        <label class="chk"><input type="checkbox" checked><span><b>Scan the page first</b> <span class="cmp">HintedCheckbox</span><span class="xs muted" style="display:block">Opens https://mongchiton.vn/ once on desktop and mobile, read-only. Claude gets the element names and a picture of each, so it can point at real elements. Nothing on the page is clicked or changed.</span></span></label>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button">Cancel</button><button type="button" class="primary">Send and plan the checks</button></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="vlabel">4b. Guide cards for the next step <span class="cmp">guideFor / NextStepCard</span></div>
+      <div class="card pad" style="margin-bottom:10px">
+        <p class="xs muted" style="font-weight:600;letter-spacing:.04em">STEP 3 OF 6</p>
+        <h3 style="font-size:16px;margin:2px 0 4px">Check the 9 uncertain rows, then approve</h3>
+        <p class="muted" style="font-size:13px">Claude matched 145 of 154 rows to elements it saw on the page. Open the 9 rows marked "Needs a look" and pick the right element from the crops. Matched rows need nothing from you.</p>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="primary">Show the 9 rows</button><button type="button">Approve the plan</button></div>
+      </div>
+      <div class="card pad">
+        <p class="xs muted" style="font-weight:600;letter-spacing:.04em">STEP 3 OF 6 - ROWS WRITTEN BY HAND</p>
+        <h3 style="font-size:16px;margin:2px 0 4px">3 elements are not matched yet</h3>
+        <p class="muted" style="font-size:13px">These rows describe an element in words. Look for them on the page, or open the row and pick one yourself.</p>
+        <div style="margin-top:8px"><button type="button" class="primary">Find the other 3 elements</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vlabel" style="margin-top:16px">4c. The scan line in six states <span class="cmp">page-read-line (p) + Notice + pageReadWords</span></div>
+  <div class="card pad" id="scan-states">
+    <div class="scanline"><span class="k">Scanning</span><div><span class="badge info">Scanning</span> Scanning the page... desktop done, mobile in progress.<div class="prog" role="progressbar" aria-label="Scan progress" aria-valuenow="55" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
+    <div class="scanline"><span class="k">Scanned</span><div><span class="badge ok">Scanned</span> Scanned 412 elements and 38 data requests on desktop and mobile, 25 Dec 2026 21:40. <button type="button" class="sm" style="margin-left:4px">Scan again</button></div></div>
+    <div class="scanline"><span class="k">Scan failed</span><div><div class="notice warning"><b>The page could not be scanned</b>It did not finish loading within 30 seconds. This plan comes from the checklist text only and every row is written by hand. Plan again to retry. <span class="cmp">Notice tone=warning</span></div></div></div>
+    <div class="scanline"><span class="k">Site not allowed</span><div><span class="badge">Not scanned</span> The page was not scanned: its address is not in this project's allowed origins. Ask an admin to add it, then plan again.</div></div>
+    <div class="scanline"><span class="k">Empty map</span><div><div class="notice warning"><b>The scan found no elements</b>The page may render only after sign-in, or needs longer to load. Rows stay unmatched; describe elements yourself, or plan again. <span class="cmp">Notice + small EmptyState in the picker</span></div></div></div>
+    <div class="scanline"><span class="k">Old checklist</span><div><span class="badge">No scan</span> This checklist was planned before page scans existed. <button type="button" class="sm">Find the elements on the page</button> <span class="cmp">legacy path: today's Find button and ResolveEntry</span></div></div>
+  </div>
+
+  <div class="vlabel" style="margin-top:16px">4d. Journey bar: two options <span class="cmp">journey() / Journey</span></div>
+  <div class="opts">
+    <div class="card" id="opt-a">
+      <h3>Option A. Keep six steps (default)</h3>
+      <ol class="journey j6" style="--n:6">
+        <li class="done"><span class="dot">&#10003;</span><div><div class="t">Upload</div><div class="c">Your file</div></div></li>
+        <li class="done"><span class="dot">&#10003;</span><div><div class="t">Plan</div><div class="c">Claude proposes</div></div></li>
+        <li class="cur"><span class="dot">3</span><div><div class="t">Review</div><div class="c">You check the plan</div></div></li>
+        <li class="todo"><span class="dot">4</span><div><div class="t">Approve</div><div class="c">A second person</div></div></li>
+        <li class="todo"><span class="dot">5</span><div><div class="t">Run</div><div class="c">Automatic</div></div></li>
+        <li class="todo"><span class="dot">6</span><div><div class="t">Results</div><div class="c">Download the file</div></div></li>
+      </ol>
+      <div class="journey-names">Step 3 of 6: Review</div>
+      <div class="pc"><div class="plus"><b>Pro</b> No change to the code, words, or ~100 specs; Review and Approve stay separate people and separate moments.</div><div class="minus"><b>Con</b> When every row is matched for sure, Review is an empty step the user clicks through.</div></div>
+    </div>
+    <div class="card" id="opt-b">
+      <h3>Option B. Five steps: Review and Approve merged</h3>
+      <ol class="journey j5" style="--n:5">
+        <li class="done"><span class="dot">&#10003;</span><div><div class="t">Upload</div><div class="c">Your file</div></div></li>
+        <li class="done"><span class="dot">&#10003;</span><div><div class="t">Plan</div><div class="c">Claude proposes</div></div></li>
+        <li class="cur"><span class="dot">3</span><div><div class="t">Review and approve</div><div class="c">Check, then a second person approves</div></div></li>
+        <li class="todo"><span class="dot">4</span><div><div class="t">Run</div><div class="c">Automatic</div></div></li>
+        <li class="todo"><span class="dot">5</span><div><div class="t">Results</div><div class="c">Download the file</div></div></li>
+      </ol>
+      <div class="journey-names">Step 3 of 5: Review and approve</div>
+      <div class="pc"><div class="plus"><b>Pro</b> One step fewer; fits the new flow where only uncertain rows need a look.</div><div class="minus"><b>Con</b> Hides that approval is a different person; touches journey(), stateWords, the cards and many spec strings.</div></div>
+    </div>
+  </div>
+
+  <div class="vlabel" style="margin-top:16px">4e. Crop sizes and states (for the size question) <span class="cmp new">ElementCrop</span></div>
+  <div class="card pad"><div class="sizes">
+    <span class="cropw"><span class="crop" data-crop="link|FANPAGE"></span><span class="cap">Table: 112 x 64</span></span>
+    <span class="cropw"><span class="crop lg" data-crop="link|FANPAGE"></span><span class="cap">Picker: 150 x 84</span></span>
+    <span class="cropw"><span class="crop none">Not on this screen</span><span class="cap">Missing on one screen</span></span>
+    <span class="cropw"><span class="crop err">link "FANPAGE"</span><span class="cap">Image failed: name + link</span></span>
+    <span class="cropw"><span class="crop" style="background:repeating-linear-gradient(90deg,var(--muted) 0 8px,var(--card) 8px 16px)"></span><span class="cap">Loading (lazy)</span></span>
+  </div></div>
+</section>
+
+<p class="muted dark-note">Tip: the button at the top switches the dark theme; add <code>?theme=dark</code> to the address to open it dark.</p>
+</div>
+
+<script>
+// Draw crop stand-ins: data-crop="kind|text"
+(function(){
+  var kinds={link:"el link",btn:"el btn2",h:"el h",field:"el field"};
+  document.querySelectorAll("[data-crop]").forEach(function(n){
+    var p=n.getAttribute("data-crop").split("|");
+    var bars=[[10,10,46],[10,19,70],[10,50,34],[70,50,28]];
+    var h="";bars.forEach(function(b){h+='<i class="bar" style="left:'+b[0]+'px;top:'+b[1]+'px;width:'+b[2]+'px"></i>'});
+    h+='<b class="'+kinds[p[0]]+'">'+p[1]+'</b>';
+    n.innerHTML=h;
+    n.setAttribute("role","img");
+  });
+})();
+// Table rows (shared by frame 1 and frame 2)
+(function(){
+  function crop(kind,text,screen,row,name){
+    return '<span class="cropw"><button type="button" class="zoom" aria-label="Enlarge crop of '+name+' on '+screen+', row '+row+'"><span class="crop" data-crop="'+kind+'|'+text+'"></span></button><span class="cap">'+screen[0].toUpperCase()+screen.slice(1)+'</span></span>';
+  }
+  function gone(label,screen){return '<span class="cropw"><span class="crop none">'+label+'</span><span class="cap">'+screen+'</span></span>'}
+  var rows=[
+    {n:12,item:"FANPAGE link",loc:"Home / Footer",what:"The FANPAGE link opens the Facebook page in a new tab.",how:"Link opens in a new tab",sent:"Opens a new tab with the Facebook page.",tag:'<span class="badge ok">Matched</span>',crops:crop("link","FANPAGE","desktop",12,'the link FANPAGE')+crop("link","FANPAGE","mobile",12,'the link FANPAGE')},
+    {n:13,hl:1,item:"GROUP link",loc:"Home / Footer",what:"The GROUP link opens the Facebook group.",how:"Link opens in a new tab",sent:"Opens a new tab with the group page.",tag:'<span class="badge warn">Claude is unsure</span> <span class="badge">48%</span>',crops:crop("link","GROUP","desktop",13,'the link GROUP')+crop("link","GROUP","mobile",13,'the link GROUP')},
+    {n:14,hl:1,item:"TikTok link",loc:"Home / Footer",what:"The footer has a TikTok link.",how:"Is visible",sent:"The element is visible.",tag:'<span class="badge bad">Not on the page</span> <span class="badge warn">Fix before approving</span>',crops:gone("Not found on desktop","Desktop")+gone("Not found on mobile","Mobile")},
+    {n:21,hl:1,item:"Menu button",loc:"All pages / Header",what:"On a phone the menu button opens the menu.",how:"Is visible",sent:"The element is visible on mobile.",tag:'<span class="badge ok">Matched</span> <span class="badge">Only on mobile</span>',crops:gone("Not on this screen","Desktop")+crop("btn","Menu","mobile",21,'the button Menu')},
+    {n:30,hl:1,item:"Free shipping note",loc:"Home / Banner",what:"The banner says free shipping.",how:"Text is shown",sent:"The text Free shipping is shown.",tag:'<span class="badge">Written by hand</span> <span class="badge warn">Not matched yet</span>',crops:'<button type="button" class="sm">Find it on the page</button>'},
+    {n:31,item:"YOUTUBE link",loc:"Home / Footer",what:"The YOUTUBE link opens the channel in a new tab.",how:"Link opens in a new tab",sent:"Opens a new tab with the channel.",tag:'<span class="badge ok">Matched</span>',crops:crop("link","YOUTUBE","desktop",31,'the link YOUTUBE')+crop("link","YOUTUBE","mobile",31,'the link YOUTUBE')}
+  ];
+  var html='<table class="dt"><thead><tr><th>Row</th><th>Item</th><th>What to check</th><th class="w-how">How it is checked</th><th class="w-page">On the page</th><th class="w-open">Details</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    html+='<tr'+(r.hl?' class="hl"':'')+'><td class="num" data-label="Row">'+r.n+'</td>'
+     +'<td data-label="Item"><div class="stackcell"><div style="font-weight:600">'+r.item+'</div><div class="xs muted">'+r.loc+'</div></div></td>'
+     +'<td data-label="What to check">'+r.what+'</td>'
+     +'<td class="w-how" data-label="How it is checked"><select class="sel" aria-label="How row '+r.n+' is checked"><option>'+r.how+'</option></select><p class="xs muted" style="margin-top:4px">'+r.sent+'</p></td>'
+     +'<td class="w-page" data-label="On the page"><div style="display:flex;gap:4px;flex-wrap:wrap">'+r.tag+'</div><div class="crops">'+r.crops+'</div></td>'
+     +'<td class="w-open" data-label="Details"><button type="button" class="sm" aria-label="Open row '+r.n+'">Open</button></td></tr>';
+  });
+  html+='</tbody></table>';
+  document.querySelectorAll(".table-here").forEach(function(n){n.innerHTML=html;
+    n.querySelectorAll("td").forEach(function(td){var w=document.createElement("div");w.style.minWidth="0";while(td.firstChild)w.appendChild(td.firstChild);td.appendChild(w)});});
+})();
+// the crops drawn above need the generic painter once more (rows are injected after the first pass)
+document.querySelectorAll("[data-crop]:empty").forEach(function(n){
+  var kinds={link:"el link",btn:"el btn2",h:"el h",field:"el field"};
+  var p=n.getAttribute("data-crop").split("|");
+  var bars=[[10,10,46],[10,19,70],[10,50,34],[70,50,28]],h="";
+  bars.forEach(function(b){h+='<i class="bar" style="left:'+b[0]+'px;top:'+b[1]+'px;width:'+b[2]+'px"></i>'});
+  n.innerHTML=h+'<b class="'+kinds[p[0]]+'">'+p[1]+'</b>';n.setAttribute("role","img");
+});
+// theme
+(function(){
+  var b=document.getElementById("theme");
+  function set(d){document.documentElement.classList.toggle("dark",d);b.setAttribute("aria-pressed",String(d));b.textContent="Dark theme: "+(d?"on":"off")}
+  b.addEventListener("click",function(){set(!document.documentElement.classList.contains("dark"))});
+  if(/theme=dark/.test(location.search))set(true);
+})();
+</script>
+</body>
+</html>

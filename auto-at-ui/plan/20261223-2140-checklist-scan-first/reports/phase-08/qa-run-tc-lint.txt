@@ -1,0 +1,10 @@
+
+> @auto-at/dashboard@0.1.0 typecheck
+> tsc --noEmit
+
+typecheck exit 0
+
+> @auto-at/dashboard@0.1.0 lint
+> eslint .
+
+lint exit 0

@@ -1,0 +1,49 @@
+[1A[2K[2m[WebServer] [22m(node:20784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:10036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 2 tests using 1 worker
+
+[1A[2K(node:7076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:7076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/2] ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:43:5 › 1280 › real scan of the fixture 1280
+[1A[2K[2m[WebServer] [22m(node:5224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:43:5 › 1280 › real scan of the fixture 1280
+TABS ["Plan (16)","Results"]
+
+[1A[2KOVERFLOW [33m1280[39m [33m0[39m
+
+[1A[2K[2/2] ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:43:5 › 390 › real scan of the fixture 390
+[1A[2K[2m[WebServer] [22m(node:12988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts:43:5 › 390 › real scan of the fixture 390
+TABS ["Plan (16)","Results"]
+
+[1A[2KOVERFLOW [33m390[39m [33m0[39m
+
+[1A[2K  Slow test file: ..\..\plan\20261223-2140-checklist-scan-first\reports\phase-10\harness\screens.spec.ts (16.9s)
+  Consider running tests from slow files in parallel, see https://playwright.dev/docs/test-parallel.
+  2 passed (26.7s)

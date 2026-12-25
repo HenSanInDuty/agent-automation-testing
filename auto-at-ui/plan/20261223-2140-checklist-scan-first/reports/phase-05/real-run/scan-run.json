@@ -1,0 +1,336 @@
+{
+ "tests": [
+  {
+   "title": "scan@desktop",
+   "flaky": false,
+   "status": "passed",
+   "retries": 0,
+   "duration_ms": 3303,
+   "error_message": null,
+   "annotations": [
+    {
+     "type": "AUTOAT_PAGE",
+     "description": "{\"outline\":\"- banner:\\n  - link \\\"Logo Cửa hàng\\\":\\n    - img \\\"Logo Cửa hàng\\\"\\n  - navigation \\\"Menu chính\\\":\\n    - list:\\n      - listitem:\\n        - link \\\"Giới thiệu\\\"\\n      - listitem:\\n        - link \\\"Sản phẩm\\\"\\n      - listitem:\\n        - link \\\"Liên hệ\\\"\\n- main:\\n  - heading \\\"Trang quét mẫu\\\" [level=1]\\n  - heading \\\"cửa hàng hoa mai\\\" [level=2]\\n  - paragraph: giao hàng trong tuần\\n  - paragraph: cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày. cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày. cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày. cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày. cửa hàng bán quần áo và đồ gia dụng, giao hàng toàn quốc, đổi trả trong bảy ngày.\\n  - list \\\"Sản phẩm trong cửa hàng\\\":\\n    - listitem: áo thun cotton\\n    - listitem: quần jean nam\\n    - listitem: balo laptop\\n  - button \\\"Thêm vào giỏ\\\"\\n  - button \\\"Thêm vào giỏ\\\"\\n  - button\\n  - button\\n  - button \\\"Xem bản đồ cửa hàng\\\"\\n  - button \\\"Đăng ký nhận tin\\\"\\n  - img \\\"Ảnh bìa cửa hàng\\\"\\n  - img \\\"Ảnh bị lỗi\\\"\\n  - img \\\"Ảnh thư viện một\\\"\\n  - img \\\"Ảnh thư viện hai\\\"\\n  - img \\\"Ảnh thư viện ba\\\"\\n  - link \\\"Xem chính sách\\\"\\n  - link \\\"Bài viết cũ\\\"\\n  - link \\\"Đối tác\\\"\\n  - link \\\"Liên kết rỗng\\\"\\n  - link \\\"Về đầu trang\\\"\\n  - link \\\"Mở hộp thư\\\"\\n  - button \\\"Xem thêm cuối trang\\\"\\n  - img \\\"Ảnh tải lười\\\"\\n- contentinfo:\\n  - link \\\"Liên hệ\\\"\",\"chars\":1403}"
+    },
+    {
+     "type": "AUTOAT_SCAN",
+     "description": "{\"v\":1,\"viewport\":\"desktop\",\"w\":1280,\"h\":720,\"title\":\"Trang quét mẫu - Cửa hàng\",\"scanned\":true,\"truncated\":false,\"dropped\":0,\"unnamed\":2,\"elements\":[{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Logo Cửa hàng\",\"text\":null,\"tag\":\"a\",\"region\":\"banner\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,12,120,44],\"crop\":\"c0\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Logo Cửa hàng\",\"text\":null,\"tag\":\"img\",\"region\":\"banner\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,12,120,40],\"crop\":\"c1\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Giới thiệu\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[152,25,69,17],\"crop\":\"c2\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Sản phẩm\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[233,25,73,17],\"crop\":\"c3\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên hệ\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"navigation\",\"visible\":true,\"unique\":true,\"box\":[318,25,53,17],\"crop\":\"c4\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Mở menu\",\"text\":null,\"tag\":\"button\",\"region\":\"banner\",\"within\":null,\"visible\":false,\"unique\":false,\"box\":[0,0,0,0],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"heading\",\"name\":\"Trang quét mẫu\",\"text\":null,\"tag\":\"h1\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,105,1248,37],\"crop\":\"c6\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"heading\",\"name\":\"cửa hàng hoa mai\",\"text\":null,\"tag\":\"h2\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,164,1248,28],\"crop\":\"c7\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Thêm vào giỏ\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":null,\"visible\":true,\"unique\":false,\"box\":[20,390,113,31],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Thêm vào giỏ\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":null,\"visible\":true,\"unique\":false,\"box\":[145,390,113,31],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Xem bản đồ cửa hàng\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[20,485,164,31],\"crop\":\"c10\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Đăng ký nhận tin\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[196,485,132,31],\"crop\":\"c11\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh bìa cửa hàng\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,528,200,120],\"crop\":\"c12\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh bị lỗi\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[220,634,82,18],\"crop\":null,\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện một\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,660,100,60],\"crop\":\"c14\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện hai\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[124,660,100,60],\"crop\":\"c15\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện ba\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[232,660,100,60],\"crop\":\"c16\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Xem chính sách\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,720,115,18],\"crop\":\"c17\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Bài viết cũ\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[143,720,74,18],\"crop\":\"c18\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-missing\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Đối tác\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[229,720,50,18],\"crop\":\"c19\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"partner.example.test\",\"href_path\":\"/trang\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên kết rỗng\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[290,720,93,18],\"crop\":\"c20\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Về đầu trang\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[395,720,92,18],\"crop\":\"c21\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Mở hộp thư\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[498,720,83,18],\"crop\":\"c22\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Xem thêm cuối trang\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[20,4838,155,31],\"crop\":\"c23\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh tải lười\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[183,4738,200,120],\"crop\":null,\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên hệ\",\"text\":null,\"tag\":\"a\",\"region\":\"contentinfo\",\"within\":\"contentinfo\",\"visible\":true,\"unique\":true,\"box\":[16,4901,53,18],\"crop\":\"c25\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}}],\"requests\":[{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/products\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[\"data\",\"data.shop\",\"data.shop.name\",\"data.shop.slogan\",\"data.shop.description\",\"data.shop.items\",\"data.shop.items[].id\",\"data.shop.items[].title\",\"data.shop.items[].price\",\"data.shop.items[].price.amount\",\"data.shop.items[].price.currency\",\"data.shop.internal_note\",\"data.shop.owner\",\"data.shop.owner.profile\",\"data.shop.owner.profile.city\",\"meta\",\"meta.total\"],\"body_read\":true},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/garbled\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/big\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/ids\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":true},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/legacy\",\"content_type\":\"application/json\",\"kind\":\"xhr\",\"fields\":[\"status\"],\"body_read\":true},{\"method\":\"GET\",\"status\":500,\"path\":\"/api/scan/broken\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/orders/:id\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/users/:id\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/search\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false}]}"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "c0",
+     "kind": "scan@desktop-c0"
+    },
+    {
+     "name": "c1",
+     "kind": "scan@desktop-c1"
+    },
+    {
+     "name": "c2",
+     "kind": "scan@desktop-c2"
+    },
+    {
+     "name": "c3",
+     "kind": "scan@desktop-c3"
+    },
+    {
+     "name": "c4",
+     "kind": "scan@desktop-c4"
+    },
+    {
+     "name": "c6",
+     "kind": "scan@desktop-c6"
+    },
+    {
+     "name": "c7",
+     "kind": "scan@desktop-c7"
+    },
+    {
+     "name": "c10",
+     "kind": "scan@desktop-c10"
+    },
+    {
+     "name": "c11",
+     "kind": "scan@desktop-c11"
+    },
+    {
+     "name": "c12",
+     "kind": "scan@desktop-c12"
+    },
+    {
+     "name": "c14",
+     "kind": "scan@desktop-c14"
+    },
+    {
+     "name": "c15",
+     "kind": "scan@desktop-c15"
+    },
+    {
+     "name": "c16",
+     "kind": "scan@desktop-c16"
+    },
+    {
+     "name": "c17",
+     "kind": "scan@desktop-c17"
+    },
+    {
+     "name": "c18",
+     "kind": "scan@desktop-c18"
+    },
+    {
+     "name": "c19",
+     "kind": "scan@desktop-c19"
+    },
+    {
+     "name": "c20",
+     "kind": "scan@desktop-c20"
+    },
+    {
+     "name": "c21",
+     "kind": "scan@desktop-c21"
+    },
+    {
+     "name": "c22",
+     "kind": "scan@desktop-c22"
+    },
+    {
+     "name": "c23",
+     "kind": "scan@desktop-c23"
+    },
+    {
+     "name": "c25",
+     "kind": "scan@desktop-c25"
+    }
+   ]
+  },
+  {
+   "title": "scan@mobile",
+   "flaky": false,
+   "status": "passed",
+   "retries": 0,
+   "duration_ms": 3040,
+   "error_message": null,
+   "annotations": [
+    {
+     "type": "AUTOAT_SCAN",
+     "description": "{\"v\":1,\"viewport\":\"mobile\",\"w\":390,\"h\":844,\"title\":\"Trang quét mẫu - Cửa hàng\",\"scanned\":true,\"truncated\":false,\"dropped\":0,\"unnamed\":2,\"elements\":[{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Logo Cửa hàng\",\"text\":null,\"tag\":\"a\",\"region\":\"banner\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,12,120,44],\"crop\":\"c0\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Logo Cửa hàng\",\"text\":null,\"tag\":\"img\",\"region\":\"banner\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,12,120,40],\"crop\":\"c1\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Giới thiệu\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[152,25,69,17],\"crop\":\"c2\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Sản phẩm\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[233,25,73,17],\"crop\":\"c3\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên hệ\",\"text\":null,\"tag\":\"a\",\"region\":\"navigation\",\"within\":\"navigation\",\"visible\":true,\"unique\":true,\"box\":[318,25,53,17],\"crop\":\"c4\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Mở menu\",\"text\":null,\"tag\":\"button\",\"region\":\"banner\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[20,76,89,31],\"crop\":\"c5\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"heading\",\"name\":\"Trang quét mẫu\",\"text\":null,\"tag\":\"h1\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,160,358,37],\"crop\":\"c6\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"heading\",\"name\":\"cửa hàng hoa mai\",\"text\":null,\"tag\":\"h2\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,219,358,28],\"crop\":\"c7\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Thêm vào giỏ\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":null,\"visible\":true,\"unique\":false,\"box\":[20,553,113,31],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Thêm vào giỏ\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":null,\"visible\":true,\"unique\":false,\"box\":[145,553,113,31],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Xem bản đồ cửa hàng\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":null,\"visible\":false,\"unique\":false,\"box\":[0,0,0,0],\"crop\":null,\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Đăng ký nhận tin\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[20,648,132,31],\"crop\":\"c11\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh bìa cửa hàng\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,691,200,120],\"crop\":\"c12\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh bị lỗi\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[220,797,82,18],\"crop\":null,\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện một\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,823,100,60],\"crop\":\"c14\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện hai\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[124,823,100,60],\"crop\":\"c15\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh thư viện ba\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[232,823,100,60],\"crop\":\"c16\",\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Xem chính sách\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,883,115,18],\"crop\":\"c17\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Bài viết cũ\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[143,883,74,18],\"crop\":\"c18\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-missing\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Đối tác\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[229,883,50,18],\"crop\":\"c19\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"partner.example.test\",\"href_path\":\"/trang\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên kết rỗng\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,913,93,18],\"crop\":\"c20\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Về đầu trang\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[121,913,92,18],\"crop\":\"c21\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan\"}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Mở hộp thư\",\"text\":null,\"tag\":\"a\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[224,913,83,18],\"crop\":\"c22\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"button\",\"name\":\"Xem thêm cuối trang\",\"text\":null,\"tag\":\"button\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[20,4935,155,31],\"crop\":\"c23\",\"facts\":{\"cursor\":\"default\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"img\",\"name\":\"Ảnh tải lười\",\"text\":null,\"tag\":\"img\",\"region\":\"main\",\"within\":\"\",\"visible\":true,\"unique\":true,\"box\":[16,4970,200,120],\"crop\":null,\"facts\":{\"cursor\":\"auto\",\"target\":null,\"href_host\":null,\"href_path\":null}},{\"kind\":\"role\",\"role\":\"link\",\"name\":\"Liên hệ\",\"text\":null,\"tag\":\"a\",\"region\":\"contentinfo\",\"within\":\"contentinfo\",\"visible\":true,\"unique\":true,\"box\":[16,5122,53,18],\"crop\":\"c25\",\"facts\":{\"cursor\":\"pointer\",\"target\":null,\"href_host\":\"127.0.0.1\",\"href_path\":\"/scan-ok\"}}],\"requests\":[{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/legacy\",\"content_type\":\"application/json\",\"kind\":\"xhr\",\"fields\":[\"status\"],\"body_read\":true},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/products\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[\"data\",\"data.shop\",\"data.shop.name\",\"data.shop.slogan\",\"data.shop.description\",\"data.shop.items\",\"data.shop.items[].id\",\"data.shop.items[].title\",\"data.shop.items[].price\",\"data.shop.items[].price.amount\",\"data.shop.items[].price.currency\",\"data.shop.internal_note\",\"data.shop.owner\",\"data.shop.owner.profile\",\"data.shop.owner.profile.city\",\"meta\",\"meta.total\"],\"body_read\":true},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/garbled\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/big\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/ids\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":true},{\"method\":\"GET\",\"status\":500,\"path\":\"/api/scan/broken\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/orders/:id\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/users/:id\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false},{\"method\":\"GET\",\"status\":200,\"path\":\"/api/scan/search\",\"content_type\":\"application/json\",\"kind\":\"fetch\",\"fields\":[],\"body_read\":false}]}"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "c0",
+     "kind": "scan@mobile-c0"
+    },
+    {
+     "name": "c1",
+     "kind": "scan@mobile-c1"
+    },
+    {
+     "name": "c2",
+     "kind": "scan@mobile-c2"
+    },
+    {
+     "name": "c3",
+     "kind": "scan@mobile-c3"
+    },
+    {
+     "name": "c4",
+     "kind": "scan@mobile-c4"
+    },
+    {
+     "name": "c5",
+     "kind": "scan@mobile-c5"
+    },
+    {
+     "name": "c6",
+     "kind": "scan@mobile-c6"
+    },
+    {
+     "name": "c7",
+     "kind": "scan@mobile-c7"
+    },
+    {
+     "name": "c11",
+     "kind": "scan@mobile-c11"
+    },
+    {
+     "name": "c12",
+     "kind": "scan@mobile-c12"
+    },
+    {
+     "name": "c14",
+     "kind": "scan@mobile-c14"
+    },
+    {
+     "name": "c15",
+     "kind": "scan@mobile-c15"
+    },
+    {
+     "name": "c16",
+     "kind": "scan@mobile-c16"
+    },
+    {
+     "name": "c17",
+     "kind": "scan@mobile-c17"
+    },
+    {
+     "name": "c18",
+     "kind": "scan@mobile-c18"
+    },
+    {
+     "name": "c19",
+     "kind": "scan@mobile-c19"
+    },
+    {
+     "name": "c20",
+     "kind": "scan@mobile-c20"
+    },
+    {
+     "name": "c21",
+     "kind": "scan@mobile-c21"
+    },
+    {
+     "name": "c22",
+     "kind": "scan@mobile-c22"
+    },
+    {
+     "name": "c23",
+     "kind": "scan@mobile-c23"
+    },
+    {
+     "name": "c25",
+     "kind": "scan@mobile-c25"
+    }
+   ]
+  }
+ ],
+ "artifacts": [
+  {
+   "kind": "scan@desktop-c0"
+  },
+  {
+   "kind": "scan@desktop-c1"
+  },
+  {
+   "kind": "scan@desktop-c2"
+  },
+  {
+   "kind": "scan@desktop-c3"
+  },
+  {
+   "kind": "scan@desktop-c4"
+  },
+  {
+   "kind": "scan@desktop-c6"
+  },
+  {
+   "kind": "scan@desktop-c7"
+  },
+  {
+   "kind": "scan@desktop-c10"
+  },
+  {
+   "kind": "scan@desktop-c11"
+  },
+  {
+   "kind": "scan@desktop-c12"
+  },
+  {
+   "kind": "scan@desktop-c14"
+  },
+  {
+   "kind": "scan@desktop-c15"
+  },
+  {
+   "kind": "scan@desktop-c16"
+  },
+  {
+   "kind": "scan@desktop-c17"
+  },
+  {
+   "kind": "scan@desktop-c18"
+  },
+  {
+   "kind": "scan@desktop-c19"
+  },
+  {
+   "kind": "scan@desktop-c20"
+  },
+  {
+   "kind": "scan@desktop-c21"
+  },
+  {
+   "kind": "scan@desktop-c22"
+  },
+  {
+   "kind": "scan@desktop-c23"
+  },
+  {
+   "kind": "scan@desktop-c25"
+  },
+  {
+   "kind": "scan@mobile-c0"
+  },
+  {
+   "kind": "scan@mobile-c1"
+  },
+  {
+   "kind": "scan@mobile-c2"
+  },
+  {
+   "kind": "scan@mobile-c3"
+  },
+  {
+   "kind": "scan@mobile-c4"
+  },
+  {
+   "kind": "scan@mobile-c5"
+  },
+  {
+   "kind": "scan@mobile-c6"
+  },
+  {
+   "kind": "scan@mobile-c7"
+  },
+  {
+   "kind": "scan@mobile-c11"
+  },
+  {
+   "kind": "scan@mobile-c12"
+  },
+  {
+   "kind": "scan@mobile-c14"
+  },
+  {
+   "kind": "scan@mobile-c15"
+  },
+  {
+   "kind": "scan@mobile-c16"
+  },
+  {
+   "kind": "scan@mobile-c17"
+  },
+  {
+   "kind": "scan@mobile-c18"
+  },
+  {
+   "kind": "scan@mobile-c19"
+  },
+  {
+   "kind": "scan@mobile-c20"
+  },
+  {
+   "kind": "scan@mobile-c21"
+  },
+  {
+   "kind": "scan@mobile-c22"
+  },
+  {
+   "kind": "scan@mobile-c23"
+  },
+  {
+   "kind": "scan@mobile-c25"
+  }
+ ]
+}

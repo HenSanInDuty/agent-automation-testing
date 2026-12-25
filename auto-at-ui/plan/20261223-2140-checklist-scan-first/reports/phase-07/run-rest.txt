@@ -1,0 +1,67 @@
+[1A[2K[2m[WebServer] [22m(node:20564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:19556) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 3 tests using 1 worker
+
+[1A[2K(node:20160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:20160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/3] src\checklist-dashboard.spec.ts:1823:1 › the page stops polling when the person leaves it
+[1A[2K[2m[WebServer] [22m(node:20128) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/3] src\checklist-dashboard.spec.ts:1839:5 › settings link target › /agent?settings=vision opens the "Vision settings" details
+[1A[2K  1) src\checklist-dashboard.spec.ts:1839:5 › settings link target › /agent?settings=vision opens the "Vision settings" details 
+
+    Error: [31mTimed out 15000ms waiting for [39m[2mexpect([22m[31mlocator[39m[2m).[22mtoHaveJSProperty[2m([22m[32mexpected[39m[2m)[22m
+
+    Locator: locator('details').filter({ has: locator('summary').filter({ hasText: /^Vision settings/ }) }).first()
+    Expected: [32mtrue[39m
+    Received: [31m"<element(s) not found>"[39m
+    Call log:
+    [2m  - expect.toHaveJSProperty with timeout 15000ms[22m
+    [2m  - waiting for locator('details').filter({ has: locator('summary').filter({ hasText: /^Vision settings/ }) }).first()[22m
+
+
+      1843 |       await page.goto(`${dashboard}/agent?settings=${target}`);
+      1844 |       const details = page.locator("details").filter({ has: page.locator("summary", { hasText: new RegExp(`^${summary}`) }) }).first();
+    > 1845 |       await expect(details).toHaveJSProperty("open", true, { timeout: 15000 });
+           |                             ^
+      1846 |       expect(writes(requests)).toEqual([]);
+      1847 |       // Control: the other details stay closed, so the open state comes from the link and not from a default.
+      1848 |       const other = target === "vision" ? "Project settings" : "Vision settings";
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\checklist-dashboard.spec.ts:1845:29
+
+
+[1A[2K(node:12876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:12876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[3/3] src\checklist-dashboard.spec.ts:1839:5 › settings link target › /agent?settings=project opens the "Project settings" details
+[1A[2K  1 failed
+    src\checklist-dashboard.spec.ts:1839:5 › settings link target › /agent?settings=vision opens the "Vision settings" details 
+  2 passed (37.1s)

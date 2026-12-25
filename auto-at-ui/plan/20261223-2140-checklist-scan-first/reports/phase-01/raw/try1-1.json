@@ -1,0 +1,68 @@
+{
+ "label": "try1",
+ "page": "C:/Program Files/Git/scan",
+ "run": 1,
+ "status": "failed",
+ "summary": "Playwright Test reported a failure.",
+ "wall_ms": 6025,
+ "free_mb_before": 2954,
+ "total_mb": 15707,
+ "cpus": 12,
+ "artifacts": 11,
+ "kinds_sample": [
+  "playwright-output",
+  "origin-policy",
+  "playwright-2",
+  "scan@desktop-screenshot",
+  "scan@desktop-trace",
+  "scan@desktop-video"
+ ],
+ "artifact_bytes": 38448,
+ "blocked": [],
+ "tests": [
+  {
+   "title": "scan@desktop",
+   "status": "failed",
+   "duration_ms": 699,
+   "error": "Error: page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL\nCall log:\n  - navigating to \"http://127.0.0.1:50486C:/Program Files/Git/scan\", waiting until \"domcontentloaded\"\n\n\n  60 |     })());\n  61 |   });\n> 62 |   await page.goto(TARGET, { waitUntil: 'domcontentloaded' });\n     |              ^\n  63 |   await page.waitForLoadState('load', { timeout: 3000 }).catch(() => undefined);\n  64 |   await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => undefined);\n",
+   "attachments": 3,
+   "first_attachments": [
+    {
+     "name": "screenshot",
+     "kind": "scan@desktop-screenshot"
+    },
+    {
+     "name": "video",
+     "kind": "scan@desktop-video"
+    },
+    {
+     "name": "trace",
+     "kind": "scan@desktop-trace"
+    }
+   ],
+   "annotations": []
+  },
+  {
+   "title": "scan@mobile",
+   "status": "failed",
+   "duration_ms": 291,
+   "error": "Error: page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL\nCall log:\n  - navigating to \"http://127.0.0.1:50486C:/Program Files/Git/scan\", waiting until \"domcontentloaded\"\n\n\n  60 |     })());\n  61 |   });\n> 62 |   await page.goto(TARGET, { waitUntil: 'domcontentloaded' });\n     |              ^\n  63 |   await page.waitForLoadState('load', { timeout: 3000 }).catch(() => undefined);\n  64 |   await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => undefined);\n",
+   "attachments": 3,
+   "first_attachments": [
+    {
+     "name": "screenshot",
+     "kind": "scan@mobile-screenshot"
+    },
+    {
+     "name": "video",
+     "kind": "scan@mobile-video"
+    },
+    {
+     "name": "trace",
+     "kind": "scan@mobile-trace"
+    }
+   ],
+   "annotations": []
+  }
+ ]
+}

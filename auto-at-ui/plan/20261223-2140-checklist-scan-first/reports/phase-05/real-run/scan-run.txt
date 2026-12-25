@@ -1,0 +1,6 @@
+
+[2mRunning [22m2[2m tests using [22m1[2m worker[22m
+
+[1A[2K[1/2] generated.spec.ts:291:3 › desktop › scan@desktop
+[1A[2K[2/2] generated.spec.ts:298:3 › mobile › scan@mobile
+[1A[2K[32m  2 passed[39m[2m (7.8s)[22m

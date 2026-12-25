@@ -1,0 +1,79 @@
+--progress is a global compose flag, better use `docker compose --progress xx build ...
+ Image auto-at-ui-job-worker Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.14kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 755B done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 ...
+
+#4 [internal] load metadata for ghcr.io/astral-sh/uv:0.6.5
+#4 DONE 0.3s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.3s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 306B done
+#5 DONE 0.0s
+
+#6 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.6.5@sha256:562193a4a9d398f8aedddcb223e583da394ee735de36b5815f8f1d22cb49be15
+#6 resolve ghcr.io/astral-sh/uv:0.6.5@sha256:562193a4a9d398f8aedddcb223e583da394ee735de36b5815f8f1d22cb49be15 0.0s done
+#6 DONE 0.0s
+
+#7 [stage-1  1/11] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#7 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.0s done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 34.14kB 0.0s done
+#8 DONE 0.0s
+
+#9 [stage-1  5/11] RUN uv sync --frozen --no-dev
+#9 CACHED
+
+#10 [stage-1  2/11] WORKDIR /app
+#10 CACHED
+
+#11 [stage-1  4/11] COPY pyproject.toml uv.lock README.md ./
+#11 CACHED
+
+#12 [stage-1  6/11] COPY apps/control-plane ./apps/control-plane
+#12 CACHED
+
+#13 [stage-1  9/11] COPY migrations ./migrations
+#13 CACHED
+
+#14 [stage-1  8/11] COPY alembic.ini ./
+#14 CACHED
+
+#15 [stage-1 10/11] COPY docker-entrypoint.sh ./
+#15 CACHED
+
+#16 [stage-1  3/11] COPY --from=uv /uv /uvx /bin/
+#16 CACHED
+
+#17 [stage-1  7/11] COPY packages/contracts ./packages/contracts
+#17 CACHED
+
+#18 [stage-1 11/11] RUN chmod 755 /app/docker-entrypoint.sh
+#18 CACHED
+
+#19 exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:36ff70ffcee34267cde4c58673ce696ef1e25f70a379d7c0d979271ee6c323f6 0.0s done
+#19 exporting config sha256:814bd5b3a66a9e382c6b55f3966c42e82395a6c3f4335939574048bf3e1e2f74 0.0s done
+#19 exporting attestation manifest sha256:4c8b439d07fe30811c73bd4d186da0df2a4645a46c8e8178d7a354e0e7eb61ef 0.0s done
+#19 exporting manifest list sha256:2a9d8c89180a52640f4fed024ac493530ffe46354e5fef540fad3d97a2192e77 0.0s done
+#19 pushing layers 0.0s done
+#19 pushing manifest for 172.18.0.1:47391/load/36bd78d7d461abc447565f3178f8f1f8/image:out@sha256:2a9d8c89180a52640f4fed024ac493530ffe46354e5fef540fad3d97a2192e77
+#19 pushing manifest for 172.18.0.1:47391/load/36bd78d7d461abc447565f3178f8f1f8/image:out@sha256:2a9d8c89180a52640f4fed024ac493530ffe46354e5fef540fad3d97a2192e77 0.0s done
+#19 DONE 0.1s
+
+#20 resolving provenance for metadata file
+#20 DONE 0.0s
+ Image auto-at-ui-job-worker Built 

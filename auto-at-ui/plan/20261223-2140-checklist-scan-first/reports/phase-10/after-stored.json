@@ -1,0 +1,228 @@
+{
+ "checklist": "ca7b43ce-e3e7-4f45-9625-4b76ba4268fa",
+ "state": "done",
+ "plan_hash": "e26f2ec397b4db89fb4bdb409ee790c6eca693073ee380034f4286e0dcad3691",
+ "resolved_plan_hash": "e26f2ec397b4db89fb4bdb409ee790c6eca693073ee380034f4286e0dcad3691",
+ "target_url": "http://task-target:7300/checklist",
+ "resolve_state": "completed",
+ "runs_total": 10,
+ "runs_done": 10,
+ "counts": {
+  "pass": 24,
+  "error": 4,
+  "na": 2
+ },
+ "plan_current": true,
+ "rows": [
+  {
+   "row_no": 2,
+   "class": "check",
+   "kind": "viewport_visible",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 3,
+   "class": "check",
+   "kind": "cursor_on_hover",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": null,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "na"
+   }
+  },
+  {
+   "row_no": 4,
+   "class": "check",
+   "kind": "text_present",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 5,
+   "class": "check",
+   "kind": "text_present",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 6,
+   "class": "check",
+   "kind": "style_on_hover",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": null,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "na"
+   }
+  },
+  {
+   "row_no": 7,
+   "class": "check",
+   "kind": "attribute_literal",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 8,
+   "class": "check",
+   "kind": "attribute_literal",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 9,
+   "class": "check",
+   "kind": "link_target_blank",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 10,
+   "class": "check",
+   "kind": "link_target_blank",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "mobile": "pass",
+    "desktop": "pass"
+   }
+  },
+  {
+   "row_no": 11,
+   "class": "check",
+   "kind": "text_present",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "mobile": "pass",
+    "desktop": "pass"
+   }
+  },
+  {
+   "row_no": 12,
+   "class": "check",
+   "kind": "viewport_visible",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 2,
+    "desktop": 2
+   },
+   "result": {
+    "mobile": "error",
+    "desktop": "error"
+   }
+  },
+  {
+   "row_no": 13,
+   "class": "check",
+   "kind": "viewport_visible",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 0,
+    "desktop": 0
+   },
+   "result": {
+    "mobile": "error",
+    "desktop": "error"
+   }
+  },
+  {
+   "row_no": 14,
+   "class": "check",
+   "kind": "seo_meta",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 15,
+   "class": "check",
+   "kind": "seo_meta",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  },
+  {
+   "row_no": 16,
+   "class": "check",
+   "kind": "url_slug",
+   "conf": 0.9,
+   "resolve": {
+    "mobile": 1,
+    "desktop": 1
+   },
+   "result": {
+    "desktop": "pass",
+    "mobile": "pass"
+   }
+  }
+ ]
+}

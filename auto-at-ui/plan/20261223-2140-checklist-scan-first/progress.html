@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiến độ: Quét trang trước khi đọc checklist</title>
+<meta name="claude:search" content="Trang tiến độ của plan quét trang trước khi đọc checklist trong auto-at-ui. Có bảng trạng thái mười phase, báo cáo phase 01 (đo thử trên fixture) với diff, test, số đo thời gian và các điều phép đo làm lộ ra, báo cáo phase 02 (mockup màn hình, các quyết định AFK tự chốt chưa được xem), và các việc đang chờ chủ dự án quyết. Trang tài liệu tĩnh, đọc được ở chế độ sáng và tối.">
+<style>
+:root{
+  --bg:#f4f7f7; --surface:#ffffff; --ink:#132120; --muted:#566866; --line:#d3dddc;
+  --accent:#0d6b67; --accent-soft:#dff1ef;
+  --good:#1c7340; --warn:#8f5600; --bad:#a23028; --warn-soft:#fbefd9; --bad-soft:#fae4e1;
+  --font-display:"Archivo","Be Vietnam Pro",system-ui,sans-serif;
+  --font-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0e1514; --surface:#162120; --ink:#e4eeec; --muted:#9db0ad; --line:#2b3b39;
+    --accent:#62cfc7; --accent-soft:#16312f;
+    --good:#74d295; --warn:#e3ad55; --bad:#f08d83; --warn-soft:#33280f; --bad-soft:#3a1c19;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body)}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:12px}
+h1{font:700 2rem/1.15 var(--font-display);margin:0;text-wrap:balance}
+h2{font:600 1.3rem/1.25 var(--font-display);margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline}
+h2 .letter{font:600 .85rem var(--font-mono);color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 7px}
+h3{font:600 1rem/1.3 var(--font-display);margin:0}
+p{margin:0;max-width:72ch}
+section{display:flex;flex-direction:column;gap:16px}
+ul,ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:78ch}
+code{font:.86em var(--font-mono);background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meta{color:var(--muted);font-size:.92rem}
+.pill{display:inline-block;font:500 .78rem var(--font-mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.wait{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.pill.ok{color:var(--good);border-color:var(--good)}
+.pill.bad{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.pill.acc{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.lead{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;font-size:.9rem}
+nav.toc a{text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;background:var(--surface)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font:600 .8rem var(--font-display);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div><span class="pill ok">Xong 10/10 phase</span> <span class="pill wait">tiêu chí 11 chờ đo</span> <span class="meta">Cập nhật 2026-12-25 · auto-at-ui, nhánh feat/agent-live-display</span></div>
+  <h1>Tiến độ: Quét trang trước khi đọc checklist</h1>
+  <p class="meta">Một lần quét chỉ đọc khi lập kế hoạch tạo ra bản đồ trang (phần tử và request). Claude gắn từng dòng checklist vào mã phần tử. Dòng đã gắn được coi là đã tìm và có ảnh cắt cho người duyệt. Request đã ghi dùng cho dòng về mạng và bốn loại kiểm tra mới.</p>
+  <nav class="toc" aria-label="Mục lục">
+    <a href="#a">A Tổng quan 10 phase</a><a href="#b">B Phase 01 đã xong</a><a href="#c">C Phase 02 đã xong</a><a href="#e">E Phase 03 đã xong</a><a href="#f">F Phase 04 đã xong</a><a href="#g">G Phase 05 đã xong</a><a href="#h">H Phase 06 đã xong</a><a href="#i">I Phase 07 đã xong</a><a href="#j">J Phase 08 đã xong</a><a href="#k">K Phase 09 đã xong</a><a href="#l">L Phase 10 đã xong</a><a href="#d">D Việc chờ bạn quyết</a>
+  </nav>
+</header>
+
+<div class="lead">
+  <h3>Tóm tắt trong một phút</h3>
+  <ul>
+    <li><strong>Đã xong:</strong> 10 trong 10 phase. Phase 01 chạy có người trực, phase 02 đến 10 chạy không người trực (lượt AFK <code>20261225-014853</code>, 6 giờ 46 phút). Mọi phase có leader PASS; phase 03 đến 10 có QA PASS. Phase 03 cần hai vòng leader.</li>
+    <li><strong>Chưa xong:</strong> tiêu chí 11 của plan (đo trên checklist <code>437f7a10</code>, trang mongchiton.vn) chưa đo, vì cần bạn đồng ý riêng (<a href="#l">mục L</a>).</li>
+    <li><strong>Đo trên fixture bằng Claude thật:</strong> quét 10,7 giây, 26 phần tử, 9 request; 11 trên 11 dòng check được gắn ngay sau khi lập kế hoạch, không dòng nào dưới 0,6.</li>
+    <li><strong>Stack local đang kẹt một chỗ:</strong> một sự kiện outbox do phép đo của phase 04 tạo ra làm job-worker báo lỗi liên tục và chặn "Plan again" (<a href="#d">mục D</a>).</li>
+    <li><strong>Bạn chưa xem:</strong> <code>design/mockup.html</code> và <code>design/decisions.md</code>; các quyết định ở đó do phiên AFK tự chốt (<a href="#c">mục C</a>), cùng 14 quyết định khác trong <code>afk/decisions.md</code>.</li>
+    <li><strong>Đã commit và push</strong> lên nhánh <code>feat/agent-live-display</code> ngày 2026-12-25 (code: <code>b382a83</code>; plan và báo cáo ở commit kế sau).</li>
+  </ul>
+</div>
+
+<section id="a">
+  <h2><span class="letter">A</span>Tổng quan 10 phase</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Phase</th><th>Tên</th><th>Ai làm</th><th>QA</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        <tr><td class="num">01</td><td>Đo thử trên fixture</td><td>be-developer</td><td>bỏ qua</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#b">mục B</a></td></tr>
+        <tr><td class="num">02</td><td>Mockup màn hình</td><td>fe-developer</td><td>bỏ qua</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#c">mục C</a>. <span class="pill wait">cần người</span> bạn chưa xem mockup</td></tr>
+        <tr><td class="num">03</td><td>Hợp đồng v7 và bản đồ thuần</td><td>be-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#e">mục E</a>. QA PASS, leader r2 PASS</td></tr>
+        <tr><td class="num">04</td><td>Quét trang và lưu bản đồ</td><td>be-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#f">mục F</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">05</td><td>Lập kế hoạch theo bản đồ</td><td>be-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#g">mục G</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">06</td><td>Bốn kiểm tra mới</td><td>be-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#h">mục H</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">07</td><td>Dashboard: quét trong hộp lập kế hoạch</td><td>fe-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#i">mục I</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">08</td><td>Dashboard: ảnh cắt và bộ chọn phần tử</td><td>fe-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#j">mục J</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">09</td><td>Dashboard: request, kiểm tra mới, hộp duyệt</td><td>fe-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#k">mục K</a>. Leader PASS, QA PASS</td></tr>
+        <tr><td class="num">10</td><td>Hợp nhất và đo</td><td>be-developer</td><td>cần</td><td><span class="pill ok">xong</span></td><td>Chi tiết ở <a href="#l">mục L</a>. Leader PASS, QA PASS. <span class="pill wait">cần người</span> tiêu chí 11 (đo trên 437f7a10) chờ bạn.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="b">
+  <h2><span class="letter">B</span>Phase 01: Đo thử trên fixture <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Trước khi viết code sản phẩm, thử bộ quét trên trang mẫu (fixture) để biết nó chạy mất bao lâu, sinh bao nhiêu ảnh, và có chỗ nào khảo sát đã đoán sai. Không đụng trang thật, không đụng stack local.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code>, hai vòng. Vòng 1 im lặng 16 phút sau bước đo cuối và bị dừng. Vòng 2 làm tiếp, đo nốt các trang còn thiếu và viết báo cáo. Sau đó <code>leader</code> review. QA: bỏ qua theo plan.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>auto-at-ui/benchmarks/targets/task-ui/server.mjs</code></td><td>sửa</td><td class="num">+246 / −0</td><td>Thêm các trang mẫu <code>/scan</code>, <code>/scan-clean</code>, <code>/scan-heavy</code>, <code>/scan-changed</code>, <code>/scan-slow</code>, các endpoint <code>/api/scan/*</code> và <code>/__sentinels</code>.</td></tr>
+        <tr><td><code>auto-at-ui/tests/test_checklist_fixture.py</code></td><td>sửa</td><td class="num">+268 / −0</td><td>Thêm 10 test cho các trang mẫu mới. Tám test cũ vẫn qua.</td></tr>
+        <tr><td><code>auto-at-ui/plan/20261223-2140-checklist-scan-first/</code></td><td>tạo (thư mục chưa theo dõi)</td><td class="num">không tính</td><td>Gồm plan, các phase, báo cáo, <code>reports/phase-01/spike.md</code> và <code>reports/phase-01/raw/</code>. Đây là tài liệu, không phải file sản phẩm.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Tổng hai file: 514 dòng thêm, 0 dòng xoá (<code>git diff --stat</code>). Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng.</p>
+    </div>
+    <div class="card">
+      <h3>Test</h3>
+      <ul>
+        <li><code>pytest tests/test_checklist_fixture.py</code>: <strong>18 passed</strong>, 0 skipped (leader chạy lại: 18 passed trong 2,58 giây).</li>
+        <li><code>ruff check</code>: <code>All checks passed!</code> Trước khi sửa có 20 lỗi dòng quá dài, vòng 2 đã sửa.</li>
+        <li><code>node --check</code> trên <code>server.mjs</code>: ổn.</li>
+        <li>QA: bỏ qua theo plan.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Số đo chính</h3>
+  <p class="meta">Đo trên fixture, máy 12 CPU, chưa đo trong container worker. Nguồn: <code>reports/phase-01/spike.md</code> mục 1 đến 4.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Đại lượng</th><th>/scan (28 phần tử)</th><th>/scan-heavy (200 phần tử, trần)</th></tr></thead>
+      <tbody>
+        <tr><td>Thời gian cả run, hai khung (trung vị, 3 lần)</td><td class="num">12,9 giây (12,5 đến 14,7)</td><td class="num">37,1 giây (36,0 đến 41,5)</td></tr>
+        <tr><td>Thời gian một test (một khung)</td><td class="num">4,0 giây</td><td class="num">14,4 giây</td></tr>
+        <tr><td>Ảnh cắt mỗi khung</td><td class="num">23</td><td class="num">120</td></tr>
+        <tr><td>Số artifact của run</td><td class="num">97</td><td class="num">485</td></tr>
+        <tr><td>Tổng dung lượng artifact</td><td class="num">177 703 byte</td><td class="num">1 020 466 byte</td></tr>
+        <tr><td>Cỡ ghi chú kết quả quét</td><td class="num">5 483 byte</td><td class="num">35 851 byte</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Biên so với mốc 45 giây và trần 65 giây</h3>
+      <p><code>/scan-heavy</code>, 120 ảnh mỗi khung, 5 lần đo: 36,0 / 37,1 / 37,8 / 38,3 / 41,5 giây (trung vị 37,8). Mốc 45 giây của phase không bị vượt.</p>
+      <ul>
+        <li>So với mốc 45 giây: còn dư 7,2 giây (trung vị), 3,5 giây (lần xấu nhất).</li>
+        <li>So với trần 65 giây của worker, quá là mất hết kết quả: còn dư 27,2 giây (trung vị), 23,5 giây (xấu nhất).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ước lượng trên trang thật</h3>
+      <p>Trang thật có thêm khoảng 7 giây cố định mỗi test, fixture không có. Cộng 14 giây thì trung vị khoảng 52 giây, lần xấu nhất khoảng 55,5 giây. Còn dư 9,5 đến 13 giây so với 65 giây. Biên này mỏng. Đây là ước lượng từ công thức, chưa đo trên trang thật.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Vì sao 485 artifact, và vì sao mỗi ảnh thành hai</h3>
+    <p>Mỗi ảnh cắt tạo ra hai file trong thư mục kết quả. File thứ nhất do bộ quét ghi ra, worker xếp vào loại cũ <code>playwright-N</code>. File thứ hai là bản Playwright tự sao chép khi bộ quét gắn ảnh vào test, worker xếp vào loại <code>scan@desktop-...</code>. Chỉ loại <code>scan@</code> là ảnh để ghép với phần tử. Bản <code>playwright-N</code> là bản trùng.</p>
+    <p>Phép tính ở trần: 2 khung × 120 ảnh × 2 file + 5 file cố định = 485. Với <code>/scan</code>: 2 × 23 × 2 + 5 = 97. Khảo sát ước 300, thực tế là 485.</p>
+  </div>
+
+  <h3>Điều phép đo làm lộ ra</h3>
+  <p class="meta">Chín điểm, nguồn <code>spike.md</code> mục 7. Mỗi điểm sẽ đổi một phase sau.</p>
+  <ol>
+    <li><strong>Đọc nội dung phản hồi có thể treo.</strong> Với request mà chính trang không đọc, việc đọc thân phản hồi không bao giờ trả về. Cách an toàn là đọc song song và bỏ sau 1,5 giây. Hệ quả: bản đồ không có tên trường cho những request đó, nên cần một cờ báo "không đọc được".</li>
+    <li><strong>Độ sâu đọc tên trường phải tăng.</strong> Độ sâu 3 làm mất trường như <code>items[].title</code>. Cần ít nhất 5.</li>
+    <li><strong>Mỗi ảnh cắt thành hai artifact.</strong> Ghép ảnh với phần tử chỉ qua loại <code>scan@</code>. Số hàng lưu ở trần là 485, không phải 300.</li>
+    <li><strong>Run quét hỏng vẫn giữ trace và video.</strong> Cờ tắt chúng không có tác dụng. Trace có ghi URL đầy đủ. Nên "artifact chỉ gồm ảnh cắt" chỉ đúng với run đạt.</li>
+    <li><strong>Quét quá giờ thì mất cả hai khung.</strong> Run báo hỏng ở khoảng 38 giây, hoặc báo lỗi ở 65 giây và không có kết quả nào. Bắt lỗi rồi quét tiếp cũng bị treo.</li>
+    <li><strong>Phần tử không tên không có mã.</strong> Hợp đồng bản đồ phải cho phép mã rỗng và đánh dấu không duy nhất.</li>
+    <li><strong>Ảnh tải lười cho ảnh cắt trống.</strong> Khi chụp, ảnh này chưa tải. Phải quyết "chưa kiểm được" hay "không đạt".</li>
+    <li><strong>Kiểm link phải phân loại theo href trước.</strong> Link rỗng, link <code>#</code>, link <code>javascript:</code> và link ra ngoài cho kết quả khác nhau. Thông báo lỗi của trình duyệt chứa nguyên URL kèm query, nên không được chép vào kết quả.</li>
+    <li><strong>Trần 200 phần tử cắt theo thứ tự trong trang.</strong> Phần tử sau thứ 200, thường ở chân trang, bị bỏ. Cần ưu tiên vùng quan trọng trước, hoặc ghi rõ là đã cắt.</li>
+  </ol>
+
+  <div class="card">
+    <h3>Chưa đo được</h3>
+    <p>Chạy thật qua stack local, và thời gian đưa 485 ảnh lên kho lưu. Lượt này bị cấm đụng stack local. Leader ước 24 đến 48 giây nếu mỗi lần ghi mất 50 đến 100 mili giây, sát hoặc quá hạn 60 giây của giao dịch. Đây là ước lượng, chưa đo. Việc này được chuyển thành <strong>bước đầu tiên của phase 04</strong>, trước khi viết code lưu.</p>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Theo <code>docs/code-standards.md</code> và <code>AGENTS.md</code>. Không lệch. Phase không đổi API.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li>Không thêm file sản phẩm.</li>
+        <li><code>hgraph check</code> thoát 0, "Không có vấn đề".</li>
+        <li><code>hgraph check --changed</code> thoát 1 với <code>uncovered-changed</code> cho hai file fixture. Leader xác nhận là dương tính giả đã biết với file đã theo dõi mà chưa commit. Cả hai file đã thuộc graph <code>checklist-upload</code> và <code>task-ui-stability</code>.</li>
+        <li>Chạy lại sau khi commit.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail (bớt thừa)</h3>
+    <p>Leader chỉ có vài ghi chú loại <code>shrink</code>, không mục nào chặn:</p>
+    <ul>
+      <li><code>tests/test_checklist_fixture.py</code>: biến <code>nameless</code> là comprehension thừa, dùng thẳng <code>tree.find(...)</code>.</li>
+      <li><code>server.mjs</code>: hàm <code>scanLinks</code> chỉ dùng một lần, nên đưa vào <code>scanPage</code>.</li>
+      <li><code>server.mjs</code>: hằng <code>HEAVY_REQUESTS</code> dùng một lần, giữ cũng được.</li>
+      <li><code>server.mjs</code>: câu chú thích đầu file bị ngắt giữa chừng, nối lại.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận leader: PASS, không có mục chặn</h3>
+    <p><strong>Phase kế:</strong> phase 02 (mockup màn hình, cần bạn duyệt) và phase 03 (hợp đồng v7 và bản đồ thuần).</p>
+    <p><strong>Trước khi làm phase 03 đến 06, plan được sửa theo danh sách của leader:</strong></p>
+    <ul>
+      <li>Phase 03: bản đồ request có cờ phân biệt "không có trường" và "không đọc được thân". Mã phần tử được rỗng, kèm đánh dấu không duy nhất.</li>
+      <li>Phase 04: đọc thân phản hồi với hạn 1,5 giây, song song. Độ sâu tên trường từ 5. Ghép ảnh chỉ qua loại <code>scan@</code>. Phép đo lưu kho là bước đầu. Lọc theo loại <code>scan@</code> với run hỏng. Ngân sách vòng chụp 18 giây, hạn test khoảng 26 giây, thứ tự ưu tiên khi cắt 200 phần tử. Sửa tiêu chí 9.</li>
+      <li>Phase 06: kiểm link phân loại theo href và tự dựng thông báo. Quyết định ảnh tải lười chưa tải. So nội dung chữ với API chỉ trên thân mà trang đã đọc.</li>
+      <li>Phase 05: nếu phase này xử lý trạng thái run theo khung, áp nguyên tắc "quá giờ mất cả hai khung". Leader chưa đọc phase 05 nên chưa khẳng định.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="c">
+  <h2><span class="letter">C</span>Phase 02: Mockup màn hình <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill wait">bạn chưa xem</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Vẽ mockup tĩnh các màn hình của luồng quét trang trước, để phase 07 đến 09 có chỗ bám: bảng duyệt có ảnh cắt, bộ chọn phần tử, hộp lập kế hoạch một ô, sáu trạng thái quét và hai phương án thanh hành trình. Không viết code sản phẩm.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>fe-developer</code>, một vòng, làm mockup HTML tĩnh. Sau đó <code>leader</code> review, kết quả PASS. QA: bỏ qua theo plan.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>design/mockup.html</code></td><td>tạo</td><td>Bốn khung, giao diện sáng và tối (nút trên đầu hoặc <code>?theme=dark</code>). Khung 1 bảng 1280, khung 2 cùng bảng ở 390, khung 3 bộ chọn phần tử (3a một phần tử, 3b nhiều phần tử, 3c chỉ xem bị khoá), khung 4 hộp lập kế hoạch, thẻ hướng dẫn, sáu trạng thái quét, hai phương án hành trình, cỡ và trạng thái ảnh cắt.</td></tr>
+        <tr><td><code>design/decisions.md</code></td><td>tạo</td><td>Trả lời Q1 đến Q5 và ASK_PM 1 đến 6 của khảo sát, mỗi câu có lý do một dòng, cùng bảng "phần tử mockup sang component thật".</td></tr>
+        <tr><td><code>design/mockup-1280.png</code></td><td>tạo</td><td>Ảnh chụp mockup ở 1280.</td></tr>
+        <tr><td><code>design/mockup-390.png</code></td><td>tạo</td><td>Ảnh chụp mockup ở 390.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Đường dẫn trong <code>auto-at-ui/plan/20261223-2140-checklist-scan-first/</code>. Không đụng <code>apps/</code> hay <code>workers/</code>. <code>git status --short</code> chỉ có hai file đã sửa từ phase 01 và thư mục plan chưa theo dõi. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng.</p>
+    </div>
+    <div class="card">
+      <h3>Test</h3>
+      <ul>
+        <li>Không có unit test, phase này chỉ ghi file tĩnh. QA: bỏ qua theo plan.</li>
+        <li>Leader PASS, không có mục chặn: đủ bốn khung, đủ sáu trạng thái quét, có sáng và tối, hai phương án hành trình có ưu nhược, <code>decisions.md</code> đủ Q1 đến Q5 và ASK_PM 1 đến 6.</li>
+        <li>Đo bằng Playwright ở 390: <code>scrollWidth</code> 390 bằng <code>innerWidth</code> 390, không cuộn ngang. Ở 1280 cũng bằng nhau (1280).</li>
+        <li>Chưa kiểm sát từng pixel khung 3 và 4, chưa xem giao diện tối của khung 3 và 4. Hai ảnh chụp chỉ ở giao diện sáng.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Bám token thật của <code>apps/dashboard/app/globals.css</code> và tên component thật theo <code>docs/code-standards.md</code> và <code>AGENTS.md</code>. Không lệch.</p>
+    </div>
+    <div class="card">
+      <h3>Graph, ponytail</h3>
+      <ul>
+        <li>Graph không cập nhật vì không đổi code. <code>hgraph check</code> không cần.</li>
+        <li>Ponytail: không có ghi chú.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="lead">
+    <h3>Bạn cần xem: các câu hỏi do AFK tự chốt, bạn chưa xem</h3>
+    <p>Mọi câu trả lời trong <code>design/decisions.md</code> mang nhãn "AFK tự chốt 2026-12-25, user chưa xem". Tiêu chí "user đã duyệt" được thay bằng nhãn này theo mục AFK của phase. Khi quay lại, bạn cần mở <code>design/mockup.html</code> và <code>design/decisions.md</code>. Đây là chỗ có thể đổi phase 07 đến 09, vì ba phase đó làm theo file này cho đến khi bạn đổi.</p>
+    <ul>
+      <li><strong>Ảnh cắt:</strong> bảng 112 x 64, bộ chọn 150 x 84, nhãn dưới ảnh, huy hiệu trạng thái trên ảnh.</li>
+      <li><strong>Bộ chọn phần tử:</strong> nhóm radio gốc, ba ứng viên, ô tìm, "Describe it yourself" đóng sẵn.</li>
+      <li><strong>Hành trình:</strong> giữ sáu bước (phương án A), không gộp còn năm.</li>
+      <li><strong>Hộp lập kế hoạch:</strong> một ô "Scan the page first", bật sẵn. Bỏ ô "find" và <code>sessionStorage</code>. Một cờ <code>read_page</code>.</li>
+      <li><strong>Chọn phần tử khác trong bản đồ:</strong> vẫn ở trạng thái <code>resolved</code>, không chạy find lại (cần backend khớp ở phase 04 và 05).</li>
+      <li><strong>Chỉ có ở một khung:</strong> là <code>look</code> khi loại kiểm tra cho phép một khung, ngược lại là <code>fix</code>.</li>
+      <li><strong>Ai xem ảnh:</strong> tác giả xem trước khi giao, người duyệt thứ hai chỉ đọc.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Giới hạn đã biết</h3>
+    <ul>
+      <li>Ảnh cắt trong mockup là ảnh vẽ thay thế. Ảnh thật có thể rối hơn, nên chiều cao 64 cần kiểm lại ở phase 08.</li>
+      <li>Giao diện tối chỉ xem cho bảng khung 1 ở 1280. Các khung khác tối chỉ nhờ dùng lại token.</li>
+      <li>Không vẽ bộ chọn request và các kiểu kiểm tra mới (phase 09 dùng <code>NativeSelect</code> như hiện nay).</li>
+      <li>Ba thành phần mới phải viết: <code>ElementCrop</code> (hoặc tổng quát hoá <code>ScreenshotButton</code>), <code>ElementPicker</code>, <code>checklist-scan-model.ts</code>.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận leader: PASS, không có mục chặn</h3>
+    <p><strong>Phase kế:</strong> phase 03 (hợp đồng v7 và bản đồ thuần), do be-developer làm, cần QA. Phase 04 theo sau và bắt đầu bằng phép đo lưu kho còn treo từ phase 01.</p>
+  </div>
+</section>
+
+<section id="e">
+  <h2><span class="letter">E</span>Phase 03: Hợp đồng v7 và bản đồ thuần <span class="pill ok">xong</span> <span class="pill ok">QA PASS</span> <span class="pill ok">leader r2 PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Đặt nền cho các phase sau: hợp đồng cho Claude trả lời bằng mã phần tử và bốn loại kiểm tra mới (<code>request_ok</code>, <code>image_loaded</code>, <code>link_ok</code>, <code>api_text_match</code>), prompt v7 dặn cách chọn, và một module hàm thuần kiểm bản đồ, đổi mã thành <code>TargetRef</code> đã kiểm, tính dòng nào đã gắn. Kiểm được bằng unit test với bản đồ viết tay, chưa cần quét thật.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code>, hai vòng: r1 làm phase, r2 sửa mục chặn của leader. <code>leader</code> r1 FAIL một mục xoá, r2 PASS. <code>qa</code> một vòng, PASS.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/control-plane/application/checklist_map.py</code></td><td>tạo</td><td class="num">510</td><td>Mô hình bản đồ trang (trần 200 phần tử, 40 request), mã phần tử, <code>sanitise_scan</code>, <code>merge_viewports</code>, <code>expand</code>, <code>mapped_resolve</code>, <code>target_of</code>.</td></tr>
+        <tr><td><code>tests/test_checklist_map.py</code></td><td>tạo</td><td class="num">502</td><td>42 test cho module trên.</td></tr>
+        <tr><td><code>packages/contracts/src/auto_at/contracts/checklist_analysis.py</code></td><td>sửa</td><td class="num">+39 (tổng với sửa nhỏ)</td><td><code>TargetRef.element</code>, bốn <code>CheckKind</code> mới, <code>PARAM_RULES</code>, <code>REQUIRED_PARAMS</code>, <code>request_ok</code> vào <code>PAGE_LEVEL_KINDS</code>, <code>image_loaded</code> vào <code>MULTI_TARGET_KINDS</code>, prompt v7.</td></tr>
+        <tr><td><code>apps/control-plane/agents/prompts/checklist_analysis.py</code></td><td>sửa</td><td class="num">+33</td><td>Prompt v7, mục "danh sách phần tử và request", cặp ranh giới <code>UNTRUSTED_PAGE_ELEMENTS</code> và <code>UNTRUSTED_PAGE_REQUESTS</code>.</td></tr>
+        <tr><td><code>apps/control-plane/agents/prompts/README.md</code>, <code>docs/claude-local-bridge.md</code></td><td>sửa</td><td class="num">1 dòng mỗi file</td><td>Ghi version v7.</td></tr>
+        <tr><td><code>tests/test_checklist_analysis_contract.py</code></td><td>sửa</td><td class="num">+113</td><td>Số loại 10 thành 14, test v7 mới, literal v7.</td></tr>
+        <tr><td><code>tests/test_checklist_renderer.py</code></td><td>sửa</td><td class="num">6 dòng</td><td>Một khẳng định: <code>PARAM_RULES</code> thừa đúng bốn loại mới so với <code>CHECK_RENDERERS</code>. Phase 06 trả về dấu bằng.</td></tr>
+        <tr><td><code>tests/test_checklist_page.py</code>, <code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>sửa</td><td class="num">1 dòng mỗi file</td><td>Chỉ đổi literal v6 thành v7.</td></tr>
+        <tr><td><code>tests/test_checklist_checks_dynamic.py</code></td><td>sửa (ngoài phạm vi)</td><td class="num">3 dòng</td><td>Xem mục dưới.</td></tr>
+        <tr><td><code>docs/graphs/checklist-upload.md</code>, <code>docs/graphs/README.md</code></td><td>sửa</td><td class="num">tool sinh</td><td><code>hgraph add</code> và <code>hgraph sync</code> sinh lại, không sửa tay.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> và <code>wc -l</code> cho hai file mới. Hai file fixture của phase 01 (<code>server.mjs</code>, <code>test_checklist_fixture.py</code>) không thuộc phase này. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng.</p>
+    </div>
+    <div class="card">
+      <h3>Test</h3>
+      <ul>
+        <li>be-developer r1: 404 passed (5 file hợp đồng), <code>ruff check .</code> sạch.</li>
+        <li>be-developer r2 (sau khi sửa): 287 passed (<code>test_checklist_map.py</code> và <code>test_checklist_analysis_contract.py</code>), ruff sạch.</li>
+        <li><strong>Leader r1: FAIL</strong> một mục xoá. <code>target_of(code, element)</code> không dùng tham số <code>code</code>. <strong>Leader r2: PASS</strong>, tham số đã bỏ, hai chỗ gọi và một test đã sửa, <code>test_checklist_map.py</code> 42 passed.</li>
+        <li><strong>QA PASS:</strong> 464 passed, 0 skip ở sáu file hợp đồng. Hash <code>plan_hash</code> của kế hoạch v6 ghi cứng trong test trùng hash do code ở HEAD tính, đổi một ký tự thì hash đổi. Đột biến M1 đến M5 trên <code>checklist_map.py</code> đều làm test đỏ, file khôi phục nguyên vẹn. Bốn loại mới qua <code>render_checklist</code> cho <code>kind_not_supported</code>, không ném lỗi.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code>. Không lệch: prompt chỉ nằm trong <code>agents/prompts/</code> và đã nâng version, dependency một chiều (không file nào trong <code>agents/</code> import <code>checklist_map</code>), test đi kèm thay đổi.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li><code>hgraph check</code> đầy đủ thoát 0, "Không có vấn đề" (12 graph, 797 file).</li>
+        <li><code>hgraph check --changed</code> thoát 1, chỉ vì <code>uncovered-changed</code> dương tính giả của file đã theo dõi mà chưa commit. Tám file đó đều đã thuộc graph.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail (bớt thừa)</h3>
+    <p>Một mục chặn loại xoá ở leader r1 (tham số <code>code</code> thừa), đã sửa ở r2. Hai ghi chú tuỳ chọn, không đổi gì: tên và chữ phần tử giữ nguyên văn theo thiết kế (phase 05 vẫn phải che dữ liệu gửi cho Claude), và dòng sửa ở test động phải được phase 06 trả lại.</p>
+  </div>
+
+  <div class="card">
+    <h3>Sửa một dòng ngoài phạm vi</h3>
+    <p><code>tests/test_checklist_checks_dynamic.py</code> không nằm trong danh sách file của phase. Test <code>test_the_page_level_list_of_the_contract_matches_the_renderer</code> đỏ có chủ đích vì <code>request_ok</code> vào <code>PAGE_LEVEL_KINDS</code> mà chưa có renderer đến phase 06. Phiên chính duyệt sửa một dòng thành <code>set(PAGE_LEVEL_KINDS) - {"request_ok"}</code>, kèm comment trỏ tới phase 06. <strong>Phase 06 phải trả dấu bằng.</strong></p>
+  </div>
+
+  <div class="card">
+    <h3>Lỗi môi trường, không liên quan phase</h3>
+    <p><code>tests/test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check</code> lỗi <code>OSError: [Errno 22]</code> khi ghi vào <code>.pytest-artifacts/phase-10/sources</code>. QA thử cả file thăm dò, thư mục cha ghi được, riêng thư mục này hỏng. Đổi thư mục xuất sang Temp thì test qua. Gợi ý: xoá và dựng lại thư mục đó (chưa làm, ngoài phạm vi).</p>
+  </div>
+
+  <div class="card">
+    <h3>Hash kế hoạch</h3>
+    <p><code>plan_hash</code> của kế hoạch v6 đã lưu giữ nguyên (<code>697ac114...00315</code>). <code>element</code> không tính vào <code>is_empty</code>. Kế hoạch mới dump qua model có <code>"element": null</code> trong mỗi target nên hash khác kế hoạch cũ, đúng ý và có test.</p>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p><strong>Phase kế:</strong> phase 04 (quét trang và lưu bản đồ), bắt đầu bằng phép đo lưu kho còn treo từ phase 01. Ghi chú cho phase 04 và 05: dạng dữ liệu quét thô mà <code>sanitise_scan</code> nhận, theo <code>reports/phase-03/be-developer-r1.md</code> mục quyết định. Ảnh cắt phải là artifact id trước khi ghép. Đổi hợp đồng làm lược đồ gửi bridge đổi, nên control-plane, job-worker và claude-bridge phải build lại cùng nhau ở phase 10.</p>
+  </div>
+</section>
+
+<section id="f">
+  <h2><span class="letter">F</span>Phase 04: Quét trang và lưu bản đồ <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Spec quét chạy một lần khi lập kế hoạch: hai khung (desktop, mobile), đếm phần tử và request, chụp ảnh cắt, rồi <code>parse_scan</code> đọc kết quả của run thành bản đồ, <code>read_page</code> trả bản đồ cùng trạng thái quét, và cột <code>checklists.page_map</code> lưu bản đồ. Bước 0 của phase là đo phép lưu 485 ảnh qua stack local, còn treo từ phase 01.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code> một vòng (r1, STATUS DONE). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, thêm 24 ca phá thử.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/control-plane/application/checklist_scan.py</code></td><td>tạo</td><td class="num">491</td><td><code>ScanLimits</code>, <code>render_scan_spec</code>, <code>parse_scan</code>, <code>ScanData</code>, <code>SCAN_ARTIFACT_POLICY</code> (ba cờ ảnh, video, trace tắt, giữ 30 ngày).</td></tr>
+        <tr><td><code>migrations/versions/a3c5e7f9b1d2_add_checklist_page_map.py</code></td><td>tạo</td><td class="num">27</td><td>Thêm cột <code>page_map</code>, xem mục Database.</td></tr>
+        <tr><td><code>workers/playwright/src/checklist-scan.spec.ts</code></td><td>tạo</td><td class="num">265</td><td>Chạy spec quét thật bằng Chromium trên <code>/scan</code> và <code>/scan-heavy</code>.</td></tr>
+        <tr><td><code>packages/contracts/fixtures/checklist-specs/scan-page.spec.ts</code></td><td>tạo</td><td class="num">302</td><td>Kho spec mẫu, sinh bằng <code>UPDATE_CHECKLIST_SPECS=1</code>.</td></tr>
+        <tr><td><code>packages/contracts/fixtures/checklist-specs/page-desktop.spec.ts</code></td><td>xoá</td><td class="num">-13</td><td>Thay bằng <code>scan-page.spec.ts</code>.</td></tr>
+        <tr><td><code>tests/test_checklist_scan.py</code></td><td>tạo</td><td class="num">426</td><td>Test <code>parse_scan</code>, migration lên xuống lên, cổng kiểm nguồn của Python và của worker.</td></tr>
+        <tr><td><code>tests/test_checklist_scan_qa4.py</code></td><td>tạo (QA)</td><td class="num">133</td><td>24 ca phá thử: 21 qua, 3 xfail strict ghi hai lỗi thấp.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_page.py</code></td><td>sửa</td><td class="num">143 (+/- gộp)</td><td><code>read_page</code> trả <code>page_map</code>, <code>scan</code> (<code>done</code>, <code>partial</code>, <code>failed</code>), <code>scan_reason</code> (mã cố định), <code>dropped</code>; thêm tham số <code>request_id=None</code>. Run không <code>passed</code> thì không bản đồ và không dàn ý.</td></tr>
+        <tr><td><code>apps/control-plane/infrastructure/persistence/checklist_repository.py</code></td><td>sửa</td><td class="num">28</td><td><code>RunView.artifacts</code>, <code>run_by_key</code> lọc <code>kind LIKE 'scan@%'</code>, <code>set_page_map</code>.</td></tr>
+        <tr><td><code>apps/control-plane/infrastructure/persistence/models.py</code></td><td>sửa</td><td class="num">+3</td><td>Cột <code>page_map</code>.</td></tr>
+        <tr><td><code>apps/control-plane/config.py</code></td><td>sửa</td><td class="num">7</td><td><code>CHECKLIST_PAGE_WAIT_SECONDS</code> mặc định 90 thành 150.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_map.py</code></td><td>sửa (file chưa theo dõi của phase 03)</td><td class="num">511 tổng</td><td>Bỏ import vòng <code>checklist_export.VIEWPORTS</code>, dùng <code>tuple(_SIZES)</code> cùng giá trị.</td></tr>
+        <tr><td><code>tests/test_checklist_page.py</code>, <code>tests/test_checklist_renderer.py</code>, <code>tests/test_checklist_analysis_routes.py</code></td><td>sửa</td><td class="num">113 / 14 / 4 (+/- gộp)</td><td>Test <code>read_page</code> mới; kho spec <code>scan-page</code>; hai literal <code>page@desktop</code> thành <code>scan@desktop</code>.</td></tr>
+        <tr><td><code>docs/claude-local-bridge.md</code>, <code>docs/adr/049-checklist-driven-testing.md</code>, <code>docs/graphs/checklist-upload.md</code></td><td>sửa</td><td class="num">4 / 2 / 533 (phần tool sinh)</td><td>Mặc định 90 thành 150; thêm đoạn quét trang vào graph.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> (cả cây chưa commit, nên số của file sửa gộp cả phase trước) và <code>wc -l</code> cho file mới. Sáu file sửa ngoài danh sách "File liên quan" đều được be-developer khai và leader chấp nhận. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <ul>
+        <li>Bảng <code>checklists</code>: thêm cột <code>page_map</code> JSONB NULL, không default, không index. Chỉ sửa catalog.</li>
+        <li>Migration <code>a3c5e7f9b1d2</code>, <code>down_revision = c7d9e1f3a5b8</code> (head duy nhất).</li>
+        <li>Rollback: <code>op.drop_column("checklists", "page_map")</code>.</li>
+        <li>Chỉ chạy trên Postgres fixture (cổng 55437), test lên, xuống, lên. Không chạy lên DB local.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Bước 0: đo 120 ảnh mỗi khung qua stack local</h3>
+      <ul>
+        <li>Run <code>ab63caeb...</code> trên <code>/scan-heavy</code>: passed. Worker chạy 31,4 giây, sau đó 6,2 giây đưa 485 file lên kho và ghi kết quả.</li>
+        <li>Cả lượt dispatch 37,8 giây trên lease 60 giây: <strong>dư 37 %</strong> (ngưỡng 30 %).</li>
+        <li>485 hàng <code>artifacts</code>, <strong>0 <code>artifact.promotion_failed</code></strong>. Tải ảnh về trả 200, kiểu <code>application/octet-stream</code> (phase 08 phải đặt kiểu hiển thị).</li>
+        <li>Giữ 120 ảnh mỗi khung, ghi vào quyết định 10 của <code>plan.md</code>. Tác dụng phụ: một run, 485 hàng và 485 object nằm trong DB và kho local của project QA, tự dọn sau 30 ngày.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Test (output thật, lưu ở <code>reports/phase-04/</code>)</h3>
+    <ul>
+      <li>be-developer: 167 passed (scan, page, map, renderer); 128 passed trong 164,76 giây (routes, cần Postgres fixture); phần còn lại của <code>tests/test_checklist_*.py</code> 727 passed, 2 skipped, 2 xfailed, 1 failed (lỗi môi trường <code>phase10_qa</code>, xem dưới). <code>ruff check .</code> sạch. <code>tsc --noEmit</code> exit 0. Playwright 90 passed (39,1 giây), trong đó 10 ca Chromium thật của <code>checklist-scan.spec.ts</code>.</li>
+      <li>Leader chạy lại: 75 passed (scan và page), ruff sạch.</li>
+      <li><strong>QA r1 PASS:</strong> 117 và 128 passed, 0 skip; ruff sạch; tsc exit 0; Playwright 90 passed; migration lên xuống pass; phá thử 24 ca (21 qua, 3 xfail strict).</li>
+      <li>Hai lỗi thấp, không chặn, đã ghi nhận bằng xfail strict. <strong>F-QA4-1:</strong> <code>_view_of</code> ném KeyError khi <code>elements</code> hoặc <code>requests</code> của ghi chú là object (<code>read_page</code> gọi <code>parse_scan</code> ngoài try); ghi chú do spec của ta sinh nên trang không gây ra được. <strong>F-QA4-2:</strong> <code>facts.cursor</code> và <code>target</code> chỉ cắt 40 ký tự, không qua <code>redact_value</code>, nên <code>url(a/?m=VALUE)</code> giữ query. Hai xfail này nằm trong 3 xfail strict của <code>tests/test_checklist_scan_qa4.py</code>.</li>
+    </ul>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Theo <code>AGENTS.md</code> (<code>docs/code-standards.md</code> chỉ là mục lục). Không lệch: <code>config.py</code> là nơi duy nhất đọc env, <code>application</code> không import FastAPI, prompt không đổi, hợp đồng <code>TestExecutionRequest/Result</code> không đổi, test đi kèm.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li>Graph <code>checklist-upload</code> đã cập nhật (<code>hgraph add</code> năm file mới, <code>hgraph sync</code>).</li>
+        <li><code>hgraph check</code> đầy đủ thoát 0 (12 graph, 801 file, không có vấn đề).</li>
+        <li><code>hgraph check --changed</code> thoát 1 vì <code>uncovered-changed</code> dương tính giả đã biết.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail (OPTIONAL của leader, không chặn)</h3>
+    <ul>
+      <li><code>ScanLimits</code> 14 trường chỉ dùng mặc định; có thể thành hằng số cấp module (đang dùng chung để sinh const TS).</li>
+      <li>Bí danh <code>ANNOTATION</code>, <code>TEST_NAME</code>, <code>TEST_TIMEOUT_MS</code>, <code>RECORD_CHARS</code> trong <code>checklist_page.py</code> chỉ để test cũ import; dọn khi tiện.</li>
+      <li><code>stubs=[{"name": ""}]*count</code> để chuyển số phần tử không tên qua <code>sanitise_scan</code>: hơi vòng, giữ nguyên.</li>
+      <li><code>set_page_map</code> chưa có caller (phase 05 gọi), plan yêu cầu nên giữ.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li>Chưa nạp kết quả thật của một run qua <code>execute.ts</code> và stack vào <code>parse_scan</code>. Run ở Bước 0 dùng spec thử của phase 01. Để <strong>phase 10 bước 5</strong> kiểm số artifact, kind và ảnh tải được. Image control-plane và worker chưa build lại.</li>
+      <li><code>tests/test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check</code> lỗi <code>OSError: [Errno 22]</code>: thư mục <code>.pytest-artifacts/phase-10/sources</code> hỏng có sẵn (tạo 2026-12-13), ghi file nào vào cũng lỗi, không liên quan phase. Xoá <code>.pytest-artifacts/phase-10</code> sẽ hết (chưa làm).</li>
+      <li>Lưu ý cho phase 05: caller <code>checklist_analysis_events.py:173</code> chưa truyền <code>request_id</code>, phase 05 phải truyền.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS, không có mục chặn. <strong>Phase kế:</strong> phase 05 (lập kế hoạch theo bản đồ).</p>
+  </div>
+</section>
+
+<section id="g">
+  <h2><span class="letter">G</span>Phase 05: Lập kế hoạch theo bản đồ <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Nối bản đồ trang vào luồng lập kế hoạch: gửi danh sách phần tử và request cho Claude (đã che giá trị), đổi mã Claude chọn thành target đã kiểm phía server, coi dòng đã gắn là đã tìm, và cho checklist sang <code>resolved</code> mà không chạy run tìm phần tử khi mọi dòng đều đã gắn. Thêm route <code>GET /api/v1/checklists/{id}/page-map</code> và trường <code>scan</code> trong trạng thái phân tích.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code> một vòng (r1, STATUS DONE). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, thêm 15 ca mới và 12 lần chạy Chromium thật.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/control-plane/agents/checklist/analyzer.py</code></td><td>sửa</td><td class="num">+114 (gộp)</td><td><code>page_block</code> và <code>build_payload</code> nhận bản đồ, thêm <code>element_lines</code>, <code>request_lines</code>, trần 20 000 và 6 000 byte; <code>analyze_batch</code> nhận <code>page_map</code> và <code>transform</code>. Không import từ <code>application/</code>.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_analysis.py</code></td><td>sửa</td><td class="num">+202 (gộp)</td><td><code>stored_page_map</code>, <code>from_scan</code>, <code>resolve_from_map</code>, <code>page_map_view</code>, <code>ScanStatus</code>; <code>edit_rows</code> mở rộng mã phía server trước <code>plan_problem</code>.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_analysis_events.py</code></td><td>sửa</td><td class="num">+58 (gộp)</td><td><code>_read_page</code> truyền <code>request_id</code>, lưu bản đồ idempotent, ghi <code>scan</code> và <code>scan_reason</code>, gọi <code>resolve_from_map</code> sau lô cuối.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_resolve.py</code></td><td>sửa</td><td class="num">+23 (gộp)</td><td>Run tìm phần tử không chứa dòng đã gắn; tài liệu <code>source: "scan"</code> không bị run ghi đè.</td></tr>
+        <tr><td><code>apps/control-plane/api/v1/routes/checklists.py</code></td><td>sửa</td><td class="num">+31 (gộp)</td><td>Route mới <code>page-map</code>: 404 khi chưa quét, khác tenant hoặc không có quyền.</td></tr>
+        <tr><td><code>apps/control-plane/api/v1/routes/checklist_analysis.py</code></td><td>sửa</td><td class="num">+18</td><td>Trường <code>scan</code> trong trạng thái phân tích.</td></tr>
+        <tr><td><code>tests/test_checklist_analysis_routes.py</code></td><td>sửa</td><td class="num">+431 (gộp)</td><td>Test lô dùng chung bản đồ, lưu một lần, quét hỏng, sửa dòng, lập kế hoạch lại.</td></tr>
+        <tr><td><code>tests/test_checklist_analyzer.py</code>, <code>test_checklist_execution.py</code>, <code>test_checklist_resolve.py</code>, <code>test_checklist_routes.py</code></td><td>sửa</td><td class="num">164 / 119 / 88 / 90 (gộp)</td><td>Test payload có bản đồ, ghi điểm bằng chuỗi locator của bản đồ, run tìm chỉ chứa dòng chưa gắn, route <code>page-map</code>.</td></tr>
+        <tr><td><code>tests/test_checklist_phase5_qa.py</code></td><td>sửa</td><td class="num">1 dòng</td><td>Dòng 210: miễn trừ tiền tố <code>page-</code> đổi thành <code>scan-</code> (spec mẫu đã đổi tên ở phase 04).</td></tr>
+        <tr><td><code>tests/test_checklist_scan_qa5.py</code></td><td>tạo (QA)</td><td class="num">348</td><td>15 ca QA5-01 đến QA5-09 và D16.</td></tr>
+        <tr><td><code>workers/playwright/src/checklist-scan-qa5.spec.ts</code></td><td>tạo (QA)</td><td class="num">135</td><td>Chấm điểm bằng Chromium thật trên <code>/scan</code> và <code>/scan-changed</code>.</td></tr>
+        <tr><td><code>docs/graphs/checklist-upload.md</code>, <code>docs/graphs/README.md</code></td><td>sửa</td><td class="num">tool sinh</td><td><code>hgraph sync</code> sinh lại, không sửa tay.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> (cả cây chưa commit, nên số của file sửa gộp cả phase trước) và <code>wc -l</code> cho hai file QA mới. Không có file sản phẩm mới. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đổi schema, không migration mới. Chỉ ghi vào cột đã có: <code>checklists.page_map</code> (qua <code>set_page_map</code>, kể cả ghi <code>NULL</code> khi quét hỏng), <code>checklist_rows.resolve</code> (thêm khoá <code>source</code>, <code>element</code>, <code>crop</code>, <code>facts</code>) và <code>checklists.state</code> cùng <code>resolved_plan_hash</code> (qua <code>mark_resolved</code> sẵn có). Test chạy trên Postgres fixture 55437.</p>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li>be-developer: lane 1 950 passed, 1 skipped (<code>claude -p</code> chỉ chạy Linux), 5 xfailed, 2 failed (một do dòng <code>phase5_qa.py:210</code>, một là lỗi môi trường <code>phase10_qa</code>); lane 2 164 passed; lane 3 65 passed; <code>ruff check .</code> sạch.</li>
+        <li>Leader chạy lại: 127 passed (30,61 giây) và 149 passed (298,58 giây), 0 skip; ruff sạch; <code>hgraph check</code> exit 0.</li>
+        <li><strong>QA PASS:</strong> 15 ca mới pass, 0 fail; 12 lần Chromium thật; lane A 308 passed và 3 xfailed, lane B 108 passed, lane C 106 passed; D16 5 passed; <code>tsc --noEmit</code> exit 0; 0 skip vì thiếu DB.</li>
+        <li>Bản đồ thật từ <code>/scan</code>: 26 phần tử, 9 request, 42 ảnh cắt. Chromium: <code>/scan</code> đạt 4 lần, không đạt 2 lần; <code>/scan-changed</code> ba chế độ (<code>dup</code>, <code>gone</code>, <code>hidden</code>) mỗi chế độ 2 lần đều <code>error/target_unresolved</code>, không lần nào đạt. Đếm giá trị đánh dấu trong payload, route <code>page-map</code> và kết quả 12 lần chạy: 0.</li>
+        <li>Báo cáo QA: <a href="qa/phase-05/test-report.md">qa/phase-05/test-report.md</a>, ca test ở <a href="qa/phase-05/test-cases.md">qa/phase-05/test-cases.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Theo <code>AGENTS.md</code>. Không lệch: <code>analyzer.py</code> không import <code>application/</code> hoặc <code>infrastructure/</code> (có test đọc AST), route không đọc ORM, prompt không đổi, <code>TestExecutionRequest/Result</code> và <code>plan_hash</code> không đổi. Một dòng test cũ <code>test_checklist_phase5_qa.py:210</code> đổi <code>page-</code> thành <code>scan-</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li><code>hgraph check</code> thoát 0 (12 graph, 816 file, không có vấn đề).</li>
+        <li><code>hgraph check --changed</code> thoát 1 vì <code>uncovered-changed</code> dương tính giả đã biết với file đã theo dõi mà chưa commit.</li>
+        <li>QA đã <code>hgraph add</code> hai file qa5 vào graph <code>checklist-upload</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail (OPTIONAL của leader, không chặn)</h3>
+    <ul>
+      <li><code>resolve_from_map</code>: <code>transition(ANALYZED, RESOLVED)</code> với hằng số là kiểm tra luôn đúng, chỉ có tác dụng nếu máy trạng thái bị đổi.</li>
+      <li><code>_scan</code>: biến <code>state</code> rò ra khỏi <code>for-else</code>, đọc hơi khó. Không cần sửa.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Ghi chú cho ADR-049 D22</h3>
+    <ul>
+      <li>Checklist tự sang <code>resolved</code> khi bản đồ gắn được mọi dòng, không có run tìm phần tử. D3 vẫn đúng (không run nào tạo ngoài <code>request()</code>), nhưng chữ D16 cần ghi lại.</li>
+      <li>Quét hỏng ở request có hỏi trang thì xoá bản đồ cũ (<code>page_map = NULL</code>). Leader chấp nhận: giữ lại thì dòng mức trang và <code>network_state</code> của kế hoạch mới sẽ sang "đã tìm" theo bản đồ không thuộc request này.</li>
+      <li>Request <code>read_page: false</code> giữ bản đồ cũ, và <code>resolve_from_map</code> vẫn chạy sau lô cuối, nên dòng mức trang có thể sang "đã tìm" theo bản đồ cũ trong khi <code>scan.state</code> báo <code>none</code>. Cần ghi vào D22 hoặc để phase sau quyết định.</li>
+      <li>Khi người sửa lưu, bản đồ thắng chữ gõ tay nếu target mang mã. Mã lạ bị từ chối <code>target_missing</code> (422), không tạo run.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Cho phase 08</h3>
+    <p>JSONB không giữ thứ tự khoá, và mã phần tử là hash nên thứ tự đọc từ DB không có nghĩa. Route <code>page-map</code> không trả theo thứ tự DOM (payload gửi Claude thì có, vì dựng từ bản đồ vừa quét). Phase 08 cần thêm trường thứ tự vào <code>MapElement</code> hoặc sắp theo <code>region</code> ở dashboard.</p>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li>Claude thật (không được gọi), và run qua <code>execute.ts</code> cùng stack, tải ảnh cắt từ kho: để <strong>phase 10 bước 5</strong>. Chưa build lại image.</li>
+      <li><code>test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check</code> vẫn lỗi <code>OSError [Errno 22]</code>, thư mục <code>.pytest-artifacts/phase-10</code> hỏng có sẵn, không liên quan phase.</li>
+      <li>be-developer tự khai dùng heredoc trong Bash ba lần, trái quy trình. Kết quả đã được ruff và pytest kiểm.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS, không có mục chặn. <strong>Phase kế:</strong> phase 06 (bốn kiểm tra mới). Phase 06 phải trả dấu bằng ở hai test đã nới (<code>test_checklist_renderer.py</code> và <code>test_checklist_checks_dynamic.py</code>).</p>
+  </div>
+</section>
+
+<section id="h">
+  <h2><span class="letter">H</span>Phase 06: Bốn kiểm tra mới <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Thêm bộ sinh spec cho bốn loại kiểm tra đã có trong hợp đồng từ phase 03: <code>request_ok</code> (không có request lỗi khi tải trang), <code>image_loaded</code> (ảnh đã tải), <code>link_ok</code> (link của dòng mở được), <code>api_text_match</code> (chữ trên trang bằng một trường của dữ liệu API). Chỉ đọc. Giá trị API không rời worker và không in ra thông báo lỗi. Mỗi loại có ca đạt và không đạt chạy thật trên fixture.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code> hai vòng: r1 làm phase, fix r1 sửa mục chặn duy nhất (một test phase 03 đỏ theo thiết kế). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, 20 ca, chạy lại 68 ô.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/control-plane/application/checklist_renderer.py</code></td><td>sửa</td><td class="num">+24</td><td>Thêm trường <code>pre_goto</code> (tuỳ chọn) vào <code>CheckRenderer</code>, chạy trong <code>score</code> trước <code>page.goto</code>; <code>image_loaded</code> vào <code>CHECK_RENDERERS</code> (14 loại). Loại cũ không đổi.</td></tr>
+        <tr><td><code>apps/control-plane/application/checklist_checks_dynamic.py</code></td><td>sửa</td><td class="num">+208</td><td><code>request_ok</code>, <code>link_ok</code>, <code>api_text_match</code> vào <code>DYNAMIC_RENDERERS</code>, cùng bộ so URL và bộ chọn đường dẫn trường dùng chung.</td></tr>
+        <tr><td><code>packages/contracts/fixtures/checklist-specs/</code></td><td>tạo 28 file</td><td class="num">sinh tự động</td><td>resolve và score, hai khung, bảy biến thể (<code>request_ok</code>, <code>request_ok_pattern</code>, <code>image_loaded</code>, <code>image_loaded_many</code>, <code>link_ok</code>, <code>api_text_match</code>, <code>api_text_match_array</code>), sinh bằng <code>UPDATE_CHECKLIST_SPECS=1</code>. Nhiều hơn "khoảng 16" của phase vì thêm biến thể. Không file cũ nào đổi.</td></tr>
+        <tr><td><code>benchmarks/targets/task-ui/checklist-oracle.json</code></td><td>sửa</td><td class="num">+44</td><td>Bốn dòng oracle 21 đến 24, đạt ở cả hai trang và hai khung.</td></tr>
+        <tr><td><code>tests/test_checklist_checks_dynamic.py</code></td><td>sửa</td><td class="num">+163</td><td>Tập đăng ký, luật hook có <code>pre_goto</code>, danh sách mức trang bằng đúng <code>PAGE_LEVEL_KINDS</code>, hơn 30 ca mới.</td></tr>
+        <tr><td><code>tests/test_checklist_renderer.py</code></td><td>sửa</td><td class="num">+27 / -3 (gộp)</td><td>Trả dấu bằng <code>set(PARAM_RULES) == set(CHECK_RENDERERS)</code>, bảy kế hoạch corpus, tham số <code>api_text_match</code>.</td></tr>
+        <tr><td><code>tests/test_checklist_phase10_qa.py</code>, <code>tests/test_checklist_phase5_qa.py</code></td><td>sửa</td><td class="num">10 / 8</td><td>Tập loại có hook còn năm, <code>len(CHECK_RENDERERS) == 14</code>; tham số cho bốn loại, <code>request_ok</code> là mức trang.</td></tr>
+        <tr><td><code>tests/test_checklist_map.py</code></td><td>sửa (file chưa theo dõi của phase 03)</td><td class="num">không có diff</td><td>Fix r1: test "loại mới bị bỏ khỏi spec" đổi thành "được dựng vào một lô, <code>unrendered == {}</code>" (bốn tham số).</td></tr>
+        <tr><td><code>docs/graphs/checklist-upload.md</code></td><td>sửa</td><td class="num">tool sinh</td><td><code>hgraph add</code> 28 file spec vào graph <code>checklist-upload</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> (cả cây chưa commit, nên số của file sửa gộp cả phase trước), riêng <code>test_checklist_map.py</code> chưa theo dõi nên không có số. <code>checklist_execution.py</code> không đụng: không có mã kết quả mới, <code>RENDERER_VERSION</code> vẫn "1". Script chạy thật (bằng chứng, không phải sản phẩm) ở <code>reports/phase-06/real-run/</code>. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng. Không schema, không migration.</p>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li>be-developer lane 1: <code>1 failed, 624 passed</code> (49,78 giây). Lỗi duy nhất là <code>test_checklist_phase10_qa.py::test_qa_dump_sources_for_the_worker_check</code>, <code>OSError [Errno 22]</code> có sẵn từ phase 03.</li>
+        <li>Lane DB (Postgres 55437): 164 passed (298,80 giây) và 263 passed, 1 skipped (thiếu <code>CHECKLIST_SAMPLE_XLSX</code>, có sẵn), 2 xfailed.</li>
+        <li>Worker corpus (<code>checklist-spec-corpus.spec.ts</code>): 108 passed. <code>ruff check .</code> sạch.</li>
+        <li>Fix r1: <code>test_checklist_map.py</code> 42 passed, ruff sạch. Leader chạy lại ba file: 194 passed.</li>
+        <li><strong>QA PASS:</strong> 20 ca, 20 pass, 0 fail. pytest 9 file cộng <code>test_checklist_map.py</code>: <code>1 failed, 666 passed</code> (cùng lỗi Errno 22 cũ), 0 skip. Worker 108 passed.</li>
+        <li>Chạy thật Chromium 1.50.1 trên fixture: 68 ô (34 ca, hai khung), 0 lệch, 0 rò giá trị đánh dấu (be-developer và QA chạy lại đều ra như nhau). Loại đạt: <code>request_ok</code> trên <code>/scan-clean</code>, ảnh tải lười, link 200. Không đạt: 2 request lỗi (404 và 500), "image is not loaded", "link answered 404", trường khác chữ trên trang. Link ra site khác là <code>error/test_failed</code> và không được mở.</li>
+        <li>Báo cáo QA: <a href="qa/phase-06/test-cases.md">qa/phase-06/test-cases.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Theo <code>AGENTS.md</code> và <code>docs/code-standards.md</code>. Không lệch: không dependency mới, <code>classify_test</code> không đổi, hợp đồng <code>TestExecutionRequest/Result</code> không đổi. Thông báo chỉ nêu đường dẫn request (bỏ query, tối đa 3, cắt 80 ký tự), tên trường và độ dài chữ; không in giá trị API hay href.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li><code>hgraph check</code> thoát 0 (12 graph, không có vấn đề). 28 file spec đã thêm vào graph <code>checklist-upload</code>.</li>
+        <li><code>hgraph check --changed</code> thoát 1: dương tính giả đã biết với file đã theo dõi mà chưa commit, thêm bản sao script QA trong <code>qa/phase-06/rerun/</code>. Không file source phase 06 nào ngoài graph.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail</h3>
+    <p>Không có mục nào ở leader. Lời giải ở mức thấp: <code>pre_goto</code> là một trường tuỳ chọn thêm vào <code>CheckRenderer</code>, <code>image_loaded</code> dùng bảng renderer và đường nhiều target sẵn có, lỗi site khác đi qua <code>error/test_failed</code> hiện có. Leader nhận xét không có abstraction thừa và không có thay thế stdlib rõ ràng.</p>
+  </div>
+
+  <div class="card">
+    <h3>Mục tuỳ chọn của leader (để lại)</h3>
+    <ul>
+      <li><code>checklist_checks_dynamic.py:276</code>: <code>decodeURIComponent(href.slice(1))</code> ném <code>URIError</code> với href <code>#%</code>, test hỏng kiểu lỗi. Nên bọc <code>try</code> (fragment sai mã hoá coi như không tìm thấy). Không chặn.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li><code>link_ok</code> trên site thật và <code>mongchiton.vn</code>: bị cấm, chưa chạy.</li>
+      <li>Trọng số thời gian (2,3 / 2,8 / 4 / 3 giây và thêm 0 / 0 / 6 / 1,5 giây) mới đo trên máy, chưa đo trong container worker.</li>
+      <li>Fixture thiếu hai ca: link hỏng mà có giá trị đánh dấu trong query (nên "goto hỏng không in href" chỉ được kiểm bằng test đọc mã nguồn), và ca không đạt của bốn loại trên <code>/checklist</code> (dòng oracle chỉ đạt/đạt; ca không đạt nằm trên <code>/scan</code>). <code>server.mjs</code> thuộc phase 01 nên không sửa.</li>
+      <li>Test <code>phase10_qa ... Errno 22</code> vẫn đỏ vì thư mục <code>.pytest-artifacts/phase-10</code> hỏng có sẵn trên Windows, không thuộc phase.</li>
+      <li>be-developer tự khai dùng một lệnh <code>python - &lt;&lt;EOF</code> trong Bash, trái quy trình; ruff và pytest đã kiểm kết quả. Fixture server dựng ba lần, đã dừng bằng PID.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS, không có mục chặn còn lại. <strong>Phase kế:</strong> phase 07 (dashboard: quét trong hộp lập kế hoạch), do fe-developer làm, cần QA.</p>
+  </div>
+</section>
+
+<section id="i">
+  <h2><span class="letter">I</span>Phase 07: Dashboard, quét trong hộp lập kế hoạch <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Đưa bước quét vào giao diện: hộp lập kế hoạch và hộp tải lên chỉ còn một ô "Scan the page first" (bật sẵn, gửi <code>read_page</code>), bỏ ô "find" và phần nhớ trong <code>sessionStorage</code>. Không còn lần tìm phần tử nào tự chạy; <code>findElements()</code> chỉ chạy từ nút. Dòng trạng thái quét có bảy trạng thái, và thẻ hướng dẫn mới khi đã có bản đồ. Làm trên mock, chưa gọi backend thật.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>fe-developer</code> một vòng (r1, STATUS DONE). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, 22 ca.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/dashboard/app/checklist-scan-model.ts</code></td><td>tạo</td><td class="num">107</td><td>Luật thuần: <code>hasPageMap</code>, <code>scanLine</code>, <code>scanTime</code>, <code>bindingOf</code>, <code>mapCounts</code>, <code>mapGuide</code>, <code>requestLabel</code>. Tách file vì <code>checklist-review-model.ts</code> đã 1254 dòng.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-scan.test.ts</code></td><td>tạo</td><td class="num">217</td><td>20 test cho module trên (mọi trạng thái và lý do quét, <code>guideFor</code> không đổi khi không có bản đồ).</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-types.ts</code></td><td>sửa</td><td class="num">+/- 22</td><td><code>ScanState</code>, <code>ScanStatus</code>, <code>PageMap</code>, <code>ScanElement</code>, <code>ScanScreen</code>, <code>ScanRequest</code>, <code>CropRef</code>, <code>ResolveFacts</code>; <code>TargetRef.element</code>; <code>AnalysisStatus.scan?</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-api.ts</code></td><td>sửa</td><td class="num">+/- 8</td><td><code>getPageMap</code> (GET <code>/page-map</code>) và <code>cropUrl</code> (dùng lại <code>artifactDownloadUrl</code>).</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-words.ts</code></td><td>sửa</td><td class="num">+/- 36</td><td><code>pageReadWords.box</code> thành "Scan the page first", hint viết lại; <code>scanWords</code> mới; bỏ <code>toasts.findAuto</code>; <code>targetFieldLabels.element</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-model.ts</code>, <code>checklist-review-model.ts</code></td><td>sửa</td><td class="num">-2 / +/- 19</td><td>Bỏ <code>findWords.box</code>, <code>boxHint</code>; <code>GuideInput.findAfterPlan</code> bỏ, thêm <code>map?</code>; <code>guideFor</code> rẽ nhánh khi có bản đồ.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-storage.ts</code></td><td>sửa</td><td class="num">+/- 52</td><td>Xoá mã nhớ ô find sau khi lập kế hoạch, chỉ còn hàm nhớ dự án cuối.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/[id]/page.tsx</code></td><td>sửa</td><td class="num">+/- 63</td><td>Dòng quét, thẻ mới, bỏ nhánh tự tìm; <code>GET /analysis</code> đọc cả ở trạng thái <code>resolved</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/plan-dialog.tsx</code>, <code>upload-dialog.tsx</code></td><td>sửa</td><td class="num">+/- 14 / +/- 15</td><td>Một ô quét, <code>onConfirm(readPage)</code>; hộp tải lên bỏ ô find.</td></tr>
+        <tr><td>Test dashboard sửa: <code>checklist-storage.test.ts</code>, <code>checklist-model.test.ts</code>, <code>checklist-review-rules.test.ts</code>, bốn file <code>*-multitarget/results/second-person/review-rules.test.ts</code></td><td>sửa</td><td class="num">51 / 3 / 8 / 2 mỗi file còn lại</td><td>Bỏ test của ô find, bỏ <code>findAfterPlan: false</code> máy móc.</td></tr>
+        <tr><td><code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>sửa</td><td class="num">+/- 90</td><td>Mock có chế độ quét (old, none, running, done, partial, failed, empty), <code>GET /page-map</code>, ảnh cắt 1 px, dòng gắn <code>source: "scan"</code>.</td></tr>
+        <tr><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code>, <code>checklist-upload.spec.ts</code></td><td>sửa</td><td class="num">+/- 255 / +/- 48</td><td>Nhóm <code>page scan</code> 19 ca mỗi khung; sửa một ca nút chân hộp tải lên (cuộn tới cuối trước khi đo).</td></tr>
+        <tr><td><code>docs/graphs/checklist-dashboard.md</code></td><td>sửa</td><td class="num">tool sinh</td><td><code>hgraph add</code> hai file mới, rồi <code>hgraph sync</code> (61 thành 63 file).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> (19 file sửa, 578 thêm, 438 xoá, đã gồm file graph) và <code>wc -l</code> cho hai file mới. <code>checklist-scan.spec.ts</code> và <code>checklist-scan-qa5.spec.ts</code> cũng chưa theo dõi nhưng thuộc phase 04 và 05, không tính ở đây. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng. Chỉ có dashboard và mock.</p>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li><code>npm test</code> (apps/dashboard): <strong>339 pass, 0 fail</strong>. <code>typecheck</code>, <code>lint</code> sạch; <code>tsc --noEmit</code> ở <code>workers/playwright</code> exit 0.</li>
+        <li><code>checklist-dashboard.spec.ts</code>: <strong>222 test</strong> (109 ở 1280, 110 ở 390, 3 không có khung). fe-developer có một ca hỏng khi biên dịch lạnh <code>/agent</code>, qua ở lần chạy lại; QA chạy lại đủ 222, không ca nào hỏng.</li>
+        <li><code>checklist-upload.spec.ts</code>: <strong>60 pass</strong> (QA). fe-developer sửa một ca hỏng ở nút chân hộp, ca này lỗi của test, không phải của hộp.</li>
+        <li><strong>QA PASS:</strong> 22 ca, 22 pass, 0 fail (T21 là báo nhầm của graph, không tính là hỏng). Xem lại ba ảnh chụp (dialog-390, resolved-1280, analyzed-390), không tràn, không cắt.</li>
+        <li>Báo cáo QA: <a href="qa/phase-07/test-cases.md">qa/phase-07/test-cases.md</a>, <a href="qa/phase-07/test-report.md">qa/phase-07/test-report.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p><code>docs/code-standards.md</code> (mục lục của <code>AGENTS.md</code>) không có luật riêng cho dashboard, nên bám file cùng loại bên cạnh: chữ trong <code>checklist-words.ts</code>, luật thuần trong <code>*-model.ts</code>, spec so chuỗi. Leader xác nhận khớp, không lệch.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li>Hai file mới (<code>checklist-scan-model.ts</code>, <code>checklist-scan.test.ts</code>) đã vào graph <code>checklist-dashboard</code>.</li>
+        <li><code>hgraph check --changed</code> thoát 1, chỉ <code>uncovered-changed</code>: báo nhầm đã biết với file đã theo dõi mà chưa commit (<code>hgraph which</code> cho thấy các file đó đã thuộc graph). Không lệch, không loại khác.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail</h3>
+    <p>Không có. Leader chỉ ghi <code>requestLabel</code> chưa có nơi gọi trong sản phẩm (phase 08 và 09 dùng), giữ, không phải FAIL.</p>
+  </div>
+
+  <div class="card">
+    <h3>Ghi chú cần biết</h3>
+    <ul>
+      <li><strong>Chữ "never a picture" lệch mockup Q5.</strong> Hint của hộp ghi "Claude gets the names of the elements it finds (never a picture)... you see a picture of each when you review". Mockup Q5 ghi Claude nhận tên và một ảnh cho mỗi phần tử. Thực tế Claude chỉ nhận tên, ảnh cắt chỉ cho người, khớp sự đồng ý của chủ dự án (chỉ gửi tên). Giữ chữ của dev. <code>design/decisions.md</code> Q5 nên sửa cho khớp (chưa sửa).</li>
+      <li><code>getPageMap</code> và <code>cropUrl</code> có test nhưng chưa có màn hình nào gọi. Phase 08 nối với ảnh cắt và bộ chọn. Leader giữ vì phase file đòi cả hai ở phase này.</li>
+      <li>Dev theo mã backend thật, không chỉ chữ plan: lý do quét là <code>not_in_time</code>, <code>run_failed</code>, <code>run_missing</code>, <code>map_invalid</code>, <code>no_scan</code>, <code>nothing_scanned</code> (gấp vào ba lý do của plan); <code>viewports</code> ở <code>/analysis</code> khác ở <code>/page-map</code>; ảnh cắt là <code>{view: {run_id, artifact_id} | null}</code>.</li>
+      <li>Checklist cũ trên server mới, planned với ô tắt, giờ đọc "The page was not scanned (you chose not to)." thay cho "not read". Thay đổi nhỏ, đã khai.</li>
+      <li>Thẻ đã duyệt nói "Claude matched 157 of 157 rows" cạnh "Check the 2 uncertain rows": số khớp đang gộp cả dòng không chắc. QA đề nghị leader quyết ở phase 08.</li>
+      <li>Thẻ nói "pick the right element from the crops" trong khi ảnh cắt và bộ chọn đến ở phase 08: chữ này không được ship trước phase 08.</li>
+      <li>Không làm nút "Scan again" (tuỳ chọn trong thiết kế). Giờ quét hiện theo múi giờ trình duyệt, spec ghim UTC.</li>
+      <li>Không chạy với backend thật. <code>npx eslint src</code> ở worker có 22 lỗi ở file không thuộc phase.</li>
+      <li>fe-developer tự khai sửa <code>checklist-types.ts</code> một lần bằng script Python trong Bash thay vì Edit, trái quy trình; diff nhỏ, giữ CRLF, qua <code>tsc</code>.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS, không có mục chặn. <strong>Phase kế:</strong> phase 08 (dashboard: ảnh cắt và bộ chọn phần tử), do fe-developer làm, cần QA.</p>
+  </div>
+</section>
+
+<section id="j">
+  <h2><span class="letter">J</span>Phase 08: Dashboard, ảnh cắt và bộ chọn phần tử <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Cho người duyệt thấy ảnh cắt của phần tử Claude đã gắn: bảng duyệt hiện hai ảnh (desktop, mobile) trong cột "On the page", ô chi tiết dòng hiện ảnh thay câu chữ, và "Element on the page" thành bộ chọn (nhóm radio gốc, ba ứng viên, ô tìm, "Describe it yourself" đóng sẵn). Chọn rồi lưu chỉ qua <code>PUT /rows</code>, không chạy lại tìm phần tử. Thêm hai loại cần xem: <code>unbound</code> (cần sửa) và <code>unsure_bind</code> (cần xem). Làm trên mock.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>fe-developer</code> một vòng (r1, STATUS DONE). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, 23 ca.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/dashboard/app/checklists/_components/element-crop.tsx</code></td><td>tạo</td><td class="num">43</td><td>Một ảnh cắt kèm nhãn dưới ảnh, ô trống, ảnh hỏng thành tên phần tử. Dùng ở bảng, bộ chọn và khối "Found".</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/element-picker.tsx</code></td><td>tạo</td><td class="num">84</td><td>Bộ chọn: radio gốc trong <code>fieldset</code>, ảnh, dòng nơi chốn, huy hiệu "Only on desktop/mobile", ô tìm, chế độ khoá.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-picker.test.ts</code></td><td>tạo</td><td class="num">177</td><td>14 test luật thuần của bộ chọn và phần cần xem.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-scan-model.ts</code></td><td>sửa (file chưa theo dõi của phase 07)</td><td class="num">157 tổng</td><td><code>pickerCandidates</code>, <code>elementScreens</code>, <code>rowCrops</code>, <code>previewFacts</code>; <code>bindingOf</code> chuyển sang review-model, vẫn xuất lại từ đây.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-review-model.ts</code></td><td>sửa</td><td class="num">+75 / -26 (gộp)</td><td><code>unbound</code> và <code>unsure_bind</code>, tham số <code>map = false</code> cho sáu hàm, <code>withPicked</code>, <code>withTarget</code> bỏ <code>element</code> khi gõ tay, <code>planGap</code> nhận mã phần tử.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-words.ts</code></td><td>sửa</td><td class="num">+85 / -5 (gộp)</td><td><code>bindWords</code>, <code>cropWords</code>, <code>pickerWords</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/review-table.tsx</code>, <code>row-sheet.tsx</code></td><td>sửa</td><td class="num">23 / 58 (thêm), 9 / 19 (bớt), gộp</td><td>Cột "On the page" hai ảnh; khối "Found" và "Technical details"; <code>ElementFields</code> tách thành <code>ElementFields</code> và <code>HandFields</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/screenshot-dialog.tsx</code>, <code>result-matrix.tsx</code></td><td>sửa</td><td class="num">23 / 3 (thêm), gộp</td><td><code>ScreenshotButton</code> thành <code>ImageButton</code> (<code>src</code>, <code>alt</code>, <code>title</code>); <code>result-matrix.tsx</code> là nơi gọi duy nhất.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/plan-tab.tsx</code>, <code>plan-overview.tsx</code></td><td>sửa</td><td class="num">8 / 2 (thêm), gộp</td><td>Truyền <code>map</code> và <code>apiUrl</code> xuống.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/[id]/page.tsx</code></td><td>sửa (ngoài danh sách phase)</td><td class="num">+42 / -49 (gộp)</td><td>Nối <code>getPageMap</code> (một lần mỗi <code>scanned_at</code>, chỉ khi quét xong hoặc một phần); <code>GET /analysis</code> đọc cả ở <code>approved</code>.</td></tr>
+        <tr><td><code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>sửa</td><td class="num">+113 / -12 (gộp)</td><td>Ứng viên trong bản đồ, <code>oneScreen</code>, <code>broken</code>, <code>emptyMap</code>, <code>PUT /rows</code> giữ <code>resolved</code> và không ghi run.</td></tr>
+        <tr><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code></td><td>sửa</td><td class="num">+443 / -71 (gộp)</td><td>Nhóm mới "element pictures and the picker (phase 8)" 15 ca mỗi khung; ca "page map is its own route" đổi từ 2 lần đọc thành 3.</td></tr>
+        <tr><td><code>docs/graphs/checklist-dashboard.md</code></td><td>sửa</td><td class="num">tool sinh</td><td><code>hgraph add</code> ba file mới, rồi <code>hgraph sync</code> (63 thành 66 file).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --numstat</code> (cả cây chưa commit nên số của file sửa gộp cả phase 07) và <code>wc -l</code> cho file mới. Leader đếm 958 thêm, 360 bớt trên 24 file theo từng file. Ảnh chụp ở <code>screens/</code>. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng. Chỉ có dashboard và mock. Lưu chọn đi qua <code>PUT /rows</code> sẵn có.</p>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li><code>npm test</code> (apps/dashboard): <strong>354 pass, 0 fail</strong> (339 trước, thêm 15 test từ <code>checklist-picker.test.ts</code> theo fe-developer). <code>typecheck</code> và <code>lint</code> exit 0.</li>
+        <li>Spec nhóm mới "element pictures and the picker": <strong>30 pass</strong> (QA, hai khung 1280 và 390); nhóm mới cộng Results và ảnh chụp: 40 pass.</li>
+        <li><code>checklist-upload.spec.ts</code>: <strong>60 pass</strong> (fe-developer).</li>
+        <li><strong>QA PASS:</strong> 23 ca, 23 pass, 0 fail. Xem lại sáu ảnh (review-table 1280 và 390, row-picker 1280 và 390, row-picker-locked 390): khớp mockup, không tràn. Hai ảnh row-picker là ảnh fe-developer chưa tự xem, QA đã xem.</li>
+        <li>Báo cáo QA: <a href="qa/phase-08/test-cases.md">qa/phase-08/test-cases.md</a>, <a href="qa/phase-08/test-report.md">qa/phase-08/test-report.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p><code>docs/code-standards.md</code> (mục lục của <code>AGENTS.md</code>, không có luật riêng cho dashboard) và file cùng loại bên cạnh. Leader xác nhận khớp: radio gốc trong <code>fieldset</code>, không combobox, không dependency mới (<code>package.json</code> không đổi).</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li>Graph <code>checklist-dashboard</code> từ 63 lên 66 file (<code>element-picker.tsx</code>, <code>element-crop.tsx</code>, <code>checklist-picker.test.ts</code>).</li>
+        <li><code>hgraph check --changed</code> thoát 1, chỉ <code>uncovered-changed</code>: báo nhầm đã biết với file đã theo dõi mà chưa commit. Ba file mới không có trong danh sách (grep 0), không lệch.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail</h3>
+    <p>Không có. Leader chỉ ghi chú loại <code>shrink</code>, không chặn: <code>element-crop.tsx</code> là file riêng nhưng có ba nơi dùng nên hợp lý; tham số <code>map = false</code> rải qua sáu hàm trong <code>checklist-review-model.ts</code> có thể gom về một ngữ cảnh, giữ để tương thích test cũ.</p>
+  </div>
+
+  <div class="card">
+    <h3>Mục tuỳ chọn của leader (để lại)</h3>
+    <ul>
+      <li><code>screenshot-dialog.tsx</code>: cờ <code>failed</code> không reset khi <code>src</code> đổi, nên thêm <code>key={src}</code> ở chỗ gọi.</li>
+      <li><code>row-sheet.tsx</code>: dùng <code>key={picks}</code> để mount lại <code>HandFields</code> là mẹo, chấp nhận được và đã có chú thích.</li>
+      <li><code>bindingOf</code> trả <code>unbound</code> khi mọi target đã có mã phần tử nhưng chưa có kết quả quét. Hiếm, vì backend luôn trả kết quả sau khi lưu.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Lệch đã nêu</h3>
+    <ul>
+      <li>Nhãn của dòng đã gắn vẫn là "Found on the page", không đổi thành "Matched" như mockup, vì đổi sẽ viết lại nhiều spec và chuỗi. QA chấp nhận.</li>
+      <li>Không có huy hiệu "Only on mobile" kiểu <code>look</code> như mockup. Phần tử vắng ở một khung đã đọc "Not found on the page (mobile)" qua luật cũ; kiểm tra chỉ ở desktop thì mobile là <code>not_applicable</code>. Bộ chọn có huy hiệu "Only on desktop/mobile" cho từng ứng viên.</li>
+      <li><code>getPageMap</code> nối vào <code>[id]/page.tsx</code>, file không có trong danh sách của phase, theo lời dặn của prompt. Leader xác nhận cần thiết.</li>
+      <li><code>GET /analysis</code> đọc thêm ở trạng thái <code>approved</code> để bảng giữ ảnh. Trạng thái <code>done</code> vẫn không đọc, nên bảng ở đó không có ảnh. Chưa quyết có nên đọc.</li>
+      <li>Ảnh chụp của QA ở 390 thấy huy hiệu Next dev đè lên chân ô chi tiết. Chỉ có ở chế độ dev, không phải lỗi sản phẩm.</li>
+      <li>fe-developer tự khai sửa một số file bằng script shell (python heredoc, <code>cat >></code>, <code>sed -i</code>) thay vì Edit, trái quy trình. Tất cả file là LF, <code>git diff --stat</code> theo file không cho thấy file nào bị viết lại toàn bộ, typecheck, lint, test, spec đều qua.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li><strong>Ảnh cắt thật qua route thật, và chiều cao 64 px với ảnh rối:</strong> ảnh trong mock là PNG 1 px kéo giãn. Để <strong>phase 10</strong> (cũng kiểm kiểu nội dung <code>application/octet-stream</code> của route tải).</li>
+      <li>Test backend khoá D16 (<code>test_reviewer_and_outsider_cannot_edit</code> và các test cùng nhóm): fe-developer ghi tên nhưng không chạy, QA cũng chưa chạy. Phía dashboard có spec "a person who may not edit sees the chosen element..." qua cả hai khung.</li>
+      <li>Phiên làm tay trong trình duyệt bằng bàn phím: chỉ kiểm qua spec (test bàn phím <code>:559</code>), chưa có người ngồi thao tác.</li>
+      <li>Chế độ tối: chưa xem.</li>
+      <li>Chưa chạy cả <code>checklist-dashboard.spec.ts</code> trong một lệnh, vì một luồng quá 9 phút. QA chỉ chạy lại nhóm mới và Results; fe-developer chạy từng phần (1280: 90 pass, 390: 91 pass, nhóm đã sửa 34 pass).</li>
+      <li>Ảnh <code>row-picker-locked-1280</code> QA chưa xem lại.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS (23/23), không có mục chặn. <strong>Phase kế:</strong> phase 09 (dashboard: request, kiểm tra mới, hộp duyệt), do fe-developer làm, cần QA.</p>
+  </div>
+</section>
+
+<section id="k">
+  <h2><span class="letter">K</span>Phase 09: Dashboard, request, bốn kiểm tra mới và hộp duyệt <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Dòng kiểm tra mạng chọn request từ bản đồ (nhóm "Answered normally" và "Answered with an error"), không cần tìm trước. Thêm bốn loại kiểm tra: <code>request_ok</code>, <code>image_loaded</code>, <code>link_ok</code>, <code>api_text_match</code> (chọn request rồi chọn trường, đổi request thì xoá trường). Hộp duyệt có dòng "N rows were matched against a scan of the page from ..." chỉ khi có bản đồ. Ở Results, dòng đã gắn mà không còn thấy phần tử đọc "The element on the page changed since the scan". Màn hình chỉ đọc tên trường, không đọc giá trị trả về.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>fe-developer</code> một vòng (r1, STATUS DONE). <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS, 13 ca.</p>
+    </div>
+  </div>
+
+  <h3>Diff thật (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Sửa hay tạo</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/dashboard/app/checklist-words.ts</code></td><td>sửa</td><td class="num">+121 / -10 (gộp)</td><td><code>checkKinds</code> thêm bốn loại, <code>checkKindSpec</code> cho bốn loại, kiểu trường <code>request</code> và <code>request_field</code>, <code>multiTargetKinds</code> thêm <code>image_loaded</code>, <code>requestWords</code>, <code>approveWords.scanned</code>, <code>scannedCodeWords</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-review-model.ts</code></td><td>sửa</td><td class="num">+128 / -35 (gộp)</td><td><code>planSentence</code> cho bốn loại, <code>withRequest</code>, <code>approvalSummary</code> nhận tham số quét, dòng "N rows were matched against a scan", <code>scanTimeText</code>, <code>isScanned</code>, <code>MatrixRow.scanned</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-scan-model.ts</code></td><td>sửa (file chưa theo dõi)</td><td class="num">178 tổng</td><td><code>dataRequests</code> (chỉ xhr và fetch), <code>requestGroups</code>, <code>requestFields</code> (chỉ tên trường).</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/row-sheet.tsx</code></td><td>sửa</td><td class="num">+98 / -28 (gộp)</td><td><code>Setting</code> nhận <code>map</code>; trường <code>request</code> lấy danh sách từ bản đồ trước khi tìm, trường <code>request_field</code> lấy tên trường của request đã chọn, khoá tới khi chọn request.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/_components/result-matrix.tsx</code></td><td>sửa (ngoài danh sách phase)</td><td class="num">+6 / -5 (gộp)</td><td>Truyền <code>scanned</code> cho <code>cellNote</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklists/[id]/page.tsx</code></td><td>sửa (ngoài danh sách phase)</td><td class="num">+43 / -50 (gộp)</td><td>Một đối số: <code>approvalSummary(rows, resolve, withMap &amp;&amp; analysis?.scan ? analysis.scan : null)</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-scan.test.ts</code></td><td>sửa (file chưa theo dõi)</td><td class="num">338 tổng</td><td>Test mới: bốn loại so với bản sao hợp đồng, <code>dataRequests</code>, <code>requestGroups</code>, <code>requestFields</code>, <code>withRequest</code>, <code>planGap</code>, câu kế hoạch, dòng duyệt, <code>cellNote</code>.</td></tr>
+        <tr><td><code>apps/dashboard/app/checklist-review-rules.test.ts</code></td><td>sửa (ngoài danh sách phase)</td><td class="num">+7 / -7 (gộp)</td><td>Test "đúng mười loại" đổi thành mười bốn.</td></tr>
+        <tr><td><code>workers/playwright/src/fixtures/checklist-api-mock.ts</code></td><td>sửa</td><td class="num">+129 / -12 (gộp)</td><td>Bốn dòng mẫu (184, 185, 186, 188), bản đồ có ba request dữ liệu, <code>scan.leak</code> gài dấu vào khoá phụ.</td></tr>
+        <tr><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code></td><td>sửa</td><td class="num">+623 / -72 (gộp)</td><td>Nhóm mới "phase 9" 8 ca mỗi khung; hai ca cũ chỉnh.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --numstat</code>, chỉ file của phase 9, nhưng cả cây chưa commit nên số của file sửa gộp cả các phase trước; file chưa theo dõi tính bằng <code>wc -l</code>. Không tạo hay xoá file. <code>checklist-types.ts</code> và <code>approve-dialog.tsx</code> có trong danh sách phase nhưng không cần sửa: kiểu trường nằm ở <code>checklist-words.ts</code>, dòng duyệt đi qua <code>approvalLines</code> nên hộp đã hiện sẵn. Đã commit ngày 2026-12-25.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <p>Không đụng. Chỉ có dashboard và mock.</p>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li><code>npm test</code> (apps/dashboard): <strong>362 pass, 0 fail</strong> (354 trước). <code>typecheck</code> và <code>lint</code> exit 0.</li>
+        <li>fe-developer chạy cả <code>checklist-dashboard.spec.ts</code> theo từng làn: 90 + 91 + 86 + 1 = <strong>268 pass</strong>, bằng đúng <code>--list</code>. <code>checklist-upload.spec.ts</code>: 60 pass.</li>
+        <li><strong>QA PASS:</strong> 13 ca, 13 pass, 0 fail. Nhóm phase 9 qua harness: 16 pass (hai khung 1280 và 390); hồi quy "page scan" và "element pictures": 68 pass; upload: 60 pass.</li>
+        <li>Báo cáo QA: <a href="qa/phase-09/test-cases.md">qa/phase-09/test-cases.md</a>, <a href="qa/phase-09/test-report.md">qa/phase-09/test-report.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p><code>docs/code-standards.md</code> (mục lục của <code>AGENTS.md</code>, không có luật riêng cho dashboard) và file cùng loại bên cạnh. Leader xác nhận khớp: chữ trong <code>checklist-words.ts</code>, luật thuần trong <code>*-model.ts</code>, <code>NativeSelect</code> với <code>optgroup</code>, không dependency mới.</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <ul>
+        <li>Không thêm hay xoá file, không đổi import, nên graph <code>checklist-dashboard</code> không cần cập nhật. <code>hgraph which</code> cho cả mười file đã sửa đều ra <code>checklist-dashboard</code>.</li>
+        <li><code>hgraph check</code>: exit 0, "Không có vấn đề". <code>hgraph check --changed</code> thoát 1, chỉ <code>uncovered-changed</code>: báo nhầm đã biết với file đã theo dõi mà chưa commit.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail</h3>
+    <p>Không có mục chặn. Leader chỉ ghi chú loại <code>shrink</code>: <code>scanTime = scanTimeText</code> trong <code>checklist-scan-model.ts</code> là một alias còn lại, có thể bỏ sau. Không có <code>delete</code>, <code>yagni</code>, dependency mới hay widget tự viết.</p>
+  </div>
+
+  <div class="card">
+    <h3>Lệch đã nêu</h3>
+    <ul>
+      <li>Ba file ngoài danh sách phase, mỗi file một dòng nối dây: <code>checklists/[id]/page.tsx</code>, <code>result-matrix.tsx</code>, <code>checklist-review-rules.test.ts</code>. Leader chấp nhận.</li>
+      <li><code>request_ok</code> dùng danh sách request xhr và fetch dù nó theo dõi mọi request (bản đồ chỉ giữ hai loại đó). Chưa rõ chủ sản phẩm muốn gõ tay mẫu địa chỉ hơn không.</li>
+      <li>Mock chưa coi dòng <code>request_ok</code> không có phần tử là dòng đã gắn: sửa nó ở trạng thái <code>resolved</code> khi có bản đồ thì mock chuyển sang <code>analyzed</code>. Spec sửa bốn loại ở <code>analyzed</code>. Luật thật của dòng cấp trang thuộc phase 5.</li>
+      <li>Checklist đã xong (<code>done</code>) không đọc bản đồ (quyết định phase 8), nên ở đó test riêng tư chỉ chứng minh không có gì lọt qua các dòng.</li>
+      <li><code>link_ok</code> sang trang khác: không thêm mã, đi theo đường lỗi sẵn có với thông báo của spec.</li>
+      <li>fe-developer tự khai một lệnh <code>sed -i</code> trên <code>checklist-review-model.ts</code> (làm <code>MatrixRow.scanned</code> tuỳ chọn); phần còn lại dùng Edit và Write.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li><strong>Không có stack thật:</strong> chỉ <code>next dev</code> riêng (cổng 3108) với API là mock Playwright. Bản đồ thật từ một lần quét thật (nhãn request thật, tên trường thật, đường dẫn dài) để <strong>phase 10</strong>.</li>
+      <li><strong>Ảnh 1280 và hộp duyệt chỉ kiểm bằng assertion:</strong> fe-developer chỉ xem ảnh 390 (<code>request-settings-390.png</code>); ảnh 1280, hộp duyệt và câu ở Results chưa ai nhìn bằng mắt, QA cũng không xem ảnh.</li>
+      <li>Bàn phím với các ô chọn mới: chưa có người thao tác.</li>
+      <li>Test riêng tư chỉ kiểm DOM (<code>innerHTML</code>), không kiểm mạng.</li>
+      <li>Bản sao <code>PARAM_RULES</code> trong test đơn vị là bản sao, nên backend đổi thì test này không bắt được.</li>
+      <li>QA không chạy lại cả 268 ca của <code>checklist-dashboard.spec.ts</code> trong một lần, chỉ nhóm phase 9 và 68 ca hồi quy; số 268 là của fe-developer chạy theo làn.</li>
+    </ul>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS, QA PASS (13/13), không có mục chặn. <strong>Phase kế:</strong> phase 10 (hợp nhất và đo), do be-developer làm, cần QA, cần người, không chạy tự động được.</p>
+  </div>
+</section>
+
+<section id="l">
+  <h2><span class="letter">L</span>Phase 10: Hợp nhất và đo <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span> <span class="pill wait">tiêu chí 11 chờ bạn</span></h2>
+
+  <div class="two">
+    <div class="card">
+      <h3>Mục tiêu</h3>
+      <p>Hợp nhất mười phase trên stack Docker thật: build lại image, chạy migration, một lần Claude thật trên fixture, hồi quy checklist cũ, ghi ADR-049 D22 và D23. Phép đo trên <code>437f7a10</code> (mongchiton.vn, tiêu chí 11) cố ý không chạy, chờ người.</p>
+    </div>
+    <div class="card">
+      <h3>Ai làm</h3>
+      <p><code>be-developer</code> hai vòng: r1 báo BLOCKED vì hai lỗi sản phẩm, r2 sửa lỗi ảnh cắt và báo DONE. <code>leader</code> r1 PASS, không có mục chặn. <code>qa</code> r1 PASS: 10 kiểm stack và bản sửa, pass 10, fail 0; tiêu chí 11 chờ người (plan cho phép).</p>
+    </div>
+  </div>
+
+  <h3>Diff thật của vòng sửa (số lúc phase xong)</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>File</th><th>Trạng thái git</th><th>Dòng</th><th>Tóm tắt</th></tr></thead>
+      <tbody>
+        <tr><td><code>apps/control-plane/application/checklist_map.py</code></td><td>chưa theo dõi (<code>??</code>, tạo ở phase 03)</td><td class="num">512 tổng</td><td>Vòng sửa: <code>_match(code, element, view, run_id)</code> ghi <code>crop = {"run_id", "artifact_id"}</code>, <code>_element_entry</code> truyền <code>page_map.run_id</code>. Crop lưu trong <code>PageMap</code> giữ nguyên, nên route page-map không đổi.</td></tr>
+        <tr><td><code>tests/test_checklist_map.py</code></td><td>chưa theo dõi (<code>??</code>)</td><td class="num">504 tổng</td><td>Khẳng định crop == <code>{"run_id": "run-1", "artifact_id": ...}</code> cho cả desktop và mobile (dòng 340-341).</td></tr>
+        <tr><td><code>tests/test_checklist_analysis_routes.py</code></td><td><code>M</code></td><td class="num">+432 (gộp các phase)</td><td>Hai khẳng định crop có <code>run_id</code> của run quét (ví dụ dòng 1482).</td></tr>
+        <tr><td><code>docs/adr/049-checklist-driven-testing.md</code></td><td><code>M</code></td><td class="num">+51 / -1</td><td>D22, D23 và bảng đo fixture. Ô đo <code>437f7a10</code> ghi "chưa đo", không có số bịa.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="meta">Số dòng lấy từ <code>git diff --stat</code> (file đã theo dõi) và <code>wc -l</code> (file chưa theo dõi). Với bốn file này, riêng phần sửa của phase 10 chỉ nhỏ: một tham số và một khoá dict ở <code>checklist_map.py</code> (leader: 2 dòng). Phase cũng chạy <code>hgraph sync</code>, đổi <code>docs/graphs/*.md</code>, và đặt dòng phase 10 trong <code>plan.md</code>.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>Database</h3>
+      <ul>
+        <li>Migration <code>a3c5e7f9b1d2</code> chạy trên <code>auto_at</code> local: thêm cột <code>checklists.page_map jsonb NULL</code>. Alembic head trước đó là <code>c7d9e1f3a5b8</code>.</li>
+        <li>Sao lưu trước khi chạy: <code>auto-at-backup/auto_at-before-scan-20261225.dump</code>, 10 751 888 byte, <code>pg_restore -l</code> đọc được (thư mục bị gitignore).</li>
+        <li>Rollback: <code>drop_column page_map</code> (downgrade của migration); cột chỉ chứa bản đồ, không có dữ liệu khác phụ thuộc.</li>
+        <li>Không UPDATE hay DELETE tay trên bảng nào.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Test (output thật)</h3>
+      <ul>
+        <li>r2: <code>ruff check</code> sạch; <code>test_checklist_map.py</code> + <code>test_checklist_analysis_routes.py</code>: <strong>150 passed</strong> (276,68 s).</li>
+        <li>r1: lane 2 <strong>164 passed</strong> (298,84 s); lane 3 <strong>152 passed, 1 skipped</strong> (thiếu <code>CHECKLIST_SAMPLE_XLSX</code>); <code>npm test</code> dashboard <strong>362 pass, 0 fail</strong>; worker <code>tsc</code> exit 0; corpus spec 108 passed.</li>
+        <li>Claude thật trên fixture: quét 10,7 giây, 26 phần tử, 9 request; 11 dòng check gắn được 11/11, 0 dòng dưới 0,6, 0 dòng bị hạ; chạy 14 run, pass 16, fail 6, manual 10 ô, khớp fixture; 0 lần rò dấu đánh dấu.</li>
+        <li>Hồi quy checklist cũ <code>ca7b43ce</code>: <code>plan_hash</code> bằng mốc, 24 pass / 4 error / 2 na như trước.</li>
+        <li><strong>QA PASS:</strong> chạy lại <code>test_checklist_map.py</code> 42 passed, <code>test_checklist_analysis_routes.py</code> 108 passed (275,77 s), 0 skip; ba container báo <code>checklist-analysis-v7</code>; healthz 200. Báo cáo: <a href="qa/phase-10/test-report.md">qa/phase-10/test-report.md</a>, <a href="qa/phase-10/test-cases.md">test-cases.md</a>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Convention</h3>
+      <p>Leader so với pattern sẵn có của <code>checklist_map.py</code> và ADR-049: khớp. Bản sửa chỉ có một caller (<code>_element_entry</code>).</p>
+    </div>
+    <div class="card">
+      <h3>Graph</h3>
+      <p><code>hgraph check</code>: exit 0, "12 graph, 995 file source, Không có vấn đề". <code>hgraph check --changed</code> thoát 1, chỉ <code>uncovered-changed</code>: báo nhầm đã biết với file đã theo dõi mà chưa commit. Không thêm hay xoá file ở vòng sửa.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ponytail</h3>
+    <p>Không có mục chặn. Leader: bản sửa là một tham số và một khoá dict, không có abstraction thừa. Ghi chú nhỏ: mock <code>checklist-api-mock.ts</code> gán <code>kind</code> bằng tên vai trò trong khi dữ liệu thật là <code>"role"</code> (lệch mock, không chặn).</p>
+  </div>
+
+  <div class="card">
+    <h3>Lỗi tìm thấy khi hợp nhất</h3>
+    <ul>
+      <li><strong>Đã sửa (r2):</strong> dashboard dựng địa chỉ ảnh cắt <code>/api/v1/runs/undefined/artifacts/...</code> (HTTP 422) vì <code>crop</code> của dòng đã tìm thiếu <code>run_id</code>. Mock phase 07-09 có <code>run_id</code> nên test cũ đều qua. Harness cho thấy sau khi thêm <code>run_id</code>, 42/42 ảnh trả 200.</li>
+      <li><strong>Chưa sửa (ngoài phạm vi, bạn quyết):</strong> sự kiện outbox độc, xem mục "Việc còn lại" bên dưới. r1 đã khiến Claude bị gọi 4 lần cho một lần lập kế hoạch (vượt trần ba lần); r1 dừng <code>job-worker</code> rồi chạy lại batch bằng đáp án đã lưu, không gọi thêm.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Chưa kiểm</h3>
+    <ul>
+      <li>Tiêu chí 11: đo trên <code>437f7a10</code> (mongchiton.vn), cố ý không chạy.</li>
+      <li>Ảnh cắt hiện trong dashboard thật (<code>localhost:3000</code>) sau bản sửa: cấm; chỉ có bằng chứng qua harness.</li>
+      <li>Người của project khác trong cùng tenant nhận 404: chỉ kiểm tenant khác.</li>
+      <li>Hồi quy dùng checklist kế hoạch v1, không có checklist v6 thật.</li>
+      <li>Một test cũ <code>test_qa_dump_sources_for_the_worker_check</code> đỏ do thư mục <code>.pytest-artifacts</code> hỏng trên Windows, có từ trước.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Việc còn lại cho bạn</h3>
+    <ol>
+      <li><strong>Lỗi outbox độc:</strong> <code>evidence.py:54</code> không nhận sự kiện <code>feaf97cb-5594-4cc6-bbea-8eda79ce4dc7</code> (485 artifact, trần 100; sự kiện của run <code>ab63caeb</code>, tức run đo Bước 0 của phase 04 trên <code>/scan-heavy</code>, tạo qua API runs với test <code>qa-p2-evidence-pass</code>). <code>PublishOutbox.execute</code> (<code>runs.py:449-485</code>) chạy mọi sự kiện trong một transaction, nên lỗi này hoàn lại cả lượt và chặn "Plan again". Hiện job-worker ghi khoảng 57 <code>publish_failed</code> mỗi phút. Sửa đề nghị: cắt <code>artifacts</code> về 100 trước khi dựng bundle, và bắt lỗi từng sự kiện. Tạm thời có một lệnh UPDATE trong <code>reports/phase-10/measure.md</code>, chưa chạy, cần bạn đồng ý.</li>
+      <li><strong>Đo tiêu chí 11</strong> trên <code>437f7a10</code> theo <a href="reports/phase-10/measure.md">reports/phase-10/measure.md</a> (tốn một lần Claude, đụng mongchiton.vn nên cần bạn quyết).</li>
+      <li><strong>Checklist cũ cần "Plan again"</strong> để <code>crop</code> trong tài liệu đã tìm có <code>run_id</code>; dòng người sửa tay không bị đụng.</li>
+          </ol>
+  </div>
+
+  <div class="lead">
+    <h3>Kết luận: PASS</h3>
+    <p>Leader PASS (<a href="reports/phase-10/leader-r1.md">leader-r1.md</a>), QA VERDICT PASS, không có mục chặn. Phase 10 xong, trừ tiêu chí 11 chờ người.</p>
+  </div>
+</section>
+
+<section id="d">
+  <h2><span class="letter">D</span>Việc chờ bạn quyết</h2>
+  <p class="meta">Ba câu hỏi sau phase 01 đã được bạn trả lời ngày 2026-12-25: giữ 120 ảnh mỗi khung kèm ngân sách 18 giây, viết lại tiêu chí 6 và tiêu chí 9. Còn lại các việc dưới đây.</p>
+
+  <div class="card">
+    <h3>(a) Gỡ sự kiện outbox đang kẹt trên stack local</h3>
+    <p>Run đo Bước 0 của phase 04 (<code>ab63caeb</code>, 485 artifact) được tạo qua API runs nên hệ thống xếp một yêu cầu viết báo cáo run cho nó. Gói bằng chứng chỉ nhận tối đa 100 artifact (<code>apps/control-plane/agents/shared/evidence.py:54</code>), nên sự kiện <code>feaf97cb</code> lỗi ở mọi lượt xuất bản. Cả lượt chạy trong một transaction, nên các việc khác của lượt đó bị hoàn lại, kể cả lô lập kế hoạch checklist: "Plan again" không xong và có thể gọi Claude lặp lại.</p>
+    <ul>
+      <li>Giới hạn 100 và cách xử lý lỗi theo lượt có từ trước plan này. Run 485 artifact thì do plan này tạo ra.</li>
+      <li>Run quét của checklist không tạo yêu cầu báo cáo (chúng thuộc loại không gọi model, <code>runs.py:299</code>), nên luồng quét thường không tự gây ra lỗi này. Chưa kiểm bằng một lần quét trang lớn qua stack.</li>
+      <li>Hai cách gỡ, đều cần bạn đồng ý: sửa sản phẩm (cắt danh sách về 100 và bắt lỗi từng sự kiện), hoặc tạm đánh dấu sự kiện đó là đã xuất bản bằng một lệnh UPDATE trên database local (lệnh ở <code>reports/phase-10/measure.md</code>, hoàn lại được).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>(b) Đo tiêu chí 11 trên mongchiton.vn</h3>
+    <p>Lập kế hoạch lại checklist <code>437f7a10</code> sẽ tải trang mongchiton.vn hai lần (desktop và mobile, không bấm gì), chụp tối đa 120 ảnh nhỏ mỗi khung và gọi Claude một lần cho mỗi lô (6 lô theo lần đo trước). Mốc mong đợi: ít nhất 40 dòng check được coi là đã tìm, không quá 21 dòng dưới 0,6. Phải gỡ việc (a) trước. Các bước ở <a href="reports/phase-10/measure.md">reports/phase-10/measure.md</a>.</p>
+  </div>
+
+  <div class="card">
+    <h3>(c) Xem mockup và các quyết định phiên AFK tự chốt</h3>
+    <ul>
+      <li><code>design/mockup.html</code>, <code>design/decisions.md</code>: giữ thanh sáu bước, cỡ ảnh cắt, bộ chọn phần tử. Phase 07 đến 09 đã làm theo.</li>
+      <li>Hai chỗ màn hình thật lệch mockup: nhãn dòng đã gắn vẫn là "Found on the page"; hộp Scan ghi Claude không nhận ảnh (mockup Q5 ghi có, và sai so với điều bạn đã đồng ý).</li>
+      <li><code>afk/decisions.md</code> ghi từng quyết định kèm cách đảo lại.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>(d) Nợ nhỏ để lại</h3>
+    <ul>
+      <li>Checklist đã lập kế hoạch trước bản sửa của phase 10 thiếu <code>run_id</code> trong ảnh cắt, cần "Plan again" để hiện ảnh.</li>
+      <li>Hai lỗi mức thấp của QA phase 04 (F-QA4-1, F-QA4-2), đang được ghi bằng 3 test xfail.</li>
+      <li><code>link_ok</code> với href <code>#%</code> ném lỗi thay vì báo không tìm thấy (<code>checklist_checks_dynamic.py:276</code>).</li>
+      <li>Test <code>test_qa_dump_sources_for_the_worker_check</code> đỏ trên máy này vì thư mục <code>.pytest-artifacts/phase-10/sources</code> hỏng; xoá thư mục đó là hết (chưa làm).</li>
+      <li>Ảnh cắt trên dashboard thật, chế độ tối và thao tác bàn phím của bộ chọn chưa có người kiểm; mới kiểm qua harness và spec.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

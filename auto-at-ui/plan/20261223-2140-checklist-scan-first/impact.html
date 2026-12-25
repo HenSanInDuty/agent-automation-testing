@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quét trang trước khi đọc checklist</title>
+<meta name="claude:search" content="Trang duyệt phạm vi và luồng cho tính năng quét trang trước rồi mới đọc checklist trong auto-at-ui. Người đọc xem hợp đồng, database, file bị ảnh hưởng, luồng dữ liệu, luồng nghiệp vụ, phác thảo màn hình, mười phase đề xuất và các câu hỏi còn treo, rồi quyết định duyệt hay sửa. Trang dạng tài liệu kỹ thuật có bảng và hai sơ đồ, còn gọi là impact inventory hoặc scope review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Bố cục: một cột tài liệu rộng 1040px, bảng tự cuộn ngang, mỗi mục một chữ cái A–L */
+  --bg:#f4f7f7; --surface:#ffffff; --ink:#132120; --muted:#566866; --line:#d3dddc;
+  --accent:#0d6b67; --accent-soft:#dff1ef;
+  --good:#1c7340; --warn:#8f5600; --bad:#a23028; --warn-soft:#fbefd9; --bad-soft:#fae4e1;
+  --font-display:"Archivo","Be Vietnam Pro",system-ui,sans-serif;
+  --font-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0e1514; --surface:#162120; --ink:#e4eeec; --muted:#9db0ad; --line:#2b3b39;
+    --accent:#62cfc7; --accent-soft:#16312f;
+    --good:#74d295; --warn:#e3ad55; --bad:#f08d83; --warn-soft:#33280f; --bad-soft:#3a1c19;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1514; --surface:#162120; --ink:#e4eeec; --muted:#9db0ad; --line:#2b3b39;
+  --accent:#62cfc7; --accent-soft:#16312f;
+  --good:#74d295; --warn:#e3ad55; --bad:#f08d83; --warn-soft:#33280f; --bad-soft:#3a1c19;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body)}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:12px}
+h1{font:700 2rem/1.15 var(--font-display);margin:0;text-wrap:balance}
+h2{font:600 1.3rem/1.25 var(--font-display);margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline}
+h2 .letter{font:600 .85rem var(--font-mono);color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 7px}
+h3{font:600 1rem/1.3 var(--font-display);margin:0}
+p{margin:0;max-width:72ch}
+section{display:flex;flex-direction:column;gap:16px}
+ul,ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:78ch}
+code{font:.86em var(--font-mono);background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meta{color:var(--muted);font-size:.92rem}
+.pill{display:inline-block;font:500 .78rem var(--font-mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pill.wait{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.pill.ok{color:var(--good);border-color:var(--good)}
+.pill.bad{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.pill.acc{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.lead{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;font-size:.9rem}
+nav.toc a{text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;background:var(--surface)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font:600 .8rem var(--font-display);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figure .scroll{padding:14px}
+figure svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{color:var(--muted);font-size:.9rem;max-width:78ch}
+.d-box{fill:var(--surface);stroke:currentColor;stroke-width:1.2}
+.d-hot{fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.6}
+.d-new{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+.d-dash{fill:var(--surface);stroke:currentColor;stroke-width:1.2;stroke-dasharray:5 4}
+.d-line{fill:none;stroke:currentColor;stroke-width:1.3}
+.d-line.hot{stroke:var(--bad)}
+.d-line.acc{stroke:var(--accent);stroke-width:1.8}
+.d-line.dash{stroke-dasharray:5 4}
+.d-t{fill:currentColor;font:500 12.5px var(--font-body);text-anchor:middle}
+.d-s{fill:var(--muted);font:11px var(--font-body);text-anchor:middle}
+.d-s.hot{fill:var(--bad)}
+.d-h{fill:currentColor;font:600 13px var(--font-display)}
+.d-badge{fill:var(--surface);stroke:currentColor;stroke-width:1.2}
+.d-n{fill:currentColor;font:600 11px var(--font-mono);text-anchor:middle}
+.d-head{fill:currentColor}
+.d-head.hot{fill:var(--bad)}
+.d-head.acc{fill:var(--accent)}
+/* phác thảo màn hình */
+.wire{border:1px dashed var(--muted);border-radius:8px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
+.wire .cap{font:500 .78rem var(--font-mono);color:var(--muted)}
+.wrow{display:grid;grid-template-columns:34px minmax(150px,1.4fr) minmax(110px,1fr) minmax(220px,1.3fr);gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:.86rem}
+.wrow.head{border-top:0;padding-top:0;color:var(--muted);font:600 .74rem var(--font-display);text-transform:uppercase;letter-spacing:.04em}
+.crops{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crop{width:92px;height:42px;border:1px solid var(--line);border-radius:4px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:600 .7rem var(--font-display);color:var(--muted);text-align:center;line-height:1.15}
+.crop.m{width:46px}
+.crop.none{border-style:dashed;font-weight:400}
+.pick{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:8px;font-size:.86rem}
+.pick.on{border-color:var(--accent);background:var(--accent-soft)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.pick.on .dot{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
+@media (max-width:640px){
+  .wrow{grid-template-columns:28px 1fr}
+  .wrow.head span:nth-child(n+3){display:none}
+  .wrow > :nth-child(n+3){grid-column:2}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div><span class="pill wait">Chờ bạn duyệt</span> <span class="meta">Cổng 2 của h-plan · 2026-12-23 · auto-at-ui, nhánh feat/agent-live-display</span></div>
+  <h1>Quét trang trước khi đọc checklist</h1>
+  <p class="meta">Trang này gom hai báo cáo khảo sát (backend và dashboard) thành phạm vi và luồng. Bạn duyệt xong tôi mới viết plan chi tiết. Chưa có dòng code sản phẩm nào bị đổi.</p>
+  <nav class="toc" aria-label="Mục lục">
+    <a href="#a">A Hợp đồng</a><a href="#b">B Database</a><a href="#c">C Trường</a><a href="#d">D File</a><a href="#e">E Luồng dữ liệu</a><a href="#f">F Luồng nghiệp vụ</a><a href="#g">G Màn hình</a><a href="#i">I Phase</a><a href="#j">J Convention</a><a href="#k">K Rủi ro, câu hỏi</a><a href="#l">L Lược bỏ</a>
+  </nav>
+</header>
+
+<div class="lead">
+  <h3>Tóm tắt trong một phút</h3>
+  <ul>
+    <li><strong>Đổi gì:</strong> khi bạn bấm lập kế hoạch, hệ thống quét trang đích một lần ở hai khung (desktop, mobile), dựng bản đồ phần tử và bản đồ request. Claude chọn phần tử theo mã trong bản đồ thay vì tự tả bằng chữ.</li>
+    <li><strong>Bạn bớt gì:</strong> không còn bước tìm phần tử riêng (hiện chờ 3 đến 10 phút, và phải tìm lại sau mỗi lần lưu). Hộp lập kế hoạch còn một ô thay vì hai ô với khoảng 199 từ. Sửa một dòng là chọn phần tử có ảnh, không phải gõ 4 đến 6 ô.</li>
+    <li><strong>Không đổi:</strong> 54 dòng so thiết kế, dòng cần tài khoản, thứ chỉ hiện sau khi bấm vẫn như cũ. Checklist cũ vẫn chạy theo đường cũ.</li>
+    <li><strong>Cỡ việc:</strong> 1 cột database mới, 1 route mới, khoảng 20 file backend sửa và 3 file tạo, khoảng 15 file dashboard sửa và 3 đến 4 file tạo, 10 phase.</li>
+  </ul>
+  <p><strong>Ba điều cần bạn quyết khi duyệt</strong> (chi tiết ở <a href="#l">mục L</a>): phần tử không có tên chưa gắn được ở bản đầu; bỏ việc rê chuột lúc quét; kiểm tra link hỏng chỉ làm cho link của từng dòng, cùng site.</p>
+</div>
+
+<section id="a">
+  <h2><span class="letter">A</span>Hợp đồng</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Kết quả</h3>
+      <p>Một lần quét chỉ đọc khi lập kế hoạch tạo ra bản đồ trang. Claude gắn từng dòng checklist vào mã phần tử. Dòng đã gắn được coi là đã tìm, có ảnh cắt để người duyệt nhìn. Request đã ghi dùng cho dòng về mạng và bốn loại kiểm tra mới.</p>
+    </div>
+    <div class="card">
+      <h3>Ràng buộc</h3>
+      <ul>
+        <li>Quét = lần tải đầu của trang đích ở desktop và mobile, không bấm gì.</li>
+        <li>Gửi Claude: chỉ địa chỉ, trạng thái, tên trường JSON. Giá trị thật không rời worker.</li>
+        <li>Chỉ quét trang nằm trong danh sách site được phép; tắt được bằng setting và theo từng lần lập kế hoạch.</li>
+        <li>Checklist cũ và dòng tự tả tay vẫn chạy được.</li>
+        <li>Quét hỏng thì vẫn lập kế hoạch như hiện nay.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Không làm</h3>
+      <ul>
+        <li>Dòng so với bản thiết kế (54 dòng ở checklist <code>437f7a10</code>).</li>
+        <li>Dòng cần đăng nhập.</li>
+        <li>Thứ chỉ hiện sau khi bấm (menu mở, popup).</li>
+        <li>Quét nhiều trang hoặc đi theo link.</li>
+        <li>Đổi cách chấm đạt hay không đạt lúc chạy.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Tiêu chí nghiệm thu</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Tiêu chí</th><th>Kiểm ở phase</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Mỗi lần lập kế hoạch tạo đúng một lần quét; bản đồ có mã, loại, tên, vùng, locator khớp đúng một theo từng khung, hiện hay ẩn, ảnh cắt.</td><td class="num">04</td></tr>
+      <tr><td class="num">2</td><td>Claude trả lời bằng mã phần tử; mã lạ làm dòng bị hạ xuống làm tay, không bao giờ chạy.</td><td class="num">03, 05</td></tr>
+      <tr><td class="num">3</td><td>Dòng check đã gắn sinh spec bằng locator của bản đồ; có ca đạt và ca không đạt trên fixture.</td><td class="num">05</td></tr>
+      <tr><td class="num">4</td><td>Checklist mà mọi dòng check đã gắn đi từ đã lập kế hoạch sang chờ duyệt mà không cần bước tìm phần tử; dòng tự tả tay vẫn cần.</td><td class="num">05</td></tr>
+      <tr><td class="num">5</td><td>Màn hình duyệt hiện ảnh cắt và lọc được các dòng cần xem, ở 1280 px và 390 px.</td><td class="num">08</td></tr>
+      <tr><td class="num">6</td><td>Bản đồ request được ghi; dữ liệu gửi Claude không chứa giá trị JSON (test bằng giá trị đánh dấu đặt trong JSON, query và cookie của fixture).</td><td class="num">04, 05</td></tr>
+      <tr><td class="num">7</td><td>Bốn kiểm tra mới có ca đạt và ca không đạt trên fixture.</td><td class="num">06</td></tr>
+      <tr><td class="num">8</td><td>Checklist cũ (không có bản đồ) chạy như trước, không hồi quy.</td><td class="num">05, 10</td></tr>
+      <tr><td class="num">9</td><td>Quét hỏng hoặc quá giờ thì vẫn lập kế hoạch được.</td><td class="num">04, 05</td></tr>
+      <tr><td class="num">10</td><td>Trang đổi sau khi quét thì dòng báo không tìm thấy, không bao giờ báo đạt.</td><td class="num">05</td></tr>
+      <tr><td class="num">11</td><td>Đo trên <code>437f7a10</code> so với mốc hiện nay (54 dòng check, 49 dòng có mọi phần tử khớp đúng một theo ước lượng, 21 dòng dưới ngưỡng tin cậy).</td><td class="num">10</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="b">
+  <h2><span class="letter">B</span>Database bị ảnh hưởng</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Bảng</th><th>Thay đổi</th><th>Chi tiết</th></tr></thead>
+    <tbody>
+      <tr><td><code>checklists</code><br><span class="meta">database chính của control-plane</span></td><td><span class="pill acc">ADD COLUMN</span></td><td><code>page_map JSONB NULL</code>, không default, không index. Chứa bản đồ của lần quét hiện hành: phần tử, request, mã run, thời điểm quét, cờ bị cắt. Trần 200 KB.</td></tr>
+      <tr><td><code>checklist_rows</code></td><td><span class="pill">không đổi schema</span></td><td>Cột <code>resolve</code> (JSONB sẵn có) nhận thêm khoá <code>source</code>, <code>element</code>, <code>crop</code>, <code>facts</code> cho dòng đã gắn. Cột <code>plan</code> nhận thêm khoá <code>element</code> trong target.</td></tr>
+      <tr><td><code>artifacts</code>, <code>test_runs</code></td><td><span class="pill">không đổi schema</span></td><td>Mỗi ảnh cắt là một dòng <code>artifacts</code> của run quét (tối đa 120 ảnh mỗi khung). Kết quả quét nằm trong <code>test_runs.result</code> như run đọc trang hiện nay.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>Migration:</strong> một file mới, nối sau head hiện tại <code>c7d9e1f3a5b8</code>, cùng mẫu với <code>e2a4c6d8f0b1_add_checklist_plan_snapshot.py</code>.</li>
+    <li><strong>Rollback:</strong> <code>op.drop_column("checklists", "page_map")</code>.</li>
+    <li><strong>Backfill:</strong> không. <code>NULL</code> nghĩa là chưa quét. Không dòng nào hiện có bị đổi.</li>
+    <li><strong>Lock:</strong> thêm cột nullable không default trên PostgreSQL chỉ sửa catalog; bảng <code>checklists</code> nhỏ. Không downtime.</li>
+    <li><strong>Ai khác đọc bảng này:</strong> chỉ code checklist. Không có báo cáo hay job ngoài.</li>
+    <li><strong>Thời hạn:</strong> ảnh cắt giữ 30 ngày rồi bị dọn; bản đồ sống cùng checklist. Tên request (đường dẫn đã bỏ query và mã định danh) nằm lâu dài trong database.</li>
+  </ul>
+</section>
+
+<section id="c">
+  <h2><span class="letter">C</span>Trường bị ảnh hưởng</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Trường</th><th>Nằm ở</th><th>Kiểu</th><th>Mới hay sửa</th><th>Ai ghi</th><th>Ai đọc</th><th>Ràng buộc</th></tr></thead>
+    <tbody>
+      <tr><td><code>page_map</code></td><td><code>checklists</code></td><td>JSONB</td><td>mới</td><td>lô phân tích đầu tiên, dưới khoá checklist</td><td>phân tích, bước tìm phần tử, route bản đồ</td><td>kiểm cấu trúc khi ghi; ghi lại cùng <code>run_id</code> không đổi gì</td></tr>
+      <tr><td><code>TargetRef.element</code></td><td>hợp đồng phân tích, <code>rows.plan</code></td><td>chuỗi, mẫu <code>e_</code> + 6 đến 10 ký tự hex</td><td>mới</td><td>Claude, người sửa (qua bộ chọn)</td><td>hàm đổi mã thành locator</td><td>mã đứng một mình không tìm được gì; mã lạ làm dòng bị hạ</td></tr>
+      <tr><td><code>PROMPT_VERSION</code></td><td>hợp đồng + job</td><td>hằng</td><td>sửa: v6 thành v7</td><td>code</td><td>control-plane, job-worker, claude-bridge</td><td>ba service build lại cùng nhau</td></tr>
+      <tr><td><code>CheckKind</code>, <code>PARAM_RULES</code></td><td>hợp đồng</td><td>danh sách đóng</td><td>sửa: thêm <code>request_ok</code>, <code>image_loaded</code>, <code>link_ok</code>, <code>api_text_match</code></td><td>Claude, người sửa</td><td>bộ sinh spec</td><td><code>api_text_match</code> cần <code>url_pattern</code> và <code>field</code> (tên trường, không phải giá trị)</td></tr>
+      <tr><td><code>resolve.source</code>, <code>.element</code>, <code>.crop</code>, <code>.facts</code></td><td><code>checklist_rows.resolve</code></td><td>khoá trong JSONB</td><td>mới</td><td>nền tảng, từ bản đồ</td><td>dashboard</td><td>chỉ để xem trước; cổng duyệt vẫn chỉ đọc <code>count</code> và <code>parts</code></td></tr>
+      <tr><td><code>scan</code></td><td>trạng thái phân tích (API)</td><td>object: trạng thái, thời điểm, số phần tử, số request, từng khung</td><td>mới</td><td>control-plane</td><td>dashboard</td><td>không có locator, không có giá trị</td></tr>
+      <tr><td><code>checklist_page_wait_seconds</code></td><td>setting</td><td>số</td><td>sửa mặc định 90 thành 150</td><td>cấu hình</td><td>lô phân tích</td><td>một run có thể chiếm 65 giây cộng hàng đợi</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="d">
+  <h2><span class="letter">D</span>File bị ảnh hưởng</h2>
+  <p>Đường dẫn backend tính từ <code>apps/control-plane/</code>, dashboard từ <code>apps/dashboard/app/</code>. Số trong ngoặc là phase sở hữu.</p>
+  <h3>File tạo mới và vì sao không dùng lại được cái sẵn có</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Để làm gì</th><th>Đã tìm chỗ dùng lại</th></tr></thead>
+    <tbody>
+      <tr><td><code>application/checklist_scan.py</code> (04)</td><td>Mẫu spec quét hai khung và bộ đọc kết quả</td><td><code>checklist_page.py:71-86</code> chỉ có một test desktop đọc dàn ý; <code>vision-dom.ts:185 observeDom</code> chạy trong worker với đối tượng Page nên spec sinh ra không gọi được</td></tr>
+      <tr><td><code>application/checklist_map.py</code> (03)</td><td>Hàm thuần: kiểm bản đồ, đổi mã thành <code>TargetRef</code>, tính dòng đã gắn</td><td><code>harden</code> và <code>plan_problem</code> (<code>checklist_analysis.py:399-460</code>) chỉ nhận chữ của dòng, không nhận bản đồ; vẫn được gọi sau bước đổi mã</td></tr>
+      <tr><td>migration <code>add_checklist_page_map</code> (04)</td><td>Thêm cột</td><td><code>test_runs.result</code> và <code>checklist_analyses.output</code> đã xét: không biết run nào là bản đồ hiện hành sau khi lập lại, và phải đọc lại 100 đến 200 KB mỗi lần</td></tr>
+      <tr><td><code>workers/playwright/src/checklist-scan.spec.ts</code> (04)</td><td>Chạy mã JS của bộ quét trên Chromium thật</td><td><code>checklist-spec-corpus.spec.ts</code> chỉ so file mẫu, không chạy trang</td></tr>
+      <tr><td><code>checklist-scan-model.ts</code> + test (07)</td><td>Logic thuần phía dashboard cho bản đồ</td><td><code>checklist-review-model.ts</code> đã 1254 dòng</td></tr>
+      <tr><td><code>checklists/_components/element-picker.tsx</code> (08)</td><td>Chọn phần tử có ảnh</td><td><code>NativeSelect</code> không hiện được ảnh; dùng nhóm radio gốc của trình duyệt, không thêm thư viện</td></tr>
+      <tr><td>khoảng 16 spec mẫu trong <code>packages/contracts/fixtures/checklist-specs/</code> (06)</td><td>Kho spec cho bốn loại kiểm tra mới</td><td>sinh bằng lệnh cập nhật kho sẵn có</td></tr>
+    </tbody>
+  </table></div>
+  <h3>File sửa</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Nhóm</th><th>File</th><th>Lý do</th></tr></thead>
+    <tbody>
+      <tr><td>Hợp đồng (03)</td><td><code>packages/contracts/.../checklist_analysis.py</code>, <code>agents/prompts/checklist_analysis.py</code>, README của prompt</td><td><code>element</code>, v7, bốn loại kiểm tra, lời dặn Claude chọn theo mã</td></tr>
+      <tr><td>Quét (04)</td><td><code>application/checklist_page.py</code>, <code>models.py</code>, <code>checklist_repository.py</code>, <code>config.py</code></td><td>run quét thay run đọc trang, lưu và đọc bản đồ, thời gian chờ</td></tr>
+      <tr><td>Lập kế hoạch (05)</td><td><code>agents/checklist/analyzer.py</code>, <code>application/checklist_analysis.py</code>, <code>checklist_analysis_events.py</code>, <code>checklist_resolve.py</code>, <code>routes/checklists.py</code></td><td>gửi bản đồ cho Claude, đổi mã, ghi sẵn kết quả tìm, bỏ dòng đã gắn khỏi bước tìm, route bản đồ</td></tr>
+      <tr><td>Kiểm tra mới (06)</td><td><code>application/checklist_renderer.py</code>, <code>checklist_checks_dynamic.py</code>, <code>checklist_execution.py</code></td><td>chỗ chèn trước khi tải trang, bốn bộ sinh spec</td></tr>
+      <tr><td>Fixture (01)</td><td><code>benchmarks/targets/task-ui/server.mjs</code>, <code>checklist-oracle.json</code></td><td>trang để quét: tên trùng, phần tử không tên, ảnh hỏng, request lỗi, giá trị đánh dấu</td></tr>
+      <tr><td>Dashboard (07 đến 10)</td><td><code>checklist-types.ts</code>, <code>checklist-api.ts</code>, <code>checklist-review-model.ts</code>, <code>checklist-words.ts</code>, <code>checklist-model.ts</code>, <code>checklist-storage.ts</code>, <code>checklists/[id]/page.tsx</code>, và trong <code>_components/</code>: <code>plan-dialog</code>, <code>upload-dialog</code>, <code>row-sheet</code>, <code>review-table</code>, <code>plan-tab</code>, <code>plan-overview</code>, <code>approve-dialog</code>, <code>screenshot-dialog</code>, <code>result-matrix</code></td><td>một ô quét, trạng thái quét, ảnh cắt, bộ chọn, request</td></tr>
+      <tr><td>Test giao diện</td><td><code>workers/playwright/src/checklist-dashboard.spec.ts</code> (1739 dòng), <code>checklist-upload.spec.ts</code>, <code>fixtures/checklist-api-mock.ts</code></td><td>khoảng 25 đến 30 test sửa, 9 đến 10 test xoá hoặc viết lại (nhóm tự tìm sau khi lập kế hoạch)</td></tr>
+      <tr><td>Test Python</td><td>khoảng 8 file sửa trong <code>tests/test_checklist_*</code>, 3 file tạo (<code>scan</code>, <code>map</code>, migration)</td><td></td></tr>
+      <tr><td>Tài liệu (10)</td><td><code>docs/adr/049-checklist-driven-testing.md</code>, <code>docs/claude-local-bridge.md</code>, hai graph</td><td>D22, D23, v7</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Xoá hoặc thu nhỏ:</strong> ô tự tìm sau khi lập kế hoạch và phần nhớ trong <code>sessionStorage</code> (<code>checklist-storage.ts</code>, khoảng 17 dòng trong <code>page.tsx</code>, chữ <code>findWords.box</code>). <strong>Worker Playwright:</strong> không sửa mã nguồn.</p>
+</section>
+
+<section id="e">
+  <h2><span class="letter">E</span>Luồng dữ liệu</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 290" role="img" aria-label="Dữ liệu đi từ lần quét trang tới bản đồ, tới Claude chỉ gồm mã phần tử và tên request, rồi tới dòng checklist và dashboard">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head"/></marker>
+        <marker id="a1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head acc"/></marker>
+      </defs>
+      <rect class="d-box" x="20" y="40" width="150" height="52" rx="6"/><text class="d-t" x="95" y="62">Trang đích</text><text class="d-s" x="95" y="79">chỉ bị đọc</text>
+      <rect class="d-new" x="270" y="40" width="190" height="52" rx="6"/><text class="d-t" x="365" y="62">Worker Playwright</text><text class="d-s" x="365" y="79">quét desktop và mobile</text>
+      <rect class="d-box" x="560" y="40" width="180" height="52" rx="6"/><text class="d-t" x="650" y="62">Kết quả run</text><text class="d-s" x="650" y="79">ảnh cắt nằm ở RustFS</text>
+      <rect class="d-new" x="830" y="40" width="150" height="52" rx="6"/><text class="d-t" x="905" y="62">Bản đồ trang</text><text class="d-s" x="905" y="79">checklists.page_map</text>
+      <text class="d-s" x="365" y="112">giá trị JSON ở lại đây</text>
+      <rect class="d-box" x="20" y="200" width="150" height="52" rx="6"/><text class="d-t" x="95" y="222">Claude</text><text class="d-s" x="95" y="239">qua bridge</text>
+      <rect class="d-box" x="270" y="200" width="190" height="52" rx="6"/><text class="d-t" x="365" y="222">Lập kế hoạch từng lô</text><text class="d-s" x="365" y="239">job-worker</text>
+      <rect class="d-box" x="560" y="200" width="180" height="52" rx="6"/><text class="d-t" x="650" y="222">Dòng checklist</text><text class="d-s" x="650" y="239">plan và resolve</text>
+      <rect class="d-box" x="830" y="200" width="150" height="52" rx="6"/><text class="d-t" x="905" y="222">Dashboard</text><text class="d-s" x="905" y="239">bảng duyệt, ảnh cắt</text>
+      <line class="d-line" x1="270" y1="66" x2="172" y2="66" marker-end="url(#a1)"/>
+      <line class="d-line" x1="460" y1="66" x2="558" y2="66" marker-end="url(#a1)"/>
+      <line class="d-line" x1="740" y1="66" x2="828" y2="66" marker-end="url(#a1)"/>
+      <path class="d-line" d="M905,92 V146 H365 V198" marker-end="url(#a1)"/>
+      <line class="d-line acc" x1="270" y1="216" x2="172" y2="216" marker-end="url(#a1c)"/>
+      <line class="d-line" x1="170" y1="238" x2="268" y2="238" marker-end="url(#a1)"/>
+      <line class="d-line" x1="460" y1="226" x2="558" y2="226" marker-end="url(#a1)"/>
+      <line class="d-line" x1="740" y1="226" x2="828" y2="226" marker-end="url(#a1)"/>
+      <circle class="d-badge" cx="220" cy="50" r="10"/><text class="d-n" x="220" y="54">1</text>
+      <circle class="d-badge" cx="510" cy="50" r="10"/><text class="d-n" x="510" y="54">2</text>
+      <circle class="d-badge" cx="785" cy="50" r="10"/><text class="d-n" x="785" y="54">3</text>
+      <circle class="d-badge" cx="635" cy="146" r="10"/><text class="d-n" x="635" y="150">4</text>
+      <circle class="d-badge" cx="220" cy="200" r="10"/><text class="d-n" x="220" y="204">5</text>
+      <circle class="d-badge" cx="220" cy="256" r="10"/><text class="d-n" x="220" y="260">6</text>
+      <circle class="d-badge" cx="510" cy="208" r="10"/><text class="d-n" x="510" y="212">7</text>
+      <circle class="d-badge" cx="785" cy="208" r="10"/><text class="d-n" x="785" y="212">8</text>
+    </svg>
+    </div>
+    <figcaption>Hình 1. Hai ô tô màu là phần mới. Mũi tên 5 tô màu là dữ liệu gửi cho Claude: chỉ mã phần tử, loại, tên, vùng và tên request. Số trên mũi tên khớp với danh sách dưới.</figcaption>
+  </figure>
+  <ol>
+    <li><strong>Tải trang.</strong> <code>POST /checklists/{id}/analysis</code> (cờ <code>read_page</code>, mặc định bật) tạo một run có hai test, <code>scan@desktop</code> và <code>scan@mobile</code>. Mỗi test đăng ký nghe response trước, rồi tải trang đúng một lần. Không bấm, không rê chuột.</li>
+    <li><strong>Ghi kết quả.</strong> Spec liệt kê phần tử, đếm bằng chính lệnh Playwright mà lúc chạy sẽ dùng để biết locator nào khớp đúng một, chụp ảnh cắt, và ghi request (phương thức, đường dẫn đã bỏ query, trạng thái, kiểu nội dung, tên trường JSON). Ảnh cắt đi theo đường artifact sẵn có, cùng giao dịch với kết quả run.</li>
+    <li><strong>Dựng bản đồ.</strong> Lô phân tích đầu tiên (chờ tối đa 150 giây) đọc kết quả, gộp hai khung theo (loại, tên, vùng, thứ tự), lọc lần hai phía control-plane, rồi ghi <code>checklists.page_map</code> dưới khoá checklist. Đây là chỗ đổi hình dạng thứ nhất: ghi chú của run thành bản đồ.</li>
+    <li><strong>Đưa cho từng lô.</strong> Mỗi lô đọc bản đồ từ cột, không đọc lại run.</li>
+    <li><strong>Gửi Claude.</strong> Dòng checklist, dàn ý trang như hiện nay, khối phần tử (tối đa 20 KB) và khối request (tối đa 6 KB), mỗi khối nằm trong cặp dấu dữ liệu không tin cậy riêng.</li>
+    <li><strong>Claude trả lời</strong> bằng mã phần tử cho từng target, hoặc địa chỉ request cho dòng về mạng.</li>
+    <li><strong>Đổi mã thành locator.</strong> Ngay trước bước <code>harden</code>, nền tảng thay mã bằng <code>TargetRef</code> đã kiểm (loại, tên, vùng) lấy từ bản đồ; mã lạ thành target rỗng nên dòng bị hạ. Kế hoạch được lưu như hiện nay, nên <code>plan_hash</code> và bản chụp kế hoạch lúc duyệt vẫn phủ đúng thứ sẽ chạy. Khi lô cuối xong, cùng giao dịch đó ghi sẵn <code>resolve</code> cho dòng đã gắn; nếu mọi dòng check đều đã gắn thì checklist sang <code>resolved</code>.</li>
+    <li><strong>Hiển thị.</strong> Dashboard đọc dòng (đã có <code>resolve</code>), đọc bản đồ qua một route mới <code>GET /checklists/{id}/page-map</code> cho bộ chọn, và tải ảnh cắt qua route artifact sẵn có.</li>
+  </ol>
+  <p><strong>Tác dụng phụ:</strong> hai lần tải trang đích mỗi lần lập kế hoạch (hiện là một); tối đa 240 ảnh nhỏ trong RustFS. <strong>Đồng bộ hay không:</strong> mọi bước chạy nền trong job-worker; dashboard hỏi trạng thái định kỳ như hiện nay.</p>
+</section>
+
+<section id="f">
+  <h2><span class="letter">F</span>Luồng nghiệp vụ</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 335" role="img" aria-label="So sánh các bước hiện nay với sau khi đổi: bước tìm phần tử và vòng lưu rồi tìm lại biến mất">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head"/></marker>
+        <marker id="a2h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="d-head hot"/></marker>
+      </defs>
+      <text class="d-h" x="20" y="18">Hiện nay</text>
+      <rect class="d-box" x="20" y="58" width="120" height="50" rx="6"/><text class="d-t" x="80" y="88">Tải file</text>
+      <rect class="d-box" x="160" y="58" width="120" height="50" rx="6"/><text class="d-t" x="220" y="79">Lập kế hoạch</text><text class="d-s" x="220" y="96">chờ khoảng 2 phút</text>
+      <rect class="d-box" x="300" y="58" width="120" height="50" rx="6"/><text class="d-t" x="360" y="79">Duyệt kế hoạch</text><text class="d-s" x="360" y="96">chưa thấy trang</text>
+      <rect class="d-hot" x="440" y="58" width="120" height="50" rx="6"/><text class="d-t" x="500" y="79">Tìm phần tử</text><text class="d-s hot" x="500" y="96">chờ 3 đến 10 phút</text>
+      <rect class="d-box" x="580" y="58" width="120" height="50" rx="6"/><text class="d-t" x="640" y="79">Sửa dòng, lưu</text><text class="d-s" x="640" y="96">gõ tay 4 đến 6 ô</text>
+      <rect class="d-box" x="720" y="58" width="120" height="50" rx="6"/><text class="d-t" x="780" y="88">Duyệt</text>
+      <rect class="d-box" x="860" y="58" width="120" height="50" rx="6"/><text class="d-t" x="920" y="88">Chạy</text>
+      <line class="d-line" x1="140" y1="83" x2="158" y2="83" marker-end="url(#a2)"/>
+      <line class="d-line" x1="280" y1="83" x2="298" y2="83" marker-end="url(#a2)"/>
+      <line class="d-line" x1="420" y1="83" x2="438" y2="83" marker-end="url(#a2)"/>
+      <line class="d-line" x1="560" y1="83" x2="578" y2="83" marker-end="url(#a2)"/>
+      <line class="d-line" x1="700" y1="83" x2="718" y2="83" marker-end="url(#a2)"/>
+      <line class="d-line" x1="840" y1="83" x2="858" y2="83" marker-end="url(#a2)"/>
+      <path class="d-line hot" d="M640,58 V38 H500 V56" marker-end="url(#a2h)"/>
+      <text class="d-s hot" x="570" y="31">mỗi lần lưu phải tìm lại</text>
+
+      <text class="d-h" x="20" y="170">Sau khi đổi</text>
+      <rect class="d-box" x="20" y="186" width="160" height="50" rx="6"/><text class="d-t" x="100" y="216">Tải file</text>
+      <rect class="d-new" x="220" y="186" width="160" height="50" rx="6"/><text class="d-t" x="300" y="207">Quét và lập kế hoạch</text><text class="d-s" x="300" y="224">một lần chờ</text>
+      <rect class="d-new" x="420" y="186" width="160" height="50" rx="6"/><text class="d-t" x="500" y="207">Xem dòng cần xem</text><text class="d-s" x="500" y="224">có ảnh phần tử</text>
+      <rect class="d-box" x="620" y="186" width="160" height="50" rx="6"/><text class="d-t" x="700" y="216">Duyệt</text>
+      <rect class="d-box" x="820" y="186" width="160" height="50" rx="6"/><text class="d-t" x="900" y="216">Chạy</text>
+      <line class="d-line" x1="180" y1="211" x2="218" y2="211" marker-end="url(#a2)"/>
+      <line class="d-line" x1="380" y1="211" x2="418" y2="211" marker-end="url(#a2)"/>
+      <line class="d-line" x1="580" y1="211" x2="618" y2="211" marker-end="url(#a2)"/>
+      <line class="d-line" x1="780" y1="211" x2="818" y2="211" marker-end="url(#a2)"/>
+      <rect class="d-dash" x="420" y="276" width="160" height="48" rx="6"/><text class="d-t" x="500" y="296">Tìm N phần tử còn lại</text><text class="d-s" x="500" y="313">chỉ dòng tự tả tay</text>
+      <line class="d-line dash" x1="470" y1="236" x2="470" y2="274" marker-end="url(#a2)"/>
+      <line class="d-line dash" x1="530" y1="276" x2="530" y2="238" marker-end="url(#a2)"/>
+    </svg>
+    </div>
+    <figcaption>Hình 2. Ô đỏ và mũi tên đỏ là bước và vòng lặp bị bỏ. Ô nét đứt là đường cũ, chỉ còn dùng khi có dòng tự tả tay hoặc checklist cũ.</figcaption>
+  </figure>
+  <div class="two">
+    <div class="card">
+      <h3>Ai làm, cần gì trước</h3>
+      <ul>
+        <li><strong>Tác giả</strong> tải file, lập kế hoạch, xem dòng cần xem. <strong>Người duyệt thứ hai</strong> (khi setting tự duyệt tắt) xem ảnh và duyệt; vẫn bị khoá sửa như hiện nay.</li>
+        <li>Checklist ở trạng thái đã đọc file; URL trang đích nằm trong danh sách site được phép.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Kết thúc tốt</h3>
+      <p>Checklist ở trạng thái chờ duyệt ngay sau khi lập kế hoạch. Thẻ hướng dẫn nói: xem N dòng chưa chắc rồi duyệt. Sửa bằng bộ chọn rồi lưu vẫn ở trạng thái chờ duyệt.</p>
+    </div>
+  </div>
+  <h3>Điểm rẽ nhánh và đường lỗi</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Tình huống</th><th>Hệ thống làm gì</th><th>Người dùng thấy gì</th></tr></thead>
+    <tbody>
+      <tr><td>Tắt ô quét, setting tắt, hoặc site ngoài danh sách</td><td>Không quét; lập kế hoạch như hiện nay</td><td>Dòng trạng thái nói lý do; nút tìm phần tử như cũ</td></tr>
+      <tr><td>Quét hỏng hoặc quá 150 giây</td><td>Lập kế hoạch bằng chữ như hiện nay, không có bản đồ</td><td>Thông báo quét không được; đường cũ</td></tr>
+      <tr><td>Một khung quét được, khung kia hỏng</td><td>Bản đồ một phần; dòng chỉ được coi là đã gắn nếu locator khớp đúng một ở mọi khung sẽ chạy</td><td>Dòng còn lại vào nhóm cần tìm</td></tr>
+      <tr><td>Quét được nhưng 0 phần tử</td><td>Không dòng nào gắn được</td><td>Cảnh báo riêng, khác với quét hỏng</td></tr>
+      <tr><td>Claude không chắc (độ tin cậy dưới 0,6)</td><td>Dòng vẫn gắn, đánh dấu cần xem</td><td>Nằm trong bộ lọc cần xem, có ảnh để đối chiếu</td></tr>
+      <tr><td>Trang không có phần tử dòng nói tới</td><td>Claude không có mã để chọn; dòng thành làm tay hoặc chưa gắn</td><td>Ví dụ thật ở <code>437f7a10</code>: link TikTok ở footer (trang chỉ có FANPAGE, GROUP, YOUTUBE)</td></tr>
+      <tr><td>Phần tử chỉ có ở một khung</td><td>Giữ luật hiện nay: khung thiếu tính là không tìm thấy</td><td>Người duyệt quyết có chạy không, như hiện nay</td></tr>
+      <tr><td>Người sửa chọn phần tử khác trong bản đồ</td><td>Tính lại từ bản đồ, không chạy gì</td><td>Lưu xong vẫn chờ duyệt</td></tr>
+      <tr><td>Người sửa tự tả bằng chữ</td><td>Dòng đó mất dấu đã gắn; checklist về trạng thái đã lập kế hoạch</td><td>Nút tìm N phần tử còn lại</td></tr>
+      <tr><td>Trang đổi sau khi quét</td><td>Lúc chạy, locator không còn khớp đúng một thì kết quả là không tìm thấy (đã có sẵn ở <code>checklist_renderer.py:387-390</code>)</td><td>Câu riêng: phần tử đã đổi từ lúc quét</td></tr>
+      <tr><td>Ảnh cắt hết hạn hoặc không tải được</td><td>Bản đồ vẫn còn</td><td>Hiện tên phần tử thay cho ảnh</td></tr>
+      <tr><td>Checklist cũ, không có bản đồ</td><td>Toàn bộ đường cũ</td><td>Không có ô ảnh, thẻ và nút như cũ</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="g">
+  <h2><span class="letter">G</span>Màn hình</h2>
+  <p>Hai phác thảo dưới đây chỉ để bạn hình dung, chưa phải thiết kế cuối. Phase 02 làm mockup thật cho bạn duyệt trước khi viết code giao diện. Chữ trên màn hình giữ tiếng Anh như dashboard hiện nay.</p>
+  <div class="two">
+    <div class="wire" aria-label="Phác thảo bảng duyệt">
+      <span class="cap">Phác thảo 1: bảng duyệt, cột On the page có ảnh cắt. Dòng minh hoạ; chỉ dòng 156 lấy từ checklist thật</span>
+      <div class="wrow head"><span>#</span><span>Checklist row</span><span>How</span><span>On the page</span></div>
+      <div class="wrow"><span>154</span><span>Footer: link YouTube mở tab mới</span><span>Opens in a new tab</span>
+        <span class="crops"><span class="crop">YOUTUBE</span><span class="crop m">YOU TUBE</span><span class="pill ok">Found</span></span></div>
+      <div class="wrow"><span>31</span><span>Sidebar: nút gọi điện hiển thị</span><span>Is visible</span>
+        <span class="crops"><span class="crop">☎ 1900…</span><span class="crop m">☎</span><span class="pill wait">Needs a look</span></span></div>
+      <div class="wrow"><span>156</span><span>Footer: link TikTok mở tab mới</span><span>Opens in a new tab</span>
+        <span class="crops"><span class="crop none">no element</span><span class="pill bad">Not on the page</span></span></div>
+    </div>
+    <div class="wire" aria-label="Phác thảo bộ chọn phần tử">
+      <span class="cap">Phác thảo 2: sửa một dòng bằng bộ chọn</span>
+      <strong style="font-size:.9rem">Element on the page</strong>
+      <div class="pick on"><span class="dot"></span><span class="crop">YOUTUBE</span><span>link “YOUTUBE” · footer</span></div>
+      <div class="pick"><span class="dot"></span><span class="crop">FANPAGE</span><span>link “FANPAGE” · footer</span></div>
+      <div class="pick"><span class="dot"></span><span class="crop">GROUP</span><span>link “GROUP” · footer</span></div>
+      <span class="meta">▸ Describe it yourself (đường cũ: gõ loại, tên, vùng)</span>
+    </div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Chỗ</th><th>Hiện nay</th><th>Sau khi đổi</th></tr></thead>
+    <tbody>
+      <tr><td>Hộp lập kế hoạch và hộp tải file</td><td>Hai ô chọn, khoảng 199 từ; ô tìm mặc định tắt</td><td>Một ô “Scan the page first”, mặc định bật; bỏ ô tìm</td></tr>
+      <tr><td>Thẻ bước 3</td><td>141 từ, vừa bảo duyệt vừa bảo tìm</td><td>“Check the N uncertain rows, then approve”; nút tìm chỉ hiện khi còn dòng tự tả tay</td></tr>
+      <tr><td>Bảng duyệt</td><td>Nhãn chữ</td><td>Thêm ảnh cắt hai khung; bộ lọc cần xem dùng lại, thêm loại chưa gắn và chưa chắc</td></tr>
+      <tr><td>Sửa một dòng</td><td>4 đến 6 ô gõ tay cho mỗi phần tử, không có ảnh</td><td>Bộ chọn có ảnh; phần gõ tay thu vào mục mở rộng</td></tr>
+      <tr><td>Dòng về mạng</td><td>Danh sách request chỉ có sau khi tìm phần tử</td><td>Có ngay sau khi lập kế hoạch, kèm trạng thái và kiểu; Claude điền sẵn</td></tr>
+      <tr><td>Hộp duyệt</td><td>Danh sách dòng không tìm thấy</td><td>Giữ; thêm một câu về thời điểm quét</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Trạng thái phải vẽ:</strong> đang quét, quét xong (số phần tử, số request), quét hỏng, site không được phép, bản đồ rỗng, ảnh không tải, phần tử chỉ có ở một khung, checklist cũ. <strong>Màn hình nhỏ:</strong> bảng đã có kiểu xếp khối dưới 640 px; mỗi dòng cao thêm khoảng 70 px vì ảnh; không được cuộn ngang ở 390 px. <strong>Bàn phím và trình đọc màn hình:</strong> bộ chọn là nhóm radio gốc; mỗi ảnh có mô tả gồm loại, tên, khung và số dòng.</p>
+</section>
+
+<section id="i">
+  <h2><span class="letter">I</span>Chia phase đề xuất</h2>
+  <p>Hai phase đầu rẻ và có thể làm đổi kế hoạch: một bên đo xem lần quét có vừa trần 65 giây của một run không, một bên cho bạn nhìn màn hình trước khi viết code.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Phase</th><th>Ai làm</th><th>File sở hữu</th><th>Cần trước</th><th>Xong khi</th><th>QA</th></tr></thead>
+    <tbody>
+      <tr><td class="num">01</td><td>Đo thử trên fixture</td><td>backend</td><td>trang fixture mới trong <code>server.mjs</code>, báo cáo đo</td><td>không</td><td>Có số đo: thời gian hai khung, số phần tử, thời gian đếm và chụp, cỡ ghi chú, tên artifact thật. Vượt 45 giây với 200 phần tử thì dừng hỏi bạn</td><td>không</td></tr>
+      <tr><td class="num">02</td><td>Mockup màn hình</td><td>dashboard</td><td>một trang mockup bốn khung, không code sản phẩm</td><td>không</td><td>Bạn duyệt mockup (bảng có ảnh ở 1280 và 390, bộ chọn, hộp một ô và các trạng thái quét)</td><td>bạn duyệt</td></tr>
+      <tr><td class="num">03</td><td>Hợp đồng v7 và bản đồ thuần</td><td>backend</td><td>hợp đồng phân tích, <code>checklist_map.py</code>, prompt</td><td>01</td><td>Unit test: mã lạ bị hạ, đổi mã cho đúng <code>TargetRef</code>, tính đúng dòng đã gắn</td><td>không</td></tr>
+      <tr><td class="num">04</td><td>Quét trang và lưu bản đồ</td><td>backend</td><td><code>checklist_scan.py</code>, <code>checklist_page.py</code>, model, repository, migration, config</td><td>01, 03</td><td>Tiêu chí 1, 6 (phần ghi), 9 trên fixture; migration lên và xuống được</td><td>có</td></tr>
+      <tr><td class="num">05</td><td>Lập kế hoạch theo bản đồ</td><td>backend</td><td>analyzer, hai file phân tích, <code>checklist_resolve.py</code>, route</td><td>03, 04</td><td>Tiêu chí 2, 3, 4, 6 (phần gửi), 8, 9, 10</td><td>có</td></tr>
+      <tr><td class="num">06</td><td>Bốn kiểm tra mới</td><td>backend</td><td>bộ sinh spec, kho spec mẫu</td><td>03</td><td>Tiêu chí 7</td><td>có</td></tr>
+      <tr><td class="num">07</td><td>Dashboard: quét trong hộp lập kế hoạch</td><td>dashboard</td><td>kiểu dữ liệu, API, <code>checklist-scan-model.ts</code>, hai hộp, trang checklist, bỏ ô tự tìm</td><td>02, 03</td><td>Một ô; đủ các trạng thái quét; checklist cũ hiện như cũ</td><td>có</td></tr>
+      <tr><td class="num">08</td><td>Dashboard: ảnh cắt và bộ chọn</td><td>dashboard</td><td>bảng duyệt, bảng sửa dòng, bộ chọn, ảnh</td><td>05, 07</td><td>Tiêu chí 5, xem bằng trình duyệt ở 1280 và 390</td><td>có</td></tr>
+      <tr><td class="num">09</td><td>Dashboard: request và kiểm tra mới</td><td>dashboard</td><td>phần cài đặt của dòng, chữ cho bốn loại mới</td><td>06, 08</td><td>Chọn được request và tên trường; không nơi nào hiện giá trị</td><td>có</td></tr>
+      <tr><td class="num">10</td><td>Hợp nhất và đo</td><td>cả hai</td><td>ADR, tài liệu, hộp duyệt, graph</td><td>tất cả</td><td>Build lại bốn image; một lần chạy Claude thật trên fixture; hồi quy checklist cũ; đo trên <code>437f7a10</code> (tiêu chí 11) sau khi bạn đồng ý lúc đó</td><td>có, phủ mọi tiêu chí</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Một chỗ lệch luật mỗi file một phase:</strong> phía backend mỗi file thuộc đúng một phase. Phía dashboard thì bốn file dùng chung (<code>checklist-words.ts</code>, <code>checklist-review-model.ts</code>, <code>checklist-dashboard.spec.ts</code>, <code>checklist-api-mock.ts</code>) và <code>row-sheet.tsx</code> bị các phase 07 đến 10 cùng chạm, vì repo để mọi chữ giao diện trong một file và mọi test giao diện trong một spec. Các phase này chạy lần lượt, plan sẽ ghi rõ từng phase được sửa phần nào của các file đó.</p>
+</section>
+
+<section id="j">
+  <h2><span class="letter">J</span>Convention và graph</h2>
+  <ul>
+    <li><strong>Convention áp dụng:</strong> <code>docs/code-standards.md</code> là chỉ mục trỏ về <code>AGENTS.md</code>: phụ thuộc một chiều, prompt chỉ nằm trong <code>agents/prompts/</code> và phải nâng version, hợp đồng nằm trong <code>packages/contracts/</code>, test đi cùng thay đổi, giữ nguyên <code>TestExecutionRequest</code> và <code>TestExecutionResult</code>. Repo không có luật riêng cho dashboard; quy ước trong graph là mọi chữ người dùng thấy nằm ở <code>checklist-words.ts</code>.</li>
+    <li><strong>Graph phải đọc và cập nhật:</strong> <code>checklist-upload</code> (thêm <code>checklist_scan.py</code>, <code>checklist_map.py</code>, migration) và <code>checklist-dashboard</code> (thêm ba đến bốn file mới). <code>hgraph impact</code> không thấy ai import file hợp đồng vì đó là namespace package; số 38 file ở mục D lấy bằng tìm kiếm thật.</li>
+    <li><strong>Lệch với ADR hiện hành, cần ghi thành quyết định mới:</strong> ADR-049 nói bước tìm phần tử không tự chạy khi mở trang hay sau khi lưu. Ở đây không có run tìm phần tử nào tự chạy, nhưng checklist tự sang trạng thái chờ duyệt, và con số khớp đúng một đến từ lần quét lúc lập kế hoạch chứ không phải một lần đo riêng. Phase 10 ghi việc này thành D22, bốn kiểm tra mới thành D23.</li>
+    <li><strong>Không có chỗ nào buộc phải lệch convention của repo.</strong></li>
+  </ul>
+</section>
+
+<section id="k">
+  <h2><span class="letter">K</span>Rủi ro và câu hỏi còn treo</h2>
+  <h3>Rủi ro</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Rủi ro</th><th>Vì sao</th><th>Cách giảm</th></tr></thead>
+    <tbody>
+      <tr><td>Lần quét vượt 65 giây và mất hết kết quả</td><td>Trần của một run ở worker (<code>execute.ts:37</code>). Trên mongchiton mỗi test đã tốn khoảng 7 giây trước khi làm gì</td><td>Phase 01 đo trước; spec tự dừng chụp khi gần hết giờ và đánh dấu bị cắt; quá giờ thì đi đường cũ</td></tr>
+      <tr><td>Ảnh cắt mất mà không báo</td><td>Lỗi đưa artifact lên kho bị nuốt (<code>run_dispatch.py:196-207</code>)</td><td>Trần 120 ảnh mỗi khung; màn hình hiện tên thay ảnh</td></tr>
+      <tr><td>Prompt v7 chưa từng chạy với Claude thật</td><td>Đổi cả cách Claude trả lời</td><td>Phase 10 chạy một lần thật trên fixture trước khi đo trên trang thật</td></tr>
+      <tr><td>Tên trùng trong cùng một vùng vẫn không tách được</td><td>Giới hạn sẵn có của cách tả phần tử</td><td>Bản đồ đánh dấu không duy nhất; dòng đó ở lại nhóm làm tay; đếm ở phase 10</td></tr>
+      <tr><td>Spec giao diện 1739 dòng khó sửa một lần</td><td>Khoảng 35 đến 40 test bị ảnh hưởng</td><td>Chia theo phase 07, 08, 09</td></tr>
+      <tr><td>Chữ trên trang và tên request là dữ liệu bên ngoài gửi cho model</td><td>Có thể chứa lời dụ model</td><td>Khối không tin cậy riêng, câu trả lời theo khuôn đóng, bước hạ dòng, người duyệt</td></tr>
+      <tr><td>Máy ít RAM</td><td>Build, pytest, Playwright không chạy cùng lúc được</td><td>Mỗi lúc một việc nặng; ảnh giả trong test dưới 5 KB</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Tôi đã tự quyết các điểm sau; nói nếu bạn muốn khác</h3>
+  <ol>
+    <li>Checklist tự sang chờ duyệt khi mọi dòng check đã gắn.</li>
+    <li>Đổi sang phần tử khác trong bản đồ rồi lưu thì không phải tìm lại.</li>
+    <li>Bỏ ô tự tìm sau khi lập kế hoạch. Nút tìm chỉ hiện khi còn dòng tự tả tay hoặc với checklist cũ.</li>
+    <li>Một ô quét duy nhất (dùng lại cờ <code>read_page</code>). Không có nút quét lại riêng; “Plan again” quét lại.</li>
+    <li>Phần tử chỉ có ở một khung: giữ luật hiện nay, không thêm chế độ chạy một khung.</li>
+    <li>Tác giả và người duyệt đều thấy ảnh cắt; người duyệt vẫn bị khoá sửa.</li>
+    <li>Thanh sáu bước giữ nguyên trong plan này; mockup ở phase 02 quyết có gộp bước không.</li>
+    <li>Ảnh giữ 30 ngày, tối đa 120 ảnh mỗi khung, chờ quét tối đa 150 giây.</li>
+    <li>Một route mới cho bản đồ thay vì ba; ảnh cắt dùng route artifact sẵn có.</li>
+  </ol>
+  <h3>Còn treo, cần bạn</h3>
+  <ul>
+    <li>Ba đề nghị cắt ở mục L.</li>
+    <li>Ảnh cắt chụp từ trang production (nội dung công khai của lần tải đầu, không đăng nhập) sẽ nằm 30 ngày trong kho RustFS trên máy này. Nếu bạn muốn ngắn hơn, nói số ngày.</li>
+    <li>Lần đo trên mongchiton.vn ở phase 10 là lần đầu trang thật bị quét hai khung, chụp ảnh và ghi request. Tôi sẽ dừng hỏi bạn ngay trước bước đó.</li>
+    <li>Nợ sẵn có, không nằm trong plan này: bộ kiểm mã nguồn của spec không chặn <code>page.request</code>, nên một spec về lý thuyết gửi được request không qua bộ chặn site. Hiện không spec nào làm vậy vì mẫu spec là cố định. Đáng một bản sửa bảo mật riêng.</li>
+  </ul>
+</section>
+
+<section id="l">
+  <h2><span class="letter">L</span>Lược bỏ</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Đề nghị cắt khỏi thứ bạn đã đồng ý, bạn quyết</h3>
+      <ul>
+        <li><strong>Rê chuột lúc quét để ghi hiệu ứng hover.</strong> Tốn 8 đến 15 giây cho 150 phần tử trong trần 65 giây. Thay bằng: ghi kiểu con trỏ lúc nghỉ (không cần rê); hiệu ứng hover vẫn được kiểm lúc chạy như hiện nay. Thêm lại khi phase 01 đo thấy còn dư thời gian.</li>
+        <li><strong>Kiểm tra link hỏng cho mọi link trên trang.</strong> Phải gửi request tới từng địa chỉ, kể cả site ngoài danh sách được phép. Thay bằng: kiểm link của từng dòng (<code>link_ok</code>), mở địa chỉ đó bằng trình duyệt nên đi qua bộ chặn site, chỉ với link cùng site được phép; link ra ngoài báo không kiểm được. Thêm bản quét cả trang khi bạn thấy cần.</li>
+        <li><strong>Gắn phần tử không có tên</strong> (nút mũi tên slide, nút chỉ có icon). Cách tả phần tử hiện nay cố ý chỉ dùng loại và tên, không dùng CSS; muốn gắn được phải cho nền tảng tự sinh CSS. Bản đầu: các phần tử này có trong bản đồ làm ngữ cảnh nhưng không chọn được, dòng về chúng vẫn do agent hoặc làm tay. Thêm khi phase 10 đếm thấy nhiều dòng rơi vào đây.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Đã bỏ khỏi thiết kế</h3>
+      <ul>
+        <li>Bảng riêng cho phần tử và request. Thêm khi cần tìm kiếm xuyên checklist.</li>
+        <li>Ba route mới như khảo sát dashboard đề nghị, còn một.</li>
+        <li>Cắt ảnh phía server (phải thêm thư viện ảnh). Trình duyệt chụp sẵn vùng cần.</li>
+        <li>Locator khác nhau theo từng khung cho cùng một dòng. Thêm khi đo thấy nhiều phần tử đổi vùng giữa hai khung.</li>
+        <li>Nút quét lại riêng, so ảnh lúc quét với ảnh lúc chạy, quét nhiều trang.</li>
+        <li>Lưu giá trị JSON ở bất kỳ đâu ngoài worker.</li>
+        <li>Thư viện mới ở cả backend và dashboard.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="meta">Mục H (sơ đồ) nằm trong mục E (hình 1) và mục F (hình 2). Báo cáo gốc: <code>reports/survey/be-developer.md</code> và <code>reports/survey/fe-developer.md</code> trong thư mục plan.</p>
+</section>
+
+</main>
+</body>
+</html>

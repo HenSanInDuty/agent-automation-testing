@@ -1,0 +1,163 @@
+[1A[2K[2m[WebServer] [22m(node:19676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:18540) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 16 tests using 1 worker
+
+[1A[2K(node:12508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:12508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/16] src\checklist-dashboard.spec.ts:606:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › a network check on a checklist with a map picks its request from the map before anything was looked for
+[1A[2K[2m[WebServer] [22m(node:21444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/16] src\checklist-dashboard.spec.ts:627:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › a text that must match the data: choose the request, then a field of its reply; another request clears the field
+[1A[2K[2m[WebServer] [22m(node:1284) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[3/16] src\checklist-dashboard.spec.ts:656:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › the four new kinds: the table says what each checks, the sheet offers them, and a missing setting blocks the save with its reason
+[1A[2K[2m[WebServer] [22m(node:13956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[4/16] src\checklist-dashboard.spec.ts:696:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › several images in one row are allowed, several links are not
+[1A[2K[2m[WebServer] [22m(node:17232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[5/16] src\checklist-dashboard.spec.ts:707:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › a checklist found before the scan keeps its list from the search, and a request that is not in the list stays chosen
+[1A[2K[2m[WebServer] [22m(node:6632) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[6/16] src\checklist-dashboard.spec.ts:716:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › the approval says how many rows were matched against the scan and when; without a map it says nothing about a scan
+[1A[2K[2m[WebServer] [22m(node:19832) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:12988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[7/16] src\checklist-dashboard.spec.ts:731:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › results: a row matched to the scan says the element changed since the scan; a row described by hand keeps the old sentence
+[1A[2K[2m[WebServer] [22m(node:11468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:20232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[8/16] src\checklist-dashboard.spec.ts:744:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result
+[1A[2K[2m[WebServer] [22m(node:20716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:18532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K  1) src\checklist-dashboard.spec.ts:744:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: > [32m0[39m
+    Received:   [31m0[39m
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      759 |         expect(await bodyHtml(page), "approval").not.toContain(MARK);
+      760 |         const done = await open(page, "done", mapped({ leak: MARK }));
+    > 761 |         await expect.poll(() => done.pageMapGets).toBeGreaterThan(0);
+          |         ^
+      762 |         await expect(resultRow(page, 4)).toBeVisible();
+      763 |         expect(await bodyHtml(page), "results").not.toContain(MARK);
+      764 |         await planTab(page).click();
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\checklist-dashboard.spec.ts:761:9
+
+
+[1A[2K(node:10836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:10836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[9/16] src\checklist-dashboard.spec.ts:606:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › a network check on a checklist with a map picks its request from the map before anything was looked for
+[1A[2K[2m[WebServer] [22m(node:1368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[10/16] src\checklist-dashboard.spec.ts:627:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › a text that must match the data: choose the request, then a field of its reply; another request clears the field
+[1A[2K[2m[WebServer] [22m(node:21048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[11/16] src\checklist-dashboard.spec.ts:656:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › the four new kinds: the table says what each checks, the sheet offers them, and a missing setting blocks the save with its reason
+[1A[2K[2m[WebServer] [22m(node:17896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[12/16] src\checklist-dashboard.spec.ts:696:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › several images in one row are allowed, several links are not
+[1A[2K[2m[WebServer] [22m(node:7444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[13/16] src\checklist-dashboard.spec.ts:707:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › a checklist found before the scan keeps its list from the search, and a request that is not in the list stays chosen
+[1A[2K[2m[WebServer] [22m(node:10972) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[14/16] src\checklist-dashboard.spec.ts:716:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › the approval says how many rows were matched against the scan and when; without a map it says nothing about a scan
+[1A[2K[2m[WebServer] [22m(node:1996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:12608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[15/16] src\checklist-dashboard.spec.ts:731:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › results: a row matched to the scan says the element changed since the scan; a row described by hand keeps the old sentence
+[1A[2K[2m[WebServer] [22m(node:20524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:13464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[16/16] src\checklist-dashboard.spec.ts:744:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result
+[1A[2K[2m[WebServer] [22m(node:14392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:6028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K  2) src\checklist-dashboard.spec.ts:744:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: > [32m0[39m
+    Received:   [31m0[39m
+
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+
+      759 |         expect(await bodyHtml(page), "approval").not.toContain(MARK);
+      760 |         const done = await open(page, "done", mapped({ leak: MARK }));
+    > 761 |         await expect.poll(() => done.pageMapGets).toBeGreaterThan(0);
+          |         ^
+      762 |         await expect(resultRow(page, 4)).toBeVisible();
+      763 |         expect(await bodyHtml(page), "results").not.toContain(MARK);
+      764 |         await planTab(page).click();
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\checklist-dashboard.spec.ts:761:9
+
+
+[1A[2K  2 failed
+    src\checklist-dashboard.spec.ts:744:7 › 1280x720 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result 
+    src\checklist-dashboard.spec.ts:744:7 › 390x844 › data requests, new checks and the scan in the approval (phase 9) › nothing from the reply of a request is shown: a value the map should not carry appears in no table, sheet, approval or result 
+  14 passed (1.6m)
+exit 1

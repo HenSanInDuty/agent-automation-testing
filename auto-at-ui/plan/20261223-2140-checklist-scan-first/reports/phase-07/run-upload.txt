@@ -1,0 +1,170 @@
+[1A[2K[2m[WebServer] [22m(node:1624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:18628) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\System Volume Information'
+
+[1A[2K[2m[WebServer] [22mWatchpack Error (initial scan): Error: EINVAL: invalid argument, lstat 'D:\found.000'
+
+
+Running 60 tests using 1 worker
+
+[1A[2K(node:5292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:5292) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[1/60] src\checklist-upload.spec.ts:59:5 › 1280x720 › empty list explains itself and does not overflow
+[1A[2K[2m[WebServer] [22m ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[2m[WebServer] [22mRead more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[1A[2K[2/60] src\checklist-upload.spec.ts:66:5 › 1280x720 › existing checklists are listed with a link to each
+[1A[2K[3/60] src\checklist-upload.spec.ts:74:5 › 1280x720 › upload, choose the sheet, adjust the column map and create
+[1A[2K[2m[WebServer] [22m(node:14160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[4/60] src\checklist-upload.spec.ts:107:5 › 1280x720 › a clashing or missing column and an empty URL stop the request and say why
+[1A[2K[5/60] src\checklist-upload.spec.ts:121:5 › 1280x720 › an empty sheet cannot be submitted
+[1A[2K[6/60] src\checklist-upload.spec.ts:129:5 › 1280x720 › focus stays inside the dialog and cancelling removes the stored file
+[1A[2K[7/60] src\checklist-upload.spec.ts:142:5 › 1280x720 › the control plane's refusal of the file is shown with its reason
+[1A[2K[8/60] src\checklist-upload.spec.ts:151:5 › 1280x720 › a file over the limit is reported as too large
+[1A[2K[9/60] src\checklist-upload.spec.ts:157:5 › 1280x720 › no permission on upload reads as not available
+[1A[2K[10/60] src\checklist-upload.spec.ts:163:5 › 1280x720 › a refused create keeps the form and shows the reason
+[1A[2K[11/60] src\checklist-upload.spec.ts:174:5 › 1280x720 › loading, no access and server failure of the list are worded
+[1A[2K[12/60] src\checklist-upload.spec.ts:188:5 › 1280x720 › the list (second person required) shows status, next step and file name, and keeps the chosen project after a reload
+[1A[2K[13/60] src\checklist-upload.spec.ts:211:7 › 1280x720 › D16: list and upload dialog in the mode not_required
+[1A[2K[14/60] src\checklist-upload.spec.ts:211:7 › 1280x720 › D16: list and upload dialog in the mode required
+[1A[2K[15/60] src\checklist-upload.spec.ts:211:7 › 1280x720 › D16: list and upload dialog in the mode absent
+[1A[2K[16/60] src\checklist-upload.spec.ts:234:5 › 1280x720 › D16: the empty list names a second person only when one is required
+[1A[2K[17/60] src\checklist-upload.spec.ts:244:5 › 1280x720 › before a file is chosen the dialog already says which rows are read and who approves (second person required)
+[1A[2K[18/60] src\checklist-upload.spec.ts:253:5 › 1280x720 › one allowed website prefills the address, also when the answer comes late, and never over typed text
+[1A[2K[19/60] src\checklist-upload.spec.ts:280:5 › 1280x720 › two websites give one button each that fills the address
+[1A[2K[20/60] src\checklist-upload.spec.ts:290:5 › 1280x720 › a project with no website blocks the file and points to the project settings
+[1A[2K[21/60] src\checklist-upload.spec.ts:299:5 › 1280x720 › an address the project may not test stops before any create request
+[1A[2K[22/60] src\checklist-upload.spec.ts:312:5 › 1280x720 › planning now: create, then ask Claude, then land on the checklist; the one scan box decides read_page and no search starts
+[1A[2K[2m[WebServer] [22m(node:10640) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:20296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[23/60] src\checklist-upload.spec.ts:342:5 › 1280x720 › a refused planning stores nothing and starts no search
+[1A[2K[2m[WebServer] [22m(node:12856) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[24/60] src\checklist-upload.spec.ts:357:5 › 1280x720 › the planning box is unticked and the scan box is back to ticked after reopening the dialog and after choosing another sheet
+[1A[2K[25/60] src\checklist-upload.spec.ts:379:5 › 1280x720 › the hint of a box is its description, not its name
+[1A[2K[26/60] src\checklist-upload.spec.ts:389:5 › 1280x720 › the same file again: a listed checklist is opened, a copy of the file is suggested
+[1A[2K[27/60] src\checklist-upload.spec.ts:401:5 › 1280x720 › the same file again with no checklist: the list is read again, then the upload is deleted and sent again
+[1A[2K[28/60] src\checklist-upload.spec.ts:417:5 › 1280x720 › the same file again, but the second read of the list now holds a checklist: nothing is deleted
+[1A[2K[29/60] src\checklist-upload.spec.ts:429:5 › 1280x720 › both footer buttons stay inside the screen with a mapped file
+[1A[2K  1) src\checklist-upload.spec.ts:429:5 › 1280x720 › both footer buttons stay inside the screen with a mapped file 
+
+    Error: the last hint is the element at its own bottom-left corner
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      446 |       await dialog.locator(`[id="${hintId}"]`).scrollIntoViewIfNeeded();
+      447 |       const covered = await page.evaluate((id) => { const hint = document.getElementById(id)!; const box = hint.getBoundingClientRect(); const top = document.elementFromPoint(box.left + 2, box.bottom - 2); return top !== null && hint.contains(top); }, hintId!);
+    > 448 |       expect(covered, "the last hint is the element at its own bottom-left corner").toBe(true);
+          |                                                                                     ^
+      449 |     });
+      450 |   });
+      451 | }
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\checklist-upload.spec.ts:448:85
+
+
+[1A[2K(node:12424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:12424) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[30/60] src\checklist-upload.spec.ts:59:5 › 390x844 › empty list explains itself and does not overflow
+[1A[2K[31/60] src\checklist-upload.spec.ts:66:5 › 390x844 › existing checklists are listed with a link to each
+[1A[2K[32/60] src\checklist-upload.spec.ts:74:5 › 390x844 › upload, choose the sheet, adjust the column map and create
+[1A[2K[33/60] src\checklist-upload.spec.ts:107:5 › 390x844 › a clashing or missing column and an empty URL stop the request and say why
+[1A[2K[2m[WebServer] [22m(node:5392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[34/60] src\checklist-upload.spec.ts:121:5 › 390x844 › an empty sheet cannot be submitted
+[1A[2K[35/60] src\checklist-upload.spec.ts:129:5 › 390x844 › focus stays inside the dialog and cancelling removes the stored file
+[1A[2K[36/60] src\checklist-upload.spec.ts:142:5 › 390x844 › the control plane's refusal of the file is shown with its reason
+[1A[2K[37/60] src\checklist-upload.spec.ts:151:5 › 390x844 › a file over the limit is reported as too large
+[1A[2K[38/60] src\checklist-upload.spec.ts:157:5 › 390x844 › no permission on upload reads as not available
+[1A[2K[39/60] src\checklist-upload.spec.ts:163:5 › 390x844 › a refused create keeps the form and shows the reason
+[1A[2K[40/60] src\checklist-upload.spec.ts:174:5 › 390x844 › loading, no access and server failure of the list are worded
+[1A[2K[41/60] src\checklist-upload.spec.ts:188:5 › 390x844 › the list (second person required) shows status, next step and file name, and keeps the chosen project after a reload
+[1A[2K[42/60] src\checklist-upload.spec.ts:211:7 › 390x844 › D16: list and upload dialog in the mode not_required
+[1A[2K[43/60] src\checklist-upload.spec.ts:211:7 › 390x844 › D16: list and upload dialog in the mode required
+[1A[2K[44/60] src\checklist-upload.spec.ts:211:7 › 390x844 › D16: list and upload dialog in the mode absent
+[1A[2K[45/60] src\checklist-upload.spec.ts:234:5 › 390x844 › D16: the empty list names a second person only when one is required
+[1A[2K[46/60] src\checklist-upload.spec.ts:244:5 › 390x844 › before a file is chosen the dialog already says which rows are read and who approves (second person required)
+[1A[2K[47/60] src\checklist-upload.spec.ts:253:5 › 390x844 › one allowed website prefills the address, also when the answer comes late, and never over typed text
+[1A[2K[48/60] src\checklist-upload.spec.ts:280:5 › 390x844 › two websites give one button each that fills the address
+[1A[2K[49/60] src\checklist-upload.spec.ts:290:5 › 390x844 › a project with no website blocks the file and points to the project settings
+[1A[2K[50/60] src\checklist-upload.spec.ts:299:5 › 390x844 › an address the project may not test stops before any create request
+[1A[2K[51/60] src\checklist-upload.spec.ts:312:5 › 390x844 › planning now: create, then ask Claude, then land on the checklist; the one scan box decides read_page and no search starts
+[1A[2K[2m[WebServer] [22m(node:8940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[2m[WebServer] [22m(node:7980) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[52/60] src\checklist-upload.spec.ts:342:5 › 390x844 › a refused planning stores nothing and starts no search
+[1A[2K[2m[WebServer] [22m(node:13012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[53/60] src\checklist-upload.spec.ts:357:5 › 390x844 › the planning box is unticked and the scan box is back to ticked after reopening the dialog and after choosing another sheet
+[1A[2K[54/60] src\checklist-upload.spec.ts:379:5 › 390x844 › the hint of a box is its description, not its name
+[1A[2K[55/60] src\checklist-upload.spec.ts:389:5 › 390x844 › the same file again: a listed checklist is opened, a copy of the file is suggested
+[1A[2K[56/60] src\checklist-upload.spec.ts:401:5 › 390x844 › the same file again with no checklist: the list is read again, then the upload is deleted and sent again
+[1A[2K[57/60] src\checklist-upload.spec.ts:417:5 › 390x844 › the same file again, but the second read of the list now holds a checklist: nothing is deleted
+[1A[2K[58/60] src\checklist-upload.spec.ts:429:5 › 390x844 › both footer buttons stay inside the screen with a mapped file
+[1A[2K  2) src\checklist-upload.spec.ts:429:5 › 390x844 › both footer buttons stay inside the screen with a mapped file 
+
+    Error: the last hint is the element at its own bottom-left corner
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      446 |       await dialog.locator(`[id="${hintId}"]`).scrollIntoViewIfNeeded();
+      447 |       const covered = await page.evaluate((id) => { const hint = document.getElementById(id)!; const box = hint.getBoundingClientRect(); const top = document.elementFromPoint(box.left + 2, box.bottom - 2); return top !== null && hint.contains(top); }, hintId!);
+    > 448 |       expect(covered, "the last hint is the element at its own bottom-left corner").toBe(true);
+          |                                                                                     ^
+      449 |     });
+      450 |   });
+      451 | }
+        at D:\Person\CaoHoc\KhoaLuanTotNghiep\agent-at\auto-at-ui\workers\playwright\src\checklist-upload.spec.ts:448:85
+
+
+[1A[2K(node:20312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:20312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K[59/60] src\checklist-upload.spec.ts:453:1 › a file over 5 MB is refused in the browser, with no upload request sent
+[1A[2K[60/60] src\checklist-upload.spec.ts:468:1 › the sidebar links to the checklists page
+[1A[2K  2 failed
+    src\checklist-upload.spec.ts:429:5 › 1280x720 › both footer buttons stay inside the screen with a mapped file 
+    src\checklist-upload.spec.ts:429:5 › 390x844 › both footer buttons stay inside the screen with a mapped file 
+  58 passed (2.1m)

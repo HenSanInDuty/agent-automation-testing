@@ -1,0 +1,38 @@
+hgraph check — 12 graph, 816 file source
+File vừa đổi: 47
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/apps/control-plane/agents/checklist/analyzer.py
+  auto-at-ui/apps/control-plane/agents/prompts/checklist_analysis.py
+  auto-at-ui/apps/control-plane/api/v1/routes/checklist_analysis.py
+  auto-at-ui/apps/control-plane/api/v1/routes/checklists.py
+  auto-at-ui/apps/control-plane/application/checklist_analysis.py
+  auto-at-ui/apps/control-plane/application/checklist_analysis_events.py
+  auto-at-ui/apps/control-plane/application/checklist_page.py
+  auto-at-ui/apps/control-plane/application/checklist_resolve.py
+  auto-at-ui/apps/control-plane/config.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/checklist_repository.py
+  auto-at-ui/apps/control-plane/infrastructure/persistence/models.py
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/packages/contracts/src/auto_at/contracts/checklist_analysis.py
+  auto-at-ui/tests/test_checklist_analysis_contract.py
+  auto-at-ui/tests/test_checklist_analysis_routes.py
+  auto-at-ui/tests/test_checklist_analyzer.py
+  auto-at-ui/tests/test_checklist_checks_dynamic.py
+  auto-at-ui/tests/test_checklist_execution.py
+  auto-at-ui/tests/test_checklist_fixture.py
+  auto-at-ui/tests/test_checklist_page.py
+  auto-at-ui/tests/test_checklist_phase5_qa.py
+  auto-at-ui/tests/test_checklist_renderer.py
+  auto-at-ui/tests/test_checklist_resolve.py
+  auto-at-ui/tests/test_checklist_routes.py
+  auto-at-ui/workers/playwright/src/fixtures/checklist-api-mock.ts
+  plan/20261223-2140-checklist-scan-first/reports/phase-05/real-run/specs/dup-desktop.spec.ts
+  plan/20261223-2140-checklist-scan-first/reports/phase-05/real-run/specs/dup-mobile.spec.ts
+  plan/20261223-2140-checklist-scan-first/reports/phase-05/real-run/specs/fail-scan-desktop.spec.ts
+  plan/20261223-2140-checklist-scan-first/reports/phase-05/real-run/specs/fail-scan-mobile.spec.ts
+  plan/20261223-2140-checklist-scan-first/reports/phase-05/real-run/specs/gone-desktop.spec.ts
+  … +7 file nữa (dùng --max 0 để xem hết)
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph

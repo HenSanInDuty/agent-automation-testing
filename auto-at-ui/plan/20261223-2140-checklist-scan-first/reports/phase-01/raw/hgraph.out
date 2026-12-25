@@ -1,0 +1,9 @@
+hgraph check — 12 graph, 795 file source
+File vừa đổi: 2
+
+✖ [uncovered-changed] file vừa đổi/mới nhưng chưa thuộc graph nào
+  auto-at-ui/benchmarks/targets/task-ui/server.mjs
+  auto-at-ui/tests/test_checklist_fixture.py
+
+Cách xử lý:  drift/stale-file → `hgraph sync <slug> --apply`
+             uncovered-changed → `hgraph add <slug> <file...>` hoặc lập graph mới bằng /h-graph
