@@ -61,11 +61,11 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <main>
 
 <header>
-  <div><span class="pill ok">Xong 10/10 phase</span> <span class="pill wait">tiêu chí 11 chờ đo</span> <span class="meta">Cập nhật 2026-12-25 · auto-at-ui, nhánh feat/agent-live-display</span></div>
+  <div><span class="pill ok">Xong 10/10 phase</span> <span class="pill bad">tiêu chí 11 đã đo, không đạt mốc</span> <span class="meta">Cập nhật 2026-12-25 · auto-at-ui, nhánh feat/agent-live-display</span></div>
   <h1>Tiến độ: Quét trang trước khi đọc checklist</h1>
   <p class="meta">Một lần quét chỉ đọc khi lập kế hoạch tạo ra bản đồ trang (phần tử và request). Claude gắn từng dòng checklist vào mã phần tử. Dòng đã gắn được coi là đã tìm và có ảnh cắt cho người duyệt. Request đã ghi dùng cho dòng về mạng và bốn loại kiểm tra mới.</p>
   <nav class="toc" aria-label="Mục lục">
-    <a href="#a">A Tổng quan 10 phase</a><a href="#b">B Phase 01 đã xong</a><a href="#c">C Phase 02 đã xong</a><a href="#e">E Phase 03 đã xong</a><a href="#f">F Phase 04 đã xong</a><a href="#g">G Phase 05 đã xong</a><a href="#h">H Phase 06 đã xong</a><a href="#i">I Phase 07 đã xong</a><a href="#j">J Phase 08 đã xong</a><a href="#k">K Phase 09 đã xong</a><a href="#l">L Phase 10 đã xong</a><a href="#d">D Việc chờ bạn quyết</a>
+    <a href="#a">A Tổng quan 10 phase</a><a href="#b">B Phase 01 đã xong</a><a href="#c">C Phase 02 đã xong</a><a href="#e">E Phase 03 đã xong</a><a href="#f">F Phase 04 đã xong</a><a href="#g">G Phase 05 đã xong</a><a href="#h">H Phase 06 đã xong</a><a href="#i">I Phase 07 đã xong</a><a href="#j">J Phase 08 đã xong</a><a href="#k">K Phase 09 đã xong</a><a href="#l">L Phase 10 đã xong</a><a href="#m">M Sửa outbox và đo tiêu chí 11</a><a href="#d">D Việc chờ bạn quyết</a>
   </nav>
 </header>
 
@@ -73,11 +73,11 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   <h3>Tóm tắt trong một phút</h3>
   <ul>
     <li><strong>Đã xong:</strong> 10 trong 10 phase. Phase 01 chạy có người trực, phase 02 đến 10 chạy không người trực (lượt AFK <code>20261225-014853</code>, 6 giờ 46 phút). Mọi phase có leader PASS; phase 03 đến 10 có QA PASS. Phase 03 cần hai vòng leader.</li>
-    <li><strong>Chưa xong:</strong> tiêu chí 11 của plan (đo trên checklist <code>437f7a10</code>, trang mongchiton.vn) chưa đo, vì cần bạn đồng ý riêng (<a href="#l">mục L</a>).</li>
+    <li><strong>Tiêu chí 11 đã đo ngày 2026-12-25 trên mongchiton.vn, không đạt mốc:</strong> 34 trên 59 dòng check được coi là đã tìm ngay sau khi lập kế hoạch (mốc: ít nhất 40), 29 dòng dưới 0,6 (mốc: không quá 21). Claude chọn được phần tử cho mọi dòng; 25 dòng chưa tìm vì phần tử chỉ có ở một khung hoặc tên lặp (<a href="#m">mục M</a>).</li>
     <li><strong>Đo trên fixture bằng Claude thật:</strong> quét 10,7 giây, 26 phần tử, 9 request; 11 trên 11 dòng check được gắn ngay sau khi lập kế hoạch, không dòng nào dưới 0,6.</li>
-    <li><strong>Stack local đang kẹt một chỗ:</strong> một sự kiện outbox do phép đo của phase 04 tạo ra làm job-worker báo lỗi liên tục và chặn "Plan again" (<a href="#d">mục D</a>).</li>
+    <li><strong>Lỗi outbox đã sửa:</strong> gói bằng chứng cắt danh sách về 100 artifact, và một sự kiện lỗi không còn kéo cả lượt xuất bản. Sự kiện kẹt đã xuất bản, stack local hết báo lỗi (<a href="#m">mục M</a>).</li>
     <li><strong>Bạn chưa xem:</strong> <code>design/mockup.html</code> và <code>design/decisions.md</code>; các quyết định ở đó do phiên AFK tự chốt (<a href="#c">mục C</a>), cùng 14 quyết định khác trong <code>afk/decisions.md</code>.</li>
-    <li><strong>Đã commit và push</strong> lên nhánh <code>feat/agent-live-display</code> ngày 2026-12-25 (code: <code>b382a83</code>; plan và báo cáo ở commit kế sau).</li>
+    <li><strong>Đã commit và push</strong> lên nhánh <code>feat/agent-live-display</code> ngày 2026-12-25: <code>b382a83</code> (code) và <code>69b0906</code> (plan, báo cáo). Bản sửa outbox, test migration, ngân sách chụp mới và kết quả đo tiêu chí 11 nằm ở các commit sau đó, cùng nhánh.</li>
   </ul>
 </div>
 
@@ -1035,7 +1035,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </section>
 
 <section id="l">
-  <h2><span class="letter">L</span>Phase 10: Hợp nhất và đo <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span> <span class="pill wait">tiêu chí 11 chờ bạn</span></h2>
+  <h2><span class="letter">L</span>Phase 10: Hợp nhất và đo <span class="pill ok">xong</span> <span class="pill ok">leader PASS</span> <span class="pill ok">QA PASS</span> <span class="pill bad">tiêu chí 11 không đạt mốc</span></h2>
 
   <div class="two">
     <div class="card">
@@ -1120,12 +1120,12 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   </div>
 
   <div class="card">
-    <h3>Việc còn lại cho bạn</h3>
+    <h3>Việc còn lại sau phase 10</h3>
     <ol>
-      <li><strong>Lỗi outbox độc:</strong> <code>evidence.py:54</code> không nhận sự kiện <code>feaf97cb-5594-4cc6-bbea-8eda79ce4dc7</code> (485 artifact, trần 100; sự kiện của run <code>ab63caeb</code>, tức run đo Bước 0 của phase 04 trên <code>/scan-heavy</code>, tạo qua API runs với test <code>qa-p2-evidence-pass</code>). <code>PublishOutbox.execute</code> (<code>runs.py:449-485</code>) chạy mọi sự kiện trong một transaction, nên lỗi này hoàn lại cả lượt và chặn "Plan again". Hiện job-worker ghi khoảng 57 <code>publish_failed</code> mỗi phút. Sửa đề nghị: cắt <code>artifacts</code> về 100 trước khi dựng bundle, và bắt lỗi từng sự kiện. Tạm thời có một lệnh UPDATE trong <code>reports/phase-10/measure.md</code>, chưa chạy, cần bạn đồng ý.</li>
-      <li><strong>Đo tiêu chí 11</strong> trên <code>437f7a10</code> theo <a href="reports/phase-10/measure.md">reports/phase-10/measure.md</a> (tốn một lần Claude, đụng mongchiton.vn nên cần bạn quyết).</li>
+      <li><strong>Lỗi outbox:</strong> đã sửa ngày 2026-12-25, xem <a href="#m">mục M</a>.</li>
+      <li><strong>Đo tiêu chí 11:</strong> đã đo ngày 2026-12-25, xem <a href="#m">mục M</a>.</li>
       <li><strong>Checklist cũ cần "Plan again"</strong> để <code>crop</code> trong tài liệu đã tìm có <code>run_id</code>; dòng người sửa tay không bị đụng.</li>
-          </ol>
+    </ol>
   </div>
 
   <div class="lead">
@@ -1134,23 +1134,84 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   </div>
 </section>
 
-<section id="d">
-  <h2><span class="letter">D</span>Việc chờ bạn quyết</h2>
-  <p class="meta">Ba câu hỏi sau phase 01 đã được bạn trả lời ngày 2026-12-25: giữ 120 ảnh mỗi khung kèm ngân sách 18 giây, viết lại tiêu chí 6 và tiêu chí 9. Còn lại các việc dưới đây.</p>
+<section id="m">
+  <h2><span class="letter">M</span>Sau phase 10: sửa outbox và đo tiêu chí 11 <span class="pill ok">outbox đã sửa</span> <span class="pill bad">tiêu chí 11 không đạt mốc</span></h2>
+  <p class="meta">Làm ngày 2026-12-25 trong phiên có người trực, sau khi bạn nói "gỡ 1 với làm 2 đi". Không qua leader hay QA.</p>
 
-  <div class="card">
-    <h3>(a) Gỡ sự kiện outbox đang kẹt trên stack local</h3>
-    <p>Run đo Bước 0 của phase 04 (<code>ab63caeb</code>, 485 artifact) được tạo qua API runs nên hệ thống xếp một yêu cầu viết báo cáo run cho nó. Gói bằng chứng chỉ nhận tối đa 100 artifact (<code>apps/control-plane/agents/shared/evidence.py:54</code>), nên sự kiện <code>feaf97cb</code> lỗi ở mọi lượt xuất bản. Cả lượt chạy trong một transaction, nên các việc khác của lượt đó bị hoàn lại, kể cả lô lập kế hoạch checklist: "Plan again" không xong và có thể gọi Claude lặp lại.</p>
-    <ul>
-      <li>Giới hạn 100 và cách xử lý lỗi theo lượt có từ trước plan này. Run 485 artifact thì do plan này tạo ra.</li>
-      <li>Run quét của checklist không tạo yêu cầu báo cáo (chúng thuộc loại không gọi model, <code>runs.py:299</code>), nên luồng quét thường không tự gây ra lỗi này. Chưa kiểm bằng một lần quét trang lớn qua stack.</li>
-      <li>Hai cách gỡ, đều cần bạn đồng ý: sửa sản phẩm (cắt danh sách về 100 và bắt lỗi từng sự kiện), hoặc tạm đánh dấu sự kiện đó là đã xuất bản bằng một lệnh UPDATE trên database local (lệnh ở <code>reports/phase-10/measure.md</code>, hoàn lại được).</li>
-    </ul>
+  <div class="two">
+    <div class="card">
+      <h3>Sửa outbox</h3>
+      <ul>
+        <li><code>apps/control-plane/agents/shared/evidence.py</code>: danh sách artifact của gói bằng chứng bị cắt về 100 (file chữ trước, rồi theo thứ tự của run). Gói dưới 100 mục không đổi thứ tự.</li>
+        <li><code>apps/control-plane/application/runs.py</code>: <code>PublishOutbox</code> xử lý từng sự kiện trong một savepoint. Sự kiện lỗi chỉ mất phần ghi của chính nó, vẫn chưa xuất bản và được thử lại; các sự kiện khác của lượt vẫn đi.</li>
+        <li><code>infrastructure/workflows/job_worker.py</code>: truyền savepoint của phiên database vào.</li>
+        <li>Test mới: 2 ở <code>tests/test_outbox_publishing.py</code>, 1 ở <code>tests/test_agent_boundaries.py</code>.</li>
+        <li>Build lại <code>job-worker</code> và <code>control-plane</code>. Sự kiện <code>feaf97cb</code> xuất bản lúc 16:07:45 UTC; 0 sự kiện chờ; 0 lỗi xuất bản trong lúc đo.</li>
+        <li>Giới hạn còn lại: một sự kiện lỗi mãi mãi vẫn được thử lại mỗi lượt và ghi một dòng log mỗi lần.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Test</h3>
+      <ul>
+        <li><code>ruff check</code>: sạch.</li>
+        <li>Test có tên chứa outbox, report, triage, evidence, publish, job_worker: 382 passed, 1 failed. Test đỏ là <code>test_qa_head_is_unique_and_chains_from_the_previous_head</code>: nó ghim head migration là <code>c7d9e1f3a5b8</code>, còn commit <code>b382a83</code> đã thêm migration <code>a3c5e7f9b1d2</code>. Lượt AFK và lần kiểm trước khi commit chỉ chạy test checklist nên không thấy. Đã sửa test (không ghim head nữa, chỉ kiểm có một head và chuỗi nối).</li>
+        <li>Bộ test ngoài checklist đang chạy lại đủ một lượt lúc trang này được ghi; kết quả chưa có.</li>
+      </ul>
+    </div>
   </div>
 
+  <h3>Đo tiêu chí 11 trên checklist <code>437f7a10</code> (mongchiton.vn)</h3>
+  <p class="meta">Một request lập kế hoạch lại (prompt v7, có quét), một run quét, hai lần tải trang (desktop và mobile, không bấm gì). Không chạy bước tìm phần tử, không duyệt, không chạy. Nguồn: <a href="reports/phase-10/measure.md">reports/phase-10/measure.md</a>.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Số đo</th><th>Mốc D21 (2026-12-23)</th><th>Lần này</th></tr></thead>
+      <tbody>
+        <tr><td>Dòng theo loại</td><td>check 54, làm tay 114, agent 33</td><td>check 59, làm tay 111, agent 31</td></tr>
+        <tr><td>Dòng check đã tìm ngay sau lập kế hoạch</td><td class="num">0 thật (49 ước lượng)</td><td><strong>34 trên 59</strong>. Mốc mong đợi ít nhất 40: <span class="pill bad">không đạt</span></td></tr>
+        <tr><td>Dòng check dưới 0,6</td><td class="num">21</td><td><strong>29</strong>. Mốc mong đợi không quá 21: <span class="pill bad">không đạt</span></td></tr>
+        <tr><td>Dòng check có mã phần tử cho mọi target</td><td>không có</td><td>57 trên 59; 2 dòng còn lại là dòng mức trang</td></tr>
+        <tr><td>Dòng bị hạ làm tay vì mã không có trong bản đồ</td><td>không có</td><td class="num">2</td></tr>
+        <tr><td>Dòng gắn từ request</td><td>không có</td><td>2 dòng <code>network_state</code>, cả hai đã tìm</td></tr>
+        <tr><td>Run quét</td><td>đọc dàn ý 4,8 giây</td><td>40,7 giây, đạt (trần 65 giây)</td></tr>
+        <tr><td>Bản đồ</td><td></td><td>93 phần tử, 16 request; 17 phần tử không tên mỗi khung không vào bản đồ</td></tr>
+        <tr><td>Ảnh cắt</td><td></td><td>53: desktop 13, mobile 40</td></tr>
+        <tr><td>Gọi Claude</td><td class="num">6</td><td>6 lần, mỗi lô một lần; 92 078 token vào, 13 479 token ra</td></tr>
+        <tr><td>Thời gian cả lần lập lại</td><td>khoảng 2 phút 15 giây</td><td>2 phút 46 giây</td></tr>
+        <tr><td>Trạng thái checklist</td><td><code>analyzed</code></td><td><code>analyzed</code>, 25 dòng check còn phải qua bước tìm phần tử</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h3>Vì sao chỉ 34 dòng đã tìm</h3>
+      <p>Claude chọn được phần tử cho mọi dòng có target. Dòng chỉ được coi là đã tìm khi phần tử duy nhất ở mọi khung mà dòng đó chạy. 25 dòng chưa tìm:</p>
+      <ul>
+        <li>19 dòng: phần tử không có ở khung mobile (nhóm nút tải game ở thanh bên chỉ có ở desktop). 12 dòng <code>viewport_visible</code>, 7 dòng <code>link_target_blank</code>.</li>
+        <li>5 dòng: tên lặp ở khung mobile. 1 dòng: tên lặp ở khung desktop.</li>
+      </ul>
+      <p>Các loại chỉ chạy ở desktop (<code>cursor_on_hover</code> 13, <code>style_on_hover</code> 10) và <code>carousel_autoplay</code> 5 đã tìm hết.</p>
+    </div>
+    <div class="card">
+      <h3>Hai điều khác lần đo cho thấy</h3>
+      <ul>
+        <li><strong>Độ tin cậy thấp hơn:</strong> nhóm 0,55 tăng từ 7 lên 15 dòng. Chưa xác định được nguyên nhân. 16 trong 29 dòng dưới 0,6 là dòng đã tìm.</li>
+        <li><strong>Thiếu ảnh ở desktop:</strong> trên trang thật mỗi ảnh ở khung desktop mất hơn một giây, nên ngân sách 18 giây chỉ đủ 13 ảnh. Phần tử còn lại không có ảnh desktop cho người duyệt. Fixture không cho thấy điều này.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="d">
+  <h2><span class="letter">D</span>Việc chờ bạn quyết</h2>
+  <p class="meta">Ba câu hỏi sau phase 01 đã được bạn trả lời ngày 2026-12-25. Lỗi outbox và phép đo tiêu chí 11 đã làm cùng ngày (<a href="#m">mục M</a>). Còn lại các việc dưới đây.</p>
+
   <div class="card">
-    <h3>(b) Đo tiêu chí 11 trên mongchiton.vn</h3>
-    <p>Lập kế hoạch lại checklist <code>437f7a10</code> sẽ tải trang mongchiton.vn hai lần (desktop và mobile, không bấm gì), chụp tối đa 120 ảnh nhỏ mỗi khung và gọi Claude một lần cho mỗi lô (6 lô theo lần đo trước). Mốc mong đợi: ít nhất 40 dòng check được coi là đã tìm, không quá 21 dòng dưới 0,6. Phải gỡ việc (a) trước. Các bước ở <a href="reports/phase-10/measure.md">reports/phase-10/measure.md</a>.</p>
+    <h3>Đã quyết ngày 2026-12-25 sau lần đo</h3>
+    <ul>
+      <li><strong>Giữ luật:</strong> dòng chỉ được coi là đã tìm khi phần tử duy nhất ở mọi khung dòng đó chạy. Dòng có phần tử chỉ ở một khung vẫn qua bước tìm phần tử.</li>
+      <li><strong>Nới ngân sách chụp ảnh:</strong> khung desktop được 26 giây (trước là 18), khung mobile giữ 18 giây. Cả hai khung cùng chạm ngân sách thì run mất khoảng 57 giây trên trần 65 giây. Bộ quét đã chạy lại bằng Chromium trên trang mẫu (118 ca qua). Chưa đo lại trên mongchiton.vn, nên chưa biết desktop có thêm bao nhiêu ảnh.</li>
+    </ul>
   </div>
 
   <div class="card">

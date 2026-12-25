@@ -300,7 +300,7 @@ Giới hạn đã biết:
 
 - Phần tử không có tên không gắn được (cắt có chủ ý). Hai phần tử trùng tên trong cùng một vùng không duy nhất nên dòng đó vẫn qua bước tìm phần tử. Một locator có thể khớp khác ở hai khung: phần tử chỉ có ở một khung thì khung kia tính là không tìm thấy, người duyệt quyết (quyết định 7 của plan).
 - Chỉ trang đích lúc tải lần đầu: thứ hiện sau khi bấm, rê chuột, cuộn tải thêm, trang cần đăng nhập, dòng so thiết kế đều ở ngoài phạm vi.
-- Ảnh giữ 30 ngày, tối đa 120 ảnh mỗi khung; phần tử sau vòng chụp 18 giây không có ảnh.
+- Ảnh giữ 30 ngày, tối đa 120 ảnh mỗi khung; vòng chụp dừng sau 26 giây ở khung desktop và 18 giây ở khung mobile, tính từ lúc test bắt đầu (desktop là 18 giây cho tới 2026-12-25); phần tử còn lại không có ảnh.
 - Nợ sẵn có, không do thay đổi này: bộ kiểm nguồn spec (`source_hash`, danh sách cấm của `checklist_renderer`) không chặn `page.request`; bốn loại kiểm tra mới không dùng nó (D23) nhưng bộ kiểm chưa chặn.
 
 Đo thật ngày 2026-12-25 trên fixture `benchmarks/targets/task-ui` (trang `/scan`, một checklist 16 dòng viết tay cho trang đó, một lần lập kế hoạch với Claude thật qua cầu `claude_cli`, prompt v7; chưa chạm mongchiton.vn):
@@ -315,7 +315,7 @@ Giới hạn đã biết:
 | Dòng bị hạ | 0 (mã Claude trả đều có trong bản đồ); độ tin cậy dưới 0,6: 0 trong 11 dòng check |
 | Chạy sau khi duyệt | pass 16, fail 6, manual 10 ô; khớp điều fixture có: ảnh lỗi, link 404 và request lỗi đều `fail`, phần còn lại `pass` |
 
-Một lỗi của sản phẩm hiện ra lúc đo (chưa sửa, ghi ở báo cáo phase 10): một sự kiện `agent.run_report.requested.v1` cũ có run 485 artifact vượt trần 100 của `EvidenceBundle` làm mọi lượt xuất bản outbox lỗi và hoàn lại, nên một batch lập kế hoạch gọi Claude lặp lại; nó không đến từ run quét (run `checklist_page` không sinh sự kiện báo cáo).
+Một lỗi của sản phẩm hiện ra lúc đo (đã sửa ngày 2026-12-25: gói bằng chứng cắt danh sách artifact về 100, và bộ xuất bản outbox xử lý từng sự kiện trong một savepoint nên một sự kiện lỗi không hoàn lại cả lượt): một sự kiện `agent.run_report.requested.v1` cũ có run 485 artifact vượt trần 100 của `EvidenceBundle` làm mọi lượt xuất bản outbox lỗi và hoàn lại, nên một batch lập kế hoạch gọi Claude lặp lại; nó không đến từ run quét (run `checklist_page` không sinh sự kiện báo cáo).
 
 Đã cắt khỏi phạm vi (user duyệt 2026-12-23): dòng so thiết kế, dòng cần đăng nhập, thứ chỉ hiện sau khi bấm, quét nhiều trang, rê chuột lúc quét, kiểm link hỏng cho mọi link trên trang, gắn phần tử không có tên, đổi cách chấm đạt hay không đạt lúc chạy.
 
@@ -330,4 +330,25 @@ Bản đồ ghi request nên có thể kiểm thứ mà checklist hay nói tới
 
 Các loại này không đổi `TestExecutionRequest`/`TestExecutionResult`, không đổi cách chấm; spec thêm một bước `pre_goto` (gắn bộ nghe request trước khi tải trang) chỉ ở chế độ `score`. Ca đạt và không đạt của từng loại chạy thật trên fixture `benchmarks/targets/task-ui` (`checklist-oracle.json` dòng 21 đến 24).
 
-Đo trên `437f7a10` (mốc D21: 54 dòng check, 49 dòng mọi phần tử khớp đúng một, 21 dòng dưới 0,6): chưa đo; chờ user đồng ý chạm mongchiton.vn (xem `reports/phase-10/measure.md` của plan `20261223-2140-checklist-scan-first`).
+Đo thật ngày 2026-12-25 trên checklist `437f7a10` (một lần lập lại với prompt v7 và quét trang; một run quét, hai lần tải mongchiton.vn, không bấm gì; không chạy bước tìm phần tử, không duyệt, không chạy):
+
+| Số cần ghi | Mốc D21 | Lần đo 2026-12-25 (prompt v7, có quét) |
+|---|---|---|
+| Dòng theo loại | check 54, làm tay 114, agent 33 | check 59, làm tay 111, agent 31 (11 dòng làm tay thành check, 6 dòng check thành làm tay, 3 dòng agent thành làm tay, 1 dòng làm tay thành agent) |
+| Dòng check được coi là đã tìm ngay sau lập kế hoạch | 0 thật (49 theo ước lượng ngoại tuyến) | **34 trên 59** (mốc mong đợi: ít nhất 40, không đạt) |
+| Dòng check dưới 0,6 | 21 | **29** (mốc mong đợi: không quá 21, không đạt); 16 trong số đó là dòng đã tìm |
+| Dòng check mà mọi target mang mã phần tử | không có | 57 trên 59; 2 dòng còn lại là dòng mức trang (`network_state`) |
+| Dòng bị hạ làm tay với `target_missing` | không có | 2 (dòng 116 và 121, nút "Xem Toàn Bộ"; lần trước là dòng check) |
+| Dòng check chưa tìm, theo nguyên nhân | | 25, tất cả có phần tử trong bản đồ nhưng không duy nhất ở cả hai khung mà dòng chạy: 19 dòng phần tử không có ở khung mobile (12 `viewport_visible`, 7 `link_target_blank`), 5 dòng tên lặp ở khung mobile, 1 dòng tên lặp ở khung desktop |
+| Phần tử không tên | | 17 mỗi khung, không vào bản đồ; không đếm được theo dòng |
+| Dòng gắn từ request | không có | 2 dòng `network_state` (172, 173), cả hai đã tìm từ request `/api/v1/post` |
+| Run quét | đọc dàn ý 4,8 giây | 40,7 giây (test desktop 22,2 giây, test mobile 13,9 giây), trạng thái `passed` |
+| Bản đồ | | 93 phần tử, 16 request; `truncated: true` vì vòng chụp ở khung desktop dừng ở ngân sách 18 giây |
+| Ảnh cắt | | 53 (desktop 13, mobile 40); 111 artifact = 53 ảnh + 53 bản trùng + 5 file cố định |
+| Trạng thái kết thúc của checklist | `analyzed` | `analyzed` (25 dòng check còn phải qua bước tìm phần tử) |
+| Số lần gọi Claude | 6 | 6 (mỗi lô một lần, không lặp); 92 078 token vào, 13 479 token ra; mỗi lô 14 529 đến 16 058 vào, 1 487 đến 2 817 ra |
+| Thời gian cả lần lập lại | khoảng 2 phút 15 giây | 2 phút 46 giây |
+
+Hai mốc mong đợi (ít nhất 40 dòng đã tìm, không quá 21 dòng dưới 0,6) đều không đạt. Claude chọn được mã phần tử cho mọi dòng có target; 25 dòng chưa tìm đều do luật "duy nhất ở mọi khung dòng chạy" gặp phần tử chỉ có ở desktop (19 dòng) hoặc tên lặp ở một khung (6 dòng). Nguyên nhân độ tin cậy thấp hơn chưa xác định. Ở khung desktop, ngân sách 18 giây chỉ đủ 13 ảnh cắt trên trang thật. Chi tiết: `reports/phase-10/measure.md` của plan `20261223-2140-checklist-scan-first`.
+
+Quyết định của user sau lần đo (2026-12-25): (1) giữ luật "dòng chỉ được coi là đã tìm khi phần tử duy nhất ở mọi khung dòng chạy", nên dòng có phần tử chỉ ở một khung vẫn qua bước tìm phần tử; (2) nới ngân sách vòng chụp. Vòng chụp của khung desktop giờ dừng sau 26 giây tính từ lúc test bắt đầu (trước là 18 giây), khung mobile giữ 18 giây; `test.setTimeout` là 34 và 26 giây. Cả hai khung cùng chạm ngân sách thì run mất khoảng 4,6 + (26 + 4,2) + (18 + 4,2) = 57 giây trên trần 65 giây của worker. Đã chạy lại bộ quét bằng Chromium trên fixture (118 ca qua); chưa đo lại trên trang thật, nên số ảnh desktop có thêm trên mongchiton.vn chưa biết.
