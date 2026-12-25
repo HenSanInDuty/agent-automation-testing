@@ -610,5 +610,6 @@ def test_qa_head_is_unique_and_chains_from_the_previous_head(alembic_config):
 
     script = ScriptDirectory.from_config(alembic_config)
 
-    assert script.get_heads() == ["c7d9e1f3a5b8"]
+    # Later migrations sit on top of this one, so the head itself is not pinned here.
+    assert len(script.get_heads()) == 1
     assert script.get_revision("c7d9e1f3a5b8").down_revision == PREVIOUS_HEAD
